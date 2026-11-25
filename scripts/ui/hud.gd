@@ -73,6 +73,7 @@ var _stack := VBoxContainer.new()  # backpack, and the loot bag under it
 var _quick: Array[ItemSlot] = []
 var _drop_zone := DropZone.new()
 var _boss_bar := BossBar.new()
+var event_banner := EventBanner.new()
 var interaction := InteractionCard.new()
 var chat: ChatPanel
 var social_panel: SocialPanel
@@ -138,6 +139,13 @@ func _ready() -> void:
 	_boss_bar.offset_left = -boss_width * 0.5
 	_boss_bar.offset_right = boss_width * 0.5
 	root.add_child(_boss_bar)
+	# Under it: world-wide notices (the realm closing, the castle's March).
+	event_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	event_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	event_banner.offset_left = -260
+	event_banner.offset_right = 260
+	event_banner.offset_top = MARGIN + AccountBar.HEADER_HEIGHT + 8
+	root.add_child(event_banner)
 
 	# Bottom center: health and magic.
 	var bars := VBoxContainer.new()
@@ -584,6 +592,7 @@ func _profile_process(_delta: float) -> void:
 	player.ui_blocked = tab or interaction.opened or account_bar.is_open()
 	_boss_bar.track(Boss.nearest_active(player.global_position))
 	quest_banner.boss_visible = _boss_bar.visible
+	event_banner.offset_top = (_boss_bar.position.y + _boss_bar.size.y + 8.0) if _boss_bar.visible else MARGIN + AccountBar.HEADER_HEIGHT + 8
 	toasts.position.y = quest_banner.position.y + quest_banner.size.y + 10.0 if quest_banner.visible else MARGIN + 116
 	# Only catch drops while something is being dragged (so clicks still shoot).
 	_drop_zone.mouse_filter = Control.MOUSE_FILTER_STOP if dragging else Control.MOUSE_FILTER_IGNORE

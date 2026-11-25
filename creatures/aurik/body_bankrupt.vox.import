@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ckm7h4l03r61b"
+path="res://.godot/imported/body_bankrupt.vox-1c7da9a583f91d99fa09074de5194726.tscn"
+
+[deps]
+
+source_file="res://creatures/aurik/body_bankrupt.vox"
+dest_files=["res://.godot/imported/body_bankrupt.vox-1c7da9a583f91d99fa09074de5194726.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

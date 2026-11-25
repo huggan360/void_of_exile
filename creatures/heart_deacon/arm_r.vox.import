@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://qhyduvef7cjv"
+path="res://.godot/imported/arm_r.vox-bc1520372ddcc0021a61588781730d78.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_deacon/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-bc1520372ddcc0021a61588781730d78.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

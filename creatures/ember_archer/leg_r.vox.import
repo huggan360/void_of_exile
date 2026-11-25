@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bwxfrhdssayv3"
+path="res://.godot/imported/leg_r.vox-65334c61778d58680f7aedf4a3d9140b.tscn"
+
+[deps]
+
+source_file="res://creatures/ember_archer/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-65334c61778d58680f7aedf4a3d9140b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

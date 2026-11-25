@@ -10,7 +10,7 @@ var site: Dictionary  # {id, pack, pos, seed}
 var members: Array[Enemy] = []
 var leader: Enemy
 ## Optional coordinated idle route; follows the living patrol leader.
-var patrol: EnemyPatrol
+var patrol  # EnemyPatrol, or anything with direction(actor, delta) (CastleMarch)
 ## Captured at wake, so saved finite survivors remain finite after table updates.
 var respawn_time := 120.0
 

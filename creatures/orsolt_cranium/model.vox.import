@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ckj81kid842vl"
+path="res://.godot/imported/model.vox-617342c2fb6a49d2365347d106c1e77f.tscn"
+
+[deps]
+
+source_file="res://creatures/orsolt_cranium/model.vox"
+dest_files=["res://.godot/imported/model.vox-617342c2fb6a49d2365347d106c1e77f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

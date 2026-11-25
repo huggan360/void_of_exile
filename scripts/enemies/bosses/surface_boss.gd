@@ -14,7 +14,12 @@ var glow_alt := Color.WHITE
 func room_radius() -> float:
 	var world := director.world as DungeonWorld
 	if world and world.layout.rooms.size() > 1:
-		return float(world.layout.rooms[1].radius)
+		# Its own room: the boss hall, or a miniboss's (the Hollow Heart's courtiers).
+		var home := Vector2(encounter_center.x, encounter_center.z) if encounter_center != Vector3.ZERO else Vector2(global_position.x, global_position.z)
+		var best := 1
+		for i in world.layout.rooms.size():
+			if Vector2(world.layout.rooms[i].center).distance_to(home) < Vector2(world.layout.rooms[best].center).distance_to(home): best = i
+		return float(world.layout.rooms[best].radius)
 	return 16.0
 
 

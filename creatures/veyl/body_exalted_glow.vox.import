@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d3ood8jnfak0j"
+path="res://.godot/imported/body_exalted_glow.vox-7f3a110e084b93bebd8ddef2607bf4ca.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/body_exalted_glow.vox"
+dest_files=["res://.godot/imported/body_exalted_glow.vox-7f3a110e084b93bebd8ddef2607bf4ca.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

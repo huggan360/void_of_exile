@@ -930,7 +930,7 @@ func _music_plan() -> Dictionary:
 		# Keep the overlay running across the handoff from the cinematic to
 		# the first network snapshot of the king, without restarting it.
 		var king_fighting := castle_king == null or castle_king.state in [Enemy.State.INTRO, Enemy.State.ACTIVE, Enemy.State.RETURNING]
-		var king_active := stage in [4, 5] and king_fighting
+		var king_active := stage in [6, 7] and king_fighting  # CastleEncounter THRONE, KING
 		var serial := castle_king.intro_serial if castle_king != null else 0
 		return {bed = "music.battle3.layer1", layer = "music.battle3.layer2" if king_active else "",
 			encounter = "%s/hollow_king/%d" % [world_key, serial]}

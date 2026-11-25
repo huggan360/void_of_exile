@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b84xkr6qtjcdy"
+path="res://.godot/imported/body.vox-92e2ff7bbca6da1c1f10dcee1a1f1e0a.tscn"
+
+[deps]
+
+source_file="res://creatures/wine_wraith/body.vox"
+dest_files=["res://.godot/imported/body.vox-92e2ff7bbca6da1c1f10dcee1a1f1e0a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

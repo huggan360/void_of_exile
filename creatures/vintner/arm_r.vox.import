@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dtwmv8asw4g65"
+path="res://.godot/imported/arm_r.vox-7760e8f8ca1dd82f0956a5e8bcc7bfa1.tscn"
+
+[deps]
+
+source_file="res://creatures/vintner/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-7760e8f8ca1dd82f0956a5e8bcc7bfa1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

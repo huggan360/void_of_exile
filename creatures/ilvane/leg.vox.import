@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bucp13veviaoc"
+path="res://.godot/imported/leg.vox-229c4df0092c1a59d61e4080d519c965.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/leg.vox"
+dest_files=["res://.godot/imported/leg.vox-229c4df0092c1a59d61e4080d519c965.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

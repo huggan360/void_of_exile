@@ -24,6 +24,9 @@ const DEBUFFS := {
 	amber_colossus = ["speed", "dexterity"], veil_herald = ["quiet", "dexterity"],
 	selenarch = ["quiet", "attack"], brood_matriarch = ["speed", "defense"],
 	stormeye_tyrant = ["static", "drunk"], hollow_king = ["attack", "quiet"],
+	# The endgame (docs/ENDGAME.md).
+	ysolde = ["drunk", "speed"], orsolt = ["quiet", "dexterity"], aurik = ["defense", "dexterity"],
+	ilvane = ["quiet", "attack"], brannoc = ["defense", "speed"], veyl = ["quiet", "attack"],
 }
 
 

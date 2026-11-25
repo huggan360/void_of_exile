@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bw0883f2j35r4"
+path="res://.godot/imported/body_dusk_glow.vox-6baea6180e9eeb3b10ffb5d94fd2dcf3.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/body_dusk_glow.vox"
+dest_files=["res://.godot/imported/body_dusk_glow.vox-6baea6180e9eeb3b10ffb5d94fd2dcf3.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

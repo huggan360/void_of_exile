@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bq8ekj7jedsnx"
+path="res://.godot/imported/cloth_l_dusk.vox-0ed0ed14935175bd154f03c4a7275afa.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/cloth_l_dusk.vox"
+dest_files=["res://.godot/imported/cloth_l_dusk.vox-0ed0ed14935175bd154f03c4a7275afa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

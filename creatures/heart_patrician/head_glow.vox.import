@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cd0sxh5wy0t0r"
+path="res://.godot/imported/head_glow.vox-154889b9e181d4284e2b9b3669db1289.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_patrician/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-154889b9e181d4284e2b9b3669db1289.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

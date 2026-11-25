@@ -22,7 +22,7 @@ func despawn(id: String) -> void:
 	server._to_realm(portal.realm, Vector3.INF, ["dng-", id])
 
 ## story: a campaign's portal, open until its dungeon's boss falls.
-func spawn(realm_id: String, pos: Vector3, dungeon: String, exit := false, story := false) -> Dictionary:
+func spawn(realm_id: String, pos: Vector3, dungeon: String, exit := false, story := false, lifetime := 30.0) -> Dictionary:
 	if not server.realms.has(realm_id) or Dungeons.definition(dungeon).is_empty(): return {}
 	if story:
 		pos = Campaigns.open_spot(pos, server.realms[realm_id].world)
@@ -31,7 +31,7 @@ func spawn(realm_id: String, pos: Vector3, dungeon: String, exit := false, story
 		pos = _level_spot(pos, server.realms[realm_id].world)
 	_serial += 1
 	var portal := {id = "portal_%d" % _serial, realm = realm_id, pos = pos, dungeon = dungeon,
-		exit = exit, expires = -1.0 if exit or story else Net.now() + 30.0, instance = "", story = story}
+		exit = exit, expires = -1.0 if exit or story else Net.now() + lifetime, instance = "", story = story}
 	portals[portal.id] = portal
 	server._to_realm(realm_id, Vector3.INF, ["dng+", wire(portal)])
 	return portal
@@ -71,6 +71,8 @@ func entered(p: Dictionary) -> void:
 	p.erase("dungeon_arrival")
 	if str(grants.get(p.player_id, "")) == p.realm: grants.erase(p.player_id)
 	var realm: RealmInstance = server.realms.get(p.realm)
+	if realm and realm.world is DungeonWorld and (realm.world as DungeonWorld).gate_open:
+		server._to_peer(p.peer_id, ["castle", "gate_open", false, ""])
 	if realm and realm.record.has("dungeon"):
 		server._to_peer(p.peer_id, ["dng+", {id = "spawn_exit", pos = realm.world.spawn_point + Vector3(0, 0, 4), dungeon = realm.record.dungeon, exit = true, remaining = -1.0}])
 	for portal: Dictionary in portals.values():
@@ -80,6 +82,11 @@ func enemy_killed(realm_id: String, definition: EnemyDef, pos: Vector3) -> void:
 	var realm: RealmInstance = server.realms.get(realm_id)
 	if realm == null: return
 	if realm.record.has("dungeon"):
+		# A winged dungeon's courtier opens the gate into the boss's hall.
+		var world := realm.world as DungeonWorld
+		if world and not world.wing.is_empty() and definition.id == str(world.wing.get("miniboss", "")) and not world.gate_open:
+			world.open_gate(false)
+			server._to_realm(realm_id, Vector3.INF, ["castle", "gate_open", true, definition.enemy_name])
 		if definition.id == Dungeons.definition(realm.record.dungeon).boss:
 			# A campaign's story portals stay until its whole chain is done.
 			for id: String in portals.keys():
@@ -89,12 +96,19 @@ func enemy_killed(realm_id: String, definition: EnemyDef, pos: Vector3) -> void:
 			var follow := str(Dungeons.definition(realm.record.dungeon).get("follow_up", ""))
 			var rule: Variant = definition.get("follow_up")
 			var chance := float(rule.get("chance", 0.5)) if rule is Dictionary else 0.5
+			var lifetime := float(rule.get("lifetime", 30.0)) if rule is Dictionary else 30.0
 			var campaigns: CampaignServer = server.campaigns if is_instance_valid(server.campaigns) else null
 			if follow != "" and not (campaigns and campaigns.story_dungeon(realm_id)) and randf() < chance:
-				spawn(realm_id, pos + Vector3(4, 0, 0), follow)
+				spawn(realm_id, pos + Vector3(4, 0, 0), follow, false, false, lifetime)
 			if campaigns: campaigns.dungeon_cleared(realm_id, pos)
-	elif not definition.portal_drop.is_empty() and randf() < minf(PORTAL_DROP_CAP, float(definition.portal_drop.chance) * PORTAL_DROP_RATE):
-		spawn(realm_id, pos, str(definition.portal_drop.dungeon))
+	elif not definition.portal_drop.is_empty():
+		var drop: Dictionary = definition.portal_drop
+		# Some portals always open (Morgrave's Reliquary), and stay longer.
+		if drop.get("always", false) or randf() < minf(PORTAL_DROP_CAP, float(drop.chance) * PORTAL_DROP_RATE):
+			spawn(realm_id, pos + drop.get("offset", Vector3.ZERO), str(drop.dungeon), false, false, float(drop.get("lifetime", 30.0)))
+		# A public castle's way home opens beside it (docs/ENDGAME.md).
+		if drop.get("exit_home", false) and realm.record.get("public", false):
+			spawn(realm_id, pos + drop.get("offset", Vector3.ZERO) + Vector3(-6, 0, 0), str(drop.dungeon), true)
 
 func interact(p: Dictionary, id: String) -> void:
 	if p.dead or p.switching or not p.joined: return

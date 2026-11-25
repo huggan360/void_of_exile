@@ -1,0 +1,220 @@
+{
+  "voxel_size": 0.07,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -18,
+        -1,
+        -9
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "body_rally": {
+      "frame_min": [
+        -18,
+        -1,
+        -9
+      ],
+      "glow": true
+    },
+    "head_rally": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "body_last_stand": {
+      "frame_min": [
+        -18,
+        -1,
+        -9
+      ],
+      "glow": true
+    },
+    "head_last_stand": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -4,
+        -4,
+        -4
+      ]
+    },
+    "leg": {
+      "frame_min": [
+        -4,
+        -11,
+        -7
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -13,
+        -19,
+        -11
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -15,
+        -8
+      ]
+    },
+    "cloth": {
+      "frame_min": [
+        -5,
+        -17,
+        -3
+      ]
+    },
+    "arm_l_rally": {
+      "frame_min": [
+        -13,
+        -19,
+        -11
+      ]
+    },
+    "arm_r_rally": {
+      "frame_min": [
+        -4,
+        -15,
+        -8
+      ],
+      "glow": true
+    },
+    "arm_l_last_stand": {
+      "frame_min": [
+        -13,
+        -19,
+        -11
+      ],
+      "glow": true
+    },
+    "arm_r_last_stand": {
+      "frame_min": [
+        -4,
+        -15,
+        -8
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        43,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -4,
+        -4
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "leg_l": {
+      "part": "leg",
+      "pivot": [
+        -4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg",
+      "pivot": [
+        4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -12,
+        37,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        12,
+        37,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "cloth": {
+      "part": "cloth",
+      "pivot": [
+        0,
+        21,
+        -6
+      ],
+      "role": "cloth",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    3,
+    -10,
+    -4
+  ],
+  "generator": "make_endgame_courtiers.py",
+  "height_m": 4.2,
+  "animation_style": "cantor",
+  "hand_limb": "arm_r",
+  "hover": 0,
+  "bob": 0.012,
+  "waddle": 0.08,
+  "glow_strength": 1.1,
+  "variants": {
+    "rally": {
+      "body": "body_rally",
+      "head": "head_rally",
+      "arm_l": "arm_l_rally",
+      "arm_r": "arm_r_rally"
+    },
+    "last_stand": {
+      "body": "body_last_stand",
+      "head": "head_last_stand",
+      "arm_l": "arm_l_last_stand",
+      "arm_r": "arm_r_last_stand"
+    }
+  }
+}

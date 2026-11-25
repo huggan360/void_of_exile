@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ixvdt3esgou3"
+path="res://.godot/imported/model.vox-fcff647532ba44102acdc1d9a2139bd6.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/quill_bolt/model.vox"
+dest_files=["res://.godot/imported/model.vox-fcff647532ba44102acdc1d9a2139bd6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

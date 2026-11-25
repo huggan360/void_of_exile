@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://droyfnl1448xs"
+path="res://.godot/imported/head_rally_glow.vox-b4307a2fc51f88ea998b6df5bb9fd386.tscn"
+
+[deps]
+
+source_file="res://creatures/brannoc/head_rally_glow.vox"
+dest_files=["res://.godot/imported/head_rally_glow.vox-b4307a2fc51f88ea998b6df5bb9fd386.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

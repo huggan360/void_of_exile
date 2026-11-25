@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://4wh1p3xe0ntj"
+path="res://.godot/imported/cloth_r.vox-7b1bd4e0bf4cc1ffcfdebfade7538332.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_officer/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-7b1bd4e0bf4cc1ffcfdebfade7538332.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

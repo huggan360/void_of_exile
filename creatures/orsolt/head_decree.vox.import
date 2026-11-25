@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cml7t8v4stusf"
+path="res://.godot/imported/head_decree.vox-3df8dcafb5f5a8f868e53fb54f2443b2.tscn"
+
+[deps]
+
+source_file="res://creatures/orsolt/head_decree.vox"
+dest_files=["res://.godot/imported/head_decree.vox-3df8dcafb5f5a8f868e53fb54f2443b2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

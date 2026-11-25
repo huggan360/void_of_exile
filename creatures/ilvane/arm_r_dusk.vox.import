@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b6v70kahd06di"
+path="res://.godot/imported/arm_r_dusk.vox-f82bd5e35c8f9b56c9a6ddeb95b93072.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/arm_r_dusk.vox"
+dest_files=["res://.godot/imported/arm_r_dusk.vox-f82bd5e35c8f9b56c9a6ddeb95b93072.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

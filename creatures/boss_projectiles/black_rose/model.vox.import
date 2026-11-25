@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cmvw2ojjdf3ik"
+path="res://.godot/imported/model.vox-2d38f60c9c60404b8bac2310faa2098e.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/black_rose/model.vox"
+dest_files=["res://.godot/imported/model.vox-2d38f60c9c60404b8bac2310faa2098e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

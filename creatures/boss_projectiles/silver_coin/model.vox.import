@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d1lh0gm30xn7i"
+path="res://.godot/imported/model.vox-3ff548bb60ec2ac12734b4e58803d0ab.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/silver_coin/model.vox"
+dest_files=["res://.godot/imported/model.vox-3ff548bb60ec2ac12734b4e58803d0ab.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -6,12 +6,12 @@ extends RefCounted
 ## part in the theme's blinking and ripples (GlowRipples); their bases are the
 ## points the plants "talk" from.
 
-const THEMES := ["sporewomb", "shipwreck", "jade_temple", "afterlife", "ice_barrow", "glass_maze", "cathedral", "starless"]
+const THEMES := ["sporewomb", "shipwreck", "jade_temple", "afterlife", "ice_barrow", "glass_maze", "cathedral", "starless", "reliquary", "hollow_heart"]
 ## Themes whose big rooms get a ring of their first prop (pillars, candles...).
-const RINGED := ["jade_temple", "ice_barrow", "glass_maze", "cathedral"]
+const RINGED := ["jade_temple", "ice_barrow", "glass_maze", "cathedral", "hollow_heart"]
 ## How much of the wall gets growth.
 const GROWTH := {sporewomb = 0.16, shipwreck = 0.14, jade_temple = 0.12, afterlife = 0.34, ice_barrow = 0.1,
-	glass_maze = 0.12, cathedral = 0.1, starless = 0.12}
+	glass_maze = 0.12, cathedral = 0.1, starless = 0.12, reliquary = 0.14, hollow_heart = 0.1}
 
 var s: DungeonScenery
 var rng: RandomNumberGenerator
@@ -33,6 +33,8 @@ func props() -> Array[Callable]:
 		"ice_barrow": return [_runestone, _cairn, _ice_spikes, _frozen_warrior, _runestone, _shield_rack]
 		"glass_maze": return [_glass_obelisk, _prisms, _mirror, _glass_dune, _glass_obelisk, _lens_stand]
 		"cathedral": return [_candelabra, _pews, _angel, _organ, _candelabra, _fallen_bell]
+		"reliquary": return [_cask_rack, _wine_rack, _reliquary_shelves, _tasting_table, _broken_wine, _cellar_pillar]
+		"hollow_heart": return [_heart_column, _heart_brazier, _courtier_statue, _heart_urn, _fallen_column, _teal_shard]
 		_: return [_floating_pillar, _star_cluster, _mended_statue, _void_crystal, _floating_pillar, _halo_piece]
 
 
@@ -45,6 +47,8 @@ func lamp(at: Vector3) -> void:
 		"ice_barrow": _cold_brazier(at)
 		"glass_maze": _lens_lamp(at)
 		"cathedral": _candle_tree(at)
+		"reliquary": _cellar_chandelier(at)
+		"hollow_heart": _heart_lamp(at)
 		_: _star_brazier(at)
 
 
@@ -59,6 +63,8 @@ func wall_growth(base: Vector3, n: Vector3, t: Vector3) -> void:
 		"ice_barrow": _icicles(base, n, t)
 		"glass_maze": _wall_prisms(base, n, t)
 		"cathedral": _wall_candles(base, n, t)
+		"reliquary": _cellar_wall(base, n, t)
+		"hollow_heart": _heart_wall(base, n, t)
 		_: _gold_seam(base, n, t)
 
 
@@ -627,6 +633,289 @@ func _wall_candles(base: Vector3, n: Vector3, t: Vector3) -> void:
 	for k in 3:  # wax pooled under them
 		s._voxel(base + t * rng.randf_range(-0.4, 0.4) + Vector3.UP * 0.02 - n * 0.1, Vector3(0.2, 0.03, 0.2), WAX.darkened(0.1))
 	s.glow_point(base + Vector3.UP * 0.4)
+
+
+# --- The Reliquary -------------------------------------------------------------------
+
+const CELLAR_OAK := Color("60402b")
+const CELLAR_IRON := Color("292831")
+const BLACK_WINE := Color("300e20")
+
+
+func _wine_pool(at: Vector3, radius: float) -> void:
+	for z in range(-2, 3):
+		for x in range(-3, 4):
+			if Vector2(x / 3.0, z / 2.0).length() > 1.0: continue
+			s._voxel(at + Vector3(x * radius / 3.0, 0.025, z * radius * 0.33), Vector3(radius * 0.35, 0.035, radius * 0.35), BLACK_WINE.lightened(0.03 * ((x + z) % 2)))
+	for k in 3:  # reflected candlelight on the black surface
+		s.glow(at + Vector3((k - 1) * radius * 0.3, 0.05, -radius * 0.18), Vector3(radius * 0.2, 0.012, 0.04), Color("82374c"), 0.25, 0.15, 0.35)
+	s.glow_point(at + Vector3.UP * 0.05)
+
+
+func _cask_rack(at: Vector3) -> void:
+	for x in [-0.9, 0.9]:
+		for z in [-0.35, 0.35]:
+			s._voxel(at + Vector3(x, 0.8, z), Vector3(0.12, 1.6, 0.12), CELLAR_OAK.darkened(0.2))
+	for y in [0.25, 1.08]:
+		s._voxel(at + Vector3(0, y, 0), Vector3(2.0, 0.12, 0.95), CELLAR_OAK)
+	for k in 3:
+		var p := at + Vector3((k - 0.5) * 0.88 if k < 2 else 0.0, 0.68 if k < 2 else 1.51, 0)
+		for z in 7:
+			var w := 0.68 if z in [0, 6] else 0.78
+			var hoop := z in [1, 5]
+			s._voxel(p + Vector3(0, 0, (z - 3) * 0.14), Vector3(w, w, 0.14), CELLAR_IRON if hoop else CELLAR_OAK.lightened(0.06 * (z % 2)))
+		for x in [-0.2, 0.0, 0.2]:  # stave seams across the front ends
+			s._voxel(p + Vector3(x, 0, -0.496), Vector3(0.025, 0.62, 0.018), CELLAR_OAK.darkened(0.3))
+		if k == 0 or rng.randf() < 0.35:
+			var tap := p + Vector3(0, -0.12, -0.6)
+			s._voxel(tap, Vector3(0.1, 0.1, 0.25), CELLAR_IRON)
+			s._voxel(tap + Vector3(0, 0.1, -0.04), Vector3(0.22, 0.06, 0.06), CELLAR_IRON.lightened(0.15))
+			var drip := Vector3(tap.x, at.y, tap.z - 0.1)
+			for y in 4:
+				s._voxel(drip + Vector3.UP * (tap.y - at.y) * (y + 0.5) / 4.0, Vector3(0.035, (tap.y - at.y) / 4.0, 0.035), BLACK_WINE)
+			_wine_pool(drip, 0.4)
+
+
+func _wine_rack(at: Vector3) -> void:
+	for x in [-0.75, 0.75]:
+		_stack(at + Vector3(x, 0, 0), 14, 0.2, 0.14, CELLAR_OAK)
+	for y in 4:
+		var shelf := at + Vector3(0, 0.25 + y * 0.65, 0)
+		s._voxel(shelf, Vector3(1.6, 0.1, 0.6), CELLAR_OAK.darkened(0.12))
+		for x in 5:
+			var bottle := shelf + Vector3((x - 2) * 0.28, 0.22, 0)
+			s._voxel(bottle, Vector3(0.18, 0.34, 0.2), Color("18362d") if (x + y) % 2 else Color("291b31"))
+			s._voxel(bottle + Vector3(0, 0.23, 0), Vector3(0.07, 0.12, 0.08), Color("111c21"))
+			s._voxel(bottle + Vector3(0, 0, -0.105), Vector3(0.1, 0.12, 0.02), Color("a99877"))
+
+
+func _reliquary_shelves(at: Vector3) -> void:
+	for x in [-0.85, 0.85]:
+		_stack(at + Vector3(x, 0, 0), 12, 0.2, 0.12, CELLAR_OAK.darkened(0.15))
+	for y in 3:
+		var shelf := at + Vector3(0, 0.22 + y * 0.75, 0)
+		s._voxel(shelf, Vector3(1.8, 0.12, 0.65), CELLAR_OAK)
+		for x in 3:
+			var p := shelf + Vector3((x - 1) * 0.55, 0.06, 0)
+			var silver := Color("a9a7b6") if (x + y) % 2 else Color("63405f")
+			for k in 4:
+				var w := 0.32 if k in [1, 2] else 0.22
+				s._voxel(p + Vector3(0, k * 0.12 + 0.06, 0), Vector3(w, 0.12, w), silver.darkened(k * 0.03))
+			s._voxel(p + Vector3(0, 0.53, 0), Vector3(0.28, 0.06, 0.28), Color("b8b0bc"))
+			s.glow(p + Vector3(0, 0.26, -0.17), Vector3(0.09, 0.1, 0.025), Color("bd3f59"), 0.35, 0.2, 0.25)
+		s.glow_point(shelf + Vector3.UP * 0.3)
+
+
+func _tasting_table(at: Vector3) -> void:
+	for x in [-1.05, 1.05]:
+		for z in [-0.35, 0.35]:
+			s._voxel(at + Vector3(x, 0.45, z), Vector3(0.15, 0.9, 0.15), CELLAR_OAK.darkened(0.15))
+	for z in 5:
+		s._voxel(at + Vector3(0, 0.96, (z - 2) * 0.2), Vector3(2.6, 0.15, 0.18), CELLAR_OAK.lightened(0.03 * (z % 2)))
+	for x in [-0.9, -0.45, 0.45, 0.9]:
+		var p := at + Vector3(x, 1.04, -0.2 if x < 0 else 0.2)
+		s._voxel(p + Vector3.UP * 0.025, Vector3(0.18, 0.05, 0.18), Color("aaa4b2"))
+		s._voxel(p + Vector3.UP * 0.13, Vector3(0.045, 0.18, 0.045), Color("aaa4b2"))
+		s._voxel(p + Vector3.UP * 0.26, Vector3(0.19, 0.14, 0.19), Color("c4bcc6"))
+		s._voxel(p + Vector3.UP * 0.335, Vector3(0.14, 0.015, 0.14), BLACK_WINE)
+	_stack(at + Vector3.UP * 1.04, 3, 0.12, 0.08, CELLAR_IRON)
+	s._voxel(at + Vector3(0, 1.4, 0), Vector3(0.7, 0.06, 0.07), CELLAR_IRON)
+	for x in [-0.32, 0.0, 0.32]:
+		_candle(at + Vector3(x, 1.44, 0), 5 if x == 0 else 3)
+	s.glow_point(at + Vector3.UP * 1.8)
+
+
+func _broken_wine(at: Vector3) -> void:
+	_wine_pool(at, 1.1)
+	for k in 11:
+		var p := at + _jit(0.85) + Vector3.UP * 0.1
+		s._voxel(p, Vector3(0.08, 0.1 + (k % 3) * 0.04, 0.18), Color("244c3e") if k % 2 else Color("44304e"))
+		if k % 3 == 0:
+			s.glow(p + Vector3.UP * 0.1, Vector3(0.07, 0.025, 0.1), Color("adc9bd"), 0.3, 0.35, 0.3)
+	s._voxel(at + Vector3(0.4, 0.12, 0.2), Vector3(0.35, 0.14, 0.14), Color("182c29"))
+	s._voxel(at + Vector3(0.62, 0.12, 0.2), Vector3(0.16, 0.07, 0.07), Color("182c29"))
+
+
+func _cellar_sconce(base: Vector3, n: Vector3, t: Vector3) -> void:
+	s._voxel(base, Vector3.ONE * 0.06 + t.abs() * 0.18 + Vector3.UP * 0.35, CELLAR_IRON)
+	s._voxel(base - n * 0.16, Vector3.ONE * 0.07 + n.abs() * 0.32, CELLAR_IRON)
+	var cup := base - n * 0.32
+	s._voxel(cup, Vector3(0.26, 0.06, 0.26), CELLAR_IRON)
+	_candle(cup + Vector3.UP * 0.04, 5)
+	s.glow_point(cup + Vector3.UP * 0.45)
+
+
+func _cellar_pillar(at: Vector3) -> void:
+	_stack(at, 13, 0.22, 0.65, Color("777181"))
+	for y in [0.12, 2.9]:
+		s._voxel(at + Vector3.UP * y, Vector3(0.85, 0.2, 0.85), Color("98909e"))
+	_cellar_sconce(at + Vector3(0, 1.7, -0.35), Vector3.BACK, Vector3.RIGHT)
+
+
+func _cellar_chandelier(at: Vector3) -> void:
+	for y in 8:
+		var w := 0.14 if y % 2 else 0.07
+		s._voxel(at + Vector3(0, 2.65 + y * 0.18, 0), Vector3(w, 0.2, 0.21 - w), CELLAR_IRON.lightened(0.08))
+	for k in 16:
+		var a := k * TAU / 16.0
+		var p := at + Vector3(cos(a) * 0.85, 2.25, sin(a) * 0.85)
+		s._voxel(p, Vector3(0.34, 0.12, 0.34), CELLAR_IRON)
+		if k % 4 == 0:
+			for i in 4:
+				s._voxel(at + Vector3(cos(a) * i * 0.22, 2.65 - i * 0.12, sin(a) * i * 0.22), Vector3.ONE * 0.09, CELLAR_IRON)
+		if k % 2 == 0: _candle(p + Vector3.UP * 0.08, 4)
+	s.glow_point(at + Vector3.UP * 2.6)
+
+
+func _cellar_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	var kind := rng.randf()
+	if kind < 0.25:
+		var glass := Color("b53b58") if rng.randf() < 0.5 else Color("48a774")
+		for y in 6:
+			var w := 0.5 if y < 5 else 0.26
+			var p := base + Vector3.UP * (0.4 + y * 0.22) - n * 0.04
+			s.glow(p, Vector3.ONE * 0.05 + t.abs() * w + Vector3.UP * 0.2, glass.lightened(0.12 * (y % 2)), 0.7, 0.15, 0.65)
+			for side in [-1.0, 1.0]:
+				s._voxel(p + t * side * (w * 0.5 + 0.05), Vector3.ONE * 0.09 + Vector3.UP * 0.15, CELLAR_OAK)
+			s._voxel(p - n * 0.04, Vector3.ONE * 0.04 + Vector3.UP * 0.18, CELLAR_IRON)
+		s._voxel(base + Vector3.UP * 0.25, Vector3.ONE * 0.1 + t.abs() * 0.65, CELLAR_OAK)
+		s.glow_point(base + Vector3.UP)
+	elif kind < 0.6:
+		_cellar_sconce(base + Vector3.UP * 1.2, n, t)
+	else:
+		for k in 3:
+			var h := rng.randi_range(5, 11)
+			var p := base + t * (k - 1) * 0.22 - n * 0.08
+			for y in h:
+				s._voxel(p + Vector3.UP * (y * 0.16 + 0.09), Vector3.ONE * 0.04 + t.abs() * (0.06 + y * 0.006) + Vector3.UP * 0.13, BLACK_WINE)
+			s.glow(p - n * 0.025 + Vector3.UP * 0.08, Vector3.ONE * 0.06, Color("852b45"), 0.3, 0.15, 0.25)
+		s.glow_point(base + Vector3.UP * 0.2)
+
+
+# --- The Hollow Heart ---------------------------------------------------------------
+
+const HEART_NAVY := Color("202c48")
+const HEART_GOLD := Color("d5ad51")
+const HEART_TEAL := Color("48d6cb")
+
+
+func _heart_column(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.12, Vector3(1.0, 0.24, 1.0), HEART_NAVY.lightened(0.12))
+	_stack(at + Vector3.UP * 0.24, 15, 0.24, 0.54, HEART_NAVY)
+	for y in 12:
+		for side in [-1.0, 1.0]:
+			for axis in [Vector3.RIGHT, Vector3.BACK]:
+				s._voxel(at + axis * side * 0.3 + Vector3.UP * (0.42 + y * 0.28), Vector3(0.12, 0.28, 0.12), HEART_NAVY.lightened(0.1))
+	for y in 3:
+		var w := 0.72 + y * 0.18
+		s._voxel(at + Vector3.UP * (3.9 + y * 0.14), Vector3(w, 0.14, w), HEART_GOLD.darkened(0.08 * (y % 2)))
+
+
+func _heart_fire(at: Vector3) -> void:
+	for k in 7:
+		var w := 0.3 - k * 0.033
+		s.glow(at + _jit(0.09) + Vector3.UP * (k * 0.12 + 0.1), Vector3(w, 0.2, w), Color("ce244e").lerp(Color("ffe0ae"), k / 7.0), 1.0, 1.8, 0.85)
+	s.glow_point(at + Vector3.UP * 0.35)
+
+
+func _heart_bowl(at: Vector3) -> void:
+	for y in 3:
+		var w := 0.32 + y * 0.18
+		s._voxel(at + Vector3.UP * y * 0.1, Vector3(w, 0.1, w), HEART_GOLD.darkened(0.12 if y == 0 else 0.0))
+	s._voxel(at + Vector3.UP * 0.26, Vector3(0.52, 0.04, 0.52), Color("381b2b"))
+	_heart_fire(at + Vector3.UP * 0.28)
+
+
+func _heart_brazier(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.08, Vector3(0.65, 0.16, 0.65), HEART_GOLD.darkened(0.18))
+	_stack(at + Vector3.UP * 0.16, 5, 0.18, 0.24, HEART_GOLD, 0.3)
+	_heart_bowl(at + Vector3.UP * 1.1)
+
+
+func _courtier_statue(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.22, Vector3(1.0, 0.44, 0.85), HEART_NAVY.lightened(0.12))
+	s._voxel(at + Vector3.UP * 0.49, Vector3(1.08, 0.1, 0.93), HEART_GOLD.darkened(0.15))
+	_stack(at + Vector3.UP * 0.54, 7, 0.2, 0.65, HEART_NAVY, 0.5)
+	s._voxel(at + Vector3(0, 2.12, 0), Vector3(0.35, 0.4, 0.32), HEART_NAVY.lightened(0.15))
+	for side in [-1.0, 1.0]:
+		s._voxel(at + Vector3(side * 0.4, 1.52, 0), Vector3(0.16, 0.8, 0.2), HEART_NAVY.lightened(0.06))
+		for k in 4:
+			s._voxel(at + Vector3(side * (0.22 + sin(k * 0.6) * 0.18), 2.3 + k * 0.14, 0.05 + k * 0.025), Vector3.ONE * (0.15 - k * 0.025), HEART_GOLD)
+		s._voxel(at + Vector3(side * 0.09, 2.15, -0.17), Vector3(0.06, 0.035, 0.025), HEART_GOLD)
+	s._voxel(at + Vector3(0, 1.7, -0.25), Vector3(0.2, 0.08, 0.06), HEART_GOLD)
+
+
+func _heart_urn(at: Vector3) -> void:
+	_stack(at, 4, 0.2, 0.55, HEART_NAVY)
+	s._voxel(at + Vector3.UP * 0.85, Vector3(0.75, 0.1, 0.75), HEART_GOLD.darkened(0.15))
+	for y in 7:
+		var w := 0.6 if y in [2, 3, 4] else 0.36
+		s._voxel(at + Vector3.UP * (1.0 + y * 0.14), Vector3(w, 0.14, w), HEART_GOLD.lightened(0.06 * (y % 2)))
+	for side in [-1.0, 1.0]:
+		for y in 3:
+			s._voxel(at + Vector3(side * 0.4, 1.35 + y * 0.13, 0), Vector3(0.09, 0.14, 0.1), HEART_GOLD)
+	s._voxel(at + Vector3.UP * 1.98, Vector3(0.46, 0.08, 0.46), HEART_GOLD)
+	s._voxel(at + Vector3.UP * 2.08, Vector3.ONE * 0.13, HEART_GOLD.lightened(0.15))
+
+
+func _fallen_column(at: Vector3) -> void:
+	for k in 3:
+		var p := at + Vector3((k - 1) * 0.9, 0.3, (k % 2) * 0.3)
+		for x in 3:
+			s._voxel(p + Vector3((x - 1) * 0.22, 0, 0), Vector3(0.22, 0.56, 0.56), HEART_NAVY.lightened(0.05 * (x % 2)))
+		for side in [-1.0, 1.0]:
+			s._voxel(p + Vector3(0, 0.31, side * 0.18), Vector3(0.62, 0.08, 0.08), HEART_NAVY.lightened(0.12))
+	s._voxel(at + Vector3(1.0, 0.15, -0.6), Vector3(0.8, 0.28, 0.7), HEART_GOLD.darkened(0.1))
+	for k in 5:
+		s._voxel(at + _jit(1.1) + Vector3.UP * 0.08, Vector3(0.18, 0.16, 0.22), HEART_NAVY.lightened(0.08))
+
+
+func _teal_shard(at: Vector3) -> void:
+	for y in 11:
+		var p := at + Vector3(0, y * 0.22 + 0.12, y * 0.045)
+		var width := 3 if y < 7 else 2 if y < 9 else 1
+		for x in width:
+			s.glow(p + Vector3((x - 1) * 0.2, 0, 0), Vector3(0.18, 0.21, 0.07), Color("dbfff4") if (x + y) % 5 == 0 else HEART_TEAL, 0.7, 0.18, 0.7)
+		s._voxel(p + Vector3(-0.34, 0, 0), Vector3(0.08, 0.22, 0.1), HEART_GOLD)
+		if y % 3 == 0:
+			s._voxel(p + Vector3(-0.1, 0, -0.05), Vector3(width * 0.2, 0.035, 0.035), HEART_GOLD.darkened(0.12))
+	s.glow_point(at + Vector3.UP * 1.2)
+
+
+func _heart_lamp(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.1, Vector3(0.65, 0.2, 0.65), HEART_GOLD.darkened(0.12))
+	_stack(at + Vector3.UP * 0.2, 12, 0.2, 0.14, HEART_GOLD)
+	for y in [0.4, 1.6, 2.5]:
+		s._voxel(at + Vector3.UP * y, Vector3(0.28, 0.08, 0.28), HEART_GOLD.lightened(0.12))
+	_heart_bowl(at + Vector3.UP * 2.65)
+
+
+func _heart_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	if rng.randf() < 0.65:
+		for y in 11:
+			var width := 3 if y < 9 else 1
+			var p := base + Vector3.UP * (0.35 + y * 0.26) - n * 0.06
+			for x in width:
+				var pane := p + t * (x - (width - 1) * 0.5) * 0.22
+				s.glow(pane, Vector3.ONE * 0.04 + t.abs() * 0.16 + Vector3.UP * 0.2, Color("e2fff9") if x == 1 and y % 3 == 1 else HEART_TEAL, 0.8, 0.15, 0.8)
+			for side in [-1.0, 1.0]:
+				s._voxel(p + t * side * (width * 0.11 + 0.04), Vector3.ONE * 0.08 + Vector3.UP * 0.18, HEART_GOLD)
+			if y in [0, 3, 6, 8, 10]:
+				s._voxel(p - n * 0.04, Vector3.ONE * 0.06 + t.abs() * width * 0.22, HEART_GOLD)
+		s.glow_point(base + Vector3.UP * 1.7)
+	else:
+		var front := base - n * 0.13
+		s._voxel(base + Vector3.UP * 2.8, Vector3.ONE * 0.08 + t.abs() * 0.85, HEART_GOLD)
+		for y in 10:
+			var w := 0.62 if y < 8 else 0.62 - (y - 7) * 0.18
+			s._voxel(base + Vector3.UP * (2.65 - y * 0.2) - n * 0.06, Vector3.ONE * 0.04 + t.abs() * w + Vector3.UP * 0.18, HEART_NAVY.lightened(0.04 * (y % 2)))
+		# An open palm: wrist, palm, four upright fingers and an outstretched thumb.
+		s._voxel(front + Vector3.UP * 1.25, Vector3.ONE * 0.025 + t.abs() * 0.09 + Vector3.UP * 0.22, HEART_GOLD)
+		s._voxel(front + Vector3.UP * 1.52, Vector3.ONE * 0.025 + t.abs() * 0.25 + Vector3.UP * 0.28, HEART_GOLD)
+		for k in 4:
+			var h := 0.22 if k in [0, 3] else 0.3
+			s._voxel(front + t * (k - 1.5) * 0.078 + Vector3.UP * (1.68 + h * 0.5), Vector3.ONE * 0.018 + t.abs() * 0.035 + Vector3.UP * h, HEART_GOLD)
+		s._voxel(front - t * 0.2 + Vector3.UP * 1.55, Vector3.ONE * 0.025 + t.abs() * 0.1 + Vector3.UP * 0.1, HEART_GOLD)
 
 
 # --- The Starless Sepulchre -----------------------------------------------------------

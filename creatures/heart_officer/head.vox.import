@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ypnu4c3xisbi"
+path="res://.godot/imported/head.vox-f07f65e055082d459423ce823b69cb6b.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_officer/head.vox"
+dest_files=["res://.godot/imported/head.vox-f07f65e055082d459423ce823b69cb6b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

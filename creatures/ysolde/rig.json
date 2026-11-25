@@ -1,0 +1,241 @@
+{
+  "voxel_size": 0.1,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -16,
+        -1,
+        -13
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -6,
+        -15,
+        -6
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -8,
+        -35,
+        -6
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -3,
+        -21,
+        -9
+      ]
+    },
+    "cloth_l": {
+      "frame_min": [
+        -6,
+        -27,
+        -2
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -3,
+        -27,
+        -2
+      ]
+    },
+    "body_drunk": {
+      "frame_min": [
+        -16,
+        -1,
+        -13
+      ],
+      "glow": true
+    },
+    "head_drunk": {
+      "frame_min": [
+        -6,
+        -15,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_l_drunk": {
+      "frame_min": [
+        -8,
+        -35,
+        -6
+      ]
+    },
+    "arm_r_drunk": {
+      "frame_min": [
+        -3,
+        -21,
+        -9
+      ],
+      "glow": true
+    },
+    "cloth_l_drunk": {
+      "frame_min": [
+        -6,
+        -27,
+        -2
+      ],
+      "glow": true
+    },
+    "cloth_r_drunk": {
+      "frame_min": [
+        -3,
+        -27,
+        -2
+      ],
+      "glow": true
+    },
+    "body_hollow": {
+      "frame_min": [
+        -16,
+        -1,
+        -13
+      ]
+    },
+    "head_hollow": {
+      "frame_min": [
+        -6,
+        -15,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_l_hollow": {
+      "frame_min": [
+        -8,
+        -35,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_r_hollow": {
+      "frame_min": [
+        -3,
+        -21,
+        -9
+      ],
+      "glow": true
+    },
+    "cloth_l_hollow": {
+      "frame_min": [
+        -6,
+        -27,
+        -2
+      ]
+    },
+    "cloth_r_hollow": {
+      "frame_min": [
+        -3,
+        -27,
+        -2
+      ]
+    },
+    "jaw": {
+      "frame_min": [
+        -3,
+        -2,
+        -3
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        46,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -3,
+        -2
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -6,
+        39,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -3,
+        30,
+        3
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        6,
+        39,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        3,
+        30,
+        3
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    5,
+    -1,
+    -4
+  ],
+  "generator": "tools/make_endgame_bosses.py",
+  "animation_style": "cantor",
+  "hand_limb": "arm_r",
+  "hover": 0,
+  "bob": 0.018,
+  "waddle": 0,
+  "glow_strength": 1.2,
+  "variants": {
+    "drunk": {
+      "body": "body_drunk",
+      "head": "head_drunk",
+      "arm_l": "arm_l_drunk",
+      "arm_r": "arm_r_drunk",
+      "cloth_l": "cloth_l_drunk",
+      "cloth_r": "cloth_r_drunk"
+    },
+    "hollow": {
+      "body": "body_hollow",
+      "head": "head_hollow",
+      "arm_l": "arm_l_hollow",
+      "arm_r": "arm_r_hollow",
+      "cloth_l": "cloth_l_hollow",
+      "cloth_r": "cloth_r_hollow"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cos6yg2hfg8mw"
+path="res://.godot/imported/head.vox-c792c5d47bdf59e2b8bb83b93a48fd7e.tscn"
+
+[deps]
+
+source_file="res://creatures/vintner/head.vox"
+dest_files=["res://.godot/imported/head.vox-c792c5d47bdf59e2b8bb83b93a48fd7e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

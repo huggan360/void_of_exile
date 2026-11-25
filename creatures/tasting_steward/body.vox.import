@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c3stxk1okjv2u"
+path="res://.godot/imported/body.vox-a7baa570a75e7e6d6d26ad53bb2ab6c5.tscn"
+
+[deps]
+
+source_file="res://creatures/tasting_steward/body.vox"
+dest_files=["res://.godot/imported/body.vox-a7baa570a75e7e6d6d26ad53bb2ab6c5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

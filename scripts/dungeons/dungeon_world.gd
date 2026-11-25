@@ -12,6 +12,10 @@ var theme: Dictionary
 var _prepared_scenery: DungeonScenery
 ## Client only: blinking and rippling light in fine themes (GlowRipples).
 var glow: GlowRipples
+## Winged dungeons (the Hollow Heart): this run's wing, and its gate into the boss.
+var wing := {}
+var gate_open := false
+var _gate: StaticBody3D
 
 func _init(p_record: Dictionary) -> void:
 	record = p_record
@@ -24,6 +28,8 @@ func _init(p_record: Dictionary) -> void:
 	half_extent = layout.extent
 	spawn_point = layout.spawn
 	theme = Dungeons.theme(definition)
+	wing = Dungeons.wing(definition, layout)
+	if not wing.is_empty(): display_name = "%s - %s" % [definition.name, str(wing.name).capitalize()]
 	_biome = Biomes.get_biome(theme.base).duplicate()
 	_biome.biome_name = theme.name
 	_biome.indoor = true
@@ -85,15 +91,20 @@ func _ready() -> void:
 			"spawn":
 				if not Net.is_server(): DungeonPortal.place(self, {id = "spawn_exit", pos = at + Vector3(0, 0, 4), exit = true, dungeon = record.dungeon, destination = record.get("origin", "hall")})
 			"boss": _site(i, [definition.boss])
-			"miniboss": _site(i, [definition.miniboss, definition.low_enemies[0], definition.low_enemies[0]])
+			"miniboss":
+				var lows: Array = wing.get("low_enemies", definition.low_enemies)
+				_site(i, [wing.get("miniboss", definition.miniboss), lows[0], lows[0]])
 			"treasure": _site(i, [str(definition.get("treasure", "goblin_treasure"))])
 			_:
 				var rng := RandomNumberGenerator.new()
 				rng.seed = int(record.seed) + i * 977
 				var members: Array = []
-				for k in rng.randi_range(2, 4): members.append(definition.low_enemies[rng.randi_range(0, definition.low_enemies.size() - 1)])
-				if rng.randf() < 0.65: members.append(definition.mid_enemies[rng.randi_range(0, definition.mid_enemies.size() - 1)])
+				var lows: Array = wing.get("low_enemies", definition.low_enemies)
+				var mids: Array = wing.get("mid_enemies", definition.mid_enemies)
+				for k in rng.randi_range(2, 4): members.append(lows[rng.randi_range(0, lows.size() - 1)])
+				if rng.randf() < 0.65: members.append(mids[rng.randi_range(0, mids.size() - 1)])
 				_site(i, members)
+	if not layout.gate_cells.is_empty(): _build_gate()
 	print("[dungeon] %s seed=%d rooms=%d branches=%d treasure=%d miniboss=%d boss=%s" % [realm_id, record.seed, layout.rooms.size(), layout.edges.size(), layout.treasure, layout.miniboss, layout.boss])
 
 ## The Surface's 0.25 m voxels and blocks (FineDungeonGenerator).
@@ -197,7 +208,81 @@ func ground_height(_x: float, _z: float) -> float:
 	return 1.0
 
 func is_walkable(pos: Vector3) -> bool:
+	if not gate_open and layout.gate_cells.has(Vector2i(floori(pos.x), floori(pos.z))): return false
 	return layout.open(floori(pos.x), floori(pos.z))
+
+
+## The gate between the wing and the Heart: iron bars in a gold frame, sealed
+## until the wing's courtier falls (DungeonServer opens it for everyone).
+func _build_gate() -> void:
+	_gate = StaticBody3D.new()
+	_gate.collision_layer = Player.TERRAIN_LAYER
+	_gate.collision_mask = 0
+	add_child(_gate)
+	_gate.position = layout.gate_center
+	var d := Vector3(layout.gate_center.x, 0, layout.gate_center.z).normalized()
+	_gate.look_at_from_position(layout.gate_center, layout.gate_center + d, Vector3.UP)
+	var width := float(definition.params.get("corridor_radius", 2.5)) * 2.0 + 3.0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, 8.0, 0.8)
+	shape.shape = box
+	shape.position.y = 4.0
+	_gate.add_child(shape)
+	if Net.is_server(): return
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color("141826")
+	iron.metallic = 0.7
+	iron.roughness = 0.4
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color("ffc84a")
+	gold.emission_enabled = true
+	gold.emission = Color("ffc84a")
+	gold.emission_energy_multiplier = 0.6
+	for i in int(width / 0.55) + 1:
+		_gate_bar(Vector3(-width * 0.5 + i * 0.55, 3.5, 0), Vector3(0.16, 7.0, 0.16), iron)
+	for y in [1.2, 3.8, 6.6]:
+		_gate_bar(Vector3(0, y, 0), Vector3(width, 0.22, 0.24), gold)
+	var sigil := OmniLight3D.new()
+	sigil.light_color = Color("ffd060")
+	sigil.light_energy = 1.4
+	sigil.omni_range = 8.0
+	sigil.position = Vector3(0, 4.0, 0.6)
+	_gate.add_child(sigil)
+
+
+func _gate_bar(at: Vector3, size: Vector3, material: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = material
+	mesh.position = at
+	_gate.add_child(mesh)
+
+
+func open_gate(animated := true) -> void:
+	if gate_open: return
+	gate_open = true
+	if not is_instance_valid(_gate): return
+	_gate.collision_layer = 0
+	if animated and not Net.is_server():
+		create_tween().tween_property(_gate, "position:y", layout.gate_center.y + 8.5, 2.4).set_trans(Tween.TRANS_SINE)
+	else:
+		_gate.position.y = layout.gate_center.y + 8.5
+
+
+## World events from NetClient's "castle" route (shared with the Hollow Castle).
+func castle_event(ev: Array) -> void:
+	if ev.size() > 2 and ev[1] == "castle": ev = ev.slice(1)
+	if ev.size() < 2 or ev[0] != "castle": return
+	match str(ev[1]):
+		"gate_open":  # [animated, who fell]
+			var animated := ev.size() > 2 and bool(ev[2])
+			open_gate(animated)
+			if animated and EventBanner.instance:
+				EventBanner.instance.show_event("heart_gate", "THE HEART IS OPEN",
+					"%s has fallen - Veyl is waiting" % str(ev[3] if ev.size() > 3 else "The courtier"), UIStyle.GOLD, -1.0, 6.0)
 
 ## Enemies walk the flat floor without terrain collision (the layout grid in
 ## is_walkable already keeps them out of the walls): sliding a capsule over the

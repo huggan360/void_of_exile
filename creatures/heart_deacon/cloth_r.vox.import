@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c73vhvgu7klgw"
+path="res://.godot/imported/cloth_r.vox-83b212e5242cf29da2407ca7fc320fe3.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_deacon/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-83b212e5242cf29da2407ca7fc320fe3.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

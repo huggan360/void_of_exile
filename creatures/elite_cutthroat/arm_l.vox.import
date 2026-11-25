@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dpwp7vhoa8p6e"
+path="res://.godot/imported/arm_l.vox-28b401ff2204bc6afe7f6cb8eb357c43.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_cutthroat/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-28b401ff2204bc6afe7f6cb8eb357c43.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

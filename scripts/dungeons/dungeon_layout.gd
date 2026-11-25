@@ -26,6 +26,12 @@ var extent := 80
 var wall_height := 6
 var treasure := -1
 var miniboss := -1
+## Winged dungeons (the Hollow Heart): which wing this run uses (Dungeons.wing), and
+## the cells of the sealed gate between the wing and the boss (closed until the
+## wing's miniboss falls; DungeonWorld keeps the state).
+var wing := -1
+var gate_cells := {}
+var gate_center := Vector3.INF
 var seed_value := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -38,6 +44,8 @@ func _init(definition: Dictionary, p_seed: int) -> void:
 	match str(definition.get("generator_style", "cave_maze")):
 		"hall": _hall(definition, params)
 		"arena": _arena(params)
+		"cellar": _cellar(definition, params)
+		"sanctuary": _sanctuary(definition, params)
 		_: _cave(definition, params)
 	_prune(rooms[0].center)
 	if params.get("lava_cracks", false):
@@ -143,6 +151,114 @@ func _arena(params: Dictionary) -> void:
 		_corridor(rooms[path[k]].center, rooms[path[k + 1]].center, float(params.corridor_radius))
 	for room in rooms:
 		_stamp_room(room.center, {kind = "round", r = room.radius, angle = 0.0, wobble = _rng.randi(), long = room.radius, lobes = []})
+
+
+## The Reliquary (docs/ENDGAME.md), after RotMG's Wine Cellar: you start in the
+## bottom-left or bottom-right gallery; side vaults, a pressing room and a long
+## cellar lead up both sides to the Tasting Hall at the top, where Ysolde waits.
+func _cellar(definition: Dictionary, params: Dictionary) -> void:
+	var side := -1 if _rng.randf() < 0.5 else 1
+	var corridor := float(params.corridor_radius)
+	var named := {}
+	var add := func(key: String, at: Vector2i, rx: int, rz: int, kind: String) -> void:
+		named[key] = rooms.size()
+		rooms.append({center = at, radius = mini(rx, rz), kind = kind, distance = 0, rx = rx, rz = rz})
+		_rect(at, rx, rz)
+	add.call("gallery%d" % side, Vector2i(side * 50, 48), 7, 6, "spawn")
+	add.call("hall", Vector2i(0, -44), 20, 15, "boss")
+	add.call("gallery%d" % -side, Vector2i(-side * 50, 48), 7, 6, "guards")
+	for s in [-1, 1]:
+		add.call("vault%d" % s, Vector2i(s * 50, 22), 8, 7, "guards")
+		add.call("stores%d" % s, Vector2i(s * 50, -6), 8, 8, "guards")
+		add.call("nook%d" % s, Vector2i(s * 26, 36), 6, 5, "guards")
+		add.call("racks%d" % s, Vector2i(s * 30, -24), 6, 6, "guards")
+	add.call("press", Vector2i(0, 30), 11, 7, "guards")
+	add.call("long", Vector2i(0, 2), 9, 8, "guards")
+	const STRAIGHT := Vector2i(1 << 20, 0)
+	var link := func(a: String, b: String, via: Vector2i) -> void:
+		edges.append(Vector2i(named[a], named[b]))
+		var from := Vector2(rooms[named[a]].center)
+		var to := Vector2(rooms[named[b]].center)
+		if via != STRAIGHT:
+			_carve(from, Vector2(via), corridor)
+			_carve(Vector2(via), to, corridor)
+		else:
+			_carve(from, to, corridor)
+	for s in [-1, 1]:
+		link.call("gallery%d" % s, "vault%d" % s, STRAIGHT)
+		link.call("vault%d" % s, "stores%d" % s, STRAIGHT)
+		link.call("stores%d" % s, "racks%d" % s, STRAIGHT)
+		link.call("racks%d" % s, "hall", Vector2i(s * 30, -40))
+		link.call("gallery%d" % s, "nook%d" % s, Vector2i(s * 26, 48))
+		link.call("nook%d" % s, "press", Vector2i(s * 14, 36))
+		link.call("vault%d" % s, "press", Vector2i(s * 30, 24))
+		link.call("stores%d" % s, "long", Vector2i(s * 30, 0))
+	link.call("press", "long", STRAIGHT)
+	link.call("long", "hall", STRAIGHT)
+	_assign(definition, _hops())
+
+
+## The Hollow Heart (docs/ENDGAME.md), after RotMG's Oryx's Sanctuary: the Heart
+## (a great round hall, the boss) in the middle and four wings round it. Each run
+## opens one wing at random: its entry, two halls with side chapels and the
+## courtier's hall, then a gate into the Heart that opens when the courtier
+## falls. The other three wings end in sealed doors a few steps from the Heart.
+func _sanctuary(definition: Dictionary, params: Dictionary) -> void:
+	var wings: Array = definition.get("wings", [])
+	wing = _rng.randi_range(0, maxi(0, wings.size() - 1))
+	var dirs := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+	var d: Vector2i = dirs[wing % 4]
+	var across := Vector2i(-d.y, d.x)
+	var rug: int = int(wings[wing].get("rug", -1)) if wing < wings.size() else -1
+	var corridor := float(params.corridor_radius)
+	var axis := "z" if d.x == 0 else "x"
+	var room := func(at: Vector2i, along: int, wide: int, kind: String) -> int:
+		var rx := wide if d.x == 0 else along
+		var rz := along if d.x == 0 else wide
+		rooms.append({center = at, radius = mini(rx, rz), kind = kind, distance = 0, rx = rx, rz = rz, rug = rug, rug_axis = axis})
+		_rect(at, rx, rz)
+		return rooms.size() - 1
+	var spawn: int = room.call(d * 112, 8, 7, "spawn")
+	rooms.append({center = Vector2i.ZERO, radius = 24, kind = "boss", distance = 0, rug_axis = axis})
+	_circle(Vector2i.ZERO, 26.5)
+	var first: int = room.call(d * 92, 8, 9, "guards")
+	var second: int = room.call(d * 70, 9, 10, "guards")
+	var left: int = room.call(d * 70 + across * 21, 6, 6, "guards")
+	var right: int = room.call(d * 70 - across * 21, 6, 6, "guards")
+	miniboss = room.call(d * 44, 10, 12, "miniboss")
+	for pair: Array in [[spawn, first], [first, second], [second, left], [second, right], [second, miniboss]]:
+		edges.append(Vector2i(pair[0], pair[1]))
+		_carve(Vector2(rooms[pair[0]].center), Vector2(rooms[pair[1]].center), corridor)
+	# The gate: the passage from the courtier's hall into the Heart.
+	edges.append(Vector2i(miniboss, 1))
+	_carve(Vector2(d * 34), Vector2(d * 24), corridor)
+	for z in range(-40, 41):
+		for x in range(-40, 41):
+			var cell := Vector2i(x, z)
+			var middle := Vector2(cell) + Vector2(0.5, 0.5)
+			if absf(middle.dot(Vector2(d)) - 29.5) <= 1.0 and absf(middle.dot(Vector2(across))) <= corridor + 1.0 and floor_cells.has(cell):
+				gate_cells[cell] = true
+	gate_center = Vector3(d.x * 29.5, 1, d.y * 29.5)
+	# The sealed wings: short passages that end at closed doors.
+	for k in 4:
+		if k == wing % 4: continue
+		_carve(Vector2(dirs[k] * 24), Vector2(dirs[k] * 31), corridor)
+	# Distances only: the courtier's hall is the miniboss room already.
+	var hops := _hops()
+	for i in rooms.size(): rooms[i].distance = hops[i]
+
+
+func _rect(center: Vector2i, rx: int, rz: int) -> void:
+	for z in range(-rz, rz + 1):
+		for x in range(-rx, rx + 1):
+			floor_cells[center + Vector2i(x, z)] = true
+
+
+func _circle(center: Vector2i, r: float) -> void:
+	for z in range(-ceili(r), ceili(r) + 1):
+		for x in range(-ceili(r), ceili(r) + 1):
+			if Vector2(x, z).length() <= r:
+				floor_cells[center + Vector2i(x, z)] = true
 
 
 ## Thin glowing cracks through the rooms (never at a room's heart or in the spawn).

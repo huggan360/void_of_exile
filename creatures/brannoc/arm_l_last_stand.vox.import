@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ce3hgyfh7d8na"
+path="res://.godot/imported/arm_l_last_stand.vox-e353c7b9edf70b82edc55a171508d8f0.tscn"
+
+[deps]
+
+source_file="res://creatures/brannoc/arm_l_last_stand.vox"
+dest_files=["res://.godot/imported/arm_l_last_stand.vox-e353c7b9edf70b82edc55a171508d8f0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

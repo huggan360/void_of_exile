@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://clau3uinbdw76"
+path="res://.godot/imported/head.vox-3d632f8708591d19f7e2fc287dd544db.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_cutthroat/head.vox"
+dest_files=["res://.godot/imported/head.vox-3d632f8708591d19f7e2fc287dd544db.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

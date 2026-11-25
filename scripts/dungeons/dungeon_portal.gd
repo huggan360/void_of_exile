@@ -1,6 +1,7 @@
 class_name DungeonPortal
 extends Node3D
-## A visual hole above the intact floor; travel and lifetime stay server-owned.
+## Upright voxel gates, or a ground hole for caves and unknown dungeon ids.
+## No gate collision: travel and lifetime stay server-owned.
 const CLOSE_TIME := 1.2
 const SUCKED := 40  # black voxels drawn into the hole, so it reads from afar
 var data: Dictionary
@@ -18,10 +19,14 @@ var _closing := false
 var _close_age := 0.0
 var _seal_burst := false
 var _close_opening := 1.0
+var _close_growth := 1.0
+var _upright := false
+var _walk_armed := false
+var _entry_requested := false
 var _style: Dictionary
 var _suction: MultiMeshInstance3D
 var _motes: Array[Vector3] = []  # per mote: start angle, start radius, progress 0..1
-var _dressing: DungeonPortalStyles  # portal_hole.shape: the Surface dungeons' own doors
+var _dressing: DungeonPortalStyles
 
 func _init(p_data: Dictionary = {}) -> void:
 	data = p_data
@@ -30,15 +35,25 @@ func _init(p_data: Dictionary = {}) -> void:
 func _ready() -> void:
 	add_to_group("dungeon_portals")
 	position = data.get("pos", Vector3.ZERO)
-	var definition := Dungeons.definition(str(data.get("dungeon", "goblins_cave")))
-	_style = definition.portal_hole
-	_build_hole()
-	_build_suction()
-	if _style.has("shape") and not Net.is_server():
-		_surface.set_shader_parameter("glow_color", _style.get("glow", Color.WHITE))
-		_surface.set_shader_parameter("glow_amount", 0.9)
-		_dressing = DungeonPortalStyles.new(_style)
-		add_child(_dressing)
+	var dungeon := str(data.get("dungeon", "goblins_cave"))
+	var definition := Dungeons.definition(dungeon)
+	if definition.is_empty(): definition = Dungeons.definition("goblins_cave")
+	_style = definition.portal_hole.duplicate(true)
+	_upright = DungeonPortalStyles.UPRIGHT.has(dungeon)
+	if _upright:
+		_style["shape"] = DungeonPortalStyles.UPRIGHT[dungeon]
+		_style["glow"] = _style.get("glow", definition.portal_colors[0])
+		# Burst points on the threshold, with no disc, pit rim or falling black voxels.
+		for k in 16:
+			var a := k * TAU / 16.0
+			_rim_points.append(Vector3(cos(a) * 1.15, 0.06, sin(a) * 0.72))
+		if not Net.is_server():
+			_dressing = DungeonPortalStyles.new(_style)
+			add_child(_dressing)
+		_burst()
+	else:
+		_build_hole()
+		_build_suction()
 	target = InteractionTarget.new()
 	target.title = "Return to the Realm" if data.get("exit", false) else definition.name
 	target.description = "Return to the realm this cave opened from." if data.get("exit", false) else ""
@@ -46,11 +61,36 @@ func _ready() -> void:
 	target.action_text = "Enter"
 	target.difficulty = -1.0 if data.get("exit", false) else float(definition.rating)
 	target.reach = 3.5
-	target.activated.connect(func(_player: Node3D) -> void:
-		if Net.is_client(): Net.client.send_action("dungeon", [str(data.id)])
-		else: get_parent().portal_entered.emit(str(data.get("destination", "hall"))))
+	target.activated.connect(_enter)
 	add_child(target)
 	_process(0.0)
+
+## Both the nearby interaction and walking into the opening use the same action.
+func _enter(_player: Node3D) -> void:
+	if _closing or (_upright and _entry_requested): return
+	_entry_requested = _upright
+	if Net.is_client(): Net.client.send_action("dungeon", [str(data.id)])
+	else: get_parent().portal_entered.emit(str(data.get("destination", "hall")))
+
+
+func _update_walk_in() -> void:
+	if Net.is_server() or _closing: return
+	var player := get_tree().get_first_node_in_group("local_player") as Player
+	if not is_instance_valid(player): return
+	if not is_instance_valid(player.ground_view) or player.ground_view.world != get_parent(): return
+	var at := to_local(player.global_position)
+	var inside := absf(at.x) <= 1.05 and Vector2(at.x, at.z).length() <= 1.6 and absf(at.y) <= 1.5
+	if not inside:
+		_walk_armed = true
+		_entry_requested = false
+		return
+	# Don't immediately send arrivals back through their source gate. They can
+	# still use Enter while inside, or step outside once to arm walk-in travel.
+	if not _walk_armed or _age < 1.5 or player.frozen or player.controls_locked() or player.ui_blocked: return
+	if player.stats == null or player.stats.hp <= 0: return
+	_walk_armed = false
+	target.activate(player)
+
 
 ## Small black voxels that rain down from above the hole and are pulled into
 ## it, swirling and speeding up as they fall.
@@ -164,6 +204,7 @@ func despawn() -> void:
 	if _closing: return
 	_closing = true
 	_close_opening = smoothstep(0.08, 0.65, _age)
+	_close_growth = smoothstep(0.45, 1.5, _age)
 	if is_instance_valid(target): target.enabled = false
 	remove_from_group("dungeon_portals")
 
@@ -177,7 +218,7 @@ func _process(delta: float) -> void:
 	var flash := (1.0 - smoothstep(0.0, 0.18, _age)) * 0.9
 	if _closing:
 		_close_age += delta
-		growth *= 1.0 - smoothstep(0.0, 0.45, _close_age)
+		growth = _close_growth * (1.0 - smoothstep(0.0, 0.9 if _upright else 0.45, _close_age))
 		opening = _close_opening * (1.0 - smoothstep(0.3, 1.05, _close_age))
 		flash = smoothstep(0.85, 1.0, _close_age) * (1.0 - smoothstep(1.0, CLOSE_TIME, _close_age))
 		if _close_age >= 0.95 and not _seal_burst:
@@ -187,8 +228,13 @@ func _process(delta: float) -> void:
 			hide()
 			queue_free()
 			return
+	if _upright:
+		var fade := lerpf(0.3, 1.0, smoothstep(0.0, 4.0, remaining)) if remaining >= 0.0 else 1.0
+		if data.get("exit", false): fade *= 0.8
+		if _dressing: _dressing.update(delta, opening, growth, fade)
+		_update_walk_in()
+		return
 	_update_suction(delta, opening)
-	if _dressing: _dressing.update(delta, opening, growth)
 	_surface.set_shader_parameter("opening", opening)
 	_surface.set_shader_parameter("flash", flash)
 	var voxel: float = _style.voxel

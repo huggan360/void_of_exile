@@ -123,8 +123,9 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 				block = floors[0] if pick < 0.18 else floors[1 % floors.size()] if pick < 0.42 else floors[2 % floors.size()]
 				if pool >= 0 and v > 0.85 and _pools.get_noise_2d(vx, vz) > 0.42:
 					block = pool
-				if rug >= 0 and _on_rug(mx, mz):
-					block = rug
+				var carpet := _rug(mx, mz, rug)
+				if carpet >= 0:
+					block = carpet
 				if crack >= 0 and layout.is_crack(floori(mx), floori(mz)) and absf(_detail.get_noise_2d(vx * 0.6, vz * 0.6)) < 0.35:
 					block = crack
 				_fill(buffer, x, z, y0, y1, -DEPTH, top, block)
@@ -134,9 +135,13 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 				var height := float(_wall_top) * (lerpf(slope, 1.0, into) if round_walls else 1.0)
 				top = int(height + _detail.get_noise_2d(vx * 0.5, vz * 0.5) * top_jitter)
 				top = maxi(top, FLOOR + 4)
-				block = walls[0] if shape < 0.15 else walls[1 % walls.size()]
+				var windows := int(spec.get("glass_every", 0))
+				block = walls[0] if windows > 0 or shape < 0.15 else walls[1 % walls.size()]
 				_fill(buffer, x, z, y0, y1, -DEPTH, top - 1, block)
 				_fill(buffer, x, z, y0, y1, top - 1, top, top_block)
+				# Built halls: tall windows at even steps along the wall face.
+				if windows > 0 and into < 0.3 and posmod(floori(mx) + floori(mz), windows) == 0:
+					_fill(buffer, x, z, y0, y1, FLOOR + 6, top - 6, walls[1 % walls.size()])
 				if foot >= 0 and into < 0.25:
 					_fill(buffer, x, z, y0, y1, FLOOR, FLOOR + 2 + int(absf(shape) * 6.0), foot)
 
@@ -148,13 +153,19 @@ func _fill(buffer: VoxelBuffer, x: int, z: int, y0: int, y1: int, from: int, to:
 	buffer.fill_area(block, Vector3i(x, a - y0, z), Vector3i(x + 1, b - y0, z + 1), VoxelBuffer.CHANNEL_TYPE)
 
 
-## A strip of carpet down the middle of each big hall, along its long side.
-func _on_rug(x: float, z: float) -> bool:
+## The carpet block at (x, z), or -1: a strip down the middle of each big hall
+## (rooms may carry their own `rug` block and `rug_axis` "x" or "z").
+func _rug(x: float, z: float, fallback: int) -> int:
 	for room: Dictionary in layout.rooms:
+		var block: int = room.get("rug", fallback)
+		if block < 0: continue
 		var c: Vector2i = room.center
 		var r := float(room.radius)
 		if r < 7.0: continue
 		var dx := x - c.x - 0.5
 		var dz := z - c.y - 0.5
-		if absf(dz) < r - 1.5 and absf(dx) < 1.25: return true
-	return false
+		var length := float(room.get("rz", r)) if str(room.get("rug_axis", "z")) == "z" else float(room.get("rx", r))
+		if str(room.get("rug_axis", "z")) == "x":
+			if absf(dx) < length - 1.5 and absf(dz) < 1.25: return block
+		elif absf(dz) < length - 1.5 and absf(dx) < 1.25: return block
+	return -1

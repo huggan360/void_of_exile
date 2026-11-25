@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ccvbmtye2rogy"
+path="res://.godot/imported/head_drunk.vox-cdb50831f63190f53e41bf67af1414d7.tscn"
+
+[deps]
+
+source_file="res://creatures/ysolde/head_drunk.vox"
+dest_files=["res://.godot/imported/head_drunk.vox-cdb50831f63190f53e41bf67af1414d7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

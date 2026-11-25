@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cyrtar34c84ek"
+path="res://.godot/imported/body_decree.vox-e67022ff80ebc2bcdbb1b6d153679689.tscn"
+
+[deps]
+
+source_file="res://creatures/orsolt/body_decree.vox"
+dest_files=["res://.godot/imported/body_decree.vox-e67022ff80ebc2bcdbb1b6d153679689.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

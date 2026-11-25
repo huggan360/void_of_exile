@@ -1,0 +1,24 @@
+{
+  "voxel_size": 0.1,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -11,
+        -1,
+        -10
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {},
+  "hand": [
+    0,
+    53,
+    -4
+  ],
+  "generator": "tools/make_endgame_bosses.py",
+  "hover": 0,
+  "bob": 0,
+  "waddle": 0,
+  "glow_strength": 1.15
+}

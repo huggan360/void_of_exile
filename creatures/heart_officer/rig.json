@@ -1,0 +1,139 @@
+{
+  "voxel_size": 0.04285714285714286,
+  "limbs": {
+    "leg_l": {
+      "part": "leg",
+      "pivot": [
+        -3,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg",
+      "pivot": [
+        3,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        31,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -5,
+        17,
+        4
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        5,
+        17,
+        4
+      ],
+      "role": "cloth",
+      "phase": -1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        7,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -7,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    }
+  },
+  "hand": [
+    1,
+    -9,
+    -3
+  ],
+  "generated_by": "tools/make_endgame_heart_minions.py",
+  "hand_limb": "arm_r",
+  "waddle": 0.12,
+  "bob": 0.010285714285714285,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -10,
+        8,
+        -7
+      ],
+      "glow": true
+    },
+    "leg": {
+      "frame_min": [
+        -3,
+        -12,
+        -5
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -7,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "cloth_l": {
+      "frame_min": [
+        -4,
+        -10,
+        -3
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -4,
+        -10,
+        -3
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -6,
+        -23,
+        -6
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -6,
+        -12,
+        -6
+      ]
+    }
+  }
+}

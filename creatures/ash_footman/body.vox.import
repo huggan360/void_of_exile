@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c517fjcc2hib8"
+path="res://.godot/imported/body.vox-88df051d6f59597a0ba848f2d0e4cfee.tscn"
+
+[deps]
+
+source_file="res://creatures/ash_footman/body.vox"
+dest_files=["res://.godot/imported/body.vox-88df051d6f59597a0ba848f2d0e4cfee.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

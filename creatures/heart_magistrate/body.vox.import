@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bhar0hqhc6q5f"
+path="res://.godot/imported/body.vox-06f681d109bd524b6dbc139045ba63d5.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_magistrate/body.vox"
+dest_files=["res://.godot/imported/body.vox-06f681d109bd524b6dbc139045ba63d5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

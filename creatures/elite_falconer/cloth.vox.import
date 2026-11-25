@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c2ujasj6io2vj"
+path="res://.godot/imported/cloth.vox-aca434ef7ba3eddd98b4efa8d7f47caa.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_falconer/cloth.vox"
+dest_files=["res://.godot/imported/cloth.vox-aca434ef7ba3eddd98b4efa8d7f47caa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

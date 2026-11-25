@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://fr110h5mq1as"
+path="res://.godot/imported/arm_l.vox-c31145f652b83ab1b89e10ebe500ad61.tscn"
+
+[deps]
+
+source_file="res://creatures/ash_footman/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-c31145f652b83ab1b89e10ebe500ad61.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

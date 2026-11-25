@@ -1,0 +1,112 @@
+{
+  "voxel_size": 0.05,
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        33,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -5,
+        27,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "drip_l": {
+      "part": "drip_l",
+      "pivot": [
+        -3,
+        11,
+        2
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        5,
+        27,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "drip_r": {
+      "part": "drip_r",
+      "pivot": [
+        3,
+        11,
+        2
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    6,
+    -10,
+    -3
+  ],
+  "art_source": "tools/make_endgame_march_cellar.py",
+  "hand_limb": "arm_r",
+  "hover": 0.12,
+  "bob": 0.045,
+  "waddle": 0,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -7,
+        0,
+        -10
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -6,
+        -7,
+        -6
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -9,
+        -14,
+        -5
+      ]
+    },
+    "drip_l": {
+      "frame_min": [
+        -3,
+        -12,
+        -3
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -3,
+        -14,
+        -5
+      ]
+    },
+    "drip_r": {
+      "frame_min": [
+        -3,
+        -12,
+        -3
+      ]
+    }
+  }
+}

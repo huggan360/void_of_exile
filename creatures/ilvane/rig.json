@@ -1,0 +1,270 @@
+{
+  "voxel_size": 0.07,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -14,
+        0,
+        -9
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "body_dawn": {
+      "frame_min": [
+        -14,
+        0,
+        -9
+      ],
+      "glow": true
+    },
+    "head_dawn": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "body_dusk": {
+      "frame_min": [
+        -14,
+        0,
+        -9
+      ],
+      "glow": true
+    },
+    "head_dusk": {
+      "frame_min": [
+        -9,
+        -7,
+        -8
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -4,
+        -4,
+        -4
+      ]
+    },
+    "leg": {
+      "frame_min": [
+        -4,
+        -11,
+        -7
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -7,
+        -13,
+        -10
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -35,
+        -10
+      ],
+      "glow": true
+    },
+    "cloth_l": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    },
+    "arm_l_dawn": {
+      "frame_min": [
+        -7,
+        -13,
+        -10
+      ]
+    },
+    "cloth_l_dawn": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    },
+    "arm_l_dusk": {
+      "frame_min": [
+        -7,
+        -13,
+        -10
+      ]
+    },
+    "cloth_l_dusk": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    },
+    "arm_r_dawn": {
+      "frame_min": [
+        -4,
+        -35,
+        -10
+      ],
+      "glow": true
+    },
+    "cloth_r_dawn": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    },
+    "arm_r_dusk": {
+      "frame_min": [
+        -4,
+        -35,
+        -10
+      ],
+      "glow": true
+    },
+    "cloth_r_dusk": {
+      "frame_min": [
+        -3,
+        -30,
+        -3
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        43,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -4,
+        -4
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "leg_l": {
+      "part": "leg",
+      "pivot": [
+        -4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg",
+      "pivot": [
+        4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -9,
+        37,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        9,
+        37,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -4,
+        34,
+        6
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        4,
+        34,
+        6
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    3,
+    -10,
+    -4
+  ],
+  "generator": "make_endgame_courtiers.py",
+  "height_m": 4.2,
+  "animation_style": "cantor",
+  "hand_limb": "arm_r",
+  "hover": 0,
+  "bob": 0.012,
+  "waddle": 0.08,
+  "glow_strength": 1.1,
+  "variants": {
+    "dawn": {
+      "body": "body_dawn",
+      "head": "head_dawn",
+      "arm_l": "arm_l_dawn",
+      "cloth_l": "cloth_l_dawn",
+      "arm_r": "arm_r_dawn",
+      "cloth_r": "cloth_r_dawn"
+    },
+    "dusk": {
+      "body": "body_dusk",
+      "head": "head_dusk",
+      "arm_l": "arm_l_dusk",
+      "cloth_l": "cloth_l_dusk",
+      "arm_r": "arm_r_dusk",
+      "cloth_r": "cloth_r_dusk"
+    }
+  }
+}

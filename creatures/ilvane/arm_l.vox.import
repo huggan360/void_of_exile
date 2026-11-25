@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bebkjnnm1card"
+path="res://.godot/imported/arm_l.vox-72df93c8b32eeb90c186a22aa45cab34.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-72df93c8b32eeb90c186a22aa45cab34.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,112 @@
+{
+  "voxel_size": 0.04,
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        28,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "leg_l_0": {
+      "part": "leg_l_0",
+      "pivot": [
+        -7,
+        10,
+        -6
+      ],
+      "role": "leg",
+      "phase": -1,
+      "amount": 0.25
+    },
+    "leg_r_0": {
+      "part": "leg_r_0",
+      "pivot": [
+        7,
+        10,
+        -6
+      ],
+      "role": "leg",
+      "phase": 1,
+      "amount": 0.25
+    },
+    "leg_l_1": {
+      "part": "leg_l_1",
+      "pivot": [
+        -7,
+        10,
+        6
+      ],
+      "role": "leg",
+      "phase": 1,
+      "amount": 0.25
+    },
+    "leg_r_1": {
+      "part": "leg_r_1",
+      "pivot": [
+        7,
+        10,
+        6
+      ],
+      "role": "leg",
+      "phase": -1,
+      "amount": 0.25
+    }
+  },
+  "hand": [
+    0,
+    25,
+    -9
+  ],
+  "art_source": "tools/make_endgame_march_cellar.py",
+  "waddle": 0.09,
+  "bob": 0,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -12,
+        3,
+        -13
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -11,
+        -5,
+        -10
+      ],
+      "glow": true
+    },
+    "leg_l_0": {
+      "frame_min": [
+        -12,
+        -11,
+        -6
+      ]
+    },
+    "leg_r_0": {
+      "frame_min": [
+        -3,
+        -11,
+        -6
+      ]
+    },
+    "leg_l_1": {
+      "frame_min": [
+        -12,
+        -11,
+        -3
+      ]
+    },
+    "leg_r_1": {
+      "frame_min": [
+        -3,
+        -11,
+        -3
+      ]
+    }
+  }
+}

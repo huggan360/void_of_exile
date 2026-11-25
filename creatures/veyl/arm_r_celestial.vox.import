@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dhsyfnmmyfubj"
+path="res://.godot/imported/arm_r_celestial.vox-612020ef0f79bf3b3d97e9e635e30983.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/arm_r_celestial.vox"
+dest_files=["res://.godot/imported/arm_r_celestial.vox-612020ef0f79bf3b3d97e9e635e30983.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

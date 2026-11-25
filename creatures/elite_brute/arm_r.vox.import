@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bb3d666m0mg0v"
+path="res://.godot/imported/arm_r.vox-296bfeebf14fc9e7ee58c36ff1645975.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_brute/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-296bfeebf14fc9e7ee58c36ff1645975.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

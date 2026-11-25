@@ -26,6 +26,10 @@ enum {
 	GLASS_SAND, GLASS_VEIN, GLASS_CLEAR, GLASS_TILE,
 	BASALT_TILE, CATHEDRAL_BRICK, STAINED_GLASS,
 	KINTSUGI, STARFIELD, MOON_DUST, VOID_TILE,
+	# The endgame (docs/ENDGAME.md): the Reliquary and the Hollow Heart.
+	CELLAR_FLAG, CELLAR_FLAG_DARK, CELLAR_OAK, CELLAR_GLASS, WINE_STAIN,
+	HEART_TILE, HEART_TILE_DARK, HEART_BRICK, HEART_GLASS, HEART_GOLD,
+	CARPET_VIOLET, CARPET_IVORY, CARPET_CRIMSON, CARPET_SAFFRON,
 	COUNT,
 }
 
@@ -117,6 +121,22 @@ const TEXTURES := {
 	STARFIELD: [Style.VEIN, [Color("0a0a14"), Color("0e0e1a"), Color("121222"), Color("ffffff"), Color("8a7aff")], 2.0, 0.6],
 	MOON_DUST: [S.SAND, [Color("d8d4e0"), Color("ccc8d6"), Color("bab6c6"), Color("ffffff"), Color.BLACK], 0.0, 0.9],
 	VOID_TILE: [S.TILES, [Color("1c1a24"), Color("17151e"), Color("6a5428"), Color.BLACK, Color("ffc24a")], 0.0, 0.4],
+	# The Reliquary: pale lavender-grey flagstones, dark oak panelling, red and green stained glass, black wine.
+	CELLAR_FLAG: [S.TILES, [Color("a49cb2"), Color("978fa6"), Color("6e667e"), Color.BLACK, Color("bdb5c8")], 0.0, 0.55],
+	CELLAR_FLAG_DARK: [S.TILES, [Color("857d94"), Color("7a7289"), Color("59526a"), Color.BLACK, Color("a098b0")], 0.0, 0.6],
+	CELLAR_OAK: [Style.PLANKS, [Color("5a3a22"), Color("4e321e"), Color("2c1c12"), Color("70492b"), Color("3e2818")], 0.0, 0.8],
+	CELLAR_GLASS: [Style.PANES, [Color("b0203a"), Color("2a8a4a"), Color("8a1a30"), Color("e0b040"), Color("1a1214")], 2.6, 0.2],
+	WINE_STAIN: [S.SPECKLE, [Color("3a0a14"), Color("2c0710"), Color("4e0f1c"), Color("7a1828"), Color("1e050a")], 0.15, 0.25],
+	# The Hollow Heart: dark navy tiles and brick, teal glass, gold trim; a carpet for each wing.
+	HEART_TILE: [S.TILES, [Color("1e2440"), Color("1a2038"), Color("0e1222"), Color.BLACK, Color("3a4a7a")], 0.0, 0.45],
+	HEART_TILE_DARK: [S.TILES, [Color("161b32"), Color("12162a"), Color("0a0d1a"), Color.BLACK, Color("2a3666")], 0.0, 0.5],
+	HEART_BRICK: [S.BRICK, [Color("232a4a"), Color("1c2240"), Color("0c0f1e"), Color("2e3760"), Color("1c2240")], 0.0, 0.75],
+	HEART_GLASS: [Style.PANES, [Color("2ad6c8"), Color("1a9aa8"), Color("c8fff6"), Color("ffd060"), Color("0c1220")], 3.0, 0.15],
+	HEART_GOLD: [Style.VEIN, [Color("232a4a"), Color("1c2240"), Color("2e3760"), Color("ffc84a"), Color("fff0b0")], 2.2, 0.4],
+	CARPET_VIOLET: [S.SPECKLE, [Color("5a2a8a"), Color("4e2478"), Color("6a349e"), Color("c8a0ff"), Color("3c1c5e")], 0.0, 0.95],
+	CARPET_IVORY: [S.SPECKLE, [Color("e8e0cc"), Color("dcd4c0"), Color("f2ecdc"), Color("ffd060"), Color("c8c0aa")], 0.0, 0.95],
+	CARPET_CRIMSON: [S.SPECKLE, [Color("8e1f24"), Color("7d1a20"), Color("a3282c"), Color("e0b040"), Color("6d161c")], 0.0, 0.95],
+	CARPET_SAFFRON: [S.SPECKLE, [Color("c8962a"), Color("b88624"), Color("dcaa3a"), Color("fff0b0"), Color("a07420")], 0.0, 0.95],
 }
 
 ## Walk-through blocks (ivy on the walls).

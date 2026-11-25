@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://jsmtxswa1d3k"
+path="res://.godot/imported/tailcoat_l.vox-58387569d37fe6219ff1ea4952f39a08.tscn"
+
+[deps]
+
+source_file="res://creatures/tasting_steward/tailcoat_l.vox"
+dest_files=["res://.godot/imported/tailcoat_l.vox-58387569d37fe6219ff1ea4952f39a08.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

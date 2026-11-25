@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bu6e3atwphbi0"
+path="res://.godot/imported/arm_r_celestial_glow.vox-0ea55d557bd855728ea5e2d66e761dd1.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/arm_r_celestial_glow.vox"
+dest_files=["res://.godot/imported/arm_r_celestial_glow.vox-0ea55d557bd855728ea5e2d66e761dd1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dpc7gk1ofygo5"
+path="res://.godot/imported/body_celestial.vox-f36b081e0b064d7866d685792df473fc.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/body_celestial.vox"
+dest_files=["res://.godot/imported/body_celestial.vox-f36b081e0b064d7866d685792df473fc.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

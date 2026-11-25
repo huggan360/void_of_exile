@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bwup7uq1l6ghi"
+path="res://.godot/imported/body_dawn.vox-948d51b03f328adc4bb430e5c5489342.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/body_dawn.vox"
+dest_files=["res://.godot/imported/body_dawn.vox-948d51b03f328adc4bb430e5c5489342.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c2ugrt7k1b4j8"
+path="res://.godot/imported/cloth.vox-b444726ce473ccfefc6044d74d6580da.tscn"
+
+[deps]
+
+source_file="res://creatures/aurik/cloth.vox"
+dest_files=["res://.godot/imported/cloth.vox-b444726ce473ccfefc6044d74d6580da.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

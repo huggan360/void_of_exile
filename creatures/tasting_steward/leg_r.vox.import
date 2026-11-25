@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dvsjlo1x0hdwq"
+path="res://.godot/imported/leg_r.vox-7cd2fa1e48854c6302b017f1a108cd65.tscn"
+
+[deps]
+
+source_file="res://creatures/tasting_steward/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-7cd2fa1e48854c6302b017f1a108cd65.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://2kp5bd1i0dsa"
+path="res://.godot/imported/body_glow.vox-5238adef097047856c56904a7d77550e.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_officer/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-5238adef097047856c56904a7d77550e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

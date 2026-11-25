@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dtxn852vv4jn6"
+path="res://.godot/imported/model.vox-143075d1bbd140fc94ebac69524f45af.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/dawn_orb/model.vox"
+dest_files=["res://.godot/imported/model.vox-143075d1bbd140fc94ebac69524f45af.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

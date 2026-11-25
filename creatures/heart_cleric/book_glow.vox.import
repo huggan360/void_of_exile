@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://frn6tspj62fn"
+path="res://.godot/imported/book_glow.vox-38bc42906f5db1cae60b9c1c85a82686.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_cleric/book_glow.vox"
+dest_files=["res://.godot/imported/book_glow.vox-38bc42906f5db1cae60b9c1c85a82686.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

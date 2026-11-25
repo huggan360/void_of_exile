@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d1tmgqj5yoc50"
+path="res://.godot/imported/cloth_l_exalted.vox-81584af1d2ce65cce99cef8f95a8bf90.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/cloth_l_exalted.vox"
+dest_files=["res://.godot/imported/cloth_l_exalted.vox-81584af1d2ce65cce99cef8f95a8bf90.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

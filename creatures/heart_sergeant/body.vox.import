@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://duq3iim64by2v"
+path="res://.godot/imported/body.vox-61ca87b3fd1a84f1d98e2f837bd0e65c.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_sergeant/body.vox"
+dest_files=["res://.godot/imported/body.vox-61ca87b3fd1a84f1d98e2f837bd0e65c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

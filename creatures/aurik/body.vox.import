@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://hv0xxrgcei7q"
+path="res://.godot/imported/body.vox-c688b6552aa09041886334161837e405.tscn"
+
+[deps]
+
+source_file="res://creatures/aurik/body.vox"
+dest_files=["res://.godot/imported/body.vox-c688b6552aa09041886334161837e405.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

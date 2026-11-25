@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cfgxms7dex1ff"
+path="res://.godot/imported/head_celestial.vox-511e39a0e74990356f161689a752363c.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/head_celestial.vox"
+dest_files=["res://.godot/imported/head_celestial.vox-511e39a0e74990356f161689a752363c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

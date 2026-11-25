@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dfnkwwsx7n11t"
+path="res://.godot/imported/arm_r_rally.vox-0eb0ce452b0d008944156e3a8c9da600.tscn"
+
+[deps]
+
+source_file="res://creatures/brannoc/arm_r_rally.vox"
+dest_files=["res://.godot/imported/arm_r_rally.vox-0eb0ce452b0d008944156e3a8c9da600.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

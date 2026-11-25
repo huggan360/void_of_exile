@@ -106,8 +106,8 @@ const ORDINARY_LOOT := [{item = "elixir_hp", chance = 0.25}, {item = "elixir_mp"
 const MINIBOSSES := ["bracket_warden", "first_mate_grisk", "obsidian_jaguar", "willow_matron", "frostbound_shieldmaiden",
 	"the_refractor", "bellringer"]
 const NAMES := {
-	glowcap_sprite = "Glowcap Sprite", first_mate_grisk = "Grisk, the First Mate", obsidian_jaguar = "The Obsidian Jaguar",
-	willow_matron = "The Willow Matron", frostbound_shieldmaiden = "Sigrun the Frostbound", the_refractor = "The Refractor",
+	glowcap_sprite = "Glowcap Sprite", first_mate_grisk = "Grisk", obsidian_jaguar = "The Obsidian Jaguar",
+	willow_matron = "The Willow Matron", frostbound_shieldmaiden = "Sigrun", the_refractor = "The Refractor",
 	bellringer = "The Bellringer", kintsugi_shade = "Kintsugi Shade",
 }
 

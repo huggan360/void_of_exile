@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://co3ytlqekuuj3"
+path="res://.godot/imported/head_last_stand.vox-58d64946a68022301a5755dea219a5b1.tscn"
+
+[deps]
+
+source_file="res://creatures/brannoc/head_last_stand.vox"
+dest_files=["res://.godot/imported/head_last_stand.vox-58d64946a68022301a5755dea219a5b1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

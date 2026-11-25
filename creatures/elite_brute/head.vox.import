@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cs17bo6c3ik0a"
+path="res://.godot/imported/head.vox-f3ea77d13dea212bd281195c2732ab00.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_brute/head.vox"
+dest_files=["res://.godot/imported/head.vox-f3ea77d13dea212bd281195c2732ab00.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d4yprxgtaw8c"
+path="res://.godot/imported/leg.vox-09fecdea8d101ce753fbc6dccebe082d.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_cleric/leg.vox"
+dest_files=["res://.godot/imported/leg.vox-09fecdea8d101ce753fbc6dccebe082d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

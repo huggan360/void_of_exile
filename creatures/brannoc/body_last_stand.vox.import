@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://blw878ed0vkt8"
+path="res://.godot/imported/body_last_stand.vox-43dfc918d9e4d7e6a62cb84a3431ca3c.tscn"
+
+[deps]
+
+source_file="res://creatures/brannoc/body_last_stand.vox"
+dest_files=["res://.godot/imported/body_last_stand.vox-43dfc918d9e4d7e6a62cb84a3431ca3c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

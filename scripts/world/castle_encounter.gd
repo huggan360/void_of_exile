@@ -3,8 +3,24 @@ extends Node3D
 signal king_defeated(realm_id: String)
 const DOOR := Vector3(0, 0, -29)
 const GATE_Z := 13.0
+## The Gate of Ash under the gatehouse arch: shut until the bridge is cleared.
+const ASH_Z := 45.5
+## Stages (docs/ENDGAME.md). Clients get them in "state" events.
+enum { WOODS, BRIDGE, ENTRANCE, KNIGHTS, CHAMPIONS, KEY, THRONE, KING, DONE }
+## Each warband member that reaches the castle makes Morgrave this much tougher, up to the cap.
+const ARRIVAL_TOUGHNESS := 0.02
+const ARRIVAL_CAP := 0.3
 var world: CastleWorld
-var stage := 0 # entrance, knights, champions, key, throne intro, king, complete
+var stage := WOODS
+## The March: every marcher and camp guard still in the woods, and how many reached the castle.
+var _marchers: Array[Enemy] = []
+var _marches: Array[CastleMarch] = []
+var arrived := 0
+var _arrivals: Array[String] = []  # enemy ids, for the bridge garrison
+var _placed := {}  # player id -> camp index, dealt round-robin
+var _march_started := false
+var _march_line := ""
+var _ash_gate: StaticBody3D
 var _pack := EnemyPack.new()
 var _living: Array[Enemy] = []
 var king: Boss
@@ -40,6 +56,7 @@ func _ready() -> void:
 	_gate.position.y = 9.0
 	_gate.collision_layer = 0
 	_door = _barrier(DOOR, 16.0, 11.0, false)
+	_ash_gate = _barrier(Vector3(0, 0, ASH_Z), 16.0, 14.0, true)
 	for side in [-1.0, 1.0]:
 		var plug := Node3D.new()
 		plug.position = Vector3(side * 23, 0, -9)
@@ -81,26 +98,38 @@ func _physics_process(delta: float) -> void:
 			var pos: Vector3 = peer.pos
 			var previous: Vector3 = _last_positions.get(peer.player_id, pos)
 			# NetServer only checks IslandWorld gates; this realm validates its own barriers.
-			if _crosses_closed(previous, pos) or (stage < 4 and pos.z < -30) or (stage > 0 and pos.z > GATE_Z + 1):
-				var safe := previous if not blocks_point(previous) and previous.z < GATE_Z else Vector3(0, 0, 7)
-				if stage < 4 and safe.z < -28: safe = Vector3(0, 0, -24)
+			if stage == WOODS and not _placed.has(peer.player_id) and not _marchers.is_empty():
+				pos = _land(peer.player_id)
+			elif _crosses_closed(previous, pos) or (stage < THRONE and pos.z < -30) or (stage >= KNIGHTS and pos.z > GATE_Z + 1):
+				var safe: Vector3
+				if stage < ENTRANCE: safe = previous if not blocks_point(previous) and previous.z > ASH_Z + 0.5 else CastleWoods.BRIDGEHEAD
+				else: safe = previous if not blocks_point(previous) and previous.z < GATE_Z else Vector3(0, 0, 7)
+				if stage < THRONE and safe.z < -28 and stage >= ENTRANCE: safe = Vector3(0, 0, -24)
 				_warp(peer.player_id, safe)
 				pos = safe
 			_last_positions[peer.player_id] = pos
 		if ids != _seen:
 			_seen = ids
-			broadcast("state", [stage])
-	if stage == 0:
+			broadcast("state", _state_args())
+	if not Net.is_server() and stage == WOODS and _march_started:
+		for player in players:
+			if is_instance_valid(player) and not _placed.has(player.player_id): _land(player.player_id)
+	if stage == WOODS:
+		if not _march_started: _start_march()
+		else: _tick_march()
+	elif stage == ENTRANCE:
 		for player in players:
 			if is_instance_valid(player) and not player.frozen and player.global_position.z < 11:
 				_start_guardians()
 				break
 
 func _crosses_closed(a: Vector3, b: Vector3) -> bool:
-	return (stage > 0 and (a.z - GATE_Z) * (b.z - GATE_Z) < 0) or (stage < 4 and (a.z + 29) * (b.z + 29) < 0)
+	return (stage >= KNIGHTS and (a.z - GATE_Z) * (b.z - GATE_Z) < 0) or (stage < THRONE and (a.z + 29) * (b.z + 29) < 0) \
+		or (stage < ENTRANCE and (a.z - ASH_Z) * (b.z - ASH_Z) < 0 and absf(b.x) < 9.0)
 
 func blocks_point(pos: Vector3) -> bool:
-	return (stage > 0 and absf(pos.z - GATE_Z) < 0.8 and absf(pos.x) < 6.5) or (stage < 4 and absf(pos.z + 29) < 0.9 and absf(pos.x) < 8.5)
+	return (stage >= KNIGHTS and absf(pos.z - GATE_Z) < 0.8 and absf(pos.x) < 6.5) or (stage < THRONE and absf(pos.z + 29) < 0.9 and absf(pos.x) < 8.5) \
+		or (stage < ENTRANCE and absf(pos.z - ASH_Z) < 0.8 and absf(pos.x) < 8.5)
 
 func broadcast(kind: String, args: Array = []) -> void:
 	var event: Array = ["castle", kind]
@@ -109,7 +138,7 @@ func broadcast(kind: String, args: Array = []) -> void:
 	if Net.is_server(): Net.server._to_realm(world.realm_id, Vector3.INF, event)
 
 func _start_guardians() -> void:
-	stage = 1
+	stage = KNIGHTS
 	_gather(Vector3(0, 0, 5), 5.0, true)
 	broadcast("gate_close")
 	_spawn_pair("castle_knight", -7.0)
@@ -156,19 +185,157 @@ func _guard_died(actor: Enemy) -> void:
 	_pack._on_member_died(actor)
 	world.enemy_director.enemy_killed.emit(actor)
 	if not _living.is_empty(): return
-	if stage == 1:
-		stage = 2
+	if stage == KNIGHTS:
+		stage = CHAMPIONS
 		broadcast("holes_open")
 		await get_tree().create_timer(1.4).timeout
 		_spawn_pair("castle_champion", -9.0)
-	elif stage == 2:
-		stage = 3
+	elif stage == CHAMPIONS:
+		stage = KEY
 		GameServer.spawn_bag(world.realm_id, [Items.make("story_throne_key")], actor.global_position, GameServer.PUBLIC, "story")
 		broadcast("key_dropped", [actor.global_position])
 
+# --- The Ashwood March and the bridge (docs/ENDGAME.md) ----------------------------------
+
+func _state_args() -> Array:
+	return [stage, arrived, _march_line]
+
+## Puts a newly arrived player at the next of the four camps.
+func _land(id: int) -> Vector3:
+	var index := _placed.size() % CastleWoods.SPAWNS.size()
+	var nth := int(_placed.size() / CastleWoods.SPAWNS.size())
+	_placed[id] = index
+	var at: Vector3 = CastleWoods.SPAWNS[index] + Vector3((nth % 3 - 1) * 1.8, 0, int(nth / 3) * 1.8)
+	_warp(id, at)
+	return at
+
+func _start_march() -> void:
+	_march_started = true
+	var count := maxi(1, world.enemy_director.players.size())
+	var extra := int((count - 1) / 3)
+	var now := Time.get_ticks_msec() / 1000.0
+	for i in CastleWoods.BANDS.size():
+		var band: Dictionary = CastleWoods.BANDS[i]
+		var pack := EnemyPack.new()
+		pack.site = {id = "march_%d" % i, pack = "", pos = band.at, seed = 5100 + i}
+		pack.respawn_time = -1.0
+		var march := CastleMarch.new(band.route, now + 10.0 + float(band.delay))
+		pack.patrol = march
+		_marches.append(march)
+		var ids: Array[String] = ["march_standard"]
+		for k in 3 + extra: ids.append("ash_footman")
+		for k in 2 + extra: ids.append("ember_archer")
+		for k in 2 + extra: ids.append("cinder_hound")
+		for k in ids.size():
+			var at: Vector3 = band.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / ids.size()) * (0.0 if k == 0 else 3.5)
+			var actor := _spawn_foe(ids[k], pack, at, count)
+			if k == 0: pack.leader = actor
+		# Camp guards stay home round their fires.
+		var guards := EnemyPack.new()
+		guards.site = {id = "camp_%d" % i, pack = "", pos = band.at, seed = 5200 + i}
+		guards.respawn_time = -1.0
+		for k in 3:
+			_spawn_foe("ember_archer" if k != 1 else "ash_footman", guards, band.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 3.0 + 0.5) * 7.5, count)
+	_update_march_line(true)
+
+func _spawn_foe(id: String, pack: EnemyPack, at: Vector3, players: int) -> Enemy:
+	var definition := Enemies.get_def(id).duplicate(true) as EnemyDef
+	definition.hp = roundi(definition.hp * (1.0 + 0.2 * (players - 1)))
+	var actor := Enemy.new().setup(definition, pack, world.enemy_director)
+	var spot := Campaigns.open_spot(at, world)
+	actor.position = spot if spot.is_finite() else at
+	actor.position.y = world.ground_height(actor.position.x, actor.position.z)
+	pack.members.append(actor)
+	_marchers.append(actor)
+	world.enemy_director.add_child(actor)
+	actor.died.connect(_marcher_died)
+	return actor
+
+func _tick_march() -> void:
+	for actor in _marchers:
+		if not is_instance_valid(actor) or not actor.is_alive(): continue
+		# Wherever a fight leaves them, that is where they pick the road up again.
+		if actor.state != Enemy.State.ACTIVE: actor._home = actor.global_position
+		if actor.pack.patrol is CastleMarch and stage == WOODS:
+			var to := CastleWoods.BRIDGEHEAD - actor.global_position
+			if Vector2(to.x, to.z).length() < 5.0:
+				actor.set_meta(&"arrived", true)
+				actor.despawn()
+	_update_march_line()
+
+var _line_clock := 0.0
+
+func _update_march_line(force := false) -> void:
+	_line_clock -= get_physics_process_delta_time()
+	if not force and _line_clock > 0.0: return
+	_line_clock = 0.5
+	var line := ""
+	if stage == WOODS:
+		var first := INF
+		for march in _marches:
+			if march.wait_left() > 0.0: first = minf(first, march.wait_left())
+		line = "%d foes in the Ashwood   %d reached the castle" % [_marchers.size(), arrived]
+		if first < INF and first > 0.0 and _marches.all(func(m: CastleMarch) -> bool: return not m.started()):
+			line = "The warbands march in %d s - stop them before they reach the bridge" % ceili(first)
+	elif stage == BRIDGE:
+		line = "%d hold the bridge" % _marchers.size()
+	if line != _march_line:
+		_march_line = line
+		broadcast("march", [arrived, line])
+
+func _marcher_died(actor: Enemy) -> void:
+	_marchers.erase(actor)
+	if is_instance_valid(actor.pack): actor.pack._on_member_died(actor)
+	if actor.has_meta(&"arrived"):
+		arrived += 1
+		_arrivals.append(actor.def.id)
+	else:
+		world.enemy_director.enemy_killed.emit(actor)
+	if not _marchers.is_empty(): return
+	if stage == WOODS: _start_bridge()
+	elif stage == BRIDGE: _open_ash()
+
+## The bridge garrison wakes: its own guard and every marcher that got through.
+func _start_bridge() -> void:
+	stage = BRIDGE
+	broadcast("bridge")
+	var count := maxi(1, world.enemy_director.players.size())
+	var pack := EnemyPack.new()
+	pack.site = {id = "bridge", pack = "", pos = Vector3(0, 0, 70), seed = 5300}
+	pack.respawn_time = -1.0
+	var ids: Array[String] = ["march_standard", "ash_footman", "ash_footman", "ember_archer", "ember_archer"]
+	ids.append_array(_arrivals.slice(0, 16))
+	for k in ids.size():
+		var at := Vector3((k % 3 - 1) * 3.0, 0, 56.0 + (k / 3) * 4.5)
+		var actor := _spawn_foe(ids[k], pack, at, count)
+		if k == 0: pack.leader = actor
+	_update_march_line(true)
+
+func _open_ash() -> void:
+	stage = ENTRANCE
+	_march_line = ""
+	broadcast("ash_open")
+	broadcast("state", _state_args())
+
+## Clients: the March's notice at the top of the screen.
+func _show_banner() -> void:
+	if Net.is_server() or EventBanner.instance == null: return
+	var banner := EventBanner.instance
+	match stage:
+		WOODS:
+			if banner.showing("castle_march"): banner.set_line("castle_march", _march_line)
+			else: banner.show_event("castle_march", "THE ASHWOOD MARCH", _march_line, UIStyle.GOLD)
+		BRIDGE:
+			if banner.showing("castle_bridge"): banner.set_line("castle_bridge", _march_line)
+			else: banner.show_event("castle_bridge", "THE LAST BRIDGE", _march_line, UIStyle.HP_LIGHT)
+		_:
+			banner.clear("castle_march")
+			banner.clear("castle_bridge")
+
+
 ## Called by NetServer's "castle" action. Never trust a client stage or key claim.
 func on_action(p: Dictionary, args: Array) -> void:
-	if Net.is_client() or args != ["door"] or stage != 3: return
+	if Net.is_client() or args != ["door"] or stage != KEY: return
 	if str(p.get("realm", "")) != world.realm_id: return
 	var pos: Vector3 = p.get("pos", Vector3.INF)
 	if Vector2(pos.x - DOOR.x, pos.z - DOOR.z).length() > 8.0: return
@@ -177,7 +344,7 @@ func on_action(p: Dictionary, args: Array) -> void:
 	var key := stats.find_item("story_throne_key")
 	if key.is_empty(): return
 	stats.take(key)
-	stage = 4 # Consume and advance atomically, before the first await.
+	stage = THRONE # Consume and advance atomically, before the first await.
 	broadcast("door_open")
 	_gather(Vector3(0, 0, -23), 10.0)
 	broadcast("cutscene", ["throne", 9.0])
@@ -214,10 +381,14 @@ func _warp(id: int, pos: Vector3) -> void:
 
 func start_king(play_intro := true) -> Boss:
 	if is_instance_valid(king): return king
-	stage = 5
-	broadcast("state", [stage])
+	stage = KING
+	broadcast("state", _state_args())
 	_pack.site.pos = Vector3(0, 0, -51)
 	var definition := Enemies.get_def("hollow_king")
+	if arrived > 0:
+		# Every marcher that reached the castle stands with him.
+		definition = definition.duplicate(true) as EnemyDef
+		definition.hp = roundi(definition.hp * (1.0 + minf(ARRIVAL_CAP, arrived * ARRIVAL_TOUGHNESS)))
 	king = EnemyDirector._make_actor(definition).setup(definition, _pack, world.enemy_director) as Boss
 	king.position = CastleWorld.THRONE_SEAT
 	_pack.members.append(king)
@@ -230,7 +401,7 @@ func start_king(play_intro := true) -> Boss:
 	return king
 
 func _king_died(actor: Enemy) -> void:
-	stage = 6
+	stage = DONE
 	_pack._on_member_died(actor)
 	world.enemy_director.enemy_killed.emit(actor)
 	broadcast("king_dead", [actor.global_position])
@@ -244,27 +415,49 @@ func apply_event(ev: Array) -> void:
 	match str(ev[1]):
 		"state":
 			stage = int(ev[2])
-			_set_gate(stage > 0, false)
-			if stage >= 2: _open_holes(false)
-			if stage >= 4: _open_door(false)
-			_seated.visible = stage < 5
+			if ev.size() > 3: arrived = int(ev[3])
+			if ev.size() > 4: _march_line = str(ev[4])
+			_set_gate(stage >= KNIGHTS, false)
+			_set_ash_gate(stage < ENTRANCE, false)
+			if stage >= CHAMPIONS: _open_holes(false)
+			if stage >= THRONE: _open_door(false)
+			_seated.visible = stage < KING
+			_show_banner()
+		"march":  # [arrived, line]
+			arrived = int(ev[2])
+			_march_line = str(ev[3])
+			_show_banner()
+		"bridge":
+			stage = maxi(stage, BRIDGE)
+			_show_banner()
+		"ash_open":
+			stage = maxi(stage, ENTRANCE)
+			_set_ash_gate(false, true)
+			_show_banner()
 		"gate_close":
-			stage = maxi(stage, 1)
+			stage = maxi(stage, KNIGHTS)
 			_set_gate(true, true)
 		"holes_open":
-			stage = maxi(stage, 2)
+			stage = maxi(stage, CHAMPIONS)
 			_open_holes(true)
-		"key_dropped": stage = maxi(stage, 3)
+		"key_dropped": stage = maxi(stage, KEY)
 		"door_open":
-			stage = maxi(stage, 4)
+			stage = maxi(stage, THRONE)
 			_open_door(true)
 		"cutscene":
 			if not Net.is_server(): _cutscene(str(ev[2]), float(ev[3]))
 		"king_rise": _seated.boss_pose("rise", 1.0)
 		"king_dead":
-			stage = 6
+			stage = DONE
 			_seated.visible = false
-	_target.enabled = stage == 3
+	_target.enabled = stage == KEY
+
+func _set_ash_gate(closed: bool, animated: bool) -> void:
+	if not is_instance_valid(_ash_gate): return
+	_ash_gate.collision_layer = Player.TERRAIN_LAYER if closed else 0
+	var y := 0.0 if closed else 15.0
+	if animated: create_tween().tween_property(_ash_gate, "position:y", y, 2.2).set_trans(Tween.TRANS_SINE)
+	else: _ash_gate.position.y = y
 
 func _set_gate(closed: bool, animated: bool) -> void:
 	_gate.collision_layer = Player.TERRAIN_LAYER if closed else 0

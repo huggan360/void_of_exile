@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b8idn7auwmfyd"
+path="res://.godot/imported/body_glow.vox-af07fb7a90d1403be4552efe0b796248.tscn"
+
+[deps]
+
+source_file="res://creatures/wine_wraith/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-af07fb7a90d1403be4552efe0b796248.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

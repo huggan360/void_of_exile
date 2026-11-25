@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ebdd8qhpe67l"
+path="res://.godot/imported/arm_r.vox-36b0ce603602068b5c9cea29e5640b3b.tscn"
+
+[deps]
+
+source_file="res://creatures/aurik/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-36b0ce603602068b5c9cea29e5640b3b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

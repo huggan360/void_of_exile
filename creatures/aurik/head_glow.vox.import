@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c3f8kvfdn1bok"
+path="res://.godot/imported/head_glow.vox-16df2b034efb1538dbd5efbeae2f721a.tscn"
+
+[deps]
+
+source_file="res://creatures/aurik/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-16df2b034efb1538dbd5efbeae2f721a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

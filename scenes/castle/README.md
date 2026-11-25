@@ -118,8 +118,13 @@ Kinds and arguments:
 - `king_rise`: seated king stands; authoritative actor replaces the cinematic model.
 - `king_dead, pos:Vector3`: final death burst completed, stage 6.
 
-Stages: 0 entrance, 1 knights, 2 champions, 3 key/door, 4 throne procession,
-5 king, 6 complete. Late arrivals receive `state`; active cutscenes do not replay.
+Stages (CastleEncounter enum): WOODS (the Ashwood March, docs/ENDGAME.md), BRIDGE, ENTRANCE, KNIGHTS,
+CHAMPIONS, KEY (key/door), THRONE (procession), KING, DONE. Players land at the four camps of CastleWoods;
+four warbands march the ring road on the bridgehead (CastleMarch); marchers that arrive join the bridge garrison
+and make Morgrave 2% tougher each (max 30%). The Gate of Ash under the gatehouse arch opens when the bridge is
+clear. Playable castles swap the AshShelf/AshCrust scenery for CastleWoods' level ash floor and thin the forest;
+cinematic stages keep the authored exterior. Morgrave always opens a Reliquary portal (2 minutes) and, in a public
+castle (RealmClose), a way home beside it. Late arrivals receive `state`; active cutscenes do not replay.
 Party gathering uses `social.warp`, including its existing portal transition.
 GameServer boss-intro locks provide authoritative arrival/cutscene protection.
 

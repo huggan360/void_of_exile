@@ -613,6 +613,7 @@ func enemy_killed(realm_id: String, def: EnemyDef, pos: Vector3, damage_by: Dict
 		return
 	if Net.is_server():
 		Net.server.dungeons.enemy_killed(realm_id, def, pos)
+		Net.server.realm_close.enemy_killed(realm_id, def)
 		Net.server.campaigns.enemy_died(realm_id, def, pos)
 	var modifiers := {}
 	for pid in damage_by:

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cp16gx2g2juxd"
+path="res://.godot/imported/head.vox-06bad577d3f493b0dd7a7fd8d3415b24.tscn"
+
+[deps]
+
+source_file="res://creatures/cinder_hound/head.vox"
+dest_files=["res://.godot/imported/head.vox-06bad577d3f493b0dd7a7fd8d3415b24.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

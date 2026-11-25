@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dq2xi8emrhpeh"
+path="res://.godot/imported/body_glow.vox-b53b424fb6a4c54aece38df2e15ec141.tscn"
+
+[deps]
+
+source_file="res://creatures/orb_of_dawn/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-b53b424fb6a4c54aece38df2e15ec141.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

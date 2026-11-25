@@ -498,5 +498,305 @@
       184
     ],
     "voxel_size": 0.014
+  },
+  {
+    "id": "ember_arrow",
+    "folder": "creatures/boss_projectiles/ember_arrow",
+    "size": [
+      64,
+      32,
+      160
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "ember_spark",
+    "folder": "creatures/boss_projectiles/ember_spark",
+    "size": [
+      48,
+      48,
+      72
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "crown_flame",
+    "folder": "creatures/boss_projectiles/crown_flame",
+    "size": [
+      96,
+      40,
+      80
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "wine_glob",
+    "folder": "creatures/boss_projectiles/wine_glob",
+    "size": [
+      72,
+      48,
+      88
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "goblet_spin",
+    "folder": "creatures/boss_projectiles/goblet_spin",
+    "size": [
+      80,
+      40,
+      104
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "bottle_shard",
+    "folder": "creatures/boss_projectiles/bottle_shard",
+    "size": [
+      72,
+      32,
+      128
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "black_rose",
+    "folder": "creatures/boss_projectiles/black_rose",
+    "size": [
+      96,
+      48,
+      88
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "cork_pop",
+    "folder": "creatures/boss_projectiles/cork_pop",
+    "size": [
+      88,
+      56,
+      88
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "mallet_wave",
+    "folder": "creatures/boss_projectiles/mallet_wave",
+    "size": [
+      136,
+      24,
+      64
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "quill_bolt",
+    "folder": "creatures/boss_projectiles/quill_bolt",
+    "size": [
+      64,
+      32,
+      144
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "decree_glyph",
+    "folder": "creatures/boss_projectiles/decree_glyph",
+    "size": [
+      88,
+      24,
+      120
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "rift_bolt",
+    "folder": "creatures/boss_projectiles/rift_bolt",
+    "size": [
+      96,
+      40,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "gold_coin",
+    "folder": "creatures/boss_projectiles/gold_coin",
+    "size": [
+      80,
+      32,
+      80
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "silver_coin",
+    "folder": "creatures/boss_projectiles/silver_coin",
+    "size": [
+      80,
+      32,
+      80
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "gem_shard",
+    "folder": "creatures/boss_projectiles/gem_shard",
+    "size": [
+      64,
+      32,
+      96
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "dawn_orb",
+    "folder": "creatures/boss_projectiles/dawn_orb",
+    "size": [
+      104,
+      56,
+      104
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "dusk_lance",
+    "folder": "creatures/boss_projectiles/dusk_lance",
+    "size": [
+      48,
+      32,
+      176
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "halo_ring",
+    "folder": "creatures/boss_projectiles/halo_ring",
+    "size": [
+      96,
+      16,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "star_mace",
+    "folder": "creatures/boss_projectiles/star_mace",
+    "size": [
+      104,
+      40,
+      104
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "falcon_feather",
+    "folder": "creatures/boss_projectiles/falcon_feather",
+    "size": [
+      64,
+      40,
+      144
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "banner_spear",
+    "folder": "creatures/boss_projectiles/banner_spear",
+    "size": [
+      72,
+      32,
+      176
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "exalted_blade",
+    "folder": "creatures/boss_projectiles/exalted_blade",
+    "size": [
+      232,
+      24,
+      56
+    ],
+    "voxel_size": 0.014
+  },
+  {
+    "id": "offer_star_red",
+    "folder": "creatures/boss_projectiles/offer_star_red",
+    "size": [
+      96,
+      32,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "offer_star_blue",
+    "folder": "creatures/boss_projectiles/offer_star_blue",
+    "size": [
+      96,
+      32,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "offer_star_green",
+    "folder": "creatures/boss_projectiles/offer_star_green",
+    "size": [
+      96,
+      32,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "offer_star_grey",
+    "folder": "creatures/boss_projectiles/offer_star_grey",
+    "size": [
+      96,
+      32,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "offer_star_violet",
+    "folder": "creatures/boss_projectiles/offer_star_violet",
+    "size": [
+      96,
+      32,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "offer_lance",
+    "folder": "creatures/boss_projectiles/offer_lance",
+    "size": [
+      72,
+      32,
+      224
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "splendor_bomb",
+    "folder": "creatures/boss_projectiles/splendor_bomb",
+    "size": [
+      80,
+      80,
+      80
+    ],
+    "voxel_size": 0.012
+  },
+  {
+    "id": "heaven_spark",
+    "folder": "creatures/boss_projectiles/heaven_spark",
+    "size": [
+      72,
+      24,
+      88
+    ],
+    "voxel_size": 0.009
   }
 ]

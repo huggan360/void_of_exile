@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cqar8go1q2blq"
+path="res://.godot/imported/model.vox-fa61337952a225ea43d58543c95c94d6.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/offer_star_violet/model.vox"
+dest_files=["res://.godot/imported/model.vox-fa61337952a225ea43d58543c95c94d6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

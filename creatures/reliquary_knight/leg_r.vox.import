@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cr57xrnv826uy"
+path="res://.godot/imported/leg_r.vox-377bbb68bafab8cb24429c413960911a.tscn"
+
+[deps]
+
+source_file="res://creatures/reliquary_knight/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-377bbb68bafab8cb24429c413960911a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

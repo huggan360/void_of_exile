@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bemdrgkhcl8wq"
+path="res://.godot/imported/arm_l_hollow_glow.vox-4e103a1e43a766b52a885854b5a6e0ac.tscn"
+
+[deps]
+
+source_file="res://creatures/ysolde/arm_l_hollow_glow.vox"
+dest_files=["res://.godot/imported/arm_l_hollow_glow.vox-4e103a1e43a766b52a885854b5a6e0ac.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cih8bx8w4nonr"
+path="res://.godot/imported/leg_r_1.vox-f88f7da0cf2be2a1e9f435318b4dbeeb.tscn"
+
+[deps]
+
+source_file="res://creatures/cinder_hound/leg_r_1.vox"
+dest_files=["res://.godot/imported/leg_r_1.vox-f88f7da0cf2be2a1e9f435318b4dbeeb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

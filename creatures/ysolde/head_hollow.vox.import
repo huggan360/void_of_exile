@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ch4ptf3gkifmu"
+path="res://.godot/imported/head_hollow.vox-887a2610259bd575f9b3c07fc92e6583.tscn"
+
+[deps]
+
+source_file="res://creatures/ysolde/head_hollow.vox"
+dest_files=["res://.godot/imported/head_hollow.vox-887a2610259bd575f9b3c07fc92e6583.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

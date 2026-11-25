@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://83n6rsv7osde"
+path="res://.godot/imported/jaw.vox-06d47034d360245235ad6a93873bc326.tscn"
+
+[deps]
+
+source_file="res://creatures/orsolt/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-06d47034d360245235ad6a93873bc326.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

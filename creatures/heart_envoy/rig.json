@@ -1,0 +1,113 @@
+{
+  "voxel_size": 0.046341463414634146,
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        31,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -6,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        6,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -5,
+        15,
+        4
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        5,
+        15,
+        4
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    -6,
+    -6,
+    -11
+  ],
+  "generated_by": "tools/make_endgame_heart_minions.py",
+  "hand_limb": "arm_r",
+  "waddle": 0,
+  "bob": 0.04170731707317073,
+  "hover": 0.1668292682926829,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -9,
+        1,
+        -16
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -7,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -5,
+        -9,
+        -11
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -7,
+        -9,
+        -11
+      ]
+    },
+    "cloth_l": {
+      "frame_min": [
+        -4,
+        -16,
+        -3
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -4,
+        -16,
+        -3
+      ]
+    }
+  }
+}

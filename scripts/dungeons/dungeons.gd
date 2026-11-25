@@ -210,6 +210,42 @@ const DEFINITIONS := {
 		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 4,
 		common_tier = 8, theme = "starless",
 	},
+	# --- The endgame (docs/ENDGAME.md): Morgrave always opens the Reliquary, Ysolde the Hollow Heart.
+	reliquary = {
+		id = "reliquary", name = "The Reliquary", rating = 9.5, damage_hint = "the queen pours for everyone",
+		portal_colors = [Color("c01830"), Color("e0b040")],
+		portal_hole = {seed = 9101, radius = 1.9, voxel = 0.16, shape = "cellar_door",
+			earth = Color("1a0a0e"), stone = Color("3a2a2e"), moss = Color("8a1020"),
+			leaf = Color("e0b040"), root = Color("5a3a22"), glow = Color("c01830")},
+		generator_style = "cellar", fine = true, params = {wall_height = 7, corridor_radius = 2.2},
+		low_enemies = ["cask_mimic", "wine_wraith", "tasting_steward"], mid_enemies = ["vintner", "reliquary_knight"],
+		boss = "ysolde", miniboss = "", miniboss_chance = 0.0, treasure_room_chance = 0.0,
+		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 4,
+		common_tier = 8, theme = "reliquary", follow_up = "hollow_heart",
+	},
+	hollow_heart = {
+		id = "hollow_heart", name = "The Hollow Heart", rating = 10.0, damage_hint = "the one who offered is waiting",
+		portal_colors = [Color("c8f0ff"), Color("ffd060")],
+		portal_hole = {seed = 9203, radius = 2.0, voxel = 0.16, shape = "heart_gate",
+			earth = Color("05070e"), stone = Color("1c2240"), moss = Color("2ad6c8"),
+			leaf = Color("ffd060"), root = Color("c01830"), glow = Color("c8f0ff")},
+		generator_style = "sanctuary", fine = true, params = {wall_height = 9, corridor_radius = 2.6},
+		# The wing is chosen per run: its courtier and servants (DungeonLayout.wing).
+		wings = [
+			{id = "words", name = "the Wing of Words", miniboss = "orsolt", rug = SurfaceBlocks.CARPET_VIOLET,
+				low_enemies = ["heart_scribe", "heart_envoy"], mid_enemies = ["heart_magistrate"]},
+			{id = "gold", name = "the Wing of Gold", miniboss = "aurik", rug = SurfaceBlocks.CARPET_SAFFRON,
+				low_enemies = ["heart_noble", "heart_coinkeeper"], mid_enemies = ["heart_patrician"]},
+			{id = "faith", name = "the Wing of Faith", miniboss = "ilvane", rug = SurfaceBlocks.CARPET_IVORY,
+				low_enemies = ["heart_deacon", "heart_cleric"], mid_enemies = ["heart_cardinal"]},
+			{id = "iron", name = "the Wing of Iron", miniboss = "brannoc", rug = SurfaceBlocks.CARPET_CRIMSON,
+				low_enemies = ["heart_officer", "heart_sergeant"], mid_enemies = ["heart_major"]},
+		],
+		low_enemies = ["heart_scribe", "heart_noble"], mid_enemies = ["heart_magistrate"],
+		boss = "veyl", miniboss = "orsolt", miniboss_chance = 1.0, treasure_room_chance = 0.0,
+		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 5,
+		common_tier = 8, theme = "hollow_heart",
+	},
 }
 
 ## How each theme looks: floor and wall blocks, light, fog and props.
@@ -284,6 +320,20 @@ const THEMES := {
 			wall = [SurfaceBlocks.GLASS_VEIN, SurfaceBlocks.GLASS_CLEAR], top = SurfaceBlocks.GLASS_CLEAR,
 			round = false, jitter = 0.02, top_jitter = 1.0},
 		glow = {colors = [Color("ff8af0"), Color("7af0ff"), Color("fff07a"), Color("8aff9a")], flora = "prism", every = Vector2(0.6, 1.5)}},
+	reliquary = {name = "The Reliquary", base = Biomes.DEEP_DARK, sky = Color("0c0608"), horizon = Color("1e0e12"),
+		sun = Color("ffd8a8"), sun_energy = 0.25, ambient = 0.55, fog = Color("12080a"), fog_of_war = Color("050203"),
+		reveal = 22.0, torch = 1.2, light = Color("ffc070"), map = Color("8a8298"),
+		fine = {floor = [SurfaceBlocks.CELLAR_FLAG, SurfaceBlocks.CELLAR_FLAG_DARK, SurfaceBlocks.CELLAR_FLAG],
+			wall = [SurfaceBlocks.CELLAR_OAK, SurfaceBlocks.CELLAR_GLASS], top = SurfaceBlocks.CELLAR_OAK,
+			pool = SurfaceBlocks.WINE_STAIN, round = false, jitter = 0.02, top_jitter = 0.0, glass_every = 7},
+		glow = {colors = [Color("ffc070"), Color("c01830")], flora = "candles", every = Vector2(1.2, 2.8)}},
+	hollow_heart = {name = "The Hollow Heart", base = Biomes.DEEP_DARK, sky = Color("04060e"), horizon = Color("101830"),
+		sun = Color("c8e0ff"), sun_energy = 0.3, ambient = 0.55, fog = Color("060a16"), fog_of_war = Color("020308"),
+		reveal = 26.0, torch = 1.1, light = Color("c8f0ff"), map = Color("2a3360"),
+		fine = {floor = [SurfaceBlocks.HEART_TILE, SurfaceBlocks.HEART_TILE_DARK, SurfaceBlocks.HEART_TILE],
+			wall = [SurfaceBlocks.HEART_BRICK, SurfaceBlocks.HEART_GLASS], top = SurfaceBlocks.HEART_GOLD,
+			rug = SurfaceBlocks.CARPET_CRIMSON, round = false, jitter = 0.02, top_jitter = 0.0, glass_every = 9},
+		glow = {colors = [Color("2ad6c8"), Color("ffd060"), Color("c8f0ff")], flora = "candles", every = Vector2(0.8, 2.2)}},
 	cathedral = {name = "The Unlit Cathedral", base = Biomes.DEEP_DARK, sky = Color("0a0610"), horizon = Color("1c1028"),
 		sun = Color("c8a8ff"), sun_energy = 0.15, ambient = 0.4, fog = Color("0a0812"), fog_of_war = Color("030205"),
 		reveal = 22.0, torch = 1.1, light = Color("ffcf8a"), map = Color("2a2434"),
@@ -312,6 +362,13 @@ static func definition(id: String) -> Dictionary:
 static func record(id: String, dungeon: String, seed_value: int, origin := "hall") -> Dictionary:
 	return {id = id, dungeon = dungeon, seed = seed_value, origin = origin,
 		name = definition(dungeon).name, destroyed = []}
+
+
+## The wing this instance of a winged dungeon uses (the Hollow Heart), or {}.
+static func wing(definition: Dictionary, layout: DungeonLayout) -> Dictionary:
+	var wings: Array = definition.get("wings", [])
+	if wings.is_empty() or layout == null or layout.wing < 0: return {}
+	return wings[layout.wing % wings.size()]
 
 
 static func create_world(data: Dictionary) -> GameWorld:

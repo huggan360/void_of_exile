@@ -1,0 +1,25 @@
+{
+  "voxel_size": 0.05,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -15,
+        -1,
+        -12
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {},
+  "hand": [
+    0,
+    20,
+    -6
+  ],
+  "generator": "make_endgame_courtiers.py",
+  "height_m": 1.4,
+  "hover": 0.16,
+  "bob": 0.035,
+  "waddle": 0,
+  "glow_strength": 1.15
+}

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ma5nofwmeon6"
+path="res://.godot/imported/arm_r.vox-ffbd8171831e516a38f01f92b9b4bac7.tscn"
+
+[deps]
+
+source_file="res://creatures/tasting_steward/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-ffbd8171831e516a38f01f92b9b4bac7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

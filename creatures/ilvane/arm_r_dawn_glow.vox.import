@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://behujsbd7ly1k"
+path="res://.godot/imported/arm_r_dawn_glow.vox-d059653fa9d91ccfa20c5179408ba0e4.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/arm_r_dawn_glow.vox"
+dest_files=["res://.godot/imported/arm_r_dawn_glow.vox-d059653fa9d91ccfa20c5179408ba0e4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

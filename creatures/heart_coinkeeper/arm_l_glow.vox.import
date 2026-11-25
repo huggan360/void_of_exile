@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c1giek76doto"
+path="res://.godot/imported/arm_l_glow.vox-a28406f86b544d1e710a71ae2a7995c6.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_coinkeeper/arm_l_glow.vox"
+dest_files=["res://.godot/imported/arm_l_glow.vox-a28406f86b544d1e710a71ae2a7995c6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

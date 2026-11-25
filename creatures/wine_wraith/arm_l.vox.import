@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://do1rgjquo7jen"
+path="res://.godot/imported/arm_l.vox-4be202f8c89dda9c1efbb35b3793b4df.tscn"
+
+[deps]
+
+source_file="res://creatures/wine_wraith/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-4be202f8c89dda9c1efbb35b3793b4df.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

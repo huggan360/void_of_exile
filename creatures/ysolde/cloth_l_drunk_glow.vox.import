@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dro88l6l3fstp"
+path="res://.godot/imported/cloth_l_drunk_glow.vox-4dcaeee9ceaa3f514dfa427aee82c835.tscn"
+
+[deps]
+
+source_file="res://creatures/ysolde/cloth_l_drunk_glow.vox"
+dest_files=["res://.godot/imported/cloth_l_drunk_glow.vox-4dcaeee9ceaa3f514dfa427aee82c835.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

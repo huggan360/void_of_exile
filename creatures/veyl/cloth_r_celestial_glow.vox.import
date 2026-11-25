@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dcx3jiekmpmbr"
+path="res://.godot/imported/cloth_r_celestial_glow.vox-893d546820082a727f3ac30844b41efa.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/cloth_r_celestial_glow.vox"
+dest_files=["res://.godot/imported/cloth_r_celestial_glow.vox-893d546820082a727f3ac30844b41efa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

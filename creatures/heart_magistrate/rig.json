@@ -1,0 +1,140 @@
+{
+  "voxel_size": 0.058536585365853655,
+  "limbs": {
+    "leg_l": {
+      "part": "leg",
+      "pivot": [
+        -3,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg",
+      "pivot": [
+        3,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        31,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        8,
+        27,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -8,
+        27,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -5,
+        16,
+        4
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        5,
+        16,
+        4
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    1,
+    -9,
+    -3
+  ],
+  "generated_by": "tools/make_endgame_heart_minions.py",
+  "hand_limb": "arm_r",
+  "waddle": 0.12,
+  "bob": 0.014048780487804877,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -11,
+        3,
+        -7
+      ],
+      "glow": true
+    },
+    "leg": {
+      "frame_min": [
+        -3,
+        -12,
+        -5
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -7,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_r": {
+      "frame_min": [
+        -5,
+        -17,
+        -7
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -5,
+        -12,
+        -8
+      ]
+    },
+    "cloth_l": {
+      "frame_min": [
+        -4,
+        -14,
+        -3
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -4,
+        -14,
+        -3
+      ]
+    }
+  }
+}

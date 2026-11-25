@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dipxrtneh1gk6"
+path="res://.godot/imported/arm_r_dusk_glow.vox-fb7d8475182e8aa054dd420496d9857f.tscn"
+
+[deps]
+
+source_file="res://creatures/ilvane/arm_r_dusk_glow.vox"
+dest_files=["res://.godot/imported/arm_r_dusk_glow.vox-fb7d8475182e8aa054dd420496d9857f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

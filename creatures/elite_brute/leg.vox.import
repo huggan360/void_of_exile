@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://brsdowcpe55ds"
+path="res://.godot/imported/leg.vox-d1937f686fc790af41c08e5c27d8b63e.tscn"
+
+[deps]
+
+source_file="res://creatures/elite_brute/leg.vox"
+dest_files=["res://.godot/imported/leg.vox-d1937f686fc790af41c08e5c27d8b63e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

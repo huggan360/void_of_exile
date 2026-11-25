@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c7jikguvqxktm"
+path="res://.godot/imported/head_exalted_glow.vox-d9138f8205c412eb0b8a216794edbfc9.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/head_exalted_glow.vox"
+dest_files=["res://.godot/imported/head_exalted_glow.vox-d9138f8205c412eb0b8a216794edbfc9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b2b50yck3cot2"
+path="res://.godot/imported/arm_r_exalted_glow.vox-239b2c81ff2b58fbf9511475daf858d9.tscn"
+
+[deps]
+
+source_file="res://creatures/veyl/arm_r_exalted_glow.vox"
+dest_files=["res://.godot/imported/arm_r_exalted_glow.vox-239b2c81ff2b58fbf9511475daf858d9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

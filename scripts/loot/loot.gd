@@ -51,6 +51,8 @@ const BOSS_GRADES := {
 	# The Surface dungeons, by rating.
 	mother_mycora = 4, captain_saltmourn = 5, ixalith = 6, lantern_shepherd = 6, jarl_hrimvald = 7, solenne = 8,
 	choirless_seraph = 9, oblivara = 10,
+	# The endgame: the Reliquary, the Hollow Heart's courtiers and Veyl.
+	ysolde = 9, orsolt = 10, aurik = 10, ilvane = 10, brannoc = 10, veyl = 10,
 }
 const GRADE_ROLLS := {
 	7: [{pool = {tier = 6}, chance = 0.30}, {pool = {tier = 7}, chance = 0.15}],

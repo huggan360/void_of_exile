@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dgvxqh8wt6lgd"
+path="res://.godot/imported/arm_l.vox-127b0fd2772917b56769985ca54ec21a.tscn"
+
+[deps]
+
+source_file="res://creatures/heart_cardinal/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-127b0fd2772917b56769985ca54ec21a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,5 +1,6 @@
 extends Node3D
 ## Small offline integration check: real waves, key validation and replicated event shape.
+const Encounter = preload("res://scripts/world/castle_encounter.gd")
 var world: CastleWorld
 var player := Player.new()
 var bullets := EnemyBullets.new()
@@ -29,34 +30,37 @@ func _ready() -> void:
 	player.position = Vector3(0, 0, 7)
 	bullets.players = [player]
 	world.enemy_director.setup(player, bullets, [], {})
+	# Skip the Ashwood March and the bridge: this checks the castle's own waves.
+	world.encounter._march_started = true
+	world.encounter._open_ash()
 	await get_tree().create_timer(5.5).timeout
-	assert(world.encounter.stage == 1)
+	assert(world.encounter.stage == Encounter.KNIGHTS)
 	assert(world.encounter._living.size() == 2)
 	for guard in world.encounter._living.duplicate(): guard.take_hit(guard.global_position, Vector3.ZERO, 999999, player)
 	await get_tree().create_timer(3.0).timeout
-	assert(world.encounter.stage == 2)
+	assert(world.encounter.stage == Encounter.CHAMPIONS)
 	assert(world.encounter._living.size() == 2)
 	for guard in world.encounter._living.duplicate(): guard.take_hit(guard.global_position, Vector3.ZERO, 999999, player)
-	assert(world.encounter.stage == 3)
+	assert(world.encounter.stage == Encounter.KEY)
 	var bags := GameServer.bags_in(world.realm_id, player.player_id)
 	assert(bags.any(func(b: Dictionary) -> bool: return b.type == "story"))
 	var peer := {player_id = player.player_id, realm = world.realm_id, pos = Vector3(0, 0, -25)}
 	world.encounter.on_action(peer, ["door"])
-	assert(world.encounter.stage == 3, "Door opened without key")
+	assert(world.encounter.stage == Encounter.KEY, "Door opened without key")
 	player.stats.give([Items.make("story_throne_key")])
 	peer.pos = Vector3.ZERO
 	world.encounter.on_action(peer, ["door"])
-	assert(world.encounter.stage == 3, "Door opened at a distance")
+	assert(world.encounter.stage == Encounter.KEY, "Door opened at a distance")
 	peer.pos = Vector3(0, 0, -25)
 	world.encounter.on_action(peer, ["door"])
-	assert(world.encounter.stage == 4)
+	assert(world.encounter.stage == Encounter.THRONE)
 	assert(not gui.visible, "Throne boss intro hides the game GUI")
 	assert(player.stats.buffs.has_effect("invincible") and GameServer.interacting(player.player_id), "Door interaction keeps the player protected through its cinematic")
 	assert(world.encounter._cut_audio.get("event", "") == "boss_intro", "Throne reveal plays the cinematic impact")
 	assert(player.stats.find_item("story_throne_key").is_empty())
-	world.castle_event([0.0, "castle", "state", 4])
+	world.castle_event([0.0, "castle", "state", Encounter.THRONE])
 	await get_tree().create_timer(9.5).timeout
-	assert(world.encounter.stage == 5)
+	assert(world.encounter.stage == Encounter.KING)
 	assert(gui.visible, "Throne intro restores the GUI when it ends")
 	assert(not GameServer.interacting(player.player_id), "Door cinematic releases its interaction protection")
 	assert(is_instance_valid(world.encounter.king))

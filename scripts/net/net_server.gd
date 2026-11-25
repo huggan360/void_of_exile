@@ -39,6 +39,7 @@ var api := AccountApi.new()
 ## Chat, parties, teleports, shared fog.
 var social := SocialServer.new()
 var dungeons := DungeonServer.new()
+var realm_close := RealmClose.new()
 ## Campaigns and their quests.
 var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
@@ -107,6 +108,8 @@ func start(p_config: ServerConfig) -> Error:
 	GameServer.player_died.connect(func(player_id: int, _lost: int) -> void: campaigns.on_death(player_id))
 	dungeons.server = self
 	add_child(dungeons)
+	realm_close.server = self
+	add_child(realm_close)
 	social.server = self
 	campaigns.server = self
 	add_child(social)
@@ -500,6 +503,11 @@ func on_enter(peer_id: int, destination: String) -> void:
 			Net.c_entered.rpc_id(peer_id, {error = "That campaign belongs to another party."})
 			return
 		realm = campaigns.open_realm(social.party_for(p.player_id))
+	elif destination.begins_with("cst_pub_"):  # a closed Surface's castle (RealmClose)
+		if not dungeons.may_enter(p, destination):
+			Net.c_entered.rpc_id(peer_id, {error = "The castle is sealed to you."})
+			return
+		realm = realms.get(destination)
 	elif destination == "castle" or Campaigns.is_castle(destination):  # Aurelian's portal: the party's Hollow Castle
 		var party := social.party_for(p.player_id)
 		if party.is_empty() or party.campaign.is_empty():
@@ -547,6 +555,7 @@ func on_enter(peer_id: int, destination: String) -> void:
 		if realm.record.get("astral_station",false): record.astral_station=true
 		if realm.record.get("castle", false):
 			record.castle = true
+			record.public = realm.record.get("public", false)
 		if realm.record.has("dungeon"):
 			record.dungeon = realm.record.dungeon
 			record.origin = realm.record.origin
@@ -597,6 +606,7 @@ func on_enter(peer_id: int, destination: String) -> void:
 			"Welcome to %s. %s" % [realm.record.get("name", "the Surface"), "Your party's story continues here."
 			if Campaigns.is_campaign_realm(realm.realm_id) else str(config.value("server", "motd", ""))])
 	dungeons.entered(p)
+	realm_close.entered(p)
 	social.send_fog(p)
 	campaigns.on_entered(p)
 
@@ -652,21 +662,21 @@ func _astral_first_visit(p: Dictionary) -> bool:
 ## A realm with room for one more (the asked-for one if it has room).
 func _pick_realm(wanted: String) -> RealmInstance:
 	var cap := int(config.value("realms", "max_players_per_realm", 85))
-	if realms.has(wanted) and realms[wanted].proxies.size() < cap and not Campaigns.is_campaign_realm(wanted) and not Campaigns.is_castle(wanted) and not Dungeons.is_dungeon(wanted):
+	if realms.has(wanted) and realms[wanted].proxies.size() < cap and not realm_close.closing(wanted) and not Campaigns.is_campaign_realm(wanted) and not Campaigns.is_castle(wanted) and not Dungeons.is_dungeon(wanted):
 		return realms[wanted]
 	# The Surface that was asked for, if it isn't open yet (never Space instead).
-	if wanted.begins_with("realm_") and not realms.has(wanted) and wanted.trim_prefix("realm_").is_valid_int():
+	if wanted.begins_with("realm_") and not realms.has(wanted) and wanted.trim_prefix("realm_").is_valid_int() and not realm_close.closing(wanted):
 		return _open_realm(wanted)
 	# Only Surfaces count as somewhere else with room: Space, Chambers and the
 	# like are their own places.
 	var ids := realms.keys().filter(func(id: String) -> bool: return str(id).begins_with("realm_") and not Campaigns.is_campaign_realm(id) and not Campaigns.is_castle(id) and not Dungeons.is_dungeon(id))
 	ids.sort()
 	for id in ids:
-		if realms[id].proxies.size() < cap:
+		if realms[id].proxies.size() < cap and not realm_close.closing(id):
 			return realms[id]
 	for i in range(1, int(config.value("realms", "max_realms", 8)) + 1):
 		var id := "realm_%d" % i
-		if not realms.has(id):
+		if not realms.has(id) and not realm_close.closing(id):
 			return _open_realm(id)
 	return null
 
@@ -859,6 +869,10 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			if config.test_mode and args.size() == 1:
 				if str(args[0]) == "portal" and p.realm == "realm_1":
 					dungeons.spawn(p.realm, p.pos + Vector3(1, 0, 0), "goblins_cave")
+				elif str(args[0]) == "close" and RealmClose.is_public_surface(p.realm):
+					realm_close.begin(p.realm)
+				elif str(args[0]).begins_with("portal:") and realms.has(p.realm):
+					dungeons.spawn(p.realm, p.pos + Vector3(1, 0, 0), str(args[0]).trim_prefix("portal:"))
 				elif str(args[0]) == "defeat" and Dungeons.is_dungeon(p.realm):
 					dungeons.debug_defeat(p)
 				elif str(args[0]) == "boss" and Dungeons.is_dungeon(p.realm):

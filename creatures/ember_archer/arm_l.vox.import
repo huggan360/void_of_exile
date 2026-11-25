@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://5euyrxaqf106"
+path="res://.godot/imported/arm_l.vox-155e9ae7a8307ceb26bbda7fb381f56e.tscn"
+
+[deps]
+
+source_file="res://creatures/ember_archer/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-155e9ae7a8307ceb26bbda7fb381f56e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true
