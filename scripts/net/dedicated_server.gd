@@ -4,6 +4,7 @@ extends Node
 ##     godot --headless --path <project> res://scenes/server/dedicated.tscn -- [--config=<folder>] [--port=N]
 ##         [--name=NAME] [--accounts=URL] [--godmode]   (override server.cfg for this run)
 ##         [--test]   godmode, full gear kit, nothing saved, weak bosses
+##         [--test --full-bosses --max-character]   real bosses; level 50, maxed, Invincible
 ##         [--set=section.key=value]   any server.cfg value, e.g. --set=gameplay.player_collision=true
 ##         [--singleplayer --key=SP_KEY --parent=PID]   run by the game for Singleplayer;
 ##         quits when the game (PID) is gone
@@ -67,12 +68,15 @@ func _ready() -> void:
 	if args.has("test"):
 		# Test runs: every character gets the full kit, nothing is saved, bosses are weak.
 		config.test_mode = true
-		for id in Enemies.all_ids():
-			var def := Enemies.get_def(id)
-			if def is BossDef:
-				def.hp = 3000
-				(def as BossDef).shell_hp = 300
-		print("[server] TEST MODE: godmode, full kits, no saving, weak bosses")
+		# --max-character: maxed and invincible; --full-bosses keeps the real boss health.
+		config.test_max_character = args.has("max-character")
+		if not args.has("full-bosses"):
+			for id in Enemies.all_ids():
+				var def := Enemies.get_def(id)
+				if def is BossDef:
+					def.hp = 3000
+					(def as BossDef).shell_hp = 300
+		print("[server] TEST MODE: godmode, full kits, no saving, %s bosses" % ("full" if args.has("full-bosses") else "weak"))
 	print("[server] config: %s  data: %s" % [config.dir, config.data_dir()])
 	var started := Time.get_ticks_msec()
 	for id in Enemies.all_ids():

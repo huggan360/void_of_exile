@@ -334,6 +334,10 @@ func _take_character(p: Dictionary, stats: PlayerStats, claim: Dictionary) -> vo
 			p.story_migration = removed.map(func(item: Item) -> Dictionary: return {id = item.id, count = item.count})
 	if config.test_mode:
 		GameServer.give_demo_kit(stats)
+		if config.test_max_character:
+			stats.level = PlayerStats.MAX_LEVEL
+			stats.developer_max_stats()
+			stats.buffs.add("invincible", 86400.0, 1, "Test")
 	p.acct_xp = int(claim.account.get("progress", {}).get("xp", 0))
 	p.acct_pending = 0
 	economy.take_account(p, claim.account)

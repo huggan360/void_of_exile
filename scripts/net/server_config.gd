@@ -37,6 +37,8 @@ var spawns := {}
 var player := {}
 ## --test runs: full kits, no saving.
 var test_mode := false
+## Test runs only (--max-character): level 50, maxed stats and a lasting Invincible on join.
+var test_max_character := false
 ## Run by the game for Singleplayer (one player, not announced anywhere).
 var singleplayer := false
 ## A release build: the game itself can't be changed (see the top).

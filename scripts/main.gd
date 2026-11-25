@@ -1805,6 +1805,13 @@ func _debug_online() -> void:
 	print("[test] in %s at %s, level %d, hp %d/%d" % [world.display_name, player.global_position, stats.level, stats.hp, stats.max_hp])
 	print("[test] account level %d (%d xp), playing #%d %s, slots %d/%d" % [Account.progress().level, Account.progress().xp,
 			Account.character_id(), stats.class_id, Account.characters().size(), Account.slots()])
+	if _args.has("endgame-play"):
+		# Interactive endgame run: into Realm 1, then close it so the castle opens (test servers only).
+		await travel("realm_1")
+		while _traveling or player.frozen: await get_tree().process_frame
+		await get_tree().create_timer(2.0).timeout
+		client.send_action("dungeon_test", ["close"])
+		return
 	if _args.has("play"):
 		return  # Interactive launch: stay in the game instead of taking a test screenshot and quitting.
 	if _args.has("campaign-test") or _args.has("boss-sync-test") or _args.has("party-test"):
