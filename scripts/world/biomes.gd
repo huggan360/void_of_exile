@@ -355,6 +355,11 @@ static func _build() -> void:
 				[0.955, Color(1.0, 0.28, 0.64)], [0.97, Color(0.3, 1.0, 0.55)]],
 	})
 	_build_outer()
+	# Every lord biome has its lord's den (BiomeLords).
+	for b in _all:
+		if b == null: continue
+		var den := BiomeLords.den_feature(b.id)
+		if not den.is_empty(): b.features.append(den)
 
 
 ## The outer ring (docs/WORLD.md): five biomes round the old island.

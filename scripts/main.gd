@@ -206,7 +206,7 @@ func _ready() -> void:
 		return
 	if _args.has("watch-boss"):
 		var key: String = str(_args["watch-boss"])
-		if not BOSS_ARGS.has(key): key = "blue"
+		if not BOSS_ARGS.has(key) and not BiomeLords.LORDS.has(key): key = "blue"
 		WorldServer.save_dir = "user://boss_watch/"
 		WorldServer.reset_realm("boss_watch_"+key)
 		_load_world("boss_watch_"+key)

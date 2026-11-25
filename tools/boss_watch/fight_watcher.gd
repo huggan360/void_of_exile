@@ -4,6 +4,8 @@ var game: Node3D
 var key := "blue"
 var boss: Boss
 var fort: StrongholdFeature
+## Where the fight is: the stronghold's middle, or a biome lord's den (BiomeLords).
+var spot := Vector3.INF
 var clock := 0.0
 var pulse := 0.0
 var finished := false
@@ -24,12 +26,18 @@ func _start() -> void:
 	game.player.input_locked = true
 	_overlay()
 	var world := game.world as IslandWorld
-	for candidate in world.generator.strongholds:
-		if candidate.biome_id==BIOMES[key]: fort = candidate; break
-	if fort==null:
-		_status.text = "Stronghold not found. Escape to close."
+	if BiomeLords.LORDS.has(key):
+		for f in world.generator.features:
+			for entry in f.packs:
+				if str(entry.pack) == key + "_den": spot = Vector3(f.center.x+.5, f.base_height+1, f.center.y+.5)
+	else:
+		for candidate in world.generator.strongholds:
+			if candidate.biome_id==BIOMES[key]: fort = candidate; break
+		if fort: spot = Vector3(fort.center.x+.5,fort.base_height+1,fort.center.y+.5)
+	if not spot.is_finite():
+		_status.text = "Fight not found. Escape to close."
 		return
-	var at := Vector3(fort.center.x+.5,fort.base_height+1,fort.center.y+12.5)
+	var at := spot + Vector3(0, 0, 12)
 	game._place_player(at)
 	await game._wait_for_ground()
 	# The target is moved by this driver, so it can never get stuck on helpers.
@@ -37,7 +45,7 @@ func _start() -> void:
 	game.player.frozen = false
 	while not is_instance_valid(boss):
 		for candidate: Boss in Boss.all:
-			if candidate.def.id==BOSS_IDS[key]: boss = candidate; break
+			if candidate.def.id==BOSS_IDS.get(key, key): boss = candidate; break
 		if not is_instance_valid(boss): await get_tree().create_timer(.1).timeout
 	# Keep the encounter's own helpers, without unrelated wilderness packs.
 	world.enemy_director.set_physics_process(false)
@@ -52,7 +60,7 @@ func _start() -> void:
 	pulse = 0
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(game) or fort==null: return
+	if not is_instance_valid(game) or not spot.is_finite(): return
 	_camera()
 	if get_tree().paused: return
 	if finished or not is_instance_valid(boss):
@@ -62,8 +70,7 @@ func _process(delta: float) -> void:
 	if boss.state==Enemy.State.ACTIVE:
 		# A slow invulnerable target makes aimed attacks and chasing helpers visible.
 		var angle := clock*.14
-		var center := Vector3(fort.center.x+.5,fort.base_height+1,fort.center.y+.5)
-		game.player.global_position = center+Vector3(sin(angle)*14,0,cos(angle)*12)
+		game.player.global_position = spot+Vector3(sin(angle)*14,0,cos(angle)*12)
 		var toward: Vector3 = boss.global_position-game.player.global_position
 		game.player.model.rotation.y = atan2(-toward.x,-toward.z)
 		game.player.model.animate(.4,delta)
@@ -93,7 +100,7 @@ func _damage_encounter() -> void:
 
 func _camera() -> void:
 	if not is_instance_valid(game.player.camera): return
-	var center := Vector3(fort.center.x+.5,fort.base_height+2,fort.center.y+.5)
+	var center := spot + Vector3.UP
 	game.player.camera.global_position = center+Vector3(0,65,36)
 	game.player.camera.look_at(center)
 

@@ -119,3 +119,13 @@ bridges and stairs rebuilt so they sit right on walls and slopes. Each biome get
 Every dungeon portal becomes its own upright, animated 3D gate (RotMG-style pixel portals made voxel, not too
 big): you walk into it and stand inside it to enter. A few keep the hole where it fits (Goblins Cave). The
 Reliquary gets a cellar door, the Hollow Heart the spiky navy arch with horn flames and a white-blue glow.
+
+## 7. Biome lords (built 2026-11-25)
+
+`BiomeLords`: one lord per biome per realm in a stone circle (its den, `<id>_den`, never respawns until the
+realm closes). Stronghold biomes: Azuryth (Bluelay), Hrimgard (Fosen), Morthax (Doom), Sekhara (Desert),
+Noctra (Deep Dark): grown versions of their strongest creatures; each fighter gets the fortress key (the only
+public way to open a stronghold, so the realm close is reachable). Outer biomes: Howlmother (Moonmoor),
+Wickerfell (Emberleaf), Kaldrith (Shatterpeaks), Asharu (Goldsteppe), Aldamar (Pale Ruins): their own art; they
+will open the five outer dungeons. One fight script (`bosses/biome_lord.gd`) in four styles (coils, quake, rays,
+pounce), biome creatures from the second stage. Watchers: tools/boss_watch/watch_<id>.sh.
