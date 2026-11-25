@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d2xho42fjwk5k"
+path="res://.godot/imported/leg_l.vox-2bc5cdfd2138a714212857e2a6bcecc7.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-2bc5cdfd2138a714212857e2a6bcecc7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

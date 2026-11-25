@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cwejkw6tvsbb1"
+path="res://.godot/imported/body.vox-fca72de532b750e5bb34b9984aa89fac.tscn"
+
+[deps]
+
+source_file="res://creatures/heath_stalker/body.vox"
+dest_files=["res://.godot/imported/body.vox-fca72de532b750e5bb34b9984aa89fac.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

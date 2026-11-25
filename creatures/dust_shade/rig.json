@@ -1,0 +1,189 @@
+{
+  "voxel_size": 0.05555555555555555,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -7,
+        0,
+        -5
+      ],
+      "frame_size": [
+        14,
+        29,
+        12
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -6,
+        -8,
+        -6
+      ],
+      "frame_size": [
+        12,
+        15,
+        12
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -8,
+        -14,
+        -5
+      ],
+      "frame_size": [
+        11,
+        18,
+        8
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -3,
+        -14,
+        -5
+      ],
+      "frame_size": [
+        11,
+        18,
+        8
+      ]
+    },
+    "dust_0": {
+      "frame_min": [
+        -2,
+        -2,
+        -2
+      ],
+      "frame_size": [
+        4,
+        5,
+        4
+      ]
+    },
+    "dust_1": {
+      "frame_min": [
+        -2,
+        -2,
+        -2
+      ],
+      "frame_size": [
+        4,
+        5,
+        4
+      ]
+    },
+    "dust_2": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        4,
+        5,
+        4
+      ]
+    },
+    "dust_3": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        4,
+        6,
+        4
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        30,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -4,
+        22,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        4,
+        22,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "dust_0": {
+      "part": "dust_0",
+      "pivot": [
+        -4,
+        1,
+        1
+      ],
+      "role": "sway",
+      "phase": 1
+    },
+    "dust_1": {
+      "part": "dust_1",
+      "pivot": [
+        6,
+        4,
+        1
+      ],
+      "role": "sway",
+      "phase": -1
+    },
+    "dust_2": {
+      "part": "dust_2",
+      "pivot": [
+        -6,
+        11,
+        2
+      ],
+      "role": "sway",
+      "phase": 1
+    },
+    "dust_3": {
+      "part": "dust_3",
+      "pivot": [
+        5,
+        18,
+        2
+      ],
+      "role": "sway",
+      "phase": -1
+    }
+  },
+  "hand": [
+    5,
+    -10,
+    -3
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 2,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "hand_limb": "arm_r",
+  "hover": 0.18,
+  "waddle": 0,
+  "bob": 0.06
+}

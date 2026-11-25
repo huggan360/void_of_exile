@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dk0584gbfjmd0"
+path="res://.godot/imported/leg_r_1.vox-ce195566b1a271c48e044ffa7b96f490.tscn"
+
+[deps]
+
+source_file="res://creatures/moor_wolf/leg_r_1.vox"
+dest_files=["res://.godot/imported/leg_r_1.vox-ce195566b1a271c48e044ffa7b96f490.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

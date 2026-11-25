@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cp2dfm2xlj0yd"
+path="res://.godot/imported/leg_l.vox-5a29774dabeebabf5ce5c417b437c874.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_scarecrow/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-5a29774dabeebabf5ce5c417b437c874.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

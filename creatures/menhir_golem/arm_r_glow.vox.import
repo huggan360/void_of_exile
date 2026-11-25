@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://br61aspgjxl8h"
+path="res://.godot/imported/arm_r_glow.vox-dc76f86295ddfa43ac96cac68014c8ad.tscn"
+
+[deps]
+
+source_file="res://creatures/menhir_golem/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-dc76f86295ddfa43ac96cac68014c8ad.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

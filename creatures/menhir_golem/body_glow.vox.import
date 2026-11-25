@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bf75sp1118vs5"
+path="res://.godot/imported/body_glow.vox-ddb3bb5d7fab343f2018528a2bac7fa9.tscn"
+
+[deps]
+
+source_file="res://creatures/menhir_golem/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-ddb3bb5d7fab343f2018528a2bac7fa9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

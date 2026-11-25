@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dg8cikwbaxik6"
+path="res://.godot/imported/leg_r_0.vox-9a351bc7df06ca27c397e392850491eb.tscn"
+
+[deps]
+
+source_file="res://creatures/ember_fox/leg_r_0.vox"
+dest_files=["res://.godot/imported/leg_r_0.vox-9a351bc7df06ca27c397e392850491eb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

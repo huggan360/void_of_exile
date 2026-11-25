@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c8yml5bif8qd6"
+path="res://.godot/imported/cub_2_glow.vox-358f24caceff7eccd7529e02b5fffb8c.tscn"
+
+[deps]
+
+source_file="res://creatures/howlmother/cub_2_glow.vox"
+dest_files=["res://.godot/imported/cub_2_glow.vox-358f24caceff7eccd7529e02b5fffb8c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

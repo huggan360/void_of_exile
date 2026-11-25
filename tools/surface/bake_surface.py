@@ -41,13 +41,15 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from surface_noise import (fbm, ridged, smoothstep, sample, terrace, block_mean, upscale, box_blur,
+from surface_noise import (smoothstep, sample, terrace, block_mean, upscale, box_blur,
                            distance_to, chaikin, resample)
+import surface_noise
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.environ.get("SURFACE_OUT", os.path.join(ROOT, "realm", "surface"))
-N = 2048
+N = 3072  # the 3072 m Surface (2026-11-25; 2048 before), with five biomes in an outer ring
 HALF = N // 2
+SCALE = N / 2048.0  # noise keeps its feature sizes in metres as the map grows
 SEA = 8.0  # meters (IslandGenerator.SEA_LEVEL)
 FINE = 4  # voxels per meter
 SEED = 1337
@@ -56,12 +58,16 @@ NC = N // C
 
 # Biomes (scripts/world/biomes.gd)
 HALL, OCEAN, BEACH, WOODS, JUNGLE, DESERT, DOOM, FOSEN, BLUELAY, DEEP_DESERT, DEEP_DARK = range(11)
+MOONMOOR, EMBERLEAF, SHATTERPEAKS, GOLDSTEPPE, PALE_RUINS = range(11, 16)
 
 # Ground materials (SurfaceMap.Mat)
 (M_DEFAULT, M_GRASS, M_MEADOW, M_FOREST, M_DIRT, M_TRAIL, M_ROAD_COBBLE, M_ROAD_DIRT, M_PLAZA, M_FARM,
  M_SAND, M_RIVERBED, M_ROCK, M_SNOW, M_TUNDRA, M_ASH, M_BASALT, M_LAVA, M_DESERT_SAND, M_DEEP_SAND,
  M_SANDSTONE, M_BLUE_MOSS, M_DEEP_STONE, M_JUNGLE_GRASS, M_STAIRS, M_SEAFLOOR, M_CRACKED, M_BLACK_SAND,
  M_ICE, M_YARD, M_ROAD_SAND, M_ROAD_ASH, M_ROAD_SNOW, M_OBSIDIAN, M_GRAVEL, M_MOSS_ROCK) = range(36)
+# The five outer biomes' ground (SurfaceMap.Mat, same order).
+(M_MOOR_GRASS, M_HEATHER, M_AUTUMN_GRASS, M_LEAF_LITTER, M_SLATE, M_CRYSTAL_GROUND, M_STEPPE_GRASS, M_RED_EARTH,
+ M_PALE_SAND, M_MARBLE) = range(36, 46)
 
 # Flag bits (SurfaceMap.Flag)
 F_ROAD, F_TRAIL, F_TOWN, F_FIELD, F_RIVER, F_CLEAR, F_LAKE, F_BRIDGE = (1, 2, 4, 8, 16, 32, 64, 128)
@@ -74,6 +80,14 @@ prng = random.Random(SEED)
 
 xs = (np.arange(N, dtype=np.float32) - HALF + 0.5)
 WX, WZ = np.meshgrid(xs, xs)  # world x / z of each pixel center
+
+
+def fbm(r, cells, n, *a, **k):
+    return surface_noise.fbm(r, cells * SCALE, n, *a, **k)
+
+
+def ridged(r, cells, n, *a, **k):
+    return surface_noise.ridged(r, cells * SCALE, n, *a, **k)
 
 
 def pix(x, z):
@@ -91,13 +105,13 @@ def log(*a):
 def continent():
     shape = fbm(rng, 5, N, 6, 0.55)
     detail = fbm(rng, 22, N, 4)
-    sq = ((np.abs(WX) / 1000.0) ** 4 + (np.abs(WZ) / 1000.0) ** 4) ** 0.25
+    sq = ((np.abs(WX) / (1000.0 * SCALE)) ** 4 + (np.abs(WZ) / (1000.0 * SCALE)) ** 4) ** 0.25
     fall = smoothstep(0.5, 1.02, sq) * 1.35
     v = shape * 0.55 + detail * 0.08 - fall + 0.35 * (1.0 - smoothstep(0.0, 0.45, sq))
     # Offshore islands, some in little archipelagos.
     for k in range(9):
         a = prng.uniform(0, math.tau)
-        d = prng.uniform(860, 960)
+        d = prng.uniform(860, 960) * SCALE
         cx, cz = math.cos(a) * d, math.sin(a) * d
         r = prng.uniform(28, 75)
         dist = np.sqrt((WX - cx) ** 2 + (WZ - cz) ** 2) / r
@@ -142,8 +156,16 @@ ANCHORS = {
     BLUELAY: [(-880, -120, 430, 1.0), (-780, 280, 300, 0.95)],
     JUNGLE: [(360, 740, 360, 1.04), (170, 560, 220, 0.95)],
     DEEP_DARK: [(640, -600, 250, 1.12)],
+    # The outer ring (docs/ENDGAME.md section 5).
+    MOONMOOR: [(-1050, -1000, 480, 1.05), (-1300, -560, 360, 0.98), (-600, -1250, 340, 0.95)],
+    SHATTERPEAKS: [(250, -1280, 480, 1.08), (800, -1150, 380, 0.98), (1250, -700, 340, 0.95)],
+    EMBERLEAF: [(1100, 900, 480, 1.05), (1320, 350, 380, 0.98), (700, 1250, 300, 0.95)],
+    GOLDSTEPPE: [(-200, 1300, 480, 1.05), (300, 1300, 360, 0.98), (-700, 1180, 320, 0.95)],
+    PALE_RUINS: [(-1320, 300, 460, 1.05), (-1180, 820, 360, 0.98)],
 }
-BIOME_LIST = [WOODS, FOSEN, DOOM, DESERT, DEEP_DESERT, BLUELAY, JUNGLE, DEEP_DARK]
+OUTER = (MOONMOOR, SHATTERPEAKS, EMBERLEAF, GOLDSTEPPE, PALE_RUINS)
+BIOME_LIST = [WOODS, FOSEN, DOOM, DESERT, DEEP_DESERT, BLUELAY, JUNGLE, DEEP_DARK,
+              MOONMOOR, EMBERLEAF, SHATTERPEAKS, GOLDSTEPPE, PALE_RUINS]
 
 
 def biome_scores():
@@ -159,6 +181,13 @@ def biome_scores():
         for ax, az, r, strength in anchors:
             s = np.maximum(s, strength - np.sqrt((px - ax) ** 2 + (pz - az) ** 2) / r)
         scores[b] = s
+    # The outer ring belongs to the five outer biomes: the inner ones fade past ~1000 m.
+    ring = smoothstep(950.0, 1250.0, np.sqrt(px ** 2 + pz ** 2))
+    for b in BIOME_LIST:
+        if b not in OUTER:
+            scores[b] = scores[b] - ring * 0.9
+        else:
+            scores[b] = scores[b] + ring * 0.15
     return scores
 
 
@@ -198,6 +227,23 @@ def relief(scores, land, coast_in, coast_out):
     H[BLUELAY] = 1.6 + 1.6 * n2 + 0.8 * n3 - smoothstep(0.32, 0.5, pools) * 3.4
     spires = smoothstep(0.82, 0.9, r2) * (9.0 + 9.0 * np.abs(n3))
     H[DEEP_DARK] = 0.9 + 1.3 * np.abs(n3) + spires
+    # Moonmoor: low rolling heath with knolls where the standing stones gather.
+    knolls = smoothstep(0.45, 0.6, fbm(rng, 30, N, 3)) * (4.0 + 3.0 * np.abs(n3))
+    H[MOONMOOR] = 4.0 + 5.0 * n1 + 2.0 * n2 + knolls
+    # Emberleaf: soft hills in gentle grassy terraces, like the woods but rounder.
+    eb = 5.0 + 7.0 * n1 + 3.0 * n2 + hill * 18.0
+    H[EMBERLEAF] = eb + (terrace(eb + 1.0, 3.6 + n2, 0.06) - eb) * 0.6
+    # Shatterpeaks: high slate plateaus broken by sheer steps, ridges and lone spires.
+    sh_core = smoothstep(0.05, 0.6, scores[SHATTERPEAKS] - scores[FOSEN] * 0.3)
+    peaks = 14.0 + (r1 ** 1.4) * 70.0 * sh_core + 8.0 * n2 + hill * 14.0
+    H[SHATTERPEAKS] = terrace(peaks, 7.0, 0.04) + smoothstep(0.86, 0.92, r2) * 12.0 * sh_core
+    # Goldsteppe: wide flat plains, a few granite kopjes standing out.
+    kop = smoothstep(0.62, 0.7, fbm(rng, 45, N, 3)) * (5.0 + 4.0 * np.abs(n3))
+    H[GOLDSTEPPE] = 3.5 + 2.0 * n2 + 0.8 * n3 + kop
+    # The Pale Ruins: pale dunes and low flat-topped shelves of marble bedrock.
+    pdunes = 3.0 + 1.8 * np.sin(WX * 0.038 - WZ * 0.022 + n2 * 3.0) + 1.6 * n1
+    shelf = smoothstep(0.4, 0.44, fbm(rng, 16, N, 3)) * (7.0 + 3.0 * n3)
+    H[PALE_RUINS] = pdunes + terrace(shelf, 3.5, 0.08)
 
     # Soft biome weights: heights blend over ~40 m at the borders.
     smax = np.maximum.reduce([scores[b] for b in BIOME_LIST])
@@ -205,7 +251,7 @@ def relief(scores, land, coast_in, coast_out):
     total = sum(weights.values())
     rel = sum(weights[b] * H[b] for b in BIOME_LIST) / total
     dd_spires = weights[DEEP_DARK] * spires / total
-    cliffy = (weights[FOSEN] + weights[DOOM] + weights[DEEP_DARK]) / total
+    cliffy = (weights[FOSEN] + weights[DOOM] + weights[DEEP_DARK] + weights[SHATTERPEAKS]) / total
 
     # Coast: beaches slope gently into the sea, rocky biomes drop as cliffs.
     beach = 0.5 + 0.035 * coast_in
@@ -487,7 +533,7 @@ def main():
     rel, weights, wtotal = relief(scores, land, coast_in, coast_out)
     vols = volcanoes(rel, scores, land)
     # Beaches on low coasts of the gentle biomes, ocean below the sea.
-    beachy = land & (coast_in < 9 + 7 * fbm(rng, 30, N, 2)) & (rel < 2.6) & np.isin(biome, [WOODS, JUNGLE, DESERT, BLUELAY])
+    beachy = land & (coast_in < 9 + 7 * fbm(rng, 30, N, 2)) & (rel < 2.6) & np.isin(biome, [WOODS, JUNGLE, DESERT, BLUELAY, EMBERLEAF, GOLDSTEPPE, PALE_RUINS])
     biome = np.where(beachy, BEACH, biome).astype(np.uint8)
     biome = np.where(land, biome, OCEAN).astype(np.uint8)
     W.rel = rel
@@ -546,7 +592,8 @@ def main():
 # --------------------------------------------------------------------------------------
 
 BEACON_NAMES = {WOODS: "The Heartwoods", FOSEN: "Fosen", DOOM: "Doom", DESERT: "The Sunreach", DEEP_DESERT: "The Deep Desert",
-                BLUELAY: "Bluelay", JUNGLE: "The Jungle", DEEP_DARK: "The Deep Dark"}
+                BLUELAY: "Bluelay", JUNGLE: "The Jungle", DEEP_DARK: "The Deep Dark", MOONMOOR: "Moonmoor",
+                EMBERLEAF: "Emberleaf", SHATTERPEAKS: "The Shatterpeaks", GOLDSTEPPE: "Goldsteppe", PALE_RUINS: "The Pale Ruins"}
 
 
 def beacons(W):
@@ -582,6 +629,7 @@ def rivers(W):
     h4 = block_mean(W.rel, C)
     b4 = W.biome[C // 2::C, C // 2::C]
     rain_by = {WOODS: 1.0, JUNGLE: 1.3, FOSEN: 1.25, BLUELAY: 0.5, BEACH: 0.4, DESERT: 0.02, DEEP_DESERT: 0.0,
+               MOONMOOR: 0.9, EMBERLEAF: 1.0, SHATTERPEAKS: 0.8, GOLDSTEPPE: 0.15, PALE_RUINS: 0.04,
                DOOM: 0.0, DEEP_DARK: 0.05, OCEAN: 0.0}
     rain = np.vectorize(lambda b: rain_by.get(int(b), 0.0))(b4).astype(np.float32)
     filled = priority_flood(h4)
@@ -591,7 +639,7 @@ def rivers(W):
     depth = filled - h4
     lake4 = (depth > 1.1) & land4 & (acc > 180)
     lake4 = grow_components(lake4, 30)
-    threshold = 520.0
+    threshold = 520.0 * SCALE
     river4 = (acc > threshold) & land4 & ~lake4
     log("  river cells %d, lake cells %d" % (river4.sum(), lake4.sum()))
     # Lakes at 1 m: their surface is the filled level, beds slope down from the shore.
@@ -922,6 +970,8 @@ def rope_bridge(W, a, b, labels, main, comp):
     # Step each end a few meters onto its own dry land.
     dx, dz = b[0] - a[0], b[1] - a[1]
     length = math.hypot(dx, dz)
+    if length < 1.0:
+        return False  # the two shores touch on the coarse grid: nothing to span
     ux, uz = dx / length, dz / length
     # Each end steps back onto its own land until the ground is well above
     # the sea (towers stand on dry rock, the deck never meets the waves).
@@ -1144,10 +1194,16 @@ NAMES = {
     DESERT: ["Dunewell", "Amberreach", "Saltcairn"],
     BLUELAY: ["Glimmerreach", "Mistmarsh"],
     BEACH: ["Kettlecove", "Gullsrest", "Driftwood Bay"],
+    MOONMOOR: ["Silverheath", "Lanternmoor", "Hollowstone"],
+    EMBERLEAF: ["Cinderleaf", "Harvest Hollow", "Russetbrook", "Maplewick"],
+    SHATTERPEAKS: ["Shardwatch", "Highcairn"],
+    GOLDSTEPPE: ["Sunwhisper", "Lionsrest", "Amberplain"],
+    PALE_RUINS: ["Bonewhite", "Chalkreach"],
 }
 FARM_NAMES = ["Hollin Farm", "Pike's Barn", "Burrow Croft", "Old Mill", "Clover Croft", "Sedge Farm", "Lark Meadow",
               "Hayward's", "Wren Croft", "Fallowfield", "Tansy Farm", "Rook's End", "Dunmore Croft", "Ashby Farm",
-              "Merrow Farm", "Bell Croft", "Cobble Farm", "Thornbury", "Pippin Farm", "Quill Croft"]
+              "Merrow Farm", "Bell Croft", "Cobble Farm", "Thornbury", "Pippin Farm", "Quill Croft",
+              "Russet Croft", "Gourd Farm", "Moth Croft", "Savanna Kraal", "Cider Barn", "Wicker Farm"]
 MAP_COLORS = [(1.0, 0.8, 0.35), (0.55, 0.85, 0.45), (0.95, 0.55, 0.4), (0.6, 0.75, 1.0), (0.95, 0.75, 0.95),
               (0.75, 0.95, 0.9), (1.0, 0.65, 0.25), (0.85, 0.85, 0.55)]
 
@@ -1613,12 +1669,13 @@ def settlements(W):
     names = {b: list(v) for b, v in NAMES.items()}
     for b in names:
         prng.shuffle(names[b])
-    for b, count in ((WOODS, 6), (JUNGLE, 1), (FOSEN, 1), (DESERT, 1), (BLUELAY, 1), (BEACH, 2)):
+    for b, count in ((WOODS, 6), (JUNGLE, 1), (FOSEN, 1), (DESERT, 1), (BLUELAY, 1), (BEACH, 2),
+                     (MOONMOOR, 1), (EMBERLEAF, 2), (SHATTERPEAKS, 1), (GOLDSTEPPE, 2), (PALE_RUINS, 1)):
         for i in range(count):
             plan.append((names[b].pop(), "village", [b] if b != BEACH else [BEACH, WOODS], None))
     farm_names = list(FARM_NAMES)
     prng.shuffle(farm_names)
-    for b, count in ((WOODS, 10), (JUNGLE, 2), (FOSEN, 2), (DESERT, 1), (BEACH, 1)):
+    for b, count in ((WOODS, 10), (JUNGLE, 2), (FOSEN, 2), (DESERT, 1), (BEACH, 1), (EMBERLEAF, 3), (MOONMOOR, 1), (GOLDSTEPPE, 1)):
         for i in range(count):
             plan.append((farm_names.pop(), "hamlet", [b], None))
     gaps = {"capital": 300, "town": 220, "village": 150, "hamlet": 95}
@@ -1866,7 +1923,7 @@ def trails(W):
     for k in range(260):
         x, z = prng.uniform(-HALF + 80, HALF - 80), prng.uniform(-HALF + 80, HALF - 80)
         pz, px = pix(x, z)
-        if W.biome[pz, px] in (WOODS, JUNGLE, FOSEN) and W.rel[pz, px] > 12 and W.occupied[pz, px] == 0 and W.water[pz, px] <= 0:
+        if W.biome[pz, px] in (WOODS, JUNGLE, FOSEN, MOONMOOR, SHATTERPEAKS, EMBERLEAF) and W.rel[pz, px] > 12 and W.occupied[pz, px] == 0 and W.water[pz, px] <= 0:
             if all(math.hypot(x - p[0], z - p[1]) > 120 for p in pois):
                 pois.append((x, z))
     W.camp_sites = []
@@ -1874,7 +1931,7 @@ def trails(W):
         x, z = prng.uniform(-HALF + 80, HALF - 80), prng.uniform(-HALF + 80, HALF - 80)
         pz, px = pix(x, z)
         cz, cx = to_coarse(x, z)
-        if W.biome[pz, px] in (WOODS, JUNGLE, FOSEN, DESERT, BLUELAY) and W.rough12[cz, cx] < 0.8 and W.occupied[pz, px] == 0 \
+        if W.biome[pz, px] in (WOODS, JUNGLE, FOSEN, DESERT, BLUELAY, MOONMOOR, EMBERLEAF, GOLDSTEPPE, PALE_RUINS) and W.rough12[cz, cx] < 0.8 and W.occupied[pz, px] == 0 \
                 and W.water[pz, px] <= 0 and W.land[pz, px] and W.rel[pz, px] > 1.0:
             if all(math.hypot(x - p[0], z - p[1]) > 90 for p in pois + W.camp_sites) and \
                     all(math.hypot(x - o[0], z - o[1]) > o[2] + 15 for o in W.taken):
@@ -1925,6 +1982,7 @@ def forest_hint(W):
     n = fbm(rng, 18, N, 4)
     m = fbm(rng, 60, N, 3)
     base = {WOODS: 0.62, JUNGLE: 0.9, FOSEN: 0.55, BLUELAY: 0.35, DOOM: 0.2, DESERT: 0.03, DEEP_DESERT: 0.01,
+            MOONMOOR: 0.2, EMBERLEAF: 0.7, SHATTERPEAKS: 0.3, GOLDSTEPPE: 0.07, PALE_RUINS: 0.05,
             DEEP_DARK: 0.14, BEACH: 0.1, OCEAN: 0.0}
     b = np.vectorize(lambda v: base.get(int(v), 0.0), otypes=[np.float32])(W.biome[::4, ::4])
     b = upscale(b, N)
@@ -1952,7 +2010,7 @@ def glades(W):
         pz, px = pix(x, z)
         cz, cx = to_coarse(x, z)
         b = int(W.biome[pz, px])
-        if b not in (WOODS, JUNGLE, FOSEN, BLUELAY) or W.rough12[cz, cx] > 0.7 or W.wet_dist4[cz, cx] < 16:
+        if b not in (WOODS, JUNGLE, FOSEN, BLUELAY, EMBERLEAF) or W.rough12[cz, cx] > 0.7 or W.wet_dist4[cz, cx] < 16:
             continue
         if W.rel[pz, px] < 1.5 or W.rel[pz, px] > 30:
             continue
@@ -1985,7 +2043,7 @@ def fields(W):
     """Wheat and crop fields beside the farms and villages, fenced in voxels."""
     count = 0
     for s in W.json["settlements"]:
-        if s["biome"] not in (WOODS, JUNGLE, FOSEN) and s["kind"] != "hamlet":
+        if s["biome"] not in (WOODS, JUNGLE, FOSEN, EMBERLEAF, GOLDSTEPPE, MOONMOOR) and s["kind"] != "hamlet":
             continue
         want = {"capital": 4, "town": 3, "village": 3, "hamlet": 2}[s["kind"]]
         for k in range(60):
@@ -2338,6 +2396,20 @@ def materials(W):
     put(b == DEEP_DESERT, M_DEEP_SAND)
     put(b == BLUELAY, M_BLUE_MOSS)
     put(b == DEEP_DARK, M_DEEP_STONE)  # the Deep Dark's black bog
+    put((b == MOONMOOR) & (n > 0.2), M_HEATHER)
+    put((b == MOONMOOR) & (n2 > 0.55), M_MOSS_ROCK)
+    put(b == MOONMOOR, M_MOOR_GRASS)
+    put((b == EMBERLEAF) & (forest > 0.6) & (n2 > -0.2), M_LEAF_LITTER)
+    put((b == EMBERLEAF) & (n > 0.3), M_MEADOW)
+    put(b == EMBERLEAF, M_AUTUMN_GRASS)
+    put((b == SHATTERPEAKS) & ((W.rel > 40 + n * 8) | (n2 > 0.5)), M_SNOW)
+    put((b == SHATTERPEAKS) & (n > 0.42), M_CRYSTAL_GROUND)
+    put(b == SHATTERPEAKS, M_SLATE)
+    put((b == GOLDSTEPPE) & (n > 0.45), M_RED_EARTH)
+    put(b == GOLDSTEPPE, M_STEPPE_GRASS)
+    put((b == PALE_RUINS) & (W.rel > 8), M_MARBLE)
+    put((b == PALE_RUINS) & (n > 0.5), M_MARBLE)
+    put(b == PALE_RUINS, M_PALE_SAND)
     put(b == BEACH, M_SAND)
     put(b == OCEAN, M_SEAFLOOR)
     river = (W.flags & F_RIVER).astype(bool) | (W.flags & F_LAKE).astype(bool)
@@ -2390,7 +2462,7 @@ def shape_bits(W, height):
     paths = (W.flags & (F_ROAD | F_TRAIL | F_BRIDGE)).astype(bool)
     out[(drop >= 5) & ~paths] |= S_CLIFF
     out[rise >= 6] |= S_BASE
-    green = np.isin(W.biome, [WOODS, JUNGLE, BLUELAY, BEACH])
+    green = np.isin(W.biome, [WOODS, JUNGLE, BLUELAY, BEACH, EMBERLEAF, MOONMOOR])
     ivy = fbm(rng, 70, N, 2) > -0.05
     out[(rise >= 6) & green & ivy & (W.water <= 0)] |= S_VINES
     rough = fbm(rng, 90, N, 2) > 0.25
@@ -2446,6 +2518,9 @@ MAP_COLORS_BY_MAT = {
     M_CRACKED: (200, 154, 104), M_BLACK_SAND: (60, 56, 58), M_ICE: (184, 216, 236), M_YARD: (130, 150, 80),
     M_ROAD_SAND: (216, 176, 128), M_ROAD_ASH: (90, 76, 72), M_ROAD_SNOW: (176, 180, 188), M_OBSIDIAN: (34, 28, 40),
     M_GRAVEL: (154, 150, 140), M_MOSS_ROCK: (126, 130, 112),
+    M_MOOR_GRASS: (104, 124, 128), M_HEATHER: (128, 96, 142), M_AUTUMN_GRASS: (176, 140, 64), M_LEAF_LITTER: (178, 86, 40),
+    M_SLATE: (74, 72, 88), M_CRYSTAL_GROUND: (120, 100, 176), M_STEPPE_GRASS: (206, 176, 90), M_RED_EARTH: (164, 88, 52),
+    M_PALE_SAND: (228, 222, 204), M_MARBLE: (236, 234, 226),
 }
 
 
@@ -2482,7 +2557,9 @@ def world_map(W, height, flora):
 
 def preview(W, height):
     colors = {OCEAN: (40, 90, 140), BEACH: (225, 210, 160), WOODS: (80, 140, 60), JUNGLE: (40, 120, 50), DESERT: (220, 180, 110),
-              DOOM: (90, 50, 45), FOSEN: (220, 225, 235), BLUELAY: (60, 80, 140), DEEP_DESERT: (240, 200, 100), DEEP_DARK: (35, 35, 45)}
+              DOOM: (90, 50, 45), FOSEN: (220, 225, 235), BLUELAY: (60, 80, 140), DEEP_DESERT: (240, 200, 100), DEEP_DARK: (35, 35, 45),
+              MOONMOOR: (110, 120, 160), EMBERLEAF: (200, 100, 40), SHATTERPEAKS: (90, 80, 120), GOLDSTEPPE: (210, 180, 80),
+              PALE_RUINS: (225, 220, 205)}
     img = np.zeros((N, N, 3), np.float32)
     for b, c in colors.items():
         img[W.biome == b] = c

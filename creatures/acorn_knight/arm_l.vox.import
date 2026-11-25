@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c515dsaexr72n"
+path="res://.godot/imported/arm_l.vox-fd81d12ced6f8bc78b60ae1e10f532c7.tscn"
+
+[deps]
+
+source_file="res://creatures/acorn_knight/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-fd81d12ced6f8bc78b60ae1e10f532c7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

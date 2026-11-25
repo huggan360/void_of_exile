@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bj7nf6t88d0f8"
+path="res://.godot/imported/arm_l.vox-495570e32bee12ea34620e24e87e78b4.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_scarecrow/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-495570e32bee12ea34620e24e87e78b4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://kkgc8gp330nd"
+path="res://.godot/imported/baobab.vox-0d7a41e4cb74e61c9314c527fecc896f.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/baobab.vox"
+dest_files=["res://.godot/imported/baobab.vox-0d7a41e4cb74e61c9314c527fecc896f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

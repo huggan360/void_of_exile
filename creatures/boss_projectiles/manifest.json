@@ -798,5 +798,215 @@
       88
     ],
     "voxel_size": 0.009
+  },
+  {
+    "id": "moon_shard",
+    "folder": "creatures/boss_projectiles/moon_shard",
+    "size": [
+      104,
+      32,
+      72
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "wisp_flame",
+    "folder": "creatures/boss_projectiles/wisp_flame",
+    "size": [
+      80,
+      40,
+      144
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "rune_bolt",
+    "folder": "creatures/boss_projectiles/rune_bolt",
+    "size": [
+      80,
+      24,
+      136
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "howl_wave",
+    "folder": "creatures/boss_projectiles/howl_wave",
+    "size": [
+      216,
+      24,
+      64
+    ],
+    "voxel_size": 0.013
+  },
+  {
+    "id": "ember_leaf",
+    "folder": "creatures/boss_projectiles/ember_leaf",
+    "size": [
+      128,
+      32,
+      152
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "acorn",
+    "folder": "creatures/boss_projectiles/acorn",
+    "size": [
+      64,
+      48,
+      120
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "pumpkin_bomb",
+    "folder": "creatures/boss_projectiles/pumpkin_bomb",
+    "size": [
+      80,
+      80,
+      80
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "wicker_spark",
+    "folder": "creatures/boss_projectiles/wicker_spark",
+    "size": [
+      80,
+      40,
+      136
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "scythe_arc",
+    "folder": "creatures/boss_projectiles/scythe_arc",
+    "size": [
+      232,
+      24,
+      80
+    ],
+    "voxel_size": 0.013
+  },
+  {
+    "id": "crystal_shard",
+    "folder": "creatures/boss_projectiles/crystal_shard",
+    "size": [
+      64,
+      48,
+      128
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "ice_prism",
+    "folder": "creatures/boss_projectiles/ice_prism",
+    "size": [
+      64,
+      56,
+      144
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "slate_chunk",
+    "folder": "creatures/boss_projectiles/slate_chunk",
+    "size": [
+      96,
+      64,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "crown_shard",
+    "folder": "creatures/boss_projectiles/crown_shard",
+    "size": [
+      96,
+      40,
+      96
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "lion_fang",
+    "folder": "creatures/boss_projectiles/lion_fang",
+    "size": [
+      64,
+      40,
+      128
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "bone_club",
+    "folder": "creatures/boss_projectiles/bone_club",
+    "size": [
+      80,
+      48,
+      128
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "sun_disc",
+    "folder": "creatures/boss_projectiles/sun_disc",
+    "size": [
+      104,
+      40,
+      112
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "dust_feather",
+    "folder": "creatures/boss_projectiles/dust_feather",
+    "size": [
+      64,
+      40,
+      160
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "marble_shard",
+    "folder": "creatures/boss_projectiles/marble_shard",
+    "size": [
+      64,
+      48,
+      136
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "violet_candle",
+    "folder": "creatures/boss_projectiles/violet_candle",
+    "size": [
+      80,
+      48,
+      120
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "sand_wisp",
+    "folder": "creatures/boss_projectiles/sand_wisp",
+    "size": [
+      104,
+      24,
+      144
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "mosaic_tile",
+    "folder": "creatures/boss_projectiles/mosaic_tile",
+    "size": [
+      96,
+      48,
+      88
+    ],
+    "voxel_size": 0.011
   }
 ]

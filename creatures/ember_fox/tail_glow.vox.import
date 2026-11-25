@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bg8olt45qhqhu"
+path="res://.godot/imported/tail_glow.vox-041244937bf7b29c061328dfa4854f3f.tscn"
+
+[deps]
+
+source_file="res://creatures/ember_fox/tail_glow.vox"
+dest_files=["res://.godot/imported/tail_glow.vox-041244937bf7b29c061328dfa4854f3f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

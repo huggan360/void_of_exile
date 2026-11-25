@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bruues6njipb3"
+path="res://.godot/imported/head_glow.vox-e1d6942ee0ed25934e9e0ccb8cfc33ea.tscn"
+
+[deps]
+
+source_file="res://creatures/menhir_golem/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-e1d6942ee0ed25934e9e0ccb8cfc33ea.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

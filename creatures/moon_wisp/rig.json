@@ -1,0 +1,128 @@
+{
+  "voxel_size": 0.034482758620689655,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -9,
+        4,
+        -9
+      ],
+      "frame_size": [
+        18,
+        26,
+        16
+      ],
+      "glow": true
+    },
+    "trail": {
+      "frame_min": [
+        -4,
+        -9,
+        -4
+      ],
+      "frame_size": [
+        11,
+        13,
+        10
+      ],
+      "solid": false,
+      "glow": true
+    },
+    "spark_0": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        4,
+        6,
+        4
+      ],
+      "solid": false,
+      "glow": true
+    },
+    "spark_1": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        4,
+        6,
+        4
+      ],
+      "solid": false,
+      "glow": true
+    },
+    "spark_2": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        4,
+        6,
+        4
+      ],
+      "solid": false,
+      "glow": true
+    }
+  },
+  "limbs": {
+    "trail": {
+      "part": "trail",
+      "pivot": [
+        0,
+        8,
+        1
+      ],
+      "role": "cloth",
+      "phase": 1.0
+    },
+    "spark_0": {
+      "part": "spark_0",
+      "pivot": [
+        -8,
+        6,
+        1
+      ],
+      "role": "sway",
+      "phase": 1
+    },
+    "spark_1": {
+      "part": "spark_1",
+      "pivot": [
+        9,
+        11,
+        3
+      ],
+      "role": "sway",
+      "phase": -1
+    },
+    "spark_2": {
+      "part": "spark_2",
+      "pivot": [
+        5,
+        2,
+        7
+      ],
+      "role": "sway",
+      "phase": 1
+    }
+  },
+  "hand": [
+    0,
+    13,
+    -7
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 1,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "hover": 0.24,
+  "bob": 0.065,
+  "waddle": 0
+}

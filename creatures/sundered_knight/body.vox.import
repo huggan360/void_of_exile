@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b7w78k3qvixdm"
+path="res://.godot/imported/body.vox-ba1f7aa3eb43ffad420235c3a7f19463.tscn"
+
+[deps]
+
+source_file="res://creatures/sundered_knight/body.vox"
+dest_files=["res://.godot/imported/body.vox-ba1f7aa3eb43ffad420235c3a7f19463.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

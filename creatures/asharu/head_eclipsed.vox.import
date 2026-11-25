@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bx4tg2ogowndj"
+path="res://.godot/imported/head_eclipsed.vox-1a24d4e4088a3d7df85dd84487208a43.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/head_eclipsed.vox"
+dest_files=["res://.godot/imported/head_eclipsed.vox-1a24d4e4088a3d7df85dd84487208a43.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

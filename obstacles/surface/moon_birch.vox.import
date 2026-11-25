@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ca08a3o8u2to0"
+path="res://.godot/imported/moon_birch.vox-02b2a2687b87a097bd9ff31046fcb5d9.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/moon_birch.vox"
+dest_files=["res://.godot/imported/moon_birch.vox-02b2a2687b87a097bd9ff31046fcb5d9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://mu48e4ct1ykd"
+path="res://.godot/imported/tail.vox-8c0bdb9e8d0b0023e9d7ecbb7631eb18.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-8c0bdb9e8d0b0023e9d7ecbb7631eb18.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

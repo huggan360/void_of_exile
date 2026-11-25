@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dexxy47k66876"
+path="res://.godot/imported/jaw_fractured.vox-9c82c6e2ad6ee0db3ea8d51ea35d702f.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/jaw_fractured.vox"
+dest_files=["res://.godot/imported/jaw_fractured.vox-9c82c6e2ad6ee0db3ea8d51ea35d702f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

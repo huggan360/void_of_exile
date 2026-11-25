@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://tip1gf18x3p8"
+path="res://.godot/imported/jaw_shattered.vox-d196b5997baedff2c62bd149c1a67d60.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/jaw_shattered.vox"
+dest_files=["res://.godot/imported/jaw_shattered.vox-d196b5997baedff2c62bd149c1a67d60.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

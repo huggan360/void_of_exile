@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bo8b8j2fpym5r"
+path="res://.godot/imported/jaw.vox-dff1b2b0f71803c21815fbe12603f06d.tscn"
+
+[deps]
+
+source_file="res://creatures/mane_lion/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-dff1b2b0f71803c21815fbe12603f06d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

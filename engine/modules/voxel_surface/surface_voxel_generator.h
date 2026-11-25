@@ -27,8 +27,9 @@ protected:
 	static void _bind_methods();
 
 private:
-	static constexpr int N = 2048;
-	static constexpr int HALF = 1024;
+	// The baked map's size in metres (config "size"; 2048 before the 3072 m Surface).
+	int N = 2048;
+	int HALF = 1024;
 	static constexpr int FINE = 4;
 	static constexpr int TILE = 4;
 	static constexpr int FEATURE_CELL_SHIFT = 4;

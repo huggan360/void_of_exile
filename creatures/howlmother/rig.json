@@ -1,0 +1,345 @@
+{
+  "voxel_size": 0.12,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -16,
+        15,
+        -20
+      ],
+      "frame_size": [
+        32,
+        35,
+        42
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -10,
+        -11,
+        -15
+      ],
+      "frame_size": [
+        20,
+        24,
+        23
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -5,
+        -5,
+        -10
+      ],
+      "frame_size": [
+        10,
+        10,
+        15
+      ]
+    },
+    "body_eclipse": {
+      "frame_min": [
+        -16,
+        15,
+        -20
+      ],
+      "frame_size": [
+        32,
+        35,
+        42
+      ],
+      "glow": true
+    },
+    "head_eclipse": {
+      "frame_min": [
+        -10,
+        -11,
+        -15
+      ],
+      "frame_size": [
+        20,
+        24,
+        23
+      ],
+      "glow": true
+    },
+    "jaw_eclipse": {
+      "frame_min": [
+        -5,
+        -5,
+        -10
+      ],
+      "frame_size": [
+        10,
+        10,
+        15
+      ]
+    },
+    "body_blood_moon": {
+      "frame_min": [
+        -16,
+        15,
+        -20
+      ],
+      "frame_size": [
+        32,
+        35,
+        42
+      ],
+      "glow": true
+    },
+    "head_blood_moon": {
+      "frame_min": [
+        -10,
+        -11,
+        -15
+      ],
+      "frame_size": [
+        20,
+        24,
+        23
+      ],
+      "glow": true
+    },
+    "jaw_blood_moon": {
+      "frame_min": [
+        -5,
+        -5,
+        -10
+      ],
+      "frame_size": [
+        10,
+        10,
+        15
+      ]
+    },
+    "leg_l_0": {
+      "frame_min": [
+        -4,
+        -23,
+        -9
+      ],
+      "frame_size": [
+        8,
+        27,
+        14
+      ]
+    },
+    "leg_r_0": {
+      "frame_min": [
+        -4,
+        -23,
+        -9
+      ],
+      "frame_size": [
+        8,
+        27,
+        14
+      ]
+    },
+    "leg_l_1": {
+      "frame_min": [
+        -4,
+        -23,
+        -9
+      ],
+      "frame_size": [
+        8,
+        27,
+        18
+      ]
+    },
+    "leg_r_1": {
+      "frame_min": [
+        -4,
+        -23,
+        -9
+      ],
+      "frame_size": [
+        8,
+        27,
+        18
+      ]
+    },
+    "tail": {
+      "frame_min": [
+        -5,
+        -9,
+        -5
+      ],
+      "frame_size": [
+        14,
+        15,
+        21
+      ]
+    },
+    "cub_0": {
+      "frame_min": [
+        -4,
+        -6,
+        -5
+      ],
+      "frame_size": [
+        8,
+        11,
+        10
+      ],
+      "glow": true
+    },
+    "cub_1": {
+      "frame_min": [
+        -4,
+        -6,
+        -5
+      ],
+      "frame_size": [
+        8,
+        11,
+        10
+      ],
+      "glow": true
+    },
+    "cub_2": {
+      "frame_min": [
+        -4,
+        -6,
+        -5
+      ],
+      "frame_size": [
+        8,
+        10,
+        10
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        38,
+        -15
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -2,
+        -4
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "leg_l_0": {
+      "part": "leg_l_0",
+      "pivot": [
+        -6,
+        22,
+        -9
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "leg_r_0": {
+      "part": "leg_r_0",
+      "pivot": [
+        6,
+        22,
+        -9
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_l_1": {
+      "part": "leg_l_1",
+      "pivot": [
+        -6,
+        22,
+        14
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r_1": {
+      "part": "leg_r_1",
+      "pivot": [
+        6,
+        22,
+        14
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "tail": {
+      "part": "tail",
+      "pivot": [
+        0,
+        27,
+        18
+      ],
+      "role": "tail",
+      "phase": 1.0
+    },
+    "cub_0": {
+      "part": "cub_0",
+      "pivot": [
+        -15,
+        12,
+        -1
+      ],
+      "role": "sway",
+      "phase": 1
+    },
+    "cub_1": {
+      "part": "cub_1",
+      "pivot": [
+        14,
+        16,
+        6
+      ],
+      "role": "sway",
+      "phase": -1
+    },
+    "cub_2": {
+      "part": "cub_2",
+      "pivot": [
+        -12,
+        20,
+        14
+      ],
+      "role": "sway",
+      "phase": 1
+    }
+  },
+  "hand": [
+    0,
+    36,
+    -28
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 6,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "waddle": 0.065,
+  "bob": 0.012,
+  "glow_strength": 1.25,
+  "variants": {
+    "eclipse": {
+      "body": "body_eclipse",
+      "head": "head_eclipse",
+      "jaw": "jaw_eclipse"
+    },
+    "blood_moon": {
+      "body": "body_blood_moon",
+      "head": "head_blood_moon",
+      "jaw": "jaw_blood_moon"
+    }
+  }
+}

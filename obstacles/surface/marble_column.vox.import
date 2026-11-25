@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://chi1kheiol4p8"
+path="res://.godot/imported/marble_column.vox-caf02b637ba8aa9a4cde9e075d0d749e.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/marble_column.vox"
+dest_files=["res://.godot/imported/marble_column.vox-caf02b637ba8aa9a4cde9e075d0d749e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

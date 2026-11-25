@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bbadw6gwu55xt"
+path="res://.godot/imported/tail_glow.vox-37e2dc89ee229f4ecd29aba4b57b74f2.tscn"
+
+[deps]
+
+source_file="res://creatures/prism_drake/tail_glow.vox"
+dest_files=["res://.godot/imported/tail_glow.vox-37e2dc89ee229f4ecd29aba4b57b74f2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

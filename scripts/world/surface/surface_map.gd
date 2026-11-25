@@ -2,7 +2,7 @@ class_name SurfaceMap
 extends RefCounted
 ## The baked Surface (res://realm/surface/, made by tools/surface/bake_surface.py):
 ## one value per meter for ground height, water, ground material, biome,
-## forest density, flags and cliff shape over the 2048 x 2048 m world, plus
+## forest density, flags and cliff shape over the 3072 x 3072 m world, plus
 ## the planned places (towns, fortresses, roads, stairs, bridges...) in
 ## surface.json. Loaded once; read-only afterwards, so terrain worker threads
 ## can read it freely.
@@ -12,8 +12,8 @@ extends RefCounted
 ## stay sheer with a ragged voxel edge.
 
 const DIR := "res://realm/surface/"
-const N := 2048
-const HALF := 1024
+const N := 3072  # the 3072 m Surface (2026-11-25); the C++ generator takes it from native_config
+const HALF := 1536
 const FINE := 4  # voxels per meter
 const TILE := 4  # meters per entry in the tile range table
 const LAYERS := ["height", "water", "ground", "biome", "flora", "flags", "shape", "tiles", "current"]
@@ -22,7 +22,9 @@ const LAYERS := ["height", "water", "ground", "biome", "flora", "flags", "shape"
 enum Mat { DEFAULT, GRASS, MEADOW, FOREST, DIRT, TRAIL, ROAD_COBBLE, ROAD_DIRT, PLAZA, FARM,
 	SAND, RIVERBED, ROCK, SNOW, TUNDRA, ASH, BASALT, LAVA, DESERT_SAND, DEEP_SAND,
 	SANDSTONE, BLUE_MOSS, DEEP_STONE, JUNGLE_GRASS, STAIRS, SEAFLOOR, CRACKED, BLACK_SAND,
-	ICE, YARD, ROAD_SAND, ROAD_ASH, ROAD_SNOW, OBSIDIAN, GRAVEL, MOSS_ROCK }
+	ICE, YARD, ROAD_SAND, ROAD_ASH, ROAD_SNOW, OBSIDIAN, GRAVEL, MOSS_ROCK,
+	# The five outer biomes.
+	MOOR_GRASS, HEATHER, AUTUMN_GRASS, LEAF_LITTER, SLATE, CRYSTAL_GROUND, STEPPE_GRASS, RED_EARTH, PALE_SAND, MARBLE }
 ## Flag bits.
 const ROAD := 1
 const TRAIL := 2

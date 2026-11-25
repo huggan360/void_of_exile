@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b110p3khsjyao"
+path="res://.godot/imported/body_blood_moon.vox-b315a11a4813e1447fa29bdc964fa776.tscn"
+
+[deps]
+
+source_file="res://creatures/howlmother/body_blood_moon.vox"
+dest_files=["res://.godot/imported/body_blood_moon.vox-b315a11a4813e1447fa29bdc964fa776.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

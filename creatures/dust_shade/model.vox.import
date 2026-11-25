@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://klcgtduhe5l"
+path="res://.godot/imported/model.vox-4bbc7cca3e57b4f0ea2464aa8fb01b40.tscn"
+
+[deps]
+
+source_file="res://creatures/dust_shade/model.vox"
+dest_files=["res://.godot/imported/model.vox-4bbc7cca3e57b4f0ea2464aa8fb01b40.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

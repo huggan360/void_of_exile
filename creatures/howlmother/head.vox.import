@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bs70n0qqm52s1"
+path="res://.godot/imported/head.vox-793eb3768f59d270efe841a8e597ded8.tscn"
+
+[deps]
+
+source_file="res://creatures/howlmother/head.vox"
+dest_files=["res://.godot/imported/head.vox-793eb3768f59d270efe841a8e597ded8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

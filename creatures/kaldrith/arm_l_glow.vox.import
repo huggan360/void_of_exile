@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cagx4fapn8uko"
+path="res://.godot/imported/arm_l_glow.vox-440498c90059dc4bddfadfd7c3c610db.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/arm_l_glow.vox"
+dest_files=["res://.godot/imported/arm_l_glow.vox-440498c90059dc4bddfadfd7c3c610db.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

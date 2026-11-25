@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cq26thlduxrnv"
+path="res://.godot/imported/amber_maple.vox-22070e231447e0c780104944814b13a6.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/amber_maple.vox"
+dest_files=["res://.godot/imported/amber_maple.vox-22070e231447e0c780104944814b13a6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

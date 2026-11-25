@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bcqwivdbxly3s"
+path="res://.godot/imported/bush_savanna.vox-1349a121cbab3a47db121990afc48233.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/bush_savanna.vox"
+dest_files=["res://.godot/imported/bush_savanna.vox-1349a121cbab3a47db121990afc48233.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

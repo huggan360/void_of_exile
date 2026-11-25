@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bo13v7m8cwbsg"
+path="res://.godot/imported/standing_stone.vox-72e92e7af5d237b69f4efb9b83ba94b2.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/standing_stone.vox"
+dest_files=["res://.godot/imported/standing_stone.vox-72e92e7af5d237b69f4efb9b83ba94b2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

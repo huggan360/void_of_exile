@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d3qootuok7dr0"
+path="res://.godot/imported/model.vox-148f2d0aea201a42add141a7c3eee184.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/acorn/model.vox"
+dest_files=["res://.godot/imported/model.vox-148f2d0aea201a42add141a7c3eee184.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

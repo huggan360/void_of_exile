@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dtrcsfdmoq1gq"
+path="res://.godot/imported/model.vox-618f13d0ab8067ed093dbb0e4ea40678.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/model.vox"
+dest_files=["res://.godot/imported/model.vox-618f13d0ab8067ed093dbb0e4ea40678.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

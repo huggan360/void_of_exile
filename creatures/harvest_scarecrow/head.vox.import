@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cp7nhfcgkabam"
+path="res://.godot/imported/head.vox-dd7a30c1ef4c6f132453dd21ccb27b64.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_scarecrow/head.vox"
+dest_files=["res://.godot/imported/head.vox-dd7a30c1ef4c6f132453dd21ccb27b64.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

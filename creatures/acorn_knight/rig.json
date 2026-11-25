@@ -1,0 +1,144 @@
+{
+  "voxel_size": 0.04,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -8,
+        5,
+        -8
+      ],
+      "frame_size": [
+        16,
+        18,
+        14
+      ]
+    },
+    "leg_l": {
+      "frame_min": [
+        -4,
+        -11,
+        -5
+      ],
+      "frame_size": [
+        7,
+        14,
+        9
+      ]
+    },
+    "leg_r": {
+      "frame_min": [
+        -3,
+        -11,
+        -5
+      ],
+      "frame_size": [
+        7,
+        14,
+        9
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -10,
+        -7,
+        -8
+      ],
+      "frame_size": [
+        20,
+        20,
+        16
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -9,
+        -17,
+        -9
+      ],
+      "frame_size": [
+        14,
+        20,
+        12
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -16,
+        -5
+      ],
+      "frame_size": [
+        11,
+        24,
+        8
+      ]
+    }
+  },
+  "limbs": {
+    "leg_l": {
+      "part": "leg_l",
+      "pivot": [
+        -4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg_r",
+      "pivot": [
+        4,
+        10,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        23,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -6,
+        19,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        6,
+        19,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    }
+  },
+  "hand": [
+    3,
+    5,
+    -3
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 1.4,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "hand_limb": "arm_r",
+  "waddle": 0.09,
+  "bob": 0
+}

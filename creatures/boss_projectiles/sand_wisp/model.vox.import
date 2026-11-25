@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bpw1f030irjgw"
+path="res://.godot/imported/model.vox-c51b7b6b8f4d1866df92e6e83ed5333c.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/sand_wisp/model.vox"
+dest_files=["res://.godot/imported/model.vox-c51b7b6b8f4d1866df92e6e83ed5333c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

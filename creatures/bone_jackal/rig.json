@@ -1,0 +1,164 @@
+{
+  "voxel_size": 0.035483870967741936,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -7,
+        7,
+        -16
+      ],
+      "frame_size": [
+        14,
+        19,
+        32
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -7,
+        -7,
+        -14
+      ],
+      "frame_size": [
+        14,
+        18,
+        20
+      ],
+      "glow": true
+    },
+    "leg_l_0": {
+      "frame_min": [
+        -3,
+        -13,
+        -6
+      ],
+      "frame_size": [
+        6,
+        16,
+        9
+      ]
+    },
+    "leg_r_0": {
+      "frame_min": [
+        -3,
+        -13,
+        -6
+      ],
+      "frame_size": [
+        6,
+        16,
+        9
+      ]
+    },
+    "leg_l_1": {
+      "frame_min": [
+        -3,
+        -13,
+        -6
+      ],
+      "frame_size": [
+        6,
+        16,
+        12
+      ]
+    },
+    "leg_r_1": {
+      "frame_min": [
+        -3,
+        -13,
+        -6
+      ],
+      "frame_size": [
+        6,
+        16,
+        12
+      ]
+    },
+    "tail": {
+      "frame_min": [
+        -3,
+        -8,
+        -2
+      ],
+      "frame_size": [
+        8,
+        10,
+        15
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        21,
+        -12
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "leg_l_0": {
+      "part": "leg_l_0",
+      "pivot": [
+        -4,
+        12,
+        -6
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "leg_r_0": {
+      "part": "leg_r_0",
+      "pivot": [
+        4,
+        12,
+        -6
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_l_1": {
+      "part": "leg_l_1",
+      "pivot": [
+        -4,
+        12,
+        10
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r_1": {
+      "part": "leg_r_1",
+      "pivot": [
+        4,
+        12,
+        10
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "tail": {
+      "part": "tail",
+      "pivot": [
+        0,
+        16,
+        13
+      ],
+      "role": "tail",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    0,
+    19,
+    -24
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 1.1,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "waddle": 0.05,
+  "bob": 0
+}

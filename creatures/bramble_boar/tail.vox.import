@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://tlqxnc0mu5r0"
+path="res://.godot/imported/tail.vox-28d214af35b218121a39f593b72f0ec5.tscn"
+
+[deps]
+
+source_file="res://creatures/bramble_boar/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-28d214af35b218121a39f593b72f0ec5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

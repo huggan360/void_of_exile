@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d2tx7nhml4rs6"
+path="res://.godot/imported/body.vox-5791d47d390aa36f224d809d6572fe0e.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/body.vox"
+dest_files=["res://.godot/imported/body.vox-5791d47d390aa36f224d809d6572fe0e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

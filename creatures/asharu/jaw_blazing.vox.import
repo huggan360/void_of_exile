@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dh284uq3yw3a8"
+path="res://.godot/imported/jaw_blazing.vox-2a3f3bf79bf231440b4dcfa0d9cfeb6e.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/jaw_blazing.vox"
+dest_files=["res://.godot/imported/jaw_blazing.vox-2a3f3bf79bf231440b4dcfa0d9cfeb6e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

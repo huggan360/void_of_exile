@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://el6htbxsflud"
+path="res://.godot/imported/fine_moonflowers.vox-1437be9fb2fe2d91d45165642ea4ff6f.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/fine_moonflowers.vox"
+dest_files=["res://.godot/imported/fine_moonflowers.vox-1437be9fb2fe2d91d45165642ea4ff6f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

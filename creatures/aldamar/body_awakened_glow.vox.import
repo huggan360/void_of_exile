@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://5qi6pldn2cyo"
+path="res://.godot/imported/body_awakened_glow.vox-e097850e9b9437441c1ef39bf21cb1f5.tscn"
+
+[deps]
+
+source_file="res://creatures/aldamar/body_awakened_glow.vox"
+dest_files=["res://.godot/imported/body_awakened_glow.vox-e097850e9b9437441c1ef39bf21cb1f5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

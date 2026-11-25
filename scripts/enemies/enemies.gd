@@ -40,6 +40,8 @@ static func all_ids() -> Array:
 
 
 static func pack(id: String) -> Dictionary:
+	if _defs.is_empty():
+		_build()  # some packs are registered while the defs are built (OuterBiomeEnemies)
 	return pack_overrides[id] if pack_overrides.has(id) else PACKS[id]
 
 
@@ -400,6 +402,7 @@ static func _build() -> void:
 	SpaceEnemies.build(_defs)
 	PlanetBosses.build(_defs)
 	EndgameEnemies.build(_defs)
+	OuterBiomeEnemies.build(_defs, _god_loot())
 	_defs["sun_jackal"].portal_drop = {dungeon = "sunken_court", chance = 0.3}
 	_balance_gods()
 	_defs["furnace_maw"].portal_drop = {dungeon = "cinder_depths", chance = 0.3}

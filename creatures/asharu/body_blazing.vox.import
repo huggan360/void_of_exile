@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b7s2d1vyv2oll"
+path="res://.godot/imported/body_blazing.vox-865d00a4a6a8e909ff011894d9cadd1f.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/body_blazing.vox"
+dest_files=["res://.godot/imported/body_blazing.vox-865d00a4a6a8e909ff011894d9cadd1f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

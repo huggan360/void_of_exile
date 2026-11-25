@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://crxvr6qe357yv"
+path="res://.godot/imported/tail.vox-85d959c14c5c4726f62518a04ce493c2.tscn"
+
+[deps]
+
+source_file="res://creatures/kopje_lizard/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-85d959c14c5c4726f62518a04ce493c2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

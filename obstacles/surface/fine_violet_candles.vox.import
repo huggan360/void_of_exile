@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjb4hxlgipm6r"
+path="res://.godot/imported/fine_violet_candles.vox-8cc80739e1d6a8cbfca86af1adf09aa8.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/fine_violet_candles.vox"
+dest_files=["res://.godot/imported/fine_violet_candles.vox-8cc80739e1d6a8cbfca86af1adf09aa8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

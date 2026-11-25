@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjr0d84027a7j"
+path="res://.godot/imported/model.vox-1b6058187ac07253c344436f95160ca2.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/marble_shard/model.vox"
+dest_files=["res://.godot/imported/model.vox-1b6058187ac07253c344436f95160ca2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

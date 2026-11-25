@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d116egy7ncrc6"
+path="res://.godot/imported/leg_r.vox-e6552138556b933ca71b57e7278d9542.tscn"
+
+[deps]
+
+source_file="res://creatures/heath_stalker/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-e6552138556b933ca71b57e7278d9542.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

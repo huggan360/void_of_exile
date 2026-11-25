@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ob4hnyb0lmcn"
+path="res://.godot/imported/model.vox-d2e07aac8d2d24112d8f3c3418f3915d.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/rune_bolt/model.vox"
+dest_files=["res://.godot/imported/model.vox-d2e07aac8d2d24112d8f3c3418f3915d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

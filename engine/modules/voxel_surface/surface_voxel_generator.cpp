@@ -42,6 +42,8 @@ bool SurfaceVoxelGenerator::configure(const Dictionary &p_config) {
 	_flags = p_config.get("flags", PackedByteArray());
 	_shape = p_config.get("shape", PackedByteArray());
 	_tiles = p_config.get("tiles", PackedByteArray());
+	N = int(p_config.get("size", 2048));
+	HALF = N / 2;
 	ERR_FAIL_COND_V(_height.size() != N * N * 2 || _water.size() != N * N * 2, false);
 	ERR_FAIL_COND_V(_ground.size() != N * N || _biome.size() != N * N || _flora.size() != N * N, false);
 	ERR_FAIL_COND_V(_flags.size() != N * N || _shape.size() != N * N, false);

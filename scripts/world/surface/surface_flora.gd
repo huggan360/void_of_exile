@@ -246,6 +246,11 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 				Biomes.JUNGLE: kind = "vox:surface/bush_jungle"
 				Biomes.DESERT, Biomes.DEEP_DESERT, Biomes.BEACH: kind = "vox:surface/bush_dry"
 				Biomes.BLUELAY: kind = "vox:surface/bush_blue"
+				Biomes.MOONMOOR: kind = "vox:surface/heather_bush"
+				Biomes.EMBERLEAF: kind = "vox:surface/bush_autumn" if pick < 0.75 else "vox:surface/fine_pumpkins"
+				Biomes.GOLDSTEPPE: kind = "vox:surface/bush_savanna"
+				Biomes.PALE_RUINS: kind = "vox:surface/pale_bush" if pick < 0.7 else "vox:surface/fine_marble_rubble"
+				Biomes.SHATTERPEAKS: kind = "vox:surface/fine_crystal_shards"
 				Biomes.DOOM: continue  # No walk-through boulders: Doom keeps its solid obstacles.
 				Biomes.DEEP_DARK:
 					if map.cell_flags(mx, mz) & IslandGenerator.BUSY or map.cell_shape(mx, mz) & SurfaceMap.CLIFF or gen.feature_at(mx, mz) != null: continue
@@ -403,7 +408,8 @@ static func _kind(kind: String) -> Dictionary:
 		spec.unit = prefab.voxel_size
 		spec.offset = prefab.mesh_offset() / prefab.voxel_size
 		spec.height = float(prefab.size.y)
-		var rigid := name.begins_with("rock") or name.begins_with("fine_stone") or name in ["log", "stump", "crystal_blue", "fine_lilies"]
+		var rigid := name.begins_with("rock") or name.begins_with("fine_stone") or name in ["log", "stump", "crystal_blue", "fine_lilies",
+			"fine_marble_rubble", "fine_crystal_shards", "fine_violet_candles", "fine_pumpkins"]
 		spec.sway = 0.0 if rigid else 0.12 if name.begins_with("bush") else 0.35
 		spec.far = BUSH_FAR if not name.begins_with("fine") and not name.begins_with("decor") else GRASS_FAR + 10.0
 		spec.shadow = name.begins_with("bush") or name in ["log", "stump"] or name.begins_with("rock")

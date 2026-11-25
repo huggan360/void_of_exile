@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cc6xm8klc5sqy"
+path="res://.godot/imported/head_shattered_glow.vox-011b3ff2bee3afbbc9da0fc97d8d1d25.tscn"
+
+[deps]
+
+source_file="res://creatures/aldamar/head_shattered_glow.vox"
+dest_files=["res://.godot/imported/head_shattered_glow.vox-011b3ff2bee3afbbc9da0fc97d8d1d25.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

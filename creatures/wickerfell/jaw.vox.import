@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://eihrq3sc3pok"
+path="res://.godot/imported/jaw.vox-466a8604de07a0cede3c161897d4943b.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-466a8604de07a0cede3c161897d4943b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

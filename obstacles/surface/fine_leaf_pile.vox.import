@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dtk48ch7mxiua"
+path="res://.godot/imported/fine_leaf_pile.vox-daf025f74db1d4b888c95a48eedb0fae.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/fine_leaf_pile.vox"
+dest_files=["res://.godot/imported/fine_leaf_pile.vox-daf025f74db1d4b888c95a48eedb0fae.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

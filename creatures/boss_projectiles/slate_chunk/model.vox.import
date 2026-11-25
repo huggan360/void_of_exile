@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c17wcpwqsljv4"
+path="res://.godot/imported/model.vox-cd405ce8ee7a720785aeda9fd1f247f7.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/slate_chunk/model.vox"
+dest_files=["res://.godot/imported/model.vox-cd405ce8ee7a720785aeda9fd1f247f7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

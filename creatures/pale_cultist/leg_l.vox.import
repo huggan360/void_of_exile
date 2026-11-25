@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dvsf5c3pkg6be"
+path="res://.godot/imported/leg_l.vox-a5d2de074be51e50fa3b91e375fd9138.tscn"
+
+[deps]
+
+source_file="res://creatures/pale_cultist/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-a5d2de074be51e50fa3b91e375fd9138.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

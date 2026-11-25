@@ -1005,6 +1005,433 @@ FLORA.update({
 })
 
 
+# --- Outer Surface: Moonmoor, Emberleaf, Shatterpeaks, Goldsteppe, Pale Ruins -----------
+
+
+def outer_foliage(pal, rng, base):
+    """A small stepped palette keeps the new crowns readable from overhead."""
+    return lambda x, y, z, d=0.5: pal(shade(base, rng.choice((0.78, 0.9, 1.0, 1.0, 1.12))))
+
+
+def moon_birch(rng, tall=False):
+    v, pal = {}, Palette()
+    h = 19 if tall else 15
+    def silver(x, y, z):
+        band = (y + x // 2 + z // 3) % 9
+        return pal((66, 75, 100) if band == 0 else (233, 237, 238) if band < 6 else (181, 197, 213))
+    top = trunk(v, h, 0.95, 0.5, silver, rng, lean=(1.5, -0.8), roots=False)
+    lc = outer_foliage(pal, rng, (166, 195, 220))
+    for k in range(6):
+        a = k * 2.4
+        y = h - 7 + k * 1.8
+        p = (top[0] + math.cos(a) * 2.5, y, top[2] + math.sin(a) * 2.5)
+        limb(v, (top[0] * y / h, y - 2, top[2] * y / h), p, 0.45, 0.25, silver)
+        blob(v, *p, 2.8 if tall else 3.3, 2.5, 2.9, lc, rng, 0.18)
+    ground_trim(v)
+    return v, pal
+
+
+def heather_bush(rng):
+    v, pal = {}, Palette()
+    green, stem = pal((62, 72, 80)), pal((86, 65, 88))
+    for k in range(13):
+        a = k * 2.4
+        x, z = round(math.cos(a) * (1 + k % 3)), round(math.sin(a) * (1 + k % 3))
+        h = rng.randint(3, 5)
+        for y in range(h):
+            v[(x, y, z)] = green if y < 2 else stem
+        for y in range(max(1, h - 2), h + 1):
+            v[(x, y, z)] = pal(rng.choice(((127, 68, 156), (167, 92, 187), (199, 132, 210))))
+            if y < h:
+                v[(x + (1 if k % 2 else -1), y, z)] = pal((145, 77, 172))
+    return v, pal
+
+
+def standing_stone(rng, trilithon=False):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (145, 195, 244)
+    def grey(x, y, z):
+        return pal(shade((108, 119, 138), (0.8, 0.95, 1.08)[(x // 2 + y // 4 + z) % 3]))
+    centers = (-7, 7) if trilithon else (0,)
+    for cx in centers:
+        h = 17 if trilithon else 21
+        for y in range(h):
+            rx = 3 if y < h - 3 else 2
+            for x in range(-rx, rx + 1):
+                for z in range(-2, 3):
+                    if abs(x) + abs(z) <= rx + 1:
+                        v[(cx + x + y // 14, y, z)] = grey(x, y, z)
+        # An inset broken rune, visible on both broad faces.
+        for y in range(5, 12):
+            for z in (-2, 2):
+                v[(cx, y, z)] = pal((68, 89, 121))
+                if y in (5, 8, 11):
+                    v[(cx + 1, y, z)] = GLOW
+        blob(v, cx, 0, 0, 4, 1.2, 3.5, pal((84, 91, 110)), rng, 0.1)
+    if trilithon:
+        box(v, -11, 13, 17, 21, -3, 4, grey)
+        for p in list(v):
+            if p[1] == 20 and (p[0] + 2 * p[2]) % 7 == 0:
+                del v[p]
+    return v, pal
+
+
+def fine_moonflowers(rng):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (177, 221, 255)
+    for x, z, h in ((-2, -1, 2), (1, 1, 3), (2, -2, 2)):
+        for y in range(h):
+            v[(x, y, z)] = pal((80, 107, 125))
+        for dx, dz in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            v[(x + dx, h, z + dz)] = GLOW if dx else pal((160, 197, 232))
+        v[(x, h, z)] = pal((236, 213, 151))
+    return v, pal
+
+
+def harvest_tree(rng, tone):
+    v, pal = {}, Palette()
+    colors = {"red": (167, 43, 47), "orange": (226, 110, 37), "gold": (222, 176, 52)}
+    wood = bark(pal, rng, (91, 59, 42))
+    top = trunk(v, 13 if tone != "gold" else 14, 1.45, 0.8, wood, rng, lean=(0.8, 0.4))
+    lc = outer_foliage(pal, rng, colors[tone])
+    for k in range(5):
+        a = k * math.tau / 5 + 0.3
+        p = (top[0] + math.cos(a) * 4.5, top[1] + (k % 2), top[2] + math.sin(a) * 4.5)
+        limb(v, (top[0], top[1] - 4, top[2]), p, 0.9, 0.45, wood)
+        blob(v, p[0], p[1] + 1, p[2], 3.6, 3.3, 3.7, lc, rng, 0.18)
+    blob(v, top[0], top[1] + 3.5, top[2], 4.0, 3.3, 4.0, lc, rng, 0.18)
+    ground_trim(v)
+    return v, pal
+
+
+def bush_autumn(rng):
+    v, pal = {}, Palette()
+    for x, y, z, color in ((-2, 2.2, 0, (178, 57, 39)), (1, 2.6, -1, (221, 99, 35)), (2, 1.6, 2, (198, 132, 42))):
+        blob(v, x, y, z, 2.6, 2.4, 2.7, outer_foliage(pal, rng, color), rng, 0.22)
+    return v, pal
+
+
+def hay_bale(rng):
+    v, pal = {}, Palette()
+    # A horizontal cylinder: concentric straw on the two circular ends.
+    for x in range(-4, 5):
+        for y in range(9):
+            for z in range(-4, 5):
+                r = math.hypot(y - 4, z)
+                if r > 4.4:
+                    continue
+                if abs(x) == 4:
+                    color = (157, 112, 46) if round(r) % 2 == 0 else (225, 184, 88)
+                elif x in (-2, 2) and r > 3.3:
+                    color = (113, 84, 49)
+                else:
+                    color = (205, 159, 64) if (x + y + z) % 3 else (232, 191, 94)
+                v[(x, y, z)] = pal(color)
+    return v, pal
+
+
+def fine_leaf_pile(rng):
+    v, pal = {}, Palette()
+    colors = ((162, 52, 33), (214, 94, 30), (234, 162, 45), (126, 71, 38))
+    for k in range(23):
+        x, z = rng.randint(-3, 3), rng.randint(-3, 3)
+        y = 1 if abs(x) + abs(z) < 3 else 0
+        c = pal(rng.choice(colors))
+        v[(x, y, z)] = c
+        v[(x + 1, y, z)] = c
+        if k % 3 == 0:
+            v[(x, y + 1, z)] = pal((238, 174, 58))
+    return v, pal
+
+
+def fine_pumpkins(rng):
+    v, pal = {}, Palette()
+    for x, z, r in ((-2, 0, 1.7), (2, 1, 1.3), (1, -2, 1.1)):
+        blob(v, x, 1, z, r, 1.5, r,
+             lambda px, py, pz, d: pal((172, 75, 24) if (px + pz) % 2 else (233, 127, 29)), rng, 0.0)
+        v[(x, 3, z)] = pal((93, 99, 45))
+    return v, pal
+
+
+def outer_shard(v, pal, base, h, r, color, lean=(0.0, 0.0), glow=True):
+    """A broad faceted prism with a pointed cap, in design units."""
+    bx, by, bz = (q * G for q in base)
+    h, r = round(h * G), r * G
+    for y in range(h):
+        t = y / max(1, h - 1)
+        radius = r * min(1.0, (1.0 - t) / 0.3)
+        cx, cz = bx + lean[0] * G * t, bz + lean[1] * G * t
+        for x in range(math.floor(cx - radius), math.ceil(cx + radius) + 1):
+            for z in range(math.floor(cz - radius), math.ceil(cz + radius) + 1):
+                if abs(x - cx) + abs(z - cz) <= radius + 0.25:
+                    edge = abs(x - cx) < 0.6 or abs(z - cz) < 0.6
+                    c = GLOW if glow and edge and t > 0.72 else pal(shade(color, 1.16 if x < cx else 0.72 if z > cz else 0.96))
+                    v[(x, round(by) + y, z)] = c
+
+
+def shard_pine(rng, snow=False):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (188, 151, 255)
+    wood = bark(pal, rng, (65, 63, 86))
+    trunk(v, 22, 1.15, 0.45, wood, rng)
+    lc = outer_foliage(pal, rng, (39, 81, 89))
+    for k in range(5):
+        y, r = 7 + k * 3, 6.5 - k * 1.1
+        # Overlapping stepped whorls leave the slate trunk visible below.
+        blob(v, 0, y, 0, r, 1.8, r, lc, rng, 0.12)
+        for j in range(3):
+            a = j * math.tau / 3 + k * 0.8
+            x, z = math.cos(a) * r * 0.65, math.sin(a) * r * 0.65
+            limb(v, (0, y - 1, 0), (x, y, z), 0.45, 0.25, wood)
+    if snow:
+        snow_cap(v, pal, rng, 0.73)
+    # Violet crown and a few outward pointing crystal branch tips.
+    outer_shard(v, pal, (0, 20, 0), 4.5, 1.0, (139, 99, 199))
+    for a in (0.3, 2.4, 4.5):
+        x, z = math.cos(a) * 4.6, math.sin(a) * 4.6
+        outer_shard(v, pal, (x, 8, z), 2.8, 0.8, (137, 107, 204), (math.cos(a), math.sin(a)))
+    ground_trim(v)
+    return v, pal
+
+
+def shatter_crystal(rng, fine=False):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (174, 202, 255)
+    if fine:
+        shards = ((-2, 0, 3, 0.9), (1, 1, 4, 1.0), (2, -2, 2, 0.8))
+    else:
+        blob(v, 0, 0.5, 0, 6, 2, 5, pal((54, 52, 78)), rng, 0.1)
+        shards = ((0, 0, 23, 3.2), (-4, 0, 15, 2.6), (4, 2, 12, 2.3), (1, -4, 17, 2.4), (-3, 4, 10, 2.0))
+    for k, (x, z, h, r) in enumerate(shards):
+        outer_shard(v, pal, (x, 0, z), h, r, (155, 110, 219) if k % 2 == 0 else (130, 195, 235),
+                    (x * 0.45, z * 0.45))
+    return v, pal
+
+
+def shatter_spire(rng):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (163, 164, 246)
+    for y in range(24):
+        r = 6 - y * 0.14
+        cx = y // 10
+        for x in range(-6, 9):
+            for z in range(-6, 7):
+                if abs(x - cx) + abs(z) > r + 1 or y > 19 + (x + 2 * z) % 5:
+                    continue
+                crack = (x - y // 4 == 0 and z <= 0) or (y == 10 + x // 3 and z < -1)
+                if crack and (x + y + z) % 3:
+                    continue
+                v[(x, y, z)] = pal((37, 39, 59) if crack else (73, 75, 96) if x < cx else (51, 54, 74))
+    # Deliberate clear air beneath the levitating broken cap.
+    for y in range(28, 36):
+        r = 3.5 * (1 - (y - 28) / 8)
+        for x in range(-2, 7):
+            for z in range(-4, 5):
+                if abs(x - 2) + abs(z) <= r:
+                    v[(x, y, z)] = GLOW if y == 28 and x == 2 else pal((82, 82, 109) if x < 2 else (48, 49, 72))
+    return v, pal
+
+
+def shatter_rock(rng):
+    v, pal = {}, Palette()
+    blob(v, 0, 2.5, 0, 7, 4, 5.5,
+         lambda x, y, z, d: pal((82, 85, 105) if y > 4 else (51, 55, 75)), rng, 0.16)
+    for x, y, z in list(v):
+        if x == (y // 2 - z // 3) % 3 - 1 and ((x, y + 1, z) not in v or z < -2):
+            del v[(x, y, z)]
+    pal.colors[GLOW] = (172, 192, 255)
+    outer_shard(v, pal, (2, 4, 0), 5, 1.4, (159, 115, 223), (1, 0))
+    outer_shard(v, pal, (-3, 2, -2), 4, 1.2, (136, 197, 237), (-1, -1))
+    return v, pal
+
+
+def baobab(rng):
+    v, pal = {}, Palette()
+    wood = lambda x, y, z: pal(shade((151, 119, 91), 0.78 if (x + z) % 5 == 0 else 1.0 if y % 4 else 1.08))
+    trunk(v, 14, 3.6, 2.0, wood, rng)
+    lc = outer_foliage(pal, rng, (126, 137, 62))
+    for k in range(5):
+        a = k * math.tau / 5
+        mid = (math.cos(a) * 4.0, 15.5, math.sin(a) * 4.0)
+        tip = (math.cos(a) * 6.5, 18, math.sin(a) * 6.5)
+        limb(v, (0, 10, 0), mid, 1.5, 1.0, wood)
+        limb(v, mid, tip, 1.0, 0.5, wood)
+        blob(v, *tip, 3.5, 1.6, 3.5, lc, rng, 0.18)
+    blob(v, 0, 18.5, 0, 5, 1.8, 5, lc, rng, 0.18)
+    ground_trim(v)
+    return v, pal
+
+
+def acacia_wide(rng):
+    v, pal = {}, Palette()
+    wood = bark(pal, rng, (105, 80, 57))
+    top = trunk(v, 14, 1.25, 0.7, wood, rng, lean=(2.5, 0))
+    lc = outer_foliage(pal, rng, (137, 143, 68))
+    for k in range(6):
+        a = k * math.tau / 6
+        p = (top[0] + math.cos(a) * 7.5, 17 + k % 2, math.sin(a) * 6)
+        limb(v, (top[0], 11, 0), p, 0.8, 0.4, wood)
+        blob(v, *p, 4.8, 1.25, 4.0, lc, rng, 0.14)
+    blob(v, top[0], 18, 0, 6, 1.4, 5, lc, rng, 0.16)
+    ground_trim(v)
+    return v, pal
+
+
+def kopje(rng):
+    v, pal = {}, Palette()
+    for k, (x, y, z, rx, ry, rz) in enumerate(((-4, 3, 0, 5, 4, 5), (4, 3, 1, 5, 4, 4), (0, 3, -5, 5, 4, 4), (0, 8, 0, 5.5, 4, 4.5), (1, 12, 0, 3.5, 2.5, 3))):
+        def granite(px, py, pz, d):
+            return pal((183, 163, 139) if py > y + 1 else (137, 120, 104) if (px + py + pz) % 5 else (108, 101, 94))
+        blob(v, x, y, z, rx, ry, rz, granite, rng, 0.09)
+    ground_trim(v)
+    return v, pal
+
+
+def termite_mound(rng):
+    v, pal = {}, Palette()
+    clay = lambda x, y, z, d: pal((159, 78, 45) if (x + z) % 4 else (116, 57, 39) if y % 3 else (184, 101, 53))
+    blob(v, 0, 2, 0, 5, 3.5, 4.5, clay, rng, 0.12)
+    for x, z, h in ((0, 0, 17), (-2, 1, 11), (2, -1, 13), (1, 2, 9)):
+        limb(v, (x, 1, z), (x * 0.8, h, z * 0.8), 2.3, 0.5,
+             lambda px, py, pz: clay(px, py, pz, 0))
+    for x, z, h in ((0, 0, 16), (-2, 1, 10), (2, -1, 12)):
+        v[(x, h, z)] = pal((69, 39, 30))
+    ground_trim(v)
+    return v, pal
+
+
+def bush_savanna(rng, pale=False):
+    v, pal = {}, Palette()
+    wood = pal((176, 174, 153) if pale else (118, 94, 54))
+    lc = outer_foliage(pal, rng, (166, 180, 160) if pale else (122, 130, 63))
+    for k in range(5):
+        a = k * math.tau / 5
+        p = (math.cos(a) * 2.8, 3, math.sin(a) * 2.8)
+        limb(v, (0, 0, 0), p, 0.5, 0.25, wood)
+        blob(v, *p, 2, 1.8, 2, lc, rng, 0.25)
+    return v, pal
+
+
+def fine_steppe_grass(rng):
+    v, pal = {}, Palette()
+    for k in range(13):
+        x, z = rng.randint(-3, 3), rng.randint(-3, 3)
+        h = rng.randint(2, 4)
+        for y in range(h):
+            v[(x + (y // 2 if k % 2 else -y // 2), y, z)] = pal((211, 174, 75) if y > 0 else (135, 132, 60))
+        v[(x + ((h - 1) // 2 if k % 2 else -(h - 1) // 2), h - 1, z)] = pal((240, 207, 117))
+    return v, pal
+
+
+def pale_tree(rng):
+    v, pal = {}, Palette()
+    bone = lambda x, y, z: pal((232, 232, 218) if (x + z) % 4 else (180, 186, 179))
+    top = trunk(v, 19, 1.5, 0.55, bone, rng, lean=(1.0, -1.5))
+    for k in range(6):
+        a = k * 2.4
+        y = 8 + k * 1.5
+        mid = (math.cos(a) * 4, y + 1.5, math.sin(a) * 4)
+        tip = (math.cos(a) * 6, y + 5, math.sin(a) * 6)
+        limb(v, (top[0] * y / 19, y, top[2] * y / 19), mid, 0.7, 0.45, bone)
+        limb(v, mid, tip, 0.45, 0.2, bone)
+        limb(v, mid, (mid[0] + math.cos(a + 1) * 2.8, mid[1] + 3, mid[2] + math.sin(a + 1) * 2.8), 0.35, 0.2, bone)
+    ground_trim(v)
+    return v, pal
+
+
+def marble_column(rng, broken=False):
+    v, pal = {}, Palette()
+    def marble(x, y, z):
+        return pal((216, 217, 208) if (x + 2 * z - y // 3) % 13 == 0 else (245, 240, 222) if z < 0 else (225, 225, 214))
+    if broken:
+        # Two separated horizontal drums, with jagged facing breaks.
+        for x in range(-13, 13):
+            if -1 <= x <= 1:
+                continue
+            for y in range(7):
+                for z in range(-3, 4):
+                    if (y - 3) ** 2 + z * z > 10 or (abs(x) < 4 and (y + z) % 3 == 0):
+                        continue
+                    v[(x, y, z + (1 if x > 0 else 0))] = marble(x, y, z)
+        box(v, -16, -12, 0, 8, -4, 5, marble)
+        box(v, 12, 15, 0, 8, -3, 6, marble)
+        for x, z in ((0, 4), (3, -3), (-3, -4)):
+            box(v, x, x + 2, 0, 2, z, z + 2, marble)
+    else:
+        box(v, -5, 6, 0, 2, -5, 6, marble)
+        box(v, -4, 5, 2, 4, -4, 5, marble)
+        for y in range(4, 23):
+            for x in range(-3, 4):
+                for z in range(-3, 4):
+                    if x * x + z * z <= 10:
+                        v[(x, y, z)] = pal((195, 201, 196)) if abs(x) == 1 and abs(z) == 3 else marble(x, y, z)
+        box(v, -4, 5, 23, 25, -4, 5, marble)
+        box(v, -5, 6, 25, 27, -5, 6, marble)
+        for x in range(-4, 5):
+            v[(x, 24, -5)] = pal((205, 184, 121))
+    return v, pal
+
+
+def marble_arch(rng):
+    v, pal = {}, Palette()
+    marble = lambda x, y, z: pal((243, 238, 222) if (x + z - y // 3) % 11 else (192, 198, 190))
+    for cx in (-10, 10):
+        box(v, cx - 4, cx + 5, 0, 2, -4, 5, marble)
+        box(v, cx - 2, cx + 3, 2, 14 if cx < 0 else 12, -2, 3, marble)
+        box(v, cx - 3, cx + 4, 12, 15, -3, 4, marble)
+    for x in range(-12, 13):
+        for y in range(14, 28):
+            for z in range(-3, 4):
+                r = math.hypot(x, y - 14)
+                if 8 <= r <= 12.5 and not (x > 5 and y > 21):
+                    v[(x, y, z)] = pal((201, 180, 123)) if z == -3 and r > 11.5 else marble(x, y, z)
+    # Fallen voussoirs beneath the missing right shoulder.
+    box(v, 4, 8, 0, 3, -5, -2, marble)
+    box(v, 10, 13, 0, 2, 4, 7, marble)
+    return v, pal
+
+
+def fine_marble_rubble(rng):
+    v, pal = {}, Palette()
+    for x, z, w, h in ((-3, 0, 3, 2), (1, -2, 2, 3), (2, 2, 2, 2), (-2, -3, 2, 1)):
+        box(v, x, x + w, 0, h, z, z + 2,
+            lambda px, py, pz: pal((235, 230, 211) if (px + pz) % 3 else (187, 196, 183)))
+    return v, pal
+
+
+def fine_violet_candles(rng):
+    v, pal = {}, Palette()
+    pal.colors[GLOW] = (205, 148, 255)
+    for x, z, h in ((-2, 0, 2), (1, -1, 3), (2, 2, 1)):
+        v[(x, 0, z)] = pal((177, 155, 105))
+        for y in range(1, h):
+            v[(x, y, z)] = pal((124, 82, 166))
+        v[(x, h, z)] = GLOW
+        v[(x + 1, 0, z)] = pal((153, 115, 184))
+    return v, pal
+
+
+TREES.update({"moon_birch", "moon_birch_tall", "ember_maple", "amber_maple", "gold_oak",
+              "shard_pine", "shard_pine_snow", "baobab", "acacia_wide", "pale_tree"})
+FLORA.update({
+    "moon_birch": moon_birch, "moon_birch_tall": lambda r: moon_birch(r, tall=True),
+    "heather_bush": heather_bush, "standing_stone": standing_stone,
+    "standing_trilithon": lambda r: standing_stone(r, trilithon=True), "fine_moonflowers": fine_moonflowers,
+    "ember_maple": lambda r: harvest_tree(r, "red"), "amber_maple": lambda r: harvest_tree(r, "orange"),
+    "gold_oak": lambda r: harvest_tree(r, "gold"), "bush_autumn": bush_autumn, "hay_bale": hay_bale,
+    "fine_leaf_pile": fine_leaf_pile, "fine_pumpkins": fine_pumpkins,
+    "shard_pine": shard_pine, "shard_pine_snow": lambda r: shard_pine(r, snow=True),
+    "shatter_crystal": shatter_crystal, "shatter_spire": shatter_spire, "shatter_rock": shatter_rock,
+    "fine_crystal_shards": lambda r: shatter_crystal(r, fine=True),
+    "baobab": baobab, "acacia_wide": acacia_wide, "kopje": kopje, "termite_mound": termite_mound,
+    "bush_savanna": bush_savanna, "fine_steppe_grass": fine_steppe_grass,
+    "pale_tree": pale_tree, "marble_column": marble_column,
+    "marble_column_broken": lambda r: marble_column(r, broken=True), "marble_arch": marble_arch,
+    "pale_bush": lambda r: bush_savanna(r, pale=True), "fine_marble_rubble": fine_marble_rubble,
+    "fine_violet_candles": fine_violet_candles,
+})
+
+
 # --- Buildings (0.125 m voxels) ------------------------------------------------------
 
 def barn(rng, wall=(156, 52, 42), roof=(70, 64, 62)):

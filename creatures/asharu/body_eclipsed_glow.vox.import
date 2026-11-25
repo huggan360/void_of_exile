@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b6c5jvh002usb"
+path="res://.godot/imported/body_eclipsed_glow.vox-79cba6e952eeaad8858e149890ba06c1.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/body_eclipsed_glow.vox"
+dest_files=["res://.godot/imported/body_eclipsed_glow.vox-79cba6e952eeaad8858e149890ba06c1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b2wsmbowudti6"
+path="res://.godot/imported/head_kindled_glow.vox-178e9f13d5ac966122cb8a1623d8fb90.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/head_kindled_glow.vox"
+dest_files=["res://.godot/imported/head_kindled_glow.vox-178e9f13d5ac966122cb8a1623d8fb90.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

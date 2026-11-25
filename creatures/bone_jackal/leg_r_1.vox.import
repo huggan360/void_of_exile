@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ctjl0e4s140yv"
+path="res://.godot/imported/leg_r_1.vox-db8c2edec1348b784ee10b1de37133b4.tscn"
+
+[deps]
+
+source_file="res://creatures/bone_jackal/leg_r_1.vox"
+dest_files=["res://.godot/imported/leg_r_1.vox-db8c2edec1348b784ee10b1de37133b4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

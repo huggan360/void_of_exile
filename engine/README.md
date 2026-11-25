@@ -9,7 +9,8 @@ by the project itself (`.gdignore`).
   feature-shaped column (`native_config`) and uses it when the engine has it
   (`terrain_generator`), else the GDScript generator. Both must make the same
   voxels: `godot --headless --path . res://tools/check_surface_generator.tscn`.
-  Change the GDScript and the C++ together, then run that check.
+  Change the GDScript and the C++ together, then run that check. The map size comes from
+  `native_config().size` (3072 since 2026-11-25), so a rebake to another size needs no rebuild.
 
 Build (editor and templates, the commits pinned in .github/workflows/engine_templates.yml):
 `tools/release/build_templates.sh editor linux windows`. The workflow builds the

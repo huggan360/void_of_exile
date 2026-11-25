@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bu1cq122pct7r"
+path="res://.godot/imported/leg_l_0.vox-dc439b61099cd9d10ea63e2b2462c821.tscn"
+
+[deps]
+
+source_file="res://creatures/mane_lion/leg_l_0.vox"
+dest_files=["res://.godot/imported/leg_l_0.vox-dc439b61099cd9d10ea63e2b2462c821.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

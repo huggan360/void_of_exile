@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ckgtsy4e84vya"
+path="res://.godot/imported/model.vox-73c57f59c649e66ffcdc23abc41c4f77.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/dust_feather/model.vox"
+dest_files=["res://.godot/imported/model.vox-73c57f59c649e66ffcdc23abc41c4f77.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

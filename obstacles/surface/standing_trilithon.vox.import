@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dq5cra7itrsbb"
+path="res://.godot/imported/standing_trilithon.vox-bedd52cee317f7c7f3e5a16c56523ae7.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/standing_trilithon.vox"
+dest_files=["res://.godot/imported/standing_trilithon.vox-bedd52cee317f7c7f3e5a16c56523ae7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

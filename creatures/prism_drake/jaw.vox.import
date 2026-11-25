@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bp8c456bjs6j6"
+path="res://.godot/imported/jaw.vox-aee1f3b90a5ac6557b95eda20febb8d2.tscn"
+
+[deps]
+
+source_file="res://creatures/prism_drake/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-aee1f3b90a5ac6557b95eda20febb8d2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

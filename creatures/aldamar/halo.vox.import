@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c86523qqasqip"
+path="res://.godot/imported/halo.vox-6ccd7fe28cd7f4cc60c0b55573389638.tscn"
+
+[deps]
+
+source_file="res://creatures/aldamar/halo.vox"
+dest_files=["res://.godot/imported/halo.vox-6ccd7fe28cd7f4cc60c0b55573389638.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

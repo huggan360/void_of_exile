@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dgqr0iwnt4dqn"
+path="res://.godot/imported/cloth_r.vox-1d35440ea7893c96c24fcd2c8bab213e.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-1d35440ea7893c96c24fcd2c8bab213e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

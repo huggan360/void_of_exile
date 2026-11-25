@@ -5,7 +5,14 @@ Three places to play: the Tavern (home), the Surface (the realm everyone shares)
 
 ## The Surface
 
-A 2048 x 2048 m world in 0.25 m voxels, baked offline and streamed in.
+A 3072 x 3072 m world in 0.25 m voxels, baked offline and streamed in (2048 m until 2026-11-25).
+
+The old island sits in the middle; an outer ring holds five more biomes (the inner biomes' pull fades past
+~1000 m, `OUTER` in the baker): Moonmoor (moonlit heath, NW), the Shatterpeaks (crystal highlands, N), Emberleaf
+(autumn forest, SE), Goldsteppe (savanna, S) and the Pale Ruins (marble ruins in pale dunes, W). Their ground
+(SurfaceMap.Mat 36-45, SurfaceBlocks MOOR_GRASS_FINE..STRATA_MARBLE), trees and props (make_surface_models.py),
+creatures (`OuterBiomeEnemies`) and BiomeDefs (ids 11-15) are new. Noise scales with the map (`SCALE`) so
+features keep their size in metres. The C++ generator takes the size from `native_config.size`.
 
 | Piece | Where | What it does |
 | --- | --- | --- |

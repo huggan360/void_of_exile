@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://biu8x3k8x7mnv"
+path="res://.godot/imported/head.vox-74da0a8f33f7427e16a12345de90f920.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/head.vox"
+dest_files=["res://.godot/imported/head.vox-74da0a8f33f7427e16a12345de90f920.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

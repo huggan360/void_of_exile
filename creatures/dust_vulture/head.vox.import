@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bkcs0racaxdrb"
+path="res://.godot/imported/head.vox-68e0a1e6a7678e1d3da92ed10402937e.tscn"
+
+[deps]
+
+source_file="res://creatures/dust_vulture/head.vox"
+dest_files=["res://.godot/imported/head.vox-68e0a1e6a7678e1d3da92ed10402937e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

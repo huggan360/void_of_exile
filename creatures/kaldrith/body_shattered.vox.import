@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dmc6qnc0pi5ll"
+path="res://.godot/imported/body_shattered.vox-346eafa10018c6e5253dc23ca78de230.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/body_shattered.vox"
+dest_files=["res://.godot/imported/body_shattered.vox-346eafa10018c6e5253dc23ca78de230.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b88w4xwoaopja"
+path="res://.godot/imported/head.vox-a2b73c53f272b6f8a7077b802f35e368.tscn"
+
+[deps]
+
+source_file="res://creatures/menhir_golem/head.vox"
+dest_files=["res://.godot/imported/head.vox-a2b73c53f272b6f8a7077b802f35e368.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

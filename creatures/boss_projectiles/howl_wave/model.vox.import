@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dsm3ogtakxl58"
+path="res://.godot/imported/model.vox-07de0269064c7e911611102daf2c9a84.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/howl_wave/model.vox"
+dest_files=["res://.godot/imported/model.vox-07de0269064c7e911611102daf2c9a84.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

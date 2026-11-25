@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cttc5io204dm1"
+path="res://.godot/imported/leg_r.vox-1a6be22545eddce2056723d9ad8fc092.tscn"
+
+[deps]
+
+source_file="res://creatures/aldamar/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-1a6be22545eddce2056723d9ad8fc092.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

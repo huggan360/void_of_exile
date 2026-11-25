@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://coccwo571fwqo"
+path="res://.godot/imported/spark_1_glow.vox-9a233cb3ceeaaa459f79f917c4b37cfa.tscn"
+
+[deps]
+
+source_file="res://creatures/moon_wisp/spark_1_glow.vox"
+dest_files=["res://.godot/imported/spark_1_glow.vox-9a233cb3ceeaaa459f79f917c4b37cfa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

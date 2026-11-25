@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://f3audiwe1m1p"
+path="res://.godot/imported/pale_bush.vox-741ab710a1dfa73b389b9a2a64b2726a.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/pale_bush.vox"
+dest_files=["res://.godot/imported/pale_bush.vox-741ab710a1dfa73b389b9a2a64b2726a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c23jqfill0yu1"
+path="res://.godot/imported/body.vox-fb9b3e66e8b8a537a90644899bfbf161.tscn"
+
+[deps]
+
+source_file="res://creatures/moon_wisp/body.vox"
+dest_files=["res://.godot/imported/body.vox-fb9b3e66e8b8a537a90644899bfbf161.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -30,6 +30,9 @@ enum {
 	CELLAR_FLAG, CELLAR_FLAG_DARK, CELLAR_OAK, CELLAR_GLASS, WINE_STAIN,
 	HEART_TILE, HEART_TILE_DARK, HEART_BRICK, HEART_GLASS, HEART_GOLD,
 	CARPET_VIOLET, CARPET_IVORY, CARPET_CRIMSON, CARPET_SAFFRON,
+	# The five outer biomes' ground (docs/WORLD.md).
+	MOOR_GRASS_FINE, HEATHER_FINE, AUTUMN_GRASS_FINE, LEAF_LITTER_FINE, SLATE_FINE, STRATA_SLATE, CRYSTAL_FINE,
+	STEPPE_FINE, RED_EARTH_FINE, PALE_SAND_FINE, MARBLE_FINE, STRATA_MARBLE,
 	COUNT,
 }
 
@@ -136,6 +139,23 @@ const TEXTURES := {
 	CARPET_VIOLET: [S.SPECKLE, [Color("5a2a8a"), Color("4e2478"), Color("6a349e"), Color("c8a0ff"), Color("3c1c5e")], 0.0, 0.95],
 	CARPET_IVORY: [S.SPECKLE, [Color("e8e0cc"), Color("dcd4c0"), Color("f2ecdc"), Color("ffd060"), Color("c8c0aa")], 0.0, 0.95],
 	CARPET_CRIMSON: [S.SPECKLE, [Color("8e1f24"), Color("7d1a20"), Color("a3282c"), Color("e0b040"), Color("6d161c")], 0.0, 0.95],
+	# Moonmoor: silver-blue grass and purple heather.
+	MOOR_GRASS_FINE: [S.GRASS, [Color("5e7a80"), Color("6a8890"), Color("7e9aa6"), Color("c8e0ff"), Color("3e4a52")], 0.0, 0.92],
+	HEATHER_FINE: [S.GRASS, [Color("6a4a7e"), Color("7a5690"), Color("8e64a6"), Color("d8a8ff"), Color("4a3a4e")], 0.0, 0.92],
+	# Emberleaf: golden autumn grass and fallen red leaves.
+	AUTUMN_GRASS_FINE: [S.GRASS, [Color("a8883e"), Color("b8963e"), Color("c8a44a"), Color("e8603a"), Color("6b4a30")], 0.0, 0.92],
+	LEAF_LITTER_FINE: [S.SPECKLE, [Color("a4482a"), Color("b85e2a"), Color("c8862e"), Color("8a3020"), Color("5e3a22")], 0.0, 0.95],
+	# The Shatterpeaks: dark slate, its strata, and slate shot through with glowing crystal.
+	SLATE_FINE: [S.COBBLE, [Color("4a4858"), Color("40404e"), Color("26262e"), Color("5a5a6c"), Color("3a3a46")], 0.0, 0.8],
+	STRATA_SLATE: [Style.STRATA, [Color("3e3e4c"), Color("363644"), Color("4a4a5a"), Color("8a7aff"), Color("2a2a34")], 0.0, 0.85],
+	CRYSTAL_FINE: [Style.VEIN, [Color("3a3a48"), Color("34343e"), Color("44445a"), Color("b07aff"), Color("8ad8ff")], 2.4, 0.4],
+	# Goldsteppe: tall golden grass and rust-red earth.
+	STEPPE_FINE: [S.GRASS, [Color("c0a050"), Color("cca852"), Color("d8b85e"), Color("f0d890"), Color("7a5a30")], 0.0, 0.92],
+	RED_EARTH_FINE: [S.CRACKED, [Color("a4583a"), Color("964e34"), Color("6a3424"), Color("b86a44"), Color("8a4a30")], 0.0, 0.9],
+	# The Pale Ruins: bleached sand, white marble and its strata.
+	PALE_SAND_FINE: [S.SAND, [Color("e4ded0"), Color("d8d2c2"), Color("cac2b0"), Color("ffffff"), Color.BLACK], 0.0, 0.9],
+	MARBLE_FINE: [S.TILES, [Color("ecebe4"), Color("e2e0d8"), Color("b8b4a8"), Color.BLACK, Color("d8c08a")], 0.0, 0.45],
+	STRATA_MARBLE: [Style.STRATA, [Color("dcdad2"), Color("d0cec4"), Color("e8e6de"), Color("c8a86a"), Color("b8b4a8")], 0.0, 0.6],
 	CARPET_SAFFRON: [S.SPECKLE, [Color("c8962a"), Color("b88624"), Color("dcaa3a"), Color("fff0b0"), Color("a07420")], 0.0, 0.95],
 }
 

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b76k4x2jymp3f"
+path="res://.godot/imported/arm_l.vox-46d49599884807093dc0c1d2515cfe57.tscn"
+
+[deps]
+
+source_file="res://creatures/marble_sentinel/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-46d49599884807093dc0c1d2515cfe57.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

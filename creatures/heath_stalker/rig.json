@@ -1,0 +1,166 @@
+{
+  "voxel_size": 0.065,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -7,
+        10,
+        -5
+      ],
+      "frame_size": [
+        14,
+        20,
+        10
+      ]
+    },
+    "leg_l": {
+      "frame_min": [
+        -3,
+        -16,
+        -3
+      ],
+      "frame_size": [
+        6,
+        19,
+        6
+      ]
+    },
+    "leg_r": {
+      "frame_min": [
+        -3,
+        -16,
+        -3
+      ],
+      "frame_size": [
+        6,
+        19,
+        6
+      ]
+    },
+    "cloth": {
+      "frame_min": [
+        -7,
+        -21,
+        -3
+      ],
+      "frame_size": [
+        14,
+        22,
+        9
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -10,
+        -7,
+        -6
+      ],
+      "frame_size": [
+        20,
+        19,
+        10
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -3,
+        -12,
+        -3
+      ],
+      "frame_size": [
+        5,
+        14,
+        5
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -2,
+        -22,
+        -5
+      ],
+      "frame_size": [
+        10,
+        30,
+        7
+      ]
+    }
+  },
+  "limbs": {
+    "leg_l": {
+      "part": "leg_l",
+      "pivot": [
+        -2,
+        15,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg_r",
+      "pivot": [
+        2,
+        15,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "cloth": {
+      "part": "cloth",
+      "pivot": [
+        0,
+        27,
+        2
+      ],
+      "role": "cloth",
+      "phase": 1.0
+    },
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        29,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -5,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        5,
+        26,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    }
+  },
+  "hand": [
+    6,
+    -9,
+    -3
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 2.6,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "hand_limb": "arm_r",
+  "waddle": 0.035,
+  "bob": 0
+}

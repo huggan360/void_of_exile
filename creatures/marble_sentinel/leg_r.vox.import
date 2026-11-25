@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://djmb3kwlwbh7l"
+path="res://.godot/imported/leg_r.vox-8a34e433cf3ff5ee95f79d5ab6d04dd8.tscn"
+
+[deps]
+
+source_file="res://creatures/marble_sentinel/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-8a34e433cf3ff5ee95f79d5ab6d04dd8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

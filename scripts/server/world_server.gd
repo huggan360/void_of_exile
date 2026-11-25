@@ -8,7 +8,7 @@ extends Node
 ## keeps them (in its data folder, see ServerConfig) and sends each client
 ## the record of the realm it enters; a client keeps none of its own.
 
-const LAYOUT_VERSION := 7  # 7: the Surface remade in 0.25 m voxels (new map)
+const LAYOUT_VERSION := 8  # 7: the Surface remade in 0.25 m voxels; 8: the 3072 m Surface with the outer ring
 ## Every realm is the same island: the reviewed map (seed
 ## 20261031), no longer a random one per realm.
 const MAP_SEED := 20261031

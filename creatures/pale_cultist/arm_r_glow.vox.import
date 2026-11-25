@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dqlt62u8367id"
+path="res://.godot/imported/arm_r_glow.vox-b3d6985f07eef8cf4dd9f5f9fd879f05.tscn"
+
+[deps]
+
+source_file="res://creatures/pale_cultist/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-b3d6985f07eef8cf4dd9f5f9fd879f05.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

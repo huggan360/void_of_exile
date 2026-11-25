@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cn4ly4x5dfj4l"
+path="res://.godot/imported/body.vox-84dadc6cb08fadbd9ace88dd7c6b7adb.tscn"
+
+[deps]
+
+source_file="res://creatures/moor_wolf/body.vox"
+dest_files=["res://.godot/imported/body.vox-84dadc6cb08fadbd9ace88dd7c6b7adb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

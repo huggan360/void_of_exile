@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://db1u3aiqyyyas"
+path="res://.godot/imported/cloth_l.vox-d0ae7ca25cb66201d71d4766b596ec70.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/cloth_l.vox"
+dest_files=["res://.godot/imported/cloth_l.vox-d0ae7ca25cb66201d71d4766b596ec70.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

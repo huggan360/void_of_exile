@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dqgge430o508h"
+path="res://.godot/imported/body_fractured_glow.vox-bb72886a6be05d155f36df9fdf2c23a0.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/body_fractured_glow.vox"
+dest_files=["res://.godot/imported/body_fractured_glow.vox-bb72886a6be05d155f36df9fdf2c23a0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

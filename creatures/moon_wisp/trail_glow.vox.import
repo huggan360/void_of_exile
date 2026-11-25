@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://i3knoo68lls8"
+path="res://.godot/imported/trail_glow.vox-294dd4514c5b0f238362bf5bd8aa222c.tscn"
+
+[deps]
+
+source_file="res://creatures/moon_wisp/trail_glow.vox"
+dest_files=["res://.godot/imported/trail_glow.vox-294dd4514c5b0f238362bf5bd8aa222c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

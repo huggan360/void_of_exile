@@ -1,0 +1,284 @@
+{
+  "voxel_size": 0.1346153846153846,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -11,
+        10,
+        -21
+      ],
+      "frame_size": [
+        22,
+        27,
+        47
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -18,
+        -18,
+        -14
+      ],
+      "frame_size": [
+        36,
+        37,
+        25
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -6,
+        -5,
+        -6
+      ],
+      "frame_size": [
+        12,
+        9,
+        10
+      ]
+    },
+    "body_blazing": {
+      "frame_min": [
+        -11,
+        10,
+        -21
+      ],
+      "frame_size": [
+        22,
+        27,
+        47
+      ],
+      "glow": true
+    },
+    "head_blazing": {
+      "frame_min": [
+        -18,
+        -18,
+        -14
+      ],
+      "frame_size": [
+        36,
+        37,
+        25
+      ],
+      "glow": true
+    },
+    "jaw_blazing": {
+      "frame_min": [
+        -6,
+        -5,
+        -6
+      ],
+      "frame_size": [
+        12,
+        9,
+        10
+      ]
+    },
+    "body_eclipsed": {
+      "frame_min": [
+        -11,
+        10,
+        -21
+      ],
+      "frame_size": [
+        22,
+        27,
+        47
+      ],
+      "glow": true
+    },
+    "head_eclipsed": {
+      "frame_min": [
+        -18,
+        -18,
+        -14
+      ],
+      "frame_size": [
+        36,
+        37,
+        25
+      ],
+      "glow": true
+    },
+    "jaw_eclipsed": {
+      "frame_min": [
+        -6,
+        -5,
+        -6
+      ],
+      "frame_size": [
+        12,
+        9,
+        10
+      ]
+    },
+    "leg_l_0": {
+      "frame_min": [
+        -5,
+        -17,
+        -6
+      ],
+      "frame_size": [
+        10,
+        22,
+        11
+      ],
+      "glow": true
+    },
+    "leg_r_0": {
+      "frame_min": [
+        -5,
+        -17,
+        -6
+      ],
+      "frame_size": [
+        10,
+        22,
+        11
+      ],
+      "glow": true
+    },
+    "leg_l_1": {
+      "frame_min": [
+        -5,
+        -17,
+        -6
+      ],
+      "frame_size": [
+        10,
+        23,
+        12
+      ],
+      "glow": true
+    },
+    "leg_r_1": {
+      "frame_min": [
+        -5,
+        -17,
+        -6
+      ],
+      "frame_size": [
+        10,
+        23,
+        12
+      ],
+      "glow": true
+    },
+    "tail": {
+      "frame_min": [
+        -2,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        10,
+        16,
+        18
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        34,
+        -17
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -4,
+        -7
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "leg_l_0": {
+      "part": "leg_l_0",
+      "pivot": [
+        -6,
+        16,
+        -12
+      ],
+      "role": "leg",
+      "phase": -1,
+      "amount": 0.7
+    },
+    "leg_r_0": {
+      "part": "leg_r_0",
+      "pivot": [
+        6,
+        16,
+        -12
+      ],
+      "role": "leg",
+      "phase": 1,
+      "amount": 0.7
+    },
+    "leg_l_1": {
+      "part": "leg_l_1",
+      "pivot": [
+        -6,
+        16,
+        17
+      ],
+      "role": "leg",
+      "phase": 1,
+      "amount": 0.7
+    },
+    "leg_r_1": {
+      "part": "leg_r_1",
+      "pivot": [
+        6,
+        16,
+        17
+      ],
+      "role": "leg",
+      "phase": -1,
+      "amount": 0.7
+    },
+    "tail": {
+      "part": "tail",
+      "pivot": [
+        0,
+        22,
+        22
+      ],
+      "role": "tail",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    0,
+    31,
+    -29
+  ],
+  "art_source": "tools/make_biome_creatures_b.py",
+  "height_m": 7.0,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "waddle": 0.055,
+  "bob": 0,
+  "glow_strength": 1.15,
+  "variants": {
+    "blazing": {
+      "body": "body_blazing",
+      "head": "head_blazing",
+      "jaw": "jaw_blazing"
+    },
+    "eclipsed": {
+      "body": "body_eclipsed",
+      "head": "head_eclipsed",
+      "jaw": "jaw_eclipsed"
+    }
+  }
+}

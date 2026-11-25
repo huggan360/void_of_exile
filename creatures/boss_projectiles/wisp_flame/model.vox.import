@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b7nxwecnx30x4"
+path="res://.godot/imported/model.vox-e6f2d837b2b2503078eb5c6b265266b8.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/wisp_flame/model.vox"
+dest_files=["res://.godot/imported/model.vox-e6f2d837b2b2503078eb5c6b265266b8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

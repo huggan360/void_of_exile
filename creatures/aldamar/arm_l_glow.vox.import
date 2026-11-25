@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bili7jtktipmk"
+path="res://.godot/imported/arm_l_glow.vox-3f2571779a39f2bb04a55b77556253a8.tscn"
+
+[deps]
+
+source_file="res://creatures/aldamar/arm_l_glow.vox"
+dest_files=["res://.godot/imported/arm_l_glow.vox-3f2571779a39f2bb04a55b77556253a8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

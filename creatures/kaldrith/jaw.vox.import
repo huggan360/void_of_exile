@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ci4i70h88ckj7"
+path="res://.godot/imported/jaw.vox-d27342bfd31e9f4336c4bf6c018e269c.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-d27342bfd31e9f4336c4bf6c018e269c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

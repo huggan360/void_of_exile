@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://85t082tm0hc"
+path="res://.godot/imported/head.vox-70670adfa425c97aacde502d6b04a225.tscn"
+
+[deps]
+
+source_file="res://creatures/moon_hare/head.vox"
+dest_files=["res://.godot/imported/head.vox-70670adfa425c97aacde502d6b04a225.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

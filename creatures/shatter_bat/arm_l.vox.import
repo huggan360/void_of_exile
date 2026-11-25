@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ds0vvglg83qwm"
+path="res://.godot/imported/arm_l.vox-35985961d5198f5fe32034c5890123b9.tscn"
+
+[deps]
+
+source_file="res://creatures/shatter_bat/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-35985961d5198f5fe32034c5890123b9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

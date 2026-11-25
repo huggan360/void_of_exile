@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b4tbp4mcmytv5"
+path="res://.godot/imported/cloth.vox-91fc629165ef5bcf3dbd9f84917814ec.tscn"
+
+[deps]
+
+source_file="res://creatures/marble_sentinel/cloth.vox"
+dest_files=["res://.godot/imported/cloth.vox-91fc629165ef5bcf3dbd9f84917814ec.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

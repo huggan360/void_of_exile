@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c7ikubseytxip"
+path="res://.godot/imported/head.vox-ea4861ee8d67d149544685d612a74c21.tscn"
+
+[deps]
+
+source_file="res://creatures/hyena_raider/head.vox"
+dest_files=["res://.godot/imported/head.vox-ea4861ee8d67d149544685d612a74c21.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

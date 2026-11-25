@@ -1,0 +1,99 @@
+{
+  "voxel_size": 0.040625,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -9,
+        -1,
+        -8
+      ],
+      "frame_size": [
+        19,
+        34,
+        17
+      ],
+      "glow": true
+    },
+    "leaf_0": {
+      "frame_min": [
+        -3,
+        -3,
+        -2
+      ],
+      "frame_size": [
+        6,
+        8,
+        4
+      ]
+    },
+    "leaf_1": {
+      "frame_min": [
+        -3,
+        -4,
+        -2
+      ],
+      "frame_size": [
+        5,
+        7,
+        4
+      ]
+    },
+    "leaf_2": {
+      "frame_min": [
+        -3,
+        -4,
+        -2
+      ],
+      "frame_size": [
+        6,
+        8,
+        4
+      ]
+    }
+  },
+  "limbs": {
+    "leaf_0": {
+      "part": "leaf_0",
+      "pivot": [
+        -8,
+        6,
+        2
+      ],
+      "role": "sway",
+      "phase": 1
+    },
+    "leaf_1": {
+      "part": "leaf_1",
+      "pivot": [
+        9,
+        16,
+        2
+      ],
+      "role": "sway",
+      "phase": -1
+    },
+    "leaf_2": {
+      "part": "leaf_2",
+      "pivot": [
+        -5,
+        28,
+        1
+      ],
+      "role": "sway",
+      "phase": 1
+    }
+  },
+  "hand": [
+    0,
+    19,
+    -6
+  ],
+  "art_source": "tools/make_biome_creatures_a.py",
+  "model_height": 1.3,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "hover": 0.2,
+  "bob": 0.06,
+  "waddle": 0,
+  "spin": 0.5
+}

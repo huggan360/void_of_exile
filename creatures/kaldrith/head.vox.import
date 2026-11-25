@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b1fxfomjm2y16"
+path="res://.godot/imported/head.vox-1e5346556cbfb162a802934ba249bd96.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/head.vox"
+dest_files=["res://.godot/imported/head.vox-1e5346556cbfb162a802934ba249bd96.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

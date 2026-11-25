@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d3rg5i2domjlv"
+path="res://.godot/imported/body.vox-5fd6ea3e0192f92c3f6cb98c61f01a63.tscn"
+
+[deps]
+
+source_file="res://creatures/acorn_knight/body.vox"
+dest_files=["res://.godot/imported/body.vox-5fd6ea3e0192f92c3f6cb98c61f01a63.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

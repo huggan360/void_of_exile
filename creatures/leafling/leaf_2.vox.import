@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://lkatgr2ckpx"
+path="res://.godot/imported/leaf_2.vox-3af1d7d37499d36024f7767b69813f32.tscn"
+
+[deps]
+
+source_file="res://creatures/leafling/leaf_2.vox"
+dest_files=["res://.godot/imported/leaf_2.vox-3af1d7d37499d36024f7767b69813f32.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

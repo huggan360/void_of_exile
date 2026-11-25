@@ -1,0 +1,102 @@
+{
+  "voxel_size": 0.0375,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -8,
+        -1,
+        -10
+      ],
+      "frame_size": [
+        16,
+        29,
+        28
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -6,
+        -6,
+        -13
+      ],
+      "frame_size": [
+        12,
+        12,
+        19
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -34,
+        -13,
+        -4
+      ],
+      "frame_size": [
+        38,
+        21,
+        11
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -13,
+        -4
+      ],
+      "frame_size": [
+        38,
+        21,
+        11
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        27,
+        -7
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -5,
+        16,
+        1
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        5,
+        16,
+        1
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": false
+    }
+  },
+  "hand": [
+    0,
+    27,
+    -18
+  ],
+  "art_source": "tools/make_biome_creatures_b.py",
+  "height_m": 1.2,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "waddle": 0,
+  "bob": 0.045,
+  "glow_strength": 0.85,
+  "hover": 0.35,
+  "flap_rate": 2.4
+}

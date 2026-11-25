@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://da8dkibqa6ptl"
+path="res://.godot/imported/leg_l_1.vox-76d265c4d4e7772815934ad4ae5a11e9.tscn"
+
+[deps]
+
+source_file="res://creatures/howlmother/leg_l_1.vox"
+dest_files=["res://.godot/imported/leg_l_1.vox-76d265c4d4e7772815934ad4ae5a11e9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

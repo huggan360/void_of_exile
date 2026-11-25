@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://masj43qklgke"
+path="res://.godot/imported/jaw_shattered_glow.vox-ea68ec7fbc0e19542d17f0f95e961958.tscn"
+
+[deps]
+
+source_file="res://creatures/kaldrith/jaw_shattered_glow.vox"
+dest_files=["res://.godot/imported/jaw_shattered_glow.vox-ea68ec7fbc0e19542d17f0f95e961958.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

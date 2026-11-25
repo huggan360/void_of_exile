@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bupasbtnns4uw"
+path="res://.godot/imported/arm_r.vox-a90cea90ba28e61ce2c60afa60008144.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-a90cea90ba28e61ce2c60afa60008144.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

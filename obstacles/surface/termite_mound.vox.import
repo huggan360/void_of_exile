@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dwgw4o65kvebc"
+path="res://.godot/imported/termite_mound.vox-2a6ac1d325496c39cd62b7955c2a4820.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/termite_mound.vox"
+dest_files=["res://.godot/imported/termite_mound.vox-2a6ac1d325496c39cd62b7955c2a4820.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

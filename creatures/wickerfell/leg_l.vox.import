@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cb1w4f4a50caf"
+path="res://.godot/imported/leg_l.vox-7f50a3e7a6a57480045248f18625c08e.tscn"
+
+[deps]
+
+source_file="res://creatures/wickerfell/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-7f50a3e7a6a57480045248f18625c08e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

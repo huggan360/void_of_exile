@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dgxshwdhleard"
+path="res://.godot/imported/arm_r.vox-ddda1ee1bf47b67d82ef7bfb8eb355a0.tscn"
+
+[deps]
+
+source_file="res://creatures/dust_shade/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-ddda1ee1bf47b67d82ef7bfb8eb355a0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

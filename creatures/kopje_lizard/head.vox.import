@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b77vdp28paxwr"
+path="res://.godot/imported/head.vox-6c297002f06192adee703e9addaf3cfd.tscn"
+
+[deps]
+
+source_file="res://creatures/kopje_lizard/head.vox"
+dest_files=["res://.godot/imported/head.vox-6c297002f06192adee703e9addaf3cfd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://2xtif404i3kb"
+path="res://.godot/imported/arm_r.vox-49a9c1269f2632edd2fd45003798da7d.tscn"
+
+[deps]
+
+source_file="res://creatures/heath_stalker/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-49a9c1269f2632edd2fd45003798da7d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

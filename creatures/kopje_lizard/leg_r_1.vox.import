@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ugdjwoyukjs5"
+path="res://.godot/imported/leg_r_1.vox-5805d3884dfa722b49185a4f02426379.tscn"
+
+[deps]
+
+source_file="res://creatures/kopje_lizard/leg_r_1.vox"
+dest_files=["res://.godot/imported/leg_r_1.vox-5805d3884dfa722b49185a4f02426379.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dqolaimhr1j8j"
+path="res://.godot/imported/model.vox-2b93cadb97c92a5798b7d6faa1d1cf55.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/mosaic_tile/model.vox"
+dest_files=["res://.godot/imported/model.vox-2b93cadb97c92a5798b7d6faa1d1cf55.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

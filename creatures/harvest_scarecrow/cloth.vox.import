@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bllnefhbl3ih3"
+path="res://.godot/imported/cloth.vox-688c57e6ab2271a8249b9e02f19540bd.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_scarecrow/cloth.vox"
+dest_files=["res://.godot/imported/cloth.vox-688c57e6ab2271a8249b9e02f19540bd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,148 @@
+{
+  "voxel_size": 0.06999999999999999,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -11,
+        11,
+        -7
+      ],
+      "frame_size": [
+        22,
+        30,
+        18
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -5,
+        -5,
+        -6
+      ],
+      "frame_size": [
+        10,
+        11,
+        10
+      ],
+      "glow": true
+    },
+    "leg_l": {
+      "frame_min": [
+        -5,
+        -15,
+        -7
+      ],
+      "frame_size": [
+        10,
+        19,
+        12
+      ]
+    },
+    "leg_r": {
+      "frame_min": [
+        -5,
+        -15,
+        -7
+      ],
+      "frame_size": [
+        10,
+        19,
+        12
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -7,
+        -20,
+        -8
+      ],
+      "frame_size": [
+        12,
+        25,
+        13
+      ],
+      "glow": true
+    },
+    "arm_r": {
+      "frame_min": [
+        -5,
+        -20,
+        -8
+      ],
+      "frame_size": [
+        12,
+        25,
+        13
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        35,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "leg_l": {
+      "part": "leg_l",
+      "pivot": [
+        -4,
+        14,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg_r",
+      "pivot": [
+        4,
+        14,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -10,
+        30,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        10,
+        30,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    }
+  },
+  "hand": [
+    2,
+    -15,
+    -6
+  ],
+  "art_source": "tools/make_biome_creatures_b.py",
+  "height_m": 2.8,
+  "pixel_art": true,
+  "material_jitter": 0,
+  "waddle": 0.1,
+  "bob": 0,
+  "glow_strength": 0.85,
+  "hand_limb": "arm_r"
+}

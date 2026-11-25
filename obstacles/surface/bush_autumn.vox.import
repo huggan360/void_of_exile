@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dppmsigkcojh2"
+path="res://.godot/imported/bush_autumn.vox-3cf0d2a624761a029ac5c13556c47ca1.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/bush_autumn.vox"
+dest_files=["res://.godot/imported/bush_autumn.vox-3cf0d2a624761a029ac5c13556c47ca1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://q46k27xvmip1"
+path="res://.godot/imported/head.vox-dbaa50a0f0fc24651066c0ff1d340cb1.tscn"
+
+[deps]
+
+source_file="res://creatures/bramble_boar/head.vox"
+dest_files=["res://.godot/imported/head.vox-dbaa50a0f0fc24651066c0ff1d340cb1.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

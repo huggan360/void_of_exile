@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bn4tgrvmxwrn1"
+path="res://.godot/imported/tail.vox-c69d907f60e1619d94f5e2ab22ad6b52.tscn"
+
+[deps]
+
+source_file="res://creatures/mane_lion/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-c69d907f60e1619d94f5e2ab22ad6b52.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

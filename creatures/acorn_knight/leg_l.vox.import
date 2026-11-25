@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b81ljbe52ws2s"
+path="res://.godot/imported/leg_l.vox-6f7ee13cd953391497daccdd0d41339c.tscn"
+
+[deps]
+
+source_file="res://creatures/acorn_knight/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-6f7ee13cd953391497daccdd0d41339c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

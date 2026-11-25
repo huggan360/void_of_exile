@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://fydhawxsdwts"
+path="res://.godot/imported/shard_pine_snow.vox-b5f332afe12a68d1602a89f028c31651.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/shard_pine_snow.vox"
+dest_files=["res://.godot/imported/shard_pine_snow.vox-b5f332afe12a68d1602a89f028c31651.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

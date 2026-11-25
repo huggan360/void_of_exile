@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ujfodio6t4je"
+path="res://.godot/imported/fine_pumpkins.vox-7bea68e49c56ef06234dd8ae92d4464b.tscn"
+
+[deps]
+
+source_file="res://obstacles/surface/fine_pumpkins.vox"
+dest_files=["res://.godot/imported/fine_pumpkins.vox-7bea68e49c56ef06234dd8ae92d4464b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

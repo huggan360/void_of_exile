@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cdkrlf2stumcm"
+path="res://.godot/imported/leg_r.vox-b2ac6cecf250dddfca592b2122a90244.tscn"
+
+[deps]
+
+source_file="res://creatures/menhir_golem/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-b2ac6cecf250dddfca592b2122a90244.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

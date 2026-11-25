@@ -1,6 +1,6 @@
 class_name IslandGenerator
 extends VoxelGeneratorScript
-## The Surface: a 2048 x 2048 m world baked by tools/surface/bake_surface.py
+## The Surface: a 3072 x 3072 m world baked by tools/surface/bake_surface.py
 ## (SurfaceMap) and streamed as 0.25 m voxels. The terrain node is scaled by
 ## 1 / FINE, so this generator works in voxels while the rest of the game
 ## keeps meters: column(), feature_at(), surface()... still answer per meter.
@@ -69,6 +69,16 @@ const LAYERS := {
 	SurfaceMap.Mat.OBSIDIAN: [Blocks.OBSIDIAN, SurfaceBlocks.BASALT, 1],
 	SurfaceMap.Mat.GRAVEL: [SurfaceBlocks.GRAVEL_FINE, SurfaceBlocks.SOIL, 2],
 	SurfaceMap.Mat.MOSS_ROCK: [SurfaceBlocks.MOSS_ROCK, SurfaceBlocks.STRATA_GREY, 0],
+	SurfaceMap.Mat.MOOR_GRASS: [SurfaceBlocks.MOOR_GRASS_FINE, SurfaceBlocks.SOIL, 3],
+	SurfaceMap.Mat.HEATHER: [SurfaceBlocks.HEATHER_FINE, SurfaceBlocks.SOIL, 3],
+	SurfaceMap.Mat.AUTUMN_GRASS: [SurfaceBlocks.AUTUMN_GRASS_FINE, SurfaceBlocks.SOIL, 3],
+	SurfaceMap.Mat.LEAF_LITTER: [SurfaceBlocks.LEAF_LITTER_FINE, SurfaceBlocks.ROOTS, 3],
+	SurfaceMap.Mat.SLATE: [SurfaceBlocks.SLATE_FINE, SurfaceBlocks.STRATA_SLATE, 1],
+	SurfaceMap.Mat.CRYSTAL_GROUND: [SurfaceBlocks.CRYSTAL_FINE, SurfaceBlocks.STRATA_SLATE, 1],
+	SurfaceMap.Mat.STEPPE_GRASS: [SurfaceBlocks.STEPPE_FINE, SurfaceBlocks.SOIL, 3],
+	SurfaceMap.Mat.RED_EARTH: [SurfaceBlocks.RED_EARTH_FINE, SurfaceBlocks.RED_EARTH_FINE, 3],
+	SurfaceMap.Mat.PALE_SAND: [SurfaceBlocks.PALE_SAND_FINE, SurfaceBlocks.PALE_SAND_FINE, 4],
+	SurfaceMap.Mat.MARBLE: [SurfaceBlocks.MARBLE_FINE, SurfaceBlocks.STRATA_MARBLE, 1],
 }
 
 var realm_seed := 0
@@ -100,7 +110,10 @@ func _init(p_seed: int, _layout := {}) -> void:
 		Biomes.OCEAN: SurfaceBlocks.STRATA_GREY, Biomes.JUNGLE: SurfaceBlocks.STRATA_WARM,
 		Biomes.FOSEN: SurfaceBlocks.STRATA_FROST, Biomes.DOOM: SurfaceBlocks.STRATA_DARK,
 		Biomes.DESERT: SurfaceBlocks.STRATA_SAND, Biomes.DEEP_DESERT: SurfaceBlocks.STRATA_SAND,
-		Biomes.BLUELAY: Blocks.BLUE_ROCK, Biomes.DEEP_DARK: Blocks.DEEP_SLATE}
+		Biomes.BLUELAY: Blocks.BLUE_ROCK, Biomes.DEEP_DARK: Blocks.DEEP_SLATE,
+		Biomes.MOONMOOR: SurfaceBlocks.STRATA_GREY, Biomes.EMBERLEAF: SurfaceBlocks.STRATA_WARM,
+		Biomes.SHATTERPEAKS: SurfaceBlocks.STRATA_SLATE, Biomes.GOLDSTEPPE: SurfaceBlocks.STRATA_SAND,
+		Biomes.PALE_RUINS: SurfaceBlocks.STRATA_MARBLE}
 	_plan_from_map()
 	_plan_features()
 	_plan_lamps()
@@ -285,6 +298,7 @@ func native_config() -> Dictionary:
 				for i in range(4, d.size() - 2, 3):
 					values.append_array([int(d[i]), int(d[i + 1]), int(d[i + 2])])
 	return {
+		size = SurfaceMap.N,
 		height = map.height, water = map.water, ground = map.ground, biome = map.biome, flora = map.flora,
 		flags = map.flags, shape = map.shape, tiles = map.tiles,
 		layers = LAYERS, layer_default = [SurfaceBlocks.GRASS, SurfaceBlocks.SOIL, 3],
@@ -711,10 +725,18 @@ const TREES := {
 	Biomes.BLUELAY: [{"surface/mushroom_giant": 3, "surface/willow": 1}],
 	Biomes.DEEP_DARK: [{"surface/swamp_willow": 4, "surface/swamp_snag": 2, "surface/deep_lantern_tree": 1},
 		{"surface/swamp_willow": 2, "surface/deep_lantern_tree": 2, "surface/ash_spire": 1}],
+	# The outer ring.
+	Biomes.MOONMOOR: [{"surface/moon_birch": 3, "surface/moon_birch_tall": 2}, {"surface/moon_birch_tall": 2, "surface/dead_tree": 1}],
+	Biomes.EMBERLEAF: [{"surface/ember_maple": 3, "surface/amber_maple": 3, "surface/gold_oak": 2},
+		{"surface/gold_oak": 3, "surface/amber_maple": 2, "surface/oak_round": 1}],
+	Biomes.SHATTERPEAKS: [{"surface/shard_pine": 4, "surface/shard_pine_snow": 2}],
+	Biomes.GOLDSTEPPE: [{"surface/acacia_wide": 3, "surface/baobab": 1, "surface/acacia": 1}],
+	Biomes.PALE_RUINS: [{"surface/pale_tree": 3, "surface/dead_tree": 1}],
 }
 ## How thick each biome's forest grows (Fosen's tall firs are spread out so
 ## you can walk between them).
-const TREE_DENSITY := {Biomes.FOSEN: 0.24, Biomes.WOODS: 0.684, Biomes.JUNGLE: 0.9, Biomes.DOOM: 0.3, Biomes.DEEP_DARK: 0.55}
+const TREE_DENSITY := {Biomes.FOSEN: 0.24, Biomes.WOODS: 0.684, Biomes.JUNGLE: 0.9, Biomes.DOOM: 0.3, Biomes.DEEP_DARK: 0.55,
+	Biomes.MOONMOOR: 0.45, Biomes.EMBERLEAF: 0.75, Biomes.SHATTERPEAKS: 0.4, Biomes.GOLDSTEPPE: 0.8, Biomes.PALE_RUINS: 0.6}
 ## Near water: willows and reeds in the green biomes.
 const WATERSIDE := {"surface/willow": 3, "surface/birch": 1}
 

@@ -286,7 +286,9 @@ func beacon_spots() -> Array:
 var _beacons: Array = []
 const BEACON_COLORS := {Biomes.WOODS: Color("7af06a"), Biomes.FOSEN: Color("9ad8ff"), Biomes.DOOM: Color("ff7a2a"),
 	Biomes.DESERT: Color("ffd060"), Biomes.DEEP_DESERT: Color("ffa040"), Biomes.BLUELAY: Color("5a8aff"),
-	Biomes.JUNGLE: Color("c8ff5a"), Biomes.DEEP_DARK: Color("ff6ad8")}
+	Biomes.JUNGLE: Color("c8ff5a"), Biomes.DEEP_DARK: Color("ff6ad8"), Biomes.MOONMOOR: Color("a8c8ff"),
+	Biomes.EMBERLEAF: Color("ff8a2a"), Biomes.SHATTERPEAKS: Color("b07aff"), Biomes.GOLDSTEPPE: Color("ffd060"),
+	Biomes.PALE_RUINS: Color("e8e0ff")}
 
 
 ## A beacon: a dark stone obelisk (solid) with a crystal in its biome's colour

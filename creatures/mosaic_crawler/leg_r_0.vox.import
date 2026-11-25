@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bv7xx2gs7tkdq"
+path="res://.godot/imported/leg_r_0.vox-486b5dcede68fce6a1f441ab61da3218.tscn"
+
+[deps]
+
+source_file="res://creatures/mosaic_crawler/leg_r_0.vox"
+dest_files=["res://.godot/imported/leg_r_0.vox-486b5dcede68fce6a1f441ab61da3218.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

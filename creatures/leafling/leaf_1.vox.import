@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dnowpbsui8s57"
+path="res://.godot/imported/leaf_1.vox-44ac5971f35e11a98c2a391d74a86747.tscn"
+
+[deps]
+
+source_file="res://creatures/leafling/leaf_1.vox"
+dest_files=["res://.godot/imported/leaf_1.vox-44ac5971f35e11a98c2a391d74a86747.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

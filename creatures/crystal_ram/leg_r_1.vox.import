@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://duym5bld5o5jl"
+path="res://.godot/imported/leg_r_1.vox-9eae17b10b490b7e95acbdaaba078882.tscn"
+
+[deps]
+
+source_file="res://creatures/crystal_ram/leg_r_1.vox"
+dest_files=["res://.godot/imported/leg_r_1.vox-9eae17b10b490b7e95acbdaaba078882.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

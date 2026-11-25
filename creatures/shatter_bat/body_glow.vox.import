@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://byf76n2fg1ram"
+path="res://.godot/imported/body_glow.vox-7bbea0f3a488ce23383fc5f458654538.tscn"
+
+[deps]
+
+source_file="res://creatures/shatter_bat/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-7bbea0f3a488ce23383fc5f458654538.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

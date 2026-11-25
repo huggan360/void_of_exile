@@ -5,7 +5,9 @@ class_name Biomes
 ## stay readable; each biome's mood comes from a gentle tint, its fog of war
 ## (how far you can see and its color) and particles, not from heavy filters.
 
-enum { HALL, OCEAN, BEACH, WOODS, JUNGLE, DESERT, DOOM, FOSEN, BLUELAY, DEEP_DESERT, DEEP_DARK, COUNT }
+enum { HALL, OCEAN, BEACH, WOODS, JUNGLE, DESERT, DOOM, FOSEN, BLUELAY, DEEP_DESERT, DEEP_DARK,
+	# The outer ring of the 3072 m Surface (tools/surface/bake_surface.py, same ids).
+	MOONMOOR, EMBERLEAF, SHATTERPEAKS, GOLDSTEPPE, PALE_RUINS, COUNT }
 
 static var _all: Array[BiomeDef] = []
 
@@ -351,4 +353,101 @@ static func _build() -> void:
 		# Mostly dark ash; now and then a pink or lime spore.
 		particle_palette = [[0.0, Color(0.13, 0.12, 0.15)], [0.5, Color(0.08, 0.075, 0.1)],
 				[0.955, Color(1.0, 0.28, 0.64)], [0.97, Color(0.3, 1.0, 0.55)]],
+	})
+	_build_outer()
+
+
+## The outer ring (docs/WORLD.md): five biomes round the old island.
+static func _build_outer() -> void:
+	# A moonlit heath: silver-blue grass, purple heather, standing stones, mist; always night-blue.
+	_all[MOONMOOR] = _make({
+		id = MOONMOOR, biome_name = "Moonmoor", god_stat = "mp", god_stats = ["mp", "magic"],
+		enemy_packs = [{pack = "moor_wolf_pack", density = 0.16}, {pack = "moon_wisp_pack", density = 0.12},
+			{pack = "menhir_pack", density = 0.08}, {pack = "heath_stalker_pack", density = 0.1}],
+		top_block = Blocks.GRASS, obstacle_density = 0.3,
+		obstacles = {"surface/standing_stone": 2.5, "surface/standing_trilithon": 0.6, "surface/rock_grey": 1.5},
+		obstacle_colors = _colors(Color(0.5, 0.54, 0.6), Color(0.34, 0.36, 0.42), Color(0.4, 0.5, 0.6),
+				Color(0.36, 0.3, 0.3), Color(0.7, 0.85, 1.0), Color(0.3, 0.36, 0.45), Color(0.5, 0.8, 1.0)),
+		decor = {decor_tuft = 3, decor_flowers = 2, decor_pebbles = 2}, decor_density = 0.3,
+		features = [{type = "stone_circle", required = 2, optional = 4, chance = 0.6},
+				{type = "ruins", optional = 6, chance = 0.6, packs = SPIRIT_PACKS_BLUELAY}],
+		sky_top_color = Color(0.08, 0.1, 0.22), sky_horizon_color = Color(0.32, 0.38, 0.58),
+		sun_color = Color(0.72, 0.8, 1.0), sun_energy = 0.75, sun_pitch = 42.0, ambient_energy = 0.75,
+		fog_color = Color(0.36, 0.42, 0.58), fog_density = 0.003, volumetric_fog_density = 0.012,
+		torch_energy = 1.0, mood = 0.45,
+		reveal_radius = 14.0, fog_of_war_color = Color(0.06, 0.08, 0.16),
+		particle_color = Color(0.75, 0.88, 1.0, 0.7), particle_velocity = Vector3(0.1, 0.25, 0.05),
+	})
+	# A cosy autumn forest: red, orange and gold maples, harvest fields and hay.
+	_all[EMBERLEAF] = _make(DAY.merged({
+		id = EMBERLEAF, biome_name = "Emberleaf", god_stat = "attack", god_stats = ["attack", "hp"],
+		enemy_packs = [{pack = "ember_fox_pack", density = 0.14}, {pack = "acorn_knight_pack", density = 0.14},
+			{pack = "bramble_boar_pack", density = 0.1}, {pack = "scarecrow_pack", density = 0.1}],
+		top_block = Blocks.GRASS, obstacle_density = 0.35,
+		obstacles = {"surface/hay_bale": 1.5, "surface/log": 2, "surface/stump": 1.5, "surface/rock_grey": 1},
+		obstacle_colors = _colors(Color(0.56, 0.52, 0.48), Color(0.4, 0.36, 0.32), Color(0.78, 0.34, 0.14),
+				Color(0.46, 0.3, 0.18), Color(0.95, 0.62, 0.2), Color(0.55, 0.22, 0.1)),
+		decor = {decor_tuft = 4, decor_flowers = 1, decor_mushrooms = 2, decor_pebbles = 1}, decor_density = 0.4,
+		features = [{type = "ruins", optional = 8, chance = 0.6, packs = SPIRIT_PACKS}],
+		sky_top_color = Color(0.32, 0.4, 0.62), sky_horizon_color = Color(1.0, 0.72, 0.46),
+		sun_color = Color(1.0, 0.8, 0.58), sun_energy = 1.3, sun_pitch = 28.0,
+		fog_color = Color(0.92, 0.72, 0.52), fog_density = 0.0016, volumetric_fog_density = 0.004,
+		reveal_radius = 20.0, fog_of_war_color = Color(0.22, 0.12, 0.06),
+		particle_color = Color(1.0, 0.55, 0.2, 0.8), particle_velocity = Vector3(0.5, -0.4, 0.2),
+	}))
+	# High crystal highlands: dark slate, broken spires, violet and ice-blue crystal, thin cold air.
+	_all[SHATTERPEAKS] = _make({
+		id = SHATTERPEAKS, biome_name = "The Shatterpeaks", god_stat = "defense", god_stats = ["defense", "magic"],
+		enemy_packs = [{pack = "shatter_bat_pack", density = 0.14}, {pack = "crystal_ram_pack", density = 0.1},
+			{pack = "shard_golem_pack", density = 0.1}, {pack = "sundered_knight_pack", density = 0.1}],
+		top_block = Blocks.FOSEN_ROCK, under_block = Blocks.FOSEN_ROCK, stone_block = Blocks.FOSEN_ROCK,
+		obstacle_density = 0.4,
+		obstacles = {"surface/shatter_crystal": 2, "surface/shatter_spire": 1.4, "surface/shatter_rock": 2.5},
+		obstacle_colors = _colors(Color(0.3, 0.3, 0.36), Color(0.2, 0.2, 0.25), Color(0.18, 0.3, 0.32),
+				Color(0.25, 0.22, 0.24), Color(0.7, 0.5, 1.0), Color(0.12, 0.2, 0.22), Color(0.7, 0.55, 1.0)),
+		decor = {decor_pebbles = 3, decor_tuft = 1}, decor_density = 0.2,
+		features = [{type = "ravine", required = 1, optional = 2, chance = 0.5}, {type = "ruins", optional = 5, chance = 0.6}],
+		sky_top_color = Color(0.16, 0.14, 0.3), sky_horizon_color = Color(0.56, 0.5, 0.72),
+		sun_color = Color(0.92, 0.9, 1.0), sun_energy = 1.1, sun_pitch = 40.0, ambient_energy = 0.85,
+		fog_color = Color(0.5, 0.46, 0.66), fog_density = 0.0035, volumetric_fog_density = 0.01,
+		torch_energy = 0.8, mood = 0.4,
+		reveal_radius = 13.0, fog_of_war_color = Color(0.1, 0.08, 0.18),
+		particle_color = Color(0.8, 0.7, 1.0, 0.8), particle_velocity = Vector3(0.3, 0.1, 0.2),
+	})
+	# Golden savanna: tall grass, acacias and baobabs, granite kopjes, long light.
+	_all[GOLDSTEPPE] = _make({
+		id = GOLDSTEPPE, biome_name = "Goldsteppe", god_stat = "speed", god_stats = ["speed", "attack"],
+		enemy_packs = [{pack = "kopje_lizard_pack", density = 0.12}, {pack = "hyena_raider_pack", density = 0.14},
+			{pack = "steppe_rhino_pack", density = 0.08}, {pack = "mane_lion_pack", density = 0.1}],
+		top_block = Blocks.DESERT_SAND, obstacle_density = 0.3,
+		obstacles = {"surface/kopje": 2, "surface/termite_mound": 1.2, "surface/rock_sand": 1.5},
+		obstacle_colors = _colors(Color(0.66, 0.6, 0.52), Color(0.5, 0.44, 0.38), Color(0.55, 0.58, 0.28),
+				Color(0.5, 0.36, 0.22), Color(0.95, 0.75, 0.3), Color(0.38, 0.42, 0.2)),
+		decor = {decor_dry_grass = 6, decor_pebbles = 1}, decor_density = 0.35,
+		features = [{type = "ruins", optional = 5, chance = 0.6, packs = SPIRIT_PACKS}],
+		sky_top_color = Color(0.36, 0.52, 0.8), sky_horizon_color = Color(1.0, 0.82, 0.54),
+		sun_color = Color(1.0, 0.88, 0.66), sun_energy = 1.45, sun_pitch = 24.0, ambient_energy = 0.9,
+		fog_color = Color(0.98, 0.84, 0.6), fog_density = 0.0016, volumetric_fog_density = 0.004,
+		reveal_radius = 22.0, fog_of_war_color = Color(0.5, 0.38, 0.18), fog_of_war_enabled = false,
+		particle_color = Color(1.0, 0.88, 0.55, 0.5), particle_velocity = Vector3(1.2, 0.08, 0.3),
+	})
+	# Bleached marble ruins in pale dunes; violet cultist candles after dark.
+	_all[PALE_RUINS] = _make({
+		id = PALE_RUINS, biome_name = "The Pale Ruins", god_stat = "dexterity", god_stats = ["dexterity", "defense"],
+		enemy_packs = [{pack = "bone_jackal_pack", density = 0.12}, {pack = "dust_shade_pack", density = 0.12},
+			{pack = "pale_cultist_pack", density = 0.12}, {pack = "marble_sentinel_pack", density = 0.1}],
+		top_block = Blocks.SAND, under_block = Blocks.SAND, stone_block = Blocks.SANDSTONE, ruin_block = Blocks.SANDSTONE,
+		obstacle_density = 0.35,
+		obstacles = {"surface/marble_column": 1.6, "surface/marble_column_broken": 2, "surface/marble_arch": 0.6,
+				"surface/fine_violet_candles": 0.6, "pillar": 0.8},
+		obstacle_colors = _colors(Color(0.9, 0.88, 0.84), Color(0.72, 0.7, 0.66), Color(0.6, 0.66, 0.58),
+				Color(0.6, 0.55, 0.48), Color(0.7, 0.45, 1.0), Color(0.48, 0.52, 0.46), Color(0.75, 0.5, 1.0)),
+		decor = {decor_pebbles = 3, decor_dry_grass = 2}, decor_density = 0.18,
+		features = [{type = "ruins", required = 4, optional = 12, chance = 0.7, packs = SPIRIT_PACKS},
+				{type = "stone_circle", optional = 2, chance = 0.5}],
+		sky_top_color = Color(0.5, 0.6, 0.78), sky_horizon_color = Color(0.96, 0.92, 0.86),
+		sun_color = Color(1.0, 0.96, 0.9), sun_energy = 1.5, sun_pitch = 55.0, ambient_energy = 0.95,
+		fog_color = Color(0.94, 0.92, 0.88), fog_density = 0.002, volumetric_fog_density = 0.005,
+		reveal_radius = 18.0, fog_of_war_color = Color(0.4, 0.36, 0.44),
+		particle_color = Color(1.0, 0.98, 0.94, 0.5), particle_velocity = Vector3(0.9, 0.05, 0.2),
 	})

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://lqp6nxsch6oo"
+path="res://.godot/imported/leg_r_0_glow.vox-32e6f8c81681c645b7658a8526e01144.tscn"
+
+[deps]
+
+source_file="res://creatures/asharu/leg_r_0_glow.vox"
+dest_files=["res://.godot/imported/leg_r_0_glow.vox-32e6f8c81681c645b7658a8526e01144.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true
