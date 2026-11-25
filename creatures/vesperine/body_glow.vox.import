@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://drl3ei5omr1ef"
+path="res://.godot/imported/body_glow.vox-8905acb985ad0e9924afbc21c62b699f.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-8905acb985ad0e9924afbc21c62b699f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

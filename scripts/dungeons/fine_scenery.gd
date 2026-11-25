@@ -6,12 +6,14 @@ extends RefCounted
 ## part in the theme's blinking and ripples (GlowRipples); their bases are the
 ## points the plants "talk" from.
 
-const THEMES := ["sporewomb", "shipwreck", "jade_temple", "afterlife", "ice_barrow", "glass_maze", "cathedral", "starless", "reliquary", "hollow_heart"]
+const THEMES := ["sporewomb", "shipwreck", "jade_temple", "afterlife", "ice_barrow", "glass_maze", "cathedral", "starless", "reliquary", "hollow_heart",
+	"moonhollow", "thornhall", "sundered_throne", "lion_temple", "lost_vaults"]
 ## Themes whose big rooms get a ring of their first prop (pillars, candles...).
-const RINGED := ["jade_temple", "ice_barrow", "glass_maze", "cathedral", "hollow_heart"]
+const RINGED := ["jade_temple", "ice_barrow", "glass_maze", "cathedral", "hollow_heart", "sundered_throne", "lion_temple", "lost_vaults"]
 ## How much of the wall gets growth.
 const GROWTH := {sporewomb = 0.16, shipwreck = 0.14, jade_temple = 0.12, afterlife = 0.34, ice_barrow = 0.1,
-	glass_maze = 0.12, cathedral = 0.1, starless = 0.12, reliquary = 0.14, hollow_heart = 0.1}
+	glass_maze = 0.12, cathedral = 0.1, starless = 0.12, reliquary = 0.14, hollow_heart = 0.1,
+	moonhollow = 0.14, thornhall = 0.14, sundered_throne = 0.12, lion_temple = 0.14, lost_vaults = 0.12}
 
 var s: DungeonScenery
 var rng: RandomNumberGenerator
@@ -35,6 +37,11 @@ func props() -> Array[Callable]:
 		"cathedral": return [_candelabra, _pews, _angel, _organ, _candelabra, _fallen_bell]
 		"reliquary": return [_cask_rack, _wine_rack, _reliquary_shelves, _tasting_table, _broken_wine, _cellar_pillar]
 		"hollow_heart": return [_heart_column, _heart_brazier, _courtier_statue, _heart_urn, _fallen_column, _teal_shard]
+		"moonhollow": return [_cottage_front, _lantern_string, _moon_well, _village_cart, _moon_graves, _paper_lanterns]
+		"thornhall": return [_wicker_idol, _harvest_candles, _banquet_table, _straw_pile, _manor_portrait, _harvest_altar]
+		"sundered_throne": return [_slate_pillar, _throne_crystals, _slate_statue, _broken_banner, _chained_brazier, _shattered_throne]
+		"lion_temple": return [_sandstone_column, _lion_statue, _lion_brazier, _turquoise_pool, _sun_disc, _lapis_urns]
+		"lost_vaults": return [_marble_column, _floor_void, _vault_candles, _marble_statue, _vault_reliquary, _split_altar]
 		_: return [_floating_pillar, _star_cluster, _mended_statue, _void_crystal, _floating_pillar, _halo_piece]
 
 
@@ -49,6 +56,11 @@ func lamp(at: Vector3) -> void:
 		"cathedral": _candle_tree(at)
 		"reliquary": _cellar_chandelier(at)
 		"hollow_heart": _heart_lamp(at)
+		"moonhollow": _moon_lamp(at)
+		"thornhall": _harvest_lamp(at)
+		"sundered_throne": _throne_lamp(at)
+		"lion_temple": _lion_lamp(at)
+		"lost_vaults": _vault_lamp(at)
 		_: _star_brazier(at)
 
 
@@ -65,6 +77,11 @@ func wall_growth(base: Vector3, n: Vector3, t: Vector3) -> void:
 		"cathedral": _wall_candles(base, n, t)
 		"reliquary": _cellar_wall(base, n, t)
 		"hollow_heart": _heart_wall(base, n, t)
+		"moonhollow": _village_wall(base, n, t)
+		"thornhall": _manor_wall(base, n, t)
+		"sundered_throne": _slate_wall(base, n, t)
+		"lion_temple": _lion_wall(base, n, t)
+		"lost_vaults": _vault_wall(base, n, t)
 		_: _gold_seam(base, n, t)
 
 
@@ -985,3 +1002,475 @@ func _gold_seam(base: Vector3, n: Vector3, t: Vector3) -> void:
 	for k in 3:
 		s.glow(base + Vector3.UP * rng.randf_range(0.5, 3.0) + t * rng.randf_range(-0.4, 0.4) - n * 0.1, Vector3.ONE * 0.05, Color("ffffff"), 1.0, 1.0, 0.3)
 	s.glow_point(base + Vector3.UP * h * 0.06)
+
+
+# --- Moonhollow ---------------------------------------------------------------------
+
+const MOON_TIMBER := Color("493b45")
+const MOON_SILVER := Color("b7bdcf")
+const MOON_BLUE := Color("b5e5ff")
+const MOON_AMBER := Color("ffcb83")
+
+
+func _paper_lantern(at: Vector3, blue := false) -> void:
+	for y in 4:
+		var w := 0.38 if y in [1, 2] else 0.28
+		s.glow(at + Vector3.UP * (y * 0.125 - 0.1875), Vector3(w, 0.125, w), MOON_BLUE if blue else MOON_AMBER, 0.8, 0.22, 0.75)
+	for y in [-0.27, 0.27]:
+		s._voxel(at + Vector3.UP * y, Vector3(0.3, 0.05, 0.3), MOON_TIMBER)
+	s._voxel(at - Vector3.UP * 0.38, Vector3(0.06, 0.18, 0.06), MOON_SILVER)
+
+
+func _cottage_front(at: Vector3) -> void:
+	# Shallow facades stay within a corner prop's footprint.
+	for x in 11:
+		s._voxel(at + Vector3((x - 5) * 0.25, 1.25, 0.15), Vector3(0.25, 2.5, 0.25), Color("847c92").darkened(0.04 * (x % 3)))
+	for x in [-1.25, 0.0, 1.25]:
+		s._voxel(at + Vector3(x, 1.25, -0.025), Vector3(0.16, 2.5, 0.14), MOON_TIMBER)
+	for y in [0.125, 1.25, 2.5]:
+		s._voxel(at + Vector3(0, y, -0.04), Vector3(2.75, 0.15, 0.16), MOON_TIMBER)
+	for y in 5:
+		s._voxel(at + Vector3(0, 2.625 + y * 0.125, 0.1), Vector3(3.0 - y * 0.5, 0.125, 0.75), Color("34334f").lightened(y * 0.025))
+	for side in [-1.0, 1.0]:
+		var p := at + Vector3(side * 0.65, 1.6, -0.15)
+		s.glow(p, Vector3(0.5, 0.65, 0.06), MOON_AMBER, 0.5, 0.12, 0.8)
+		for x in [-0.2, 0.2]:
+			s._voxel(p + Vector3(x, 0, -0.05), Vector3(0.15, 0.75, 0.08), MOON_TIMBER)
+		s._voxel(p + Vector3(0, 0, -0.06), Vector3(0.06, 0.65, 0.08), MOON_TIMBER)
+	s.glow_point(at + Vector3.UP * 1.6)
+
+
+func _lantern_string(at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 1.25, 0, 0), 12, 0.25, 0.125, MOON_TIMBER)
+	for k in 11:
+		var p := at + Vector3((k - 5) * 0.25, 2.75 + absf(k - 5) * 0.05, 0)
+		s._voxel(p, Vector3(0.26, 0.04, 0.04), MOON_TIMBER)
+		if k % 2 == 1: _paper_lantern(p - Vector3.UP * 0.35, k % 4 == 1)
+	s.glow_point(at + Vector3.UP * 2.5)
+
+
+func _moon_well(at: Vector3) -> void:
+	for k in 12:
+		var a := TAU * k / 12.0
+		for y in 3:
+			s._voxel(at + Vector3(cos(a) * 0.65, y * 0.25 + 0.125, sin(a) * 0.65), Vector3(0.35, 0.25, 0.35), MOON_SILVER.darkened(0.08 * (k % 2)))
+	s.glow(at + Vector3.UP * 0.15, Vector3(0.9, 0.04, 0.9), Color("657ab5"), 0.45, 0.15, 0.65)
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 0.8, 0, 0), 9, 0.25, 0.125, MOON_TIMBER)
+	s._voxel(at + Vector3.UP * 2.25, Vector3(1.9, 0.16, 0.25), MOON_TIMBER)
+	s._voxel(at + Vector3.UP * 1.6, Vector3(0.04, 1.2, 0.04), Color("af936e"))
+	s.glow_point(at + Vector3.UP * 0.3)
+
+
+func _village_cart(at: Vector3) -> void:
+	for x in 7:
+		s._voxel(at + Vector3((x - 3) * 0.25, 0.7, 0), Vector3(0.23, 0.16, 1.0), MOON_TIMBER.lightened(0.1 * (x % 2)))
+	for z in [-0.5, 0.5]:
+		for y in 2:
+			s._voxel(at + Vector3(0, 0.9 + y * 0.25, z), Vector3(1.75, 0.2, 0.12), MOON_TIMBER)
+		for k in 8:
+			var a := TAU * k / 8.0
+			s._voxel(at + Vector3(cos(a) * 0.4, 0.45 + sin(a) * 0.4, z * 1.3), Vector3(0.2, 0.2, 0.12), MOON_TIMBER.darkened(0.25))
+		s._voxel(at + Vector3(0, 0.45, z * 1.3), Vector3(0.75, 0.1, 0.14), MOON_SILVER)
+	s._voxel(at + Vector3(1.2, 0.6, 0), Vector3(1.0, 0.12, 0.12), MOON_TIMBER)
+	_paper_lantern(at + Vector3(0.3, 1.1, 0), false)
+	s.glow_point(at + Vector3.UP)
+
+
+func _moon_graves(at: Vector3) -> void:
+	for k in 3:
+		var p := at + Vector3((k - 1) * 0.75, 0, (k % 2) * 0.5)
+		_stack(p, 3 + k % 2, 0.25, 0.45, MOON_SILVER)
+		s._voxel(p + Vector3(0, 0.9 + (k % 2) * 0.25, 0), Vector3(0.25, 0.25, 0.4), MOON_SILVER)
+		s.glow(p + Vector3(0, 0.55, -0.24), Vector3(0.08, 0.25, 0.025), MOON_BLUE, 0.5, 0.12, 0.4)
+	s.glow_point(at + Vector3.UP * 0.5)
+
+
+func _paper_lanterns(at: Vector3) -> void:
+	for k in 3:
+		var p := at + Vector3((k - 1) * 0.6, 0.6 + (k % 2) * 0.4, (k % 2) * 0.35)
+		_stack(Vector3(p.x, at.y, p.z), 2 + (k % 2) * 2, 0.25, 0.08, MOON_TIMBER)
+		_paper_lantern(p, k == 1)
+	s.glow_point(at + Vector3.UP * 0.7)
+
+
+func _moon_lamp(at: Vector3) -> void:
+	_stack(at, 11, 0.25, 0.125, MOON_TIMBER)
+	s._voxel(at + Vector3.UP * 2.75, Vector3(1.0, 0.12, 0.12), MOON_TIMBER)
+	for side in [-1.0, 1.0]:
+		_paper_lantern(at + Vector3(side * 0.45, 2.35, 0), side > 0)
+	s.glow_point(at + Vector3.UP * 2.3)
+
+
+func _village_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	for y in 6:
+		var p := base + Vector3.UP * (y * 0.25 + 0.25) + t * sin(y * 0.8) * 0.2 - n * 0.1
+		s._voxel(p, Vector3.ONE * 0.1 + Vector3.UP * 0.2, Color("3c5965"))
+		s._voxel(p + t * (0.15 if y % 2 else -0.15) - n * 0.05, Vector3.ONE * 0.15 + t.abs() * 0.1, Color("687e86"))
+	var window := base + Vector3.UP * 2.0 - n * 0.12
+	s.glow(window, Vector3.ONE * 0.05 + t.abs() * 0.6 + Vector3.UP * 0.7, MOON_AMBER, 0.4, 0.1, 0.8)
+	for k in [-1.0, 0.0, 1.0]:
+		s._voxel(window + t * k * 0.3 - n * 0.06, Vector3.ONE * 0.08 + t.abs() * 0.14 + Vector3.UP * 0.8, MOON_TIMBER)
+	for y in [-0.4, 0.4]:
+		s._voxel(window + Vector3.UP * y - n * 0.06, Vector3.ONE * 0.08 + t.abs() * 0.8, MOON_TIMBER)
+	s.glow_point(window)
+
+
+# --- Thornhall Manor ----------------------------------------------------------------
+
+const MANOR_WOOD := Color("36252b")
+const HARVEST_GOLD := Color("bd8745")
+const HARVEST_RED := Color("8d263c")
+
+
+func _wicker_idol(at: Vector3) -> void:
+	for y in 9:
+		var w := 0.9 - y * 0.065
+		for side in [-1.0, 1.0]:
+			s._voxel(at + Vector3(side * w * 0.5, y * 0.25 + 0.125, 0), Vector3(0.1, 0.25, 0.4), HARVEST_GOLD.darkened(0.15 * (y % 2)))
+		if y % 2 == 0: s._voxel(at + Vector3.UP * (y * 0.25 + 0.125), Vector3(w, 0.08, 0.5), HARVEST_GOLD)
+	s._voxel(at + Vector3.UP * 1.25, Vector3(0.75, 0.8, 0.06), HARVEST_RED)
+	for side in [-1.0, 1.0]:
+		for k in 4:
+			s._voxel(at + Vector3(side * (0.4 + k * 0.2), 1.6 + k * 0.125, 0), Vector3(0.25, 0.12, 0.12), HARVEST_GOLD)
+		s.glow(at + Vector3(side * 0.1, 2.05, -0.24), Vector3.ONE * 0.07, MOON_AMBER, 0.7, 0.2, 0.6)
+	s.glow_point(at + Vector3.UP * 2.0)
+
+
+func _harvest_candles(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.125, Vector3(0.75, 0.25, 0.75), MANOR_WOOD)
+	_stack(at + Vector3.UP * 0.25, 5, 0.25, 0.16, HARVEST_GOLD)
+	s._voxel(at + Vector3.UP * 1.5, Vector3(1.3, 0.1, 0.25), HARVEST_GOLD)
+	for k in 5: _candle(at + Vector3((k - 2) * 0.25, 1.55, 0), 3 + k % 3)
+	s.glow_point(at + Vector3.UP * 1.8)
+
+
+func _banquet_table(at: Vector3) -> void:
+	for x in [-1.0, 1.0]:
+		for z in [-0.4, 0.4]:
+			s._voxel(at + Vector3(x, 0.5, z), Vector3(0.15, 1.0, 0.15), MANOR_WOOD)
+	for z in 5:
+		s._voxel(at + Vector3(0, 1.0, (z - 2) * 0.25), Vector3(2.5, 0.15, 0.23), MANOR_WOOD.lightened(0.05 * (z % 2)))
+	s._voxel(at + Vector3.UP * 1.1, Vector3(0.5, 0.06, 1.3), HARVEST_RED)
+	for x in [-0.8, 0.8]:
+		s._voxel(at + Vector3(x, 1.12, 0), Vector3(0.4, 0.06, 0.4), HARVEST_GOLD)
+		for k in 3:
+			s._voxel(at + Vector3(x + (k - 1) * 0.1, 1.22, 0), Vector3.ONE * 0.14, Color("cf7536"))
+	_candle(at + Vector3.UP * 1.14, 4)
+	s.glow_point(at + Vector3.UP * 1.5)
+
+
+func _straw_pile(at: Vector3) -> void:
+	for k in 24:
+		var p := at + _jit(0.9)
+		s._voxel(p + Vector3.UP * (0.08 + (k % 3) * 0.1), Vector3(0.5, 0.06, 0.1) if k % 2 else Vector3(0.1, 0.06, 0.5), HARVEST_GOLD.lightened(0.08 * (k % 3)))
+	for k in 3:
+		var p := at + Vector3((k - 1) * 0.4, 0.35, 0.1)
+		s._voxel(p, Vector3(0.3, 0.35, 0.3), Color("c3662e"))
+		s._voxel(p + Vector3.UP * 0.23, Vector3(0.08, 0.12, 0.08), MANOR_WOOD)
+
+
+func _manor_portrait(at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		s._voxel(at + Vector3(side * 0.65, 1.5, 0), Vector3(0.15, 2.0, 0.2), HARVEST_GOLD)
+	for y in [0.5, 2.5]:
+		s._voxel(at + Vector3(0, y, 0), Vector3(1.45, 0.15, 0.2), HARVEST_GOLD)
+	s._voxel(at + Vector3(0, 1.5, 0.05), Vector3(1.15, 1.85, 0.12), MANOR_WOOD)
+	_stack(at + Vector3(0, 0.65, -0.05), 5, 0.25, 0.7, HARVEST_RED, 0.45)
+	s._voxel(at + Vector3(0, 2.0, -0.1), Vector3(0.35, 0.45, 0.1), HARVEST_GOLD)
+	for side in [-1.0, 1.0]:
+		s.glow(at + Vector3(side * 0.1, 2.05, -0.17), Vector3.ONE * 0.04, MOON_AMBER, 0.6, 0.1, 0.5)
+	s.glow_point(at + Vector3.UP * 2.0)
+
+
+func _harvest_altar(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.025, Vector3(2.0, 0.05, 1.75), HARVEST_RED)
+	_stack(at, 3, 0.25, 1.0, MANOR_WOOD)
+	s._voxel(at + Vector3.UP * 0.8, Vector3(1.5, 0.15, 1.0), MANOR_WOOD.lightened(0.15))
+	s._voxel(at + Vector3(0, 0.9, -0.55), Vector3(0.5, 0.9, 0.06), HARVEST_RED)
+	for x in [-0.55, 0.55]: _candle(at + Vector3(x, 0.9, 0), 5)
+	for k in 5:
+		s._voxel(at + Vector3((k - 2) * 0.1, 1.05 + absf(k - 2) * 0.08, 0), Vector3(0.05, 0.35, 0.05), HARVEST_GOLD)
+	s.glow_point(at + Vector3.UP * 1.1)
+
+
+func _harvest_lamp(at: Vector3) -> void:
+	_harvest_candles(at)
+	for side in [-1.0, 1.0]:
+		s._voxel(at + Vector3(side * 0.5, 1.35, 0), Vector3(0.25, 0.6, 0.06), HARVEST_RED)
+
+
+func _manor_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	for k in 5:
+		s._voxel(base + t * (k - 2) * 0.2 + Vector3.UP * 0.6 - n * 0.05, Vector3.ONE * 0.08 + t.abs() * 0.12 + Vector3.UP * 1.1, MANOR_WOOD.lightened(0.04 * (k % 2)))
+	for y in [0.1, 1.2]:
+		s._voxel(base + Vector3.UP * y - n * 0.12, Vector3.ONE * 0.1 + t.abs() * 1.1, HARVEST_GOLD.darkened(0.35))
+	var shelf := base + Vector3.UP * 1.3 - n * 0.25
+	s._voxel(shelf, Vector3.ONE * 0.15 + t.abs() * 0.8, MANOR_WOOD)
+	for k in 3: _candle(shelf + t * (k - 1) * 0.3 + Vector3.UP * 0.1, 3 + k)
+	s.glow_point(shelf + Vector3.UP * 0.4)
+
+
+# --- The Sundered Throne -------------------------------------------------------------
+
+const THRONE_SLATE := Color("414356")
+const THRONE_VIOLET := Color("a586ed")
+const THRONE_ICE := Color("92dfff")
+
+
+func _slate_pillar(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.125, Vector3(1.0, 0.25, 1.0), THRONE_SLATE.lightened(0.12))
+	var h := rng.randi_range(8, 13)
+	_stack(at + Vector3.UP * 0.25, h, 0.25, 0.6, THRONE_SLATE)
+	for k in 3:
+		s._voxel(at + Vector3((k - 1) * 0.2, h * 0.25 + 0.35 + (k % 2) * 0.25, 0), Vector3(0.2, 0.25, 0.6), THRONE_SLATE.lightened(0.08))
+	for k in 4:
+		s._voxel(at + _jit(0.9) + Vector3.UP * 0.125, Vector3(0.35, 0.25, 0.3), THRONE_SLATE)
+
+
+func _throne_crystals(at: Vector3) -> void:
+	for k in 5:
+		var p := at + Vector3((k - 2) * 0.3, 0, (k % 2) * 0.35)
+		var h := 4 + (k * 3) % 7
+		for y in h:
+			var w := 0.25 if y < h - 2 else 0.125
+			s.glow(p + Vector3(y * 0.025 * (k - 2), y * 0.25 + 0.125, 0), Vector3(w, 0.25, w), THRONE_ICE if k % 2 else THRONE_VIOLET, 0.7, 0.18, 0.65)
+	s.glow_point(at + Vector3.UP)
+
+
+func _ruined_effigy(at: Vector3, stone: Color, accent: Color) -> void:
+	s._voxel(at + Vector3.UP * 0.125, Vector3(1.0, 0.25, 0.85), stone.darkened(0.12))
+	_stack(at + Vector3.UP * 0.25, 4, 0.25, 0.6, stone, 0.25)
+	s._voxel(at + Vector3(0.65, 0.3, -0.4), Vector3(0.4, 0.5, 0.4), stone.lightened(0.12))
+	s._voxel(at + Vector3(0.65, 0.35, -0.62), Vector3(0.3, 0.1, 0.04), accent)
+	s._voxel(at + Vector3(-0.6, 0.15, 0.3), Vector3(0.8, 0.25, 0.25), stone)
+	s._voxel(at + Vector3(0.3, 0.9, 0), Vector3(0.25, 0.5, 0.3), stone)
+
+
+func _slate_statue(at: Vector3) -> void:
+	_ruined_effigy(at, THRONE_SLATE, THRONE_VIOLET)
+
+
+func _broken_banner(at: Vector3) -> void:
+	_stack(at, 12, 0.25, 0.1, THRONE_SLATE.lightened(0.25))
+	s._voxel(at + Vector3(0.3, 2.9, 0), Vector3(1.0, 0.1, 0.1), THRONE_SLATE)
+	for x in 4:
+		for y in 7 - x % 3:
+			s._voxel(at + Vector3(0.125 + x * 0.25, 2.7 - y * 0.25, 0), Vector3(0.25, 0.25, 0.06), Color("4d3c70").lightened(0.04 * (x % 2)))
+	s._voxel(at + Vector3(0.5, 2.2, -0.05), Vector3(0.1, 0.5, 0.04), THRONE_ICE)
+
+
+func _chained_brazier(at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 0.6, 0, 0), 11, 0.25, 0.125, THRONE_SLATE)
+		for y in 6:
+			s._voxel(at + Vector3(side * 0.35, 1.4 + y * 0.2, 0), Vector3(0.08, 0.16, 0.08) if y % 2 else Vector3(0.16, 0.08, 0.08), Color("8894aa"))
+	s._voxel(at + Vector3.UP * 2.6, Vector3(1.4, 0.15, 0.25), THRONE_SLATE)
+	for y in 3:
+		s._voxel(at + Vector3.UP * (1.1 + y * 0.125), Vector3(0.4 + y * 0.2, 0.125, 0.4 + y * 0.2), THRONE_SLATE)
+	for k in 5:
+		s.glow(at + Vector3((k - 2) * 0.12, 1.6 + (k % 3) * 0.15, 0), Vector3(0.125, 0.35, 0.125), THRONE_ICE if k % 2 else THRONE_VIOLET, 1.0, 0.6, 0.65)
+	s.glow_point(at + Vector3.UP * 1.7)
+
+
+func _shattered_throne(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.125, Vector3(2.0, 0.25, 1.5), THRONE_SLATE)
+	s._voxel(at + Vector3.UP * 0.65, Vector3(1.0, 0.25, 1.0), THRONE_SLATE.lightened(0.1))
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 0.65, 0.25, 0), 4, 0.25, 0.25, THRONE_SLATE)
+		_stack(at + Vector3(side * 0.35, 0.75, 0.4), 4 + (2 if side < 0 else 0), 0.25, 0.35, THRONE_SLATE)
+	for k in 5:
+		s.glow(at + Vector3((k % 2) * 0.125, 0.9 + k * 0.25, 0.19), Vector3(0.125, 0.25, 0.08), THRONE_VIOLET, 0.6, 0.14, 0.5)
+	s.glow_point(at + Vector3.UP * 1.5)
+
+
+func _throne_lamp(at: Vector3) -> void:
+	_chained_brazier(at)
+
+
+func _slate_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	for k in 3:
+		var p := base + t * (k - 1) * 0.25 - n * 0.15
+		var h := 4 + k * 2
+		for y in h:
+			s.glow(p + Vector3.UP * (0.125 + y * 0.25) - n * y * 0.035, Vector3.ONE * (0.125 if y >= h - 2 else 0.25), THRONE_ICE if k % 2 else THRONE_VIOLET, 0.65, 0.16, 0.6)
+	s.glow_point(base + Vector3.UP)
+
+
+# --- The Sunken Lion Temple ----------------------------------------------------------
+
+const LION_SAND := Color("c3a16c")
+const LION_GOLD := Color("e5bd5c")
+const LION_WATER := Color("39bcb9")
+const LION_LAPIS := Color("304d88")
+
+
+func _sandstone_column(at: Vector3) -> void:
+	for y in 15:
+		var w := 1.0 if y in [0, 13, 14] else 0.6
+		s._voxel(at + Vector3.UP * (y * 0.25 + 0.125), Vector3(w, 0.25, w), LION_GOLD if y == 13 else LION_SAND.darkened(0.06 * (y % 3)))
+	for side in [-1.0, 1.0]:
+		s._voxel(at + Vector3(side * 0.22, 1.85, -0.32), Vector3(0.1, 2.8, 0.06), LION_SAND.lightened(0.15))
+	s._voxel(at + Vector3(0, 0.5, -0.32), Vector3(0.3, 0.5, 0.05), LION_LAPIS)
+
+
+func _lion_statue(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.125, Vector3(1.25, 0.25, 1.75), LION_SAND)
+	s._voxel(at + Vector3(0, 0.65, 0.25), Vector3(0.65, 0.8, 1.0), LION_GOLD)
+	for side in [-1.0, 1.0]:
+		s._voxel(at + Vector3(side * 0.38, 0.4, -0.45), Vector3(0.3, 0.3, 0.7), LION_GOLD)
+		s._voxel(at + Vector3(side * 0.32, 0.7, -0.3), Vector3(0.25, 0.6, 0.25), LION_GOLD)
+	for y in 4:
+		var w := 0.9 if y in [1, 2] else 0.65
+		s._voxel(at + Vector3(0, 1.0 + y * 0.25, -0.25), Vector3(w, 0.25, 0.6), LION_GOLD.darkened(0.15))
+	s._voxel(at + Vector3(0, 1.4, -0.6), Vector3(0.5, 0.45, 0.3), LION_GOLD.lightened(0.15))
+	s._voxel(at + Vector3(0, 1.25, -0.8), Vector3(0.4, 0.15, 0.2), LION_GOLD)
+	for side in [-1.0, 1.0]:
+		s.glow(at + Vector3(side * 0.15, 1.5, -0.77), Vector3.ONE * 0.07, LION_WATER, 0.6, 0.1, 0.7)
+	s.glow_point(at + Vector3.UP * 1.4)
+
+
+func _lion_brazier(at: Vector3) -> void:
+	_stack(at, 5, 0.25, 0.3, LION_GOLD, 0.2)
+	for y in 3:
+		var w := 0.4 + y * 0.2
+		s._voxel(at + Vector3.UP * (1.25 + y * 0.125), Vector3(w, 0.125, w), LION_GOLD)
+	for k in 5:
+		s.glow(at + Vector3((k - 2) * 0.12, 1.7 + (k % 3) * 0.12, 0), Vector3(0.125, 0.35, 0.125), MOON_AMBER if k % 2 else Color("fff0bc"), 1.0, 1.6, 0.8)
+	s.glow_point(at + Vector3.UP * 1.8)
+
+
+func _turquoise_pool(at: Vector3) -> void:
+	for z in range(-3, 4):
+		for x in range(-4, 5):
+			if Vector2(x / 4.0, z / 3.0).length() > 1.0: continue
+			var edge := Vector2(x / 4.0, z / 3.0).length() > 0.7
+			var p := at + Vector3(x * 0.25, 0.08 if edge else 0.04, z * 0.25)
+			if edge: s._voxel(p, Vector3(0.25, 0.16, 0.25), LION_SAND)
+			else: s.glow(p, Vector3(0.25, 0.04, 0.25), LION_WATER.darkened(0.08 * ((x + z) % 2)), 0.35, 0.12, 0.7)
+	s.glow_point(at + Vector3.UP * 0.1)
+
+
+func _sun_disc(at: Vector3) -> void:
+	_stack(at, 4, 0.25, 0.25, LION_SAND)
+	for y in range(-4, 5):
+		for x in range(-4, 5):
+			if Vector2(x, y).length() > 4.0: continue
+			s._voxel(at + Vector3(x * 0.125, 1.6 + y * 0.125, 0), Vector3(0.125, 0.125, 0.15), LION_GOLD)
+	for k in 8:
+		var a := TAU * k / 8.0
+		s._voxel(at + Vector3(cos(a) * 0.7, 1.6 + sin(a) * 0.7, 0), Vector3(0.2, 0.2, 0.125), LION_GOLD)
+	s.glow(at + Vector3(0, 1.6, -0.1), Vector3(0.25, 0.25, 0.05), LION_WATER, 0.6, 0.12, 0.7)
+	s.glow_point(at + Vector3.UP * 1.6)
+
+
+func _lapis_urns(at: Vector3) -> void:
+	for k in 3:
+		var p := at + Vector3((k - 1) * 0.65, 0, (k % 2) * 0.4)
+		for y in 6:
+			var w := 0.5 if y in [1, 2, 3] else 0.3
+			s._voxel(p + Vector3.UP * (y * 0.125 + 0.0625), Vector3(w, 0.125, w), LION_GOLD if y in [1, 4] else LION_LAPIS)
+		s._voxel(p + Vector3.UP * 0.8, Vector3(0.4, 0.1, 0.4), LION_GOLD)
+
+
+func _lion_lamp(at: Vector3) -> void:
+	_stack(at, 4, 0.25, 0.6, LION_SAND)
+	_lion_brazier(at + Vector3.UP)
+
+
+func _lion_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	var p := base + Vector3.UP * 1.5 - n * 0.1
+	s._voxel(p, Vector3.ONE * 0.12 + t.abs() * 0.8 + Vector3.UP * 1.4, LION_SAND.lightened(0.12))
+	for y in 5:
+		var glyph := p + Vector3.UP * (y - 2) * 0.25 - n * 0.09
+		s.glow(glyph, Vector3.ONE * 0.04 + t.abs() * (0.25 if y % 2 else 0.45), LION_GOLD, 0.5, 0.14, 0.65)
+		s.glow(glyph + t * (0.15 if y % 2 else -0.15) + Vector3.UP * 0.08, Vector3.ONE * 0.04 + Vector3.UP * 0.12, LION_GOLD, 0.5, 0.14, 0.65)
+	for y in 7:
+		var vine := base + t * (0.55 + sin(y * 0.8) * 0.15) + Vector3.UP * (0.25 + y * 0.25) - n * 0.16
+		s._voxel(vine, Vector3.ONE * 0.1 + Vector3.UP * 0.2, Color("47675a"))
+		if y % 2 == 0: s._voxel(vine - t * 0.12, Vector3.ONE * 0.16 + t.abs() * 0.12, Color("638777"))
+	s.glow_point(p)
+
+
+# --- The Lost Vaults ----------------------------------------------------------------
+
+const VAULT_MARBLE := Color("e0dce5")
+const VAULT_GOLD := Color("c7a85e")
+const VAULT_VOID := Color("20152e")
+const VAULT_VIOLET := Color("ab6bea")
+
+
+func _marble_column(at: Vector3) -> void:
+	for y in 16:
+		var w := 0.95 if y in [0, 1, 14, 15] else 0.55
+		s._voxel(at + Vector3.UP * (y * 0.25 + 0.125), Vector3(w, 0.25, w), VAULT_GOLD if y in [1, 14] else VAULT_MARBLE.darkened(0.04 * (y % 3)))
+	for y in 8:
+		s._voxel(at + Vector3(0.08 + (y % 3) * 0.06, 0.6 + y * 0.35, -0.29), Vector3(0.05, 0.35, 0.025), VAULT_GOLD)
+
+
+func _floor_void(at: Vector3) -> void:
+	# Surface inlays sit above the existing floor, without changing walkability.
+	for k in 11:
+		var p := at + Vector3((k - 5) * 0.25, 0.035, sin(k * 1.3) * 0.25)
+		s._voxel(p, Vector3(0.4, 0.045, 0.4), VAULT_VOID)
+		s.glow(p + Vector3.UP * 0.03, Vector3(0.25, 0.025, 0.08), VAULT_VIOLET, 0.8, 0.16, 0.55)
+		if k % 3 == 0:
+			s.glow(p + Vector3(0, 0.03, 0.25), Vector3(0.08, 0.025, 0.5), VAULT_VIOLET, 0.7, 0.16, 0.55)
+	s.glow_point(at + Vector3.UP * 0.08)
+
+
+func _vault_candles(at: Vector3) -> void:
+	s._voxel(at + Vector3.UP * 0.05, Vector3(1.3, 0.1, 0.9), VAULT_VOID)
+	for k in 5:
+		var p := at + Vector3((k - 2) * 0.25, 0.1, (k % 2) * 0.25)
+		var h := 2 + k % 3
+		_stack(p, h, 0.125, 0.1, VAULT_MARBLE if k % 2 else Color("7950a1"))
+		s._voxel(p + Vector3.UP * 0.06, Vector3(0.2, 0.06, 0.2), VAULT_GOLD)
+		s.glow(p + Vector3.UP * (h * 0.125 + 0.08), Vector3(0.06, 0.15, 0.06), VAULT_VIOLET if k % 2 else MOON_AMBER, 0.9, 1.1, 0.7)
+	s.glow_point(at + Vector3.UP * 0.6)
+
+
+func _marble_statue(at: Vector3) -> void:
+	_ruined_effigy(at, VAULT_MARBLE, VAULT_GOLD)
+	_floor_void(at + Vector3(0, 0, 0.3))
+
+
+func _vault_reliquary(at: Vector3) -> void:
+	_stack(at, 3, 0.25, 0.75, VAULT_MARBLE)
+	s._voxel(at + Vector3.UP * 0.8, Vector3(1.25, 0.15, 0.8), VAULT_GOLD)
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 0.45, 0.875, 0), 4, 0.25, 0.125, VAULT_GOLD)
+	s._voxel(at + Vector3.UP * 1.9, Vector3(1.25, 0.15, 0.8), VAULT_GOLD)
+	s._voxel(at + Vector3.UP * 2.05, Vector3(0.75, 0.15, 0.6), VAULT_MARBLE)
+	s._voxel(at + Vector3.UP * 1.2, Vector3(0.35, 0.5, 0.35), VAULT_MARBLE)
+	s.glow(at + Vector3(0, 1.4, -0.2), Vector3(0.15, 0.25, 0.04), VAULT_VIOLET, 0.7, 0.13, 0.6)
+	s.glow_point(at + Vector3.UP * 1.4)
+
+
+func _split_altar(at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		_stack(at + Vector3(side * 0.5, 0, 0), 3, 0.25, 0.6, VAULT_MARBLE)
+		s._voxel(at + Vector3(side * 0.55, 0.85, 0), Vector3(0.85, 0.2, 1.0), VAULT_MARBLE)
+		s._voxel(at + Vector3(side * 0.55, 0.95, -0.48), Vector3(0.85, 0.06, 0.04), VAULT_GOLD)
+	for y in 4:
+		s.glow(at + Vector3((y % 2) * 0.08, 0.125 + y * 0.25, -0.2), Vector3(0.1, 0.25, 0.4), VAULT_VIOLET, 0.7, 0.13, 0.5)
+	s.glow_point(at + Vector3.UP * 0.5)
+
+
+func _vault_lamp(at: Vector3) -> void:
+	_stack(at, 8, 0.25, 0.25, VAULT_MARBLE)
+	s._voxel(at + Vector3.UP * 2.05, Vector3(1.4, 0.1, 0.8), VAULT_GOLD)
+	_vault_candles(at + Vector3.UP * 2.1)
+
+
+func _vault_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
+	for y in [0.25, 2.75]:
+		s._voxel(base + Vector3.UP * y - n * 0.1, Vector3.ONE * 0.06 + t.abs() * 1.1, VAULT_GOLD)
+	for y in 11:
+		var p := base + Vector3.UP * (0.25 + y * 0.25) + t * sin(y * 1.4) * 0.25 - n * 0.12
+		s._voxel(p, Vector3.ONE * 0.12 + Vector3.UP * 0.2, VAULT_VOID)
+		s.glow(p - n * 0.08, Vector3.ONE * 0.05 + Vector3.UP * 0.2, VAULT_VIOLET, 0.7, 0.14, 0.5)
+		if y % 3 == 0:
+			s.glow(p + t * 0.2 - n * 0.08, Vector3.ONE * 0.05 + t.abs() * 0.35, VAULT_VIOLET, 0.65, 0.14, 0.5)
+	s.glow_point(base + Vector3.UP * 1.5)

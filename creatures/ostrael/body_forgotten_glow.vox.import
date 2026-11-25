@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b5r883iyhksx8"
+path="res://.godot/imported/body_forgotten_glow.vox-8affaf2ce938624d49d9c7da9cf6ac76.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/body_forgotten_glow.vox"
+dest_files=["res://.godot/imported/body_forgotten_glow.vox-8affaf2ce938624d49d9c7da9cf6ac76.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

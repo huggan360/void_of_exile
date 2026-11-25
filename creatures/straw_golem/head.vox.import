@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjnlxdjayb8vc"
+path="res://.godot/imported/head.vox-7c9132f0a5d15cbecc896aaf4e56f231.tscn"
+
+[deps]
+
+source_file="res://creatures/straw_golem/head.vox"
+dest_files=["res://.godot/imported/head.vox-7c9132f0a5d15cbecc896aaf4e56f231.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cum3d8m65fij5"
+path="res://.godot/imported/body_glow.vox-502a95fc56a0e5ae1d2d99a2427ad3a9.tscn"
+
+[deps]
+
+source_file="res://creatures/wicker_hound/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-502a95fc56a0e5ae1d2d99a2427ad3a9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

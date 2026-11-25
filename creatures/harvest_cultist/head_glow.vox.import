@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://8ue8vussj13h"
+path="res://.godot/imported/head_glow.vox-d35fd85db1b7d95fcd5a1366516ac008.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_cultist/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-d35fd85db1b7d95fcd5a1366516ac008.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

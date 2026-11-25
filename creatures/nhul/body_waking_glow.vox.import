@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c6b2pdm6cdne3"
+path="res://.godot/imported/body_waking_glow.vox-1fce02f69d2989d78253ea403439a5a4.tscn"
+
+[deps]
+
+source_file="res://creatures/nhul/body_waking_glow.vox"
+dest_files=["res://.godot/imported/body_waking_glow.vox-1fce02f69d2989d78253ea403439a5a4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

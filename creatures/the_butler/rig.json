@@ -1,0 +1,146 @@
+{
+  "voxel_size": 0.065,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -6,
+        11,
+        -6
+      ]
+    },
+    "leg_l": {
+      "frame_min": [
+        -3,
+        -18,
+        -3
+      ]
+    },
+    "leg_r": {
+      "frame_min": [
+        -3,
+        -18,
+        -3
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -4,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "cloth_l": {
+      "frame_min": [
+        -3,
+        -12,
+        -2
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -3,
+        -12,
+        -2
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -2,
+        -24,
+        -4
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -10,
+        -9,
+        -13
+      ]
+    }
+  },
+  "limbs": {
+    "leg_l": {
+      "part": "leg_l",
+      "pivot": [
+        -2,
+        17,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg_r",
+      "pivot": [
+        2,
+        17,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        35,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -2,
+        20,
+        2
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        2,
+        20,
+        2
+      ],
+      "role": "cloth",
+      "phase": -1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        5,
+        30,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -5,
+        30,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    }
+  },
+  "hand": [
+    1,
+    -21,
+    -2
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_a.py",
+  "art_height_m": 2.6,
+  "hand_limb": "arm_r",
+  "waddle": 0.035,
+  "bob": 0
+}

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b5xg7uhf1jpqr"
+path="res://.godot/imported/arm_r.vox-88098203694b5a96a8245db6a77d09a5.tscn"
+
+[deps]
+
+source_file="res://creatures/the_night_watch/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-88098203694b5a96a8245db6a77d09a5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

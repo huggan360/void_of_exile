@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b4ugad0umxmn7"
+path="res://.godot/imported/head.vox-1b85810304e230a4447475b7bfeae875.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/head.vox"
+dest_files=["res://.godot/imported/head.vox-1b85810304e230a4447475b7bfeae875.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

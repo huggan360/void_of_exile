@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bkafe7uif47qt"
+path="res://.godot/imported/head_glow.vox-d3c9a09d13ed36152ff467fbd39df12e.tscn"
+
+[deps]
+
+source_file="res://creatures/hollow_villager/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-d3c9a09d13ed36152ff467fbd39df12e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b424okdr2023e"
+path="res://.godot/imported/tail.vox-eade2848a37b620d2fc423dcf7d6b205.tscn"
+
+[deps]
+
+source_file="res://creatures/wicker_hound/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-eade2848a37b620d2fc423dcf7d6b205.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

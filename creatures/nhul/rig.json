@@ -1,0 +1,265 @@
+{
+  "voxel_size": 0.125,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -12,
+        -1,
+        -8
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -7,
+        -7,
+        -5
+      ],
+      "glow": true
+    },
+    "body_waking": {
+      "frame_min": [
+        -12,
+        -1,
+        -8
+      ],
+      "glow": true
+    },
+    "head_waking": {
+      "frame_min": [
+        -7,
+        -7,
+        -5
+      ],
+      "glow": true
+    },
+    "body_unbound": {
+      "frame_min": [
+        -12,
+        -1,
+        -8
+      ],
+      "glow": true
+    },
+    "head_unbound": {
+      "frame_min": [
+        -7,
+        -7,
+        -5
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -4,
+        -4,
+        -3
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -7,
+        -19,
+        -5
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -2,
+        -19,
+        -5
+      ]
+    },
+    "arm_l1": {
+      "frame_min": [
+        -15,
+        -11,
+        -5
+      ]
+    },
+    "arm_r1": {
+      "frame_min": [
+        -2,
+        -11,
+        -5
+      ]
+    },
+    "arm_l2": {
+      "frame_min": [
+        -12,
+        -22,
+        -5
+      ]
+    },
+    "arm_r2": {
+      "frame_min": [
+        -2,
+        -22,
+        -5
+      ]
+    },
+    "halo": {
+      "frame_min": [
+        -13,
+        -15,
+        -3
+      ],
+      "glow": true
+    },
+    "cloth_l": {
+      "frame_min": [
+        -4,
+        -22,
+        -2
+      ]
+    },
+    "cloth_r": {
+      "frame_min": [
+        -3,
+        -22,
+        -2
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        53,
+        -1
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -3,
+        -2
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -7,
+        46,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        7,
+        46,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "arm_l1": {
+      "part": "arm_l1",
+      "pivot": [
+        -7,
+        50,
+        1
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r1": {
+      "part": "arm_r1",
+      "pivot": [
+        7,
+        50,
+        1
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": false
+    },
+    "arm_l2": {
+      "part": "arm_l2",
+      "pivot": [
+        -7,
+        40,
+        1
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "arm_r2": {
+      "part": "arm_r2",
+      "pivot": [
+        7,
+        40,
+        1
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": false
+    },
+    "halo": {
+      "part": "halo",
+      "pivot": [
+        0,
+        52,
+        4
+      ],
+      "role": "sway",
+      "phase": 1.0
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -4,
+        26,
+        3
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        4,
+        26,
+        3
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    4,
+    -16,
+    -3
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 8.0,
+  "animation_style": "cantor",
+  "hover": 0.17,
+  "bob": 0.025,
+  "waddle": 0,
+  "hand_limb": "arm_r",
+  "variants": {
+    "waking": {
+      "body": "body_waking",
+      "head": "head_waking"
+    },
+    "unbound": {
+      "body": "body_unbound",
+      "head": "head_unbound"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d0ywlk1unk7ov"
+path="res://.godot/imported/head.vox-025eba21bd8e1eb6206e1bfa98599eaa.tscn"
+
+[deps]
+
+source_file="res://creatures/marble_knight/head.vox"
+dest_files=["res://.godot/imported/head.vox-025eba21bd8e1eb6206e1bfa98599eaa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

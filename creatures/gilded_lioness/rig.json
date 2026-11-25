@@ -1,0 +1,127 @@
+{
+  "voxel_size": 0.04,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -14,
+        9,
+        -25
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -10,
+        -8,
+        -12
+      ],
+      "glow": true
+    },
+    "leg_l_0": {
+      "frame_min": [
+        -4,
+        -15,
+        -6
+      ]
+    },
+    "leg_r_0": {
+      "frame_min": [
+        -4,
+        -15,
+        -6
+      ]
+    },
+    "leg_l_1": {
+      "frame_min": [
+        -4,
+        -15,
+        -6
+      ]
+    },
+    "leg_r_1": {
+      "frame_min": [
+        -4,
+        -15,
+        -6
+      ]
+    },
+    "tail": {
+      "frame_min": [
+        -4,
+        -4,
+        -4
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        26,
+        -21
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "leg_l_0": {
+      "part": "leg_l_0",
+      "pivot": [
+        -7,
+        14,
+        -12
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "leg_r_0": {
+      "part": "leg_r_0",
+      "pivot": [
+        7,
+        14,
+        -12
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_l_1": {
+      "part": "leg_l_1",
+      "pivot": [
+        -7,
+        14,
+        16
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r_1": {
+      "part": "leg_r_1",
+      "pivot": [
+        7,
+        14,
+        16
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "tail": {
+      "part": "tail",
+      "pivot": [
+        0,
+        20,
+        21
+      ],
+      "role": "tail",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    0,
+    26,
+    -31
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 1.6,
+  "waddle": 0.035,
+  "bob": 0
+}

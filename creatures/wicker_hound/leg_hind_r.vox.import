@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://j1mdwl5fwi8e"
+path="res://.godot/imported/leg_hind_r.vox-abbf42dcf0f9456bd54c70242ab2b959.tscn"
+
+[deps]
+
+source_file="res://creatures/wicker_hound/leg_hind_r.vox"
+dest_files=["res://.godot/imported/leg_hind_r.vox-abbf42dcf0f9456bd54c70242ab2b959.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

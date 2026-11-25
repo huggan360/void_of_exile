@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b176y85u8i6mk"
+path="res://.godot/imported/head_glow.vox-8fc7c81fae72cc1ce08db332456f1ff8.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-8fc7c81fae72cc1ce08db332456f1ff8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dku44lk4h22sv"
+path="res://.godot/imported/leg_r.vox-a7999d80a6d6b96cd0db424b671c5328.tscn"
+
+[deps]
+
+source_file="res://creatures/shard_sentinel/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-a7999d80a6d6b96cd0db424b671c5328.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c0jp1yoxfv738"
+path="res://.godot/imported/leg_r.vox-1c01c0768284ca7389a254841623489d.tscn"
+
+[deps]
+
+source_file="res://creatures/the_temple_guardian/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-1c01c0768284ca7389a254841623489d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

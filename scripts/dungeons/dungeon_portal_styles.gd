@@ -21,6 +21,11 @@ const UPRIGHT := {
 	starless_sepulchre = "monolith_gate",
 	reliquary = "oak_gate",
 	hollow_heart = "horn_gate",
+	moonhollow = "moon_gate",
+	thornhall = "wicker_gate",
+	sundered_throne = "slate_gate",
+	lion_temple = "lion_gate",
+	lost_vaults = "void_gate",
 }
 
 var style: Dictionary
@@ -60,6 +65,11 @@ func _ready() -> void:
 		"monolith_gate": _upright_starless_sepulchre()
 		"oak_gate": _upright_reliquary()
 		"horn_gate": _upright_hollow_heart()
+		"moon_gate": _upright_moonhollow()
+		"wicker_gate": _upright_thornhall()
+		"slate_gate": _upright_sundered_throne()
+		"lion_gate": _upright_lion_temple()
+		"void_gate": _upright_lost_vaults()
 		"fairy_ring": _fairy_ring(r)
 		"whirlpool": _whirlpool(r)
 		"serpent_arch": _serpent_arch(r)
@@ -833,3 +843,154 @@ func _upright_hollow_heart() -> void:
 		var h := 0.14 + (0.06 if k in [1, 2] else 0.0)
 		_add(seal + Vector3(-0.10 + k * 0.066, 0.04 + h * 0.5, 0.085), Vector3(0.032, h, 0.035), gold.lightened(0.2))
 	_add(seal + Vector3(-0.15, -0.005, 0.085), Vector3(0.10, 0.065, 0.035), gold.lightened(0.2))
+
+
+func _upright_moonhollow() -> void:
+	var wood := Color("493b45")
+	var silver := Color("b7bdcf")
+	_gate_membrane([Color("788bc8"), Color("b5e5ff")], "square")
+	for side in [-1.0, 1.0]:
+		for y in 11:
+			_add(Vector3(side * 1.36, 0.125 + y * 0.25, 0), Vector3(0.3, 0.25, 0.4), wood.lightened(0.04 * (y % 3)))
+		_add(Vector3(side * 1.36, 0.15, 0), Vector3(0.6, 0.3, 0.65), silver.darkened(0.2))
+		# A little picket wing makes the silhouette a village entrance.
+		for k in 3:
+			_add(Vector3(side * (1.65 + k * 0.25), 0.65, 0), Vector3(0.16, 1.3 - k * 0.16, 0.16), wood)
+		_add(Vector3(side * 1.95, 0.75, 0.02), Vector3(0.9, 0.12, 0.16), wood)
+	for y in 3:
+		_add(Vector3(0, 2.75 + y * 0.125, 0), Vector3(3.6 - y * 0.25, 0.125, 0.6), wood.lightened(y * 0.05))
+	for k in 5:
+		var at := Vector3((k - 2) * 0.65, 2.7 + absf(k - 2) * 0.04, 0.4)
+		_add(at, Vector3(0.66, 0.035, 0.035), wood)
+		_gate_lantern(at - Vector3.UP * 0.32, Color("b5e5ff") if k % 2 else Color("ffcb83"), wood)
+	# A stepped moon disc rests above the lintel.
+	for y in range(-4, 5):
+		for x in range(-4, 5):
+			if Vector2(x, y).length() > 4.0: continue
+			var color := silver if (x * 3 + y) % 7 == 0 else Color("e5edff")
+			_add(Vector3(x * 0.125, 3.72 + y * 0.125, 0), Vector3(0.125, 0.125, 0.12), color, true, {move = "pulse", s = 0.6, a = 0.0})
+
+
+func _upright_thornhall() -> void:
+	var wood := Color("36252b")
+	var straw := Color("bd8745")
+	var hedge := Color("354139")
+	_gate_membrane([Color("8d263c"), Color("d68a43")], "square")
+	for side in [-1.0, 1.0]:
+		_add(Vector3(side * 1.34, 1.35, 0), Vector3(0.38, 2.7, 0.55), wood)
+		# Door leaves fold outward, showing red panels and brass hinges.
+		for k in 3:
+			_add(Vector3(side * (1.6 + k * 0.1), 1.3, 0.2 + k * 0.18), Vector3(0.15, 2.45, 0.2), wood.lightened(k * 0.03))
+		for y in [0.6, 2.05]:
+			_add(Vector3(side * 1.7, y, 0.5), Vector3(0.5, 0.12, 0.65), straw)
+		for y in 9:
+			var at := Vector3(side * (1.8 + 0.08 * sin(y * 1.5)), 0.18 + y * 0.3, -0.12)
+			_add(at, Vector3(0.55, 0.32, 0.6), hedge.lightened(0.035 * (y % 3)))
+			_add(at + Vector3(side * 0.3, 0.13, 0.3), Vector3(0.3, 0.08, 0.09), wood)
+			_add(at + Vector3(side * 0.4, 0.22, 0.3), Vector3(0.08, 0.22, 0.09), straw.darkened(0.35))
+		_gate_lantern(Vector3(side * 1.35, 2.15, 0.6), Color("ffcb83"), straw)
+	_add(Vector3(0, 2.78, 0), Vector3(3.4, 0.3, 0.7), wood)
+	_add(Vector3(0, 2.95, 0), Vector3(3.7, 0.12, 0.75), straw.darkened(0.2))
+	# Woven harvest crest, a straw mask with crossed wicker ribs.
+	for y in 5:
+		var w := 0.65 - absf(y - 2) * 0.12
+		_add(Vector3(0, 3.08 + y * 0.125, 0.12), Vector3(w, 0.08, 0.25), straw)
+		for side in [-1.0, 1.0]:
+			_add(Vector3(side * (0.3 - y * 0.06), 3.08 + y * 0.125, 0.15), Vector3(0.07, 0.14, 0.3), straw.lightened(0.14))
+	for side in [-1.0, 1.0]:
+		_add(Vector3(side * 0.12, 3.4, 0.31), Vector3.ONE * 0.06, Color("ffcb83"), true, {move = "pulse", s = 0.8, a = side})
+		for k in 3:
+			_add(Vector3(side * (0.35 + k * 0.16), 3.3 + k * 0.12, 0.1), Vector3(0.23, 0.075, 0.12), straw)
+
+
+func _upright_sundered_throne() -> void:
+	var slate := Color("414356")
+	var violet := Color("a586ed")
+	var ice := Color("92dfff")
+	_gate_membrane([violet, ice], "point")
+	for side in [-1.0, 1.0]:
+		_add(Vector3(side * 1.4, 0.125, 0), Vector3(0.85, 0.25, 0.85), slate)
+		for y in 8:
+			_add(Vector3(side * 1.36, 0.35 + y * 0.25, 0), Vector3(0.5, 0.25, 0.6), slate.lightened(0.06 * (y % 3)))
+		for k in 6:
+			var at := Vector3(side * (1.3 - k * 0.23), 2.35 + k * 0.14, 0)
+			# Missing voussoirs leave a crystal-stitched break in the arch.
+			if k != 3: _add(at, Vector3(0.32, 0.28, 0.6), slate.lightened(0.08 * (k % 2)))
+			_add(at + Vector3(0, 0, 0.32), Vector3(0.12, 0.25 + (k % 3) * 0.16, 0.12), ice if k % 2 else violet, true,
+				{move = "pulse", s = 1.1, a = k * 0.4})
+		for k in 4:
+			var h := 0.5 + k * 0.18
+			_add(Vector3(side * (1.55 + k * 0.18), h * 0.5, 0.25), Vector3(0.2, h, 0.2), violet if k % 2 else ice, true,
+				{move = "pulse", s = 0.9, a = k})
+		for k in 3:
+			_add(Vector3(side * (1.7 + k * 0.25), 0.125, -0.3), Vector3(0.4, 0.25, 0.35), slate)
+	for k in 3:
+		_add(Vector3((k - 1) * 0.22, 3.25 + (k % 2) * 0.2, 0), Vector3(0.18, 0.35, 0.18), ice if k % 2 else violet, true,
+			{move = "bob", h = 0.05, s = 0.7, a = k})
+
+
+func _gate_lion(at: Vector3) -> void:
+	var gold := Color("e5bd5c")
+	_add(at + Vector3.UP * 0.125, Vector3(0.85, 0.25, 1.15), Color("c3a16c"))
+	_add(at + Vector3(0, 0.6, 0), Vector3(0.5, 0.75, 0.7), gold)
+	for side in [-1.0, 1.0]:
+		_add(at + Vector3(side * 0.26, 0.38, 0.38), Vector3(0.22, 0.25, 0.6), gold)
+		_add(at + Vector3(side * 0.23, 0.7, 0.25), Vector3(0.18, 0.65, 0.22), gold)
+	for y in 3:
+		_add(at + Vector3(0, 0.95 + y * 0.2, 0.16), Vector3(0.68 if y == 1 else 0.5, 0.2, 0.45), gold.darkened(0.18))
+	_add(at + Vector3(0, 1.22, 0.4), Vector3(0.38, 0.35, 0.3), gold.lightened(0.15))
+	_add(at + Vector3(0, 1.08, 0.57), Vector3(0.3, 0.12, 0.22), gold)
+	for side in [-1.0, 1.0]:
+		_add(at + Vector3(side * 0.11, 1.29, 0.57), Vector3.ONE * 0.055, Color("39bcb9"), true)
+
+
+func _upright_lion_temple() -> void:
+	var sand := Color("c3a16c")
+	var gold := Color("e5bd5c")
+	_gate_arch(sand)
+	_gate_membrane([Color("238f9c"), Color("69dfcb")])
+	for side in [-1.0, 1.0]:
+		_gate_lion(Vector3(side * 1.95, 0, 0.3))
+		for y in [0.35, 1.9]:
+			_add(Vector3(side * 1.34, y, 0.28), Vector3(0.5, 0.1, 0.08), gold)
+		for k in 5:
+			var at := Vector3(side * 1.34, 0.6 + k * 0.25, 0.28)
+			_add(at, Vector3(0.25, 0.045, 0.06), Color("304d88"))
+			_add(at + Vector3(side * 0.07, 0.06, 0), Vector3(0.045, 0.12, 0.06), gold)
+	# The sun seal over the turquoise opening.
+	_add(Vector3(0, 3.15, 0.3), Vector3(0.7, 0.7, 0.15), gold)
+	for k in 8:
+		var a := TAU * k / 8.0
+		_add(Vector3(cos(a) * 0.48, 3.15 + sin(a) * 0.48, 0.3), Vector3(0.17, 0.17, 0.14), gold)
+	_add(Vector3(0, 3.15, 0.4), Vector3(0.25, 0.25, 0.06), Color("69dfcb"), true, {move = "pulse", s = 0.8, a = 0.0})
+
+
+func _upright_lost_vaults() -> void:
+	var marble := Color("e0dce5")
+	var gold := Color("c7a85e")
+	var violet := Color("ab6bea")
+	_gate_membrane([Color("37204f"), violet], "square")
+	for side in [-1.0, 1.0]:
+		for y in 11:
+			var at := Vector3(side * 1.36, 0.125 + y * 0.25, 0)
+			_add(at, Vector3(0.55, 0.25, 0.65), marble.darkened(0.035 * (y % 3)))
+			_add(at + Vector3(side * 0.21, 0, 0.34), Vector3(0.045, 0.25, 0.04), gold)
+		for y in [0.2, 2.6]:
+			_add(Vector3(side * 1.36, y, 0), Vector3(0.8, 0.15, 0.8), gold)
+		_add(Vector3(side * 1.36, 2.85, 0), Vector3(0.85, 0.25, 0.85), marble)
+	# The broken lintel visibly splits over the void, with two displaced halves.
+	for side in [-1.0, 1.0]:
+		for k in 4:
+			var at := Vector3(side * (0.28 + k * 0.38), 3.0 + (0.1 if side > 0 else 0), 0)
+			_add(at, Vector3(0.38, 0.4, 0.75), marble)
+			_add(at + Vector3(0, 0.12, 0.39), Vector3(0.38, 0.055, 0.04), gold)
+	# A black-violet fracture reaches from the split crown down through the sill.
+	for k in 14:
+		var at := Vector3(0.12 * sin(k * 1.7), 0.12 + k * 0.25, 0.15)
+		_add(at, Vector3(0.25, 0.27, 0.08), Color("20152e"))
+		_add(at + Vector3(0, 0, 0.06), Vector3(0.07, 0.26, 0.04), violet, true, {move = "pulse", s = 0.8, a = k * 0.18})
+		if k % 4 == 0:
+			_add(at + Vector3(0.18, 0.03, 0.06), Vector3(0.36, 0.045, 0.04), violet, true, {move = "pulse", s = 0.8, a = k * 0.18})
+	for k in 7:
+		_add(Vector3(0.1 * (k % 2), 0.045, 0.3 + k * 0.22), Vector3(0.08, 0.03, 0.25), violet, true,
+			{move = "pulse", s = 0.8, a = k * 0.2})

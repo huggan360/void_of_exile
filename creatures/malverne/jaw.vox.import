@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjattjwnw4sul"
+path="res://.godot/imported/jaw.vox-f7437adb2a020bf1e6af0768dbecf113.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-f7437adb2a020bf1e6af0768dbecf113.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

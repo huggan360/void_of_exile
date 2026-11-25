@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://4n2gx11h2vhh"
+path="res://.godot/imported/head_harvest.vox-6860fcc2d57daebab5f6004e8dcdd927.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/head_harvest.vox"
+dest_files=["res://.godot/imported/head_harvest.vox-6860fcc2d57daebab5f6004e8dcdd927.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

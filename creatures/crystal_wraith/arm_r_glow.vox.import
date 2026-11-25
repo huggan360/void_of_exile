@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://duee5kh5cteuf"
+path="res://.godot/imported/arm_r_glow.vox-10c06488658b3d1795e5654a6e49d3d3.tscn"
+
+[deps]
+
+source_file="res://creatures/crystal_wraith/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-10c06488658b3d1795e5654a6e49d3d3.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

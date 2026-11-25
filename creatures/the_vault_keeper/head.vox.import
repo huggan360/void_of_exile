@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c1un3pqek3vme"
+path="res://.godot/imported/head.vox-faaf4c4f4a5545d9b00adb08e11b521b.tscn"
+
+[deps]
+
+source_file="res://creatures/the_vault_keeper/head.vox"
+dest_files=["res://.godot/imported/head.vox-faaf4c4f4a5545d9b00adb08e11b521b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

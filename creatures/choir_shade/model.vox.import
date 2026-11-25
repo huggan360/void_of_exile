@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjaxdaof4uiyr"
+path="res://.godot/imported/model.vox-3d628e6ad887120742fb5f9c6bc27bfd.tscn"
+
+[deps]
+
+source_file="res://creatures/choir_shade/model.vox"
+dest_files=["res://.godot/imported/model.vox-3d628e6ad887120742fb5f9c6bc27bfd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

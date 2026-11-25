@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://j0nq4smkrin2"
+path="res://.godot/imported/tail.vox-72887c84aca49e467c77b1925ea90c1e.tscn"
+
+[deps]
+
+source_file="res://creatures/gilded_lioness/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-72887c84aca49e467c77b1925ea90c1e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

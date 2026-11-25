@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dw6obxir6343m"
+path="res://.godot/imported/body_new_moon.vox-004f6ff4a07e0d87fe5e372e1d58aaaa.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/body_new_moon.vox"
+dest_files=["res://.godot/imported/body_new_moon.vox-004f6ff4a07e0d87fe5e372e1d58aaaa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

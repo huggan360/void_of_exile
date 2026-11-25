@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cop05511gbwn3"
+path="res://.godot/imported/head_waning_glow.vox-e3b68485611325bc84a291297cf67a5e.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/head_waning_glow.vox"
+dest_files=["res://.godot/imported/head_waning_glow.vox-e3b68485611325bc84a291297cf67a5e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

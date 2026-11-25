@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://db330jd416nya"
+path="res://.godot/imported/head_glow.vox-b417fd051270a255d86d4fe0500f4682.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-b417fd051270a255d86d4fe0500f4682.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

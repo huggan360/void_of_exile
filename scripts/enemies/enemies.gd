@@ -404,6 +404,7 @@ static func _build() -> void:
 	EndgameEnemies.build(_defs)
 	OuterBiomeEnemies.build(_defs, _god_loot())
 	BiomeLords.build(_defs)
+	BigDungeonEnemies.build(_defs)
 	_defs["sun_jackal"].portal_drop = {dungeon = "sunken_court", chance = 0.3}
 	_balance_gods()
 	_defs["furnace_maw"].portal_drop = {dungeon = "cinder_depths", chance = 0.3}

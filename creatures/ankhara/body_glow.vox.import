@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://2auw0sl3b5jm"
+path="res://.godot/imported/body_glow.vox-74d90a13496f75728465442e338c5897.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-74d90a13496f75728465442e338c5897.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

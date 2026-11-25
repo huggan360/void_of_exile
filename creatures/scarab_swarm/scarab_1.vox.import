@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d4bktraq1r17c"
+path="res://.godot/imported/scarab_1.vox-50e925eed360e7132d7e0495b9e13de8.tscn"
+
+[deps]
+
+source_file="res://creatures/scarab_swarm/scarab_1.vox"
+dest_files=["res://.godot/imported/scarab_1.vox-50e925eed360e7132d7e0495b9e13de8.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

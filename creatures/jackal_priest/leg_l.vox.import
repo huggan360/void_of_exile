@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dbe1kyfn28gi0"
+path="res://.godot/imported/leg_l.vox-e5b65c14b03f0951f03366e3edf55306.tscn"
+
+[deps]
+
+source_file="res://creatures/jackal_priest/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-e5b65c14b03f0951f03366e3edf55306.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

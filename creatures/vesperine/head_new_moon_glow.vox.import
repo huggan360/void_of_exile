@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://esds6a0sqpey"
+path="res://.godot/imported/head_new_moon_glow.vox-572e044f8be0482b8bf411f73a4c5795.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/head_new_moon_glow.vox"
+dest_files=["res://.godot/imported/head_new_moon_glow.vox-572e044f8be0482b8bf411f73a4c5795.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

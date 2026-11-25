@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b2pterhwljdk2"
+path="res://.godot/imported/arm_l.vox-4c17905e7e4ad6b999aad5effe42768d.tscn"
+
+[deps]
+
+source_file="res://creatures/nhul/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-4c17905e7e4ad6b999aad5effe42768d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

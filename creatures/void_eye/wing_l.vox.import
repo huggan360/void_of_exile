@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bbd382u2i3g7n"
+path="res://.godot/imported/wing_l.vox-ec3a4a3a8fcfc2db36ee6620bc334458.tscn"
+
+[deps]
+
+source_file="res://creatures/void_eye/wing_l.vox"
+dest_files=["res://.godot/imported/wing_l.vox-ec3a4a3a8fcfc2db36ee6620bc334458.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

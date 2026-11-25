@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://eqnboaekunq8"
+path="res://.godot/imported/jaw.vox-d303f0c56d6b43080b9f62bfa4b4966d.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/jaw.vox"
+dest_files=["res://.godot/imported/jaw.vox-d303f0c56d6b43080b9f62bfa4b4966d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

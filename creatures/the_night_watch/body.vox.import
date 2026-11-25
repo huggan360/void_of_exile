@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://q8ymjl6qsj40"
+path="res://.godot/imported/body.vox-087dca32ba309e56aa99b0f162688131.tscn"
+
+[deps]
+
+source_file="res://creatures/the_night_watch/body.vox"
+dest_files=["res://.godot/imported/body.vox-087dca32ba309e56aa99b0f162688131.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b30vuk6fk1krk"
+path="res://.godot/imported/body_glow.vox-59ec876c0c1c336b000222092815757d.tscn"
+
+[deps]
+
+source_file="res://creatures/shard_sentinel/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-59ec876c0c1c336b000222092815757d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

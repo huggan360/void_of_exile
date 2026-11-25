@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://mi5pq6jmh4i0"
+path="res://.godot/imported/head_glow.vox-a99cf42cd42773fb5ad062403535c0af.tscn"
+
+[deps]
+
+source_file="res://creatures/the_temple_guardian/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-a99cf42cd42773fb5ad062403535c0af.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

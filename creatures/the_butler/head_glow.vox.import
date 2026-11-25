@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cpfbdfau8hmtv"
+path="res://.godot/imported/head_glow.vox-5bfcb91d6c5dafd96c3ff8e8c01bb149.tscn"
+
+[deps]
+
+source_file="res://creatures/the_butler/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-5bfcb91d6c5dafd96c3ff8e8c01bb149.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

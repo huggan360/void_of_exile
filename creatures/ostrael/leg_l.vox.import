@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://drkkfpgf47fku"
+path="res://.godot/imported/leg_l.vox-0f803cab429d2a40247935531fb1a91c.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-0f803cab429d2a40247935531fb1a91c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

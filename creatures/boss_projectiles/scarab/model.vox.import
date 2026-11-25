@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bxpfsakiq53lv"
+path="res://.godot/imported/model.vox-1fcfb6ffb285b96ddc85467159ef7967.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/scarab/model.vox"
+dest_files=["res://.godot/imported/model.vox-1fcfb6ffb285b96ddc85467159ef7967.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://svwh02gw7erf"
+path="res://.godot/imported/body.vox-7eff97711d6c18a1d70bd90787b41625.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_cultist/body.vox"
+dest_files=["res://.godot/imported/body.vox-7eff97711d6c18a1d70bd90787b41625.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

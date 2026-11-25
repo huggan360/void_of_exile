@@ -1008,5 +1008,185 @@
       88
     ],
     "voxel_size": 0.011
+  },
+  {
+    "id": "moon_lantern",
+    "folder": "creatures/boss_projectiles/moon_lantern",
+    "size": [
+      80,
+      136,
+      64
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "star_tear",
+    "folder": "creatures/boss_projectiles/star_tear",
+    "size": [
+      96,
+      40,
+      168
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "bell_toll",
+    "folder": "creatures/boss_projectiles/bell_toll",
+    "size": [
+      96,
+      64,
+      144
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "moth_dust",
+    "folder": "creatures/boss_projectiles/moth_dust",
+    "size": [
+      96,
+      40,
+      104
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "sickle",
+    "folder": "creatures/boss_projectiles/sickle",
+    "size": [
+      112,
+      32,
+      168
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "candle_wax",
+    "folder": "creatures/boss_projectiles/candle_wax",
+    "size": [
+      64,
+      112,
+      96
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "wicker_ember",
+    "folder": "creatures/boss_projectiles/wicker_ember",
+    "size": [
+      80,
+      112,
+      88
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "black_quill",
+    "folder": "creatures/boss_projectiles/black_quill",
+    "size": [
+      72,
+      32,
+      184
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "crystal_sword_arc",
+    "folder": "creatures/boss_projectiles/crystal_sword_arc",
+    "size": [
+      248,
+      32,
+      88
+    ],
+    "voxel_size": 0.013
+  },
+  {
+    "id": "slate_spike",
+    "folder": "creatures/boss_projectiles/slate_spike",
+    "size": [
+      64,
+      48,
+      152
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "throne_shard",
+    "folder": "creatures/boss_projectiles/throne_shard",
+    "size": [
+      80,
+      48,
+      136
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "sun_ray",
+    "folder": "creatures/boss_projectiles/sun_ray",
+    "size": [
+      80,
+      32,
+      184
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "lapis_orb",
+    "folder": "creatures/boss_projectiles/lapis_orb",
+    "size": [
+      80,
+      72,
+      80
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "ankh_ring",
+    "folder": "creatures/boss_projectiles/ankh_ring",
+    "size": [
+      96,
+      32,
+      152
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "scarab",
+    "folder": "creatures/boss_projectiles/scarab",
+    "size": [
+      104,
+      48,
+      112
+    ],
+    "voxel_size": 0.01
+  },
+  {
+    "id": "marble_lance",
+    "folder": "creatures/boss_projectiles/marble_lance",
+    "size": [
+      48,
+      40,
+      184
+    ],
+    "voxel_size": 0.009
+  },
+  {
+    "id": "void_tendril",
+    "folder": "creatures/boss_projectiles/void_tendril",
+    "size": [
+      104,
+      24,
+      184
+    ],
+    "voxel_size": 0.011
+  },
+  {
+    "id": "choir_note",
+    "folder": "creatures/boss_projectiles/choir_note",
+    "size": [
+      104,
+      40,
+      136
+    ],
+    "voxel_size": 0.01
   }
 ]

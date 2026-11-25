@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://chcbv0wokhby3"
+path="res://.godot/imported/head_glow.vox-cd3ac34f0f665ee435b49f1690a3ba4a.tscn"
+
+[deps]
+
+source_file="res://creatures/sand_cobra/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-cd3ac34f0f665ee435b49f1690a3ba4a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c0nbxdeo02dqe"
+path="res://.godot/imported/arm_r.vox-11a7a919ae76101c7e07c83b369828a0.tscn"
+
+[deps]
+
+source_file="res://creatures/marble_knight/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-11a7a919ae76101c7e07c83b369828a0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

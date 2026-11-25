@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ca0q1oc2ft5d7"
+path="res://.godot/imported/body.vox-d1864b1392c90930397a16bf658b3464.tscn"
+
+[deps]
+
+source_file="res://creatures/the_temple_guardian/body.vox"
+dest_files=["res://.godot/imported/body.vox-d1864b1392c90930397a16bf658b3464.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

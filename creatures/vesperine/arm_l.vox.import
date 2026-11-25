@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dfb8ko0ko6hcs"
+path="res://.godot/imported/arm_l.vox-7a6811538aee74cd0e3826a4667b1967.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-7a6811538aee74cd0e3826a4667b1967.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://fc3qid5arcj1"
+path="res://.godot/imported/head_waking.vox-c87f00e1c7c479931a991c03eba02608.tscn"
+
+[deps]
+
+source_file="res://creatures/nhul/head_waking.vox"
+dest_files=["res://.godot/imported/head_waking.vox-c87f00e1c7c479931a991c03eba02608.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

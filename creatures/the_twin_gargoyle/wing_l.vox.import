@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dvphm7dxnrmx0"
+path="res://.godot/imported/wing_l.vox-d737cdb41dd8f8f3431dbf2fd5e7e313.tscn"
+
+[deps]
+
+source_file="res://creatures/the_twin_gargoyle/wing_l.vox"
+dest_files=["res://.godot/imported/wing_l.vox-d737cdb41dd8f8f3431dbf2fd5e7e313.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

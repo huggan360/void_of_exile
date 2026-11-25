@@ -1,0 +1,60 @@
+{
+  "voxel_size": 0.03,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -15,
+        -1,
+        -16
+      ],
+      "glow": true
+    },
+    "wing_l": {
+      "frame_min": [
+        -11,
+        -6,
+        -4
+      ]
+    },
+    "wing_r": {
+      "frame_min": [
+        2,
+        -6,
+        -4
+      ]
+    }
+  },
+  "limbs": {
+    "wing_l": {
+      "part": "wing_l",
+      "pivot": [
+        -13,
+        14,
+        1
+      ],
+      "role": "wing",
+      "phase": 1
+    },
+    "wing_r": {
+      "part": "wing_r",
+      "pivot": [
+        13,
+        14,
+        1
+      ],
+      "role": "wing",
+      "phase": -1
+    }
+  },
+  "hand": [
+    0,
+    14,
+    -15
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 1.2,
+  "hover": 0.25,
+  "bob": 0.05,
+  "waddle": 0,
+  "flap_rate": 2.5
+}

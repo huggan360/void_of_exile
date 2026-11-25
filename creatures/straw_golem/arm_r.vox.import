@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b1rrg5umxxdad"
+path="res://.godot/imported/arm_r.vox-585969d6edcc62500feaddb6818b6f07.tscn"
+
+[deps]
+
+source_file="res://creatures/straw_golem/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-585969d6edcc62500feaddb6818b6f07.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

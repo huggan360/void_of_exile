@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cpsuffbut488i"
+path="res://.godot/imported/head_eclipse_glow.vox-6f16d3e752c5bb2e8d24fd05e4eb60bd.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/head_eclipse_glow.vox"
+dest_files=["res://.godot/imported/head_eclipse_glow.vox-6f16d3e752c5bb2e8d24fd05e4eb60bd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

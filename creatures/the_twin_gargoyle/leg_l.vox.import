@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://84252cwgo0qu"
+path="res://.godot/imported/leg_l.vox-7bcc64e7c9afb90cb20f4195a910d66f.tscn"
+
+[deps]
+
+source_file="res://creatures/the_twin_gargoyle/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-7bcc64e7c9afb90cb20f4195a910d66f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

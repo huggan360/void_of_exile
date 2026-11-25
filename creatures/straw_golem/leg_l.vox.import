@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c6g61uid4uu44"
+path="res://.godot/imported/leg_l.vox-d815f28b81604d6c04ce8c95ac0d58c5.tscn"
+
+[deps]
+
+source_file="res://creatures/straw_golem/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-d815f28b81604d6c04ce8c95ac0d58c5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

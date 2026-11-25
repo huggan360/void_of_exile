@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ibdvcfrd03du"
+path="res://.godot/imported/arm_r.vox-9207c770c6acd88934aac2fdcb59e036.tscn"
+
+[deps]
+
+source_file="res://creatures/harvest_cultist/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-9207c770c6acd88934aac2fdcb59e036.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

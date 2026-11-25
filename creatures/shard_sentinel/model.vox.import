@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dnr8djletsngw"
+path="res://.godot/imported/model.vox-3e9f89cead588c0bfa85388b46028982.tscn"
+
+[deps]
+
+source_file="res://creatures/shard_sentinel/model.vox"
+dest_files=["res://.godot/imported/model.vox-3e9f89cead588c0bfa85388b46028982.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

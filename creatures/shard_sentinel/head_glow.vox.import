@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ci81l5t1dsxv0"
+path="res://.godot/imported/head_glow.vox-1431fa65d5f81f73499cc8a354e2c17d.tscn"
+
+[deps]
+
+source_file="res://creatures/shard_sentinel/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-1431fa65d5f81f73499cc8a354e2c17d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

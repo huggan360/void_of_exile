@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://5ch6r2xso1lo"
+path="res://.godot/imported/body_burning_glow.vox-0398a4d15e042c1c6c01fdde24b83faa.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/body_burning_glow.vox"
+dest_files=["res://.godot/imported/body_burning_glow.vox-0398a4d15e042c1c6c01fdde24b83faa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c0msamkceydq"
+path="res://.godot/imported/arm_r.vox-7fe63018d8b54ca08d168ada762ed335.tscn"
+
+[deps]
+
+source_file="res://creatures/shattered_squire/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-7fe63018d8b54ca08d168ada762ed335.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

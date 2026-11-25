@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dsyfsm86gwoa2"
+path="res://.godot/imported/arm_l.vox-50e6d9c790f00904fece7615f8aa8473.tscn"
+
+[deps]
+
+source_file="res://creatures/jackal_priest/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-50e6d9c790f00904fece7615f8aa8473.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

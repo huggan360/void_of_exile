@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cpyq43dfticdc"
+path="res://.godot/imported/body.vox-c47702806a69ccc4405786e590899bcc.tscn"
+
+[deps]
+
+source_file="res://creatures/belfry_bat/body.vox"
+dest_files=["res://.godot/imported/body.vox-c47702806a69ccc4405786e590899bcc.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

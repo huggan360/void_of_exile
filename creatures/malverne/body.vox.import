@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dtjibvuhq2ou1"
+path="res://.godot/imported/body.vox-0206a0e30bebb598a1c02a52e7fa6148.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/body.vox"
+dest_files=["res://.godot/imported/body.vox-0206a0e30bebb598a1c02a52e7fa6148.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

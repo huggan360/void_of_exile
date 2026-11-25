@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bbqtdkjs15384"
+path="res://.godot/imported/leg_r_0.vox-350cef003c37aa5c5d59159d58f9aef2.tscn"
+
+[deps]
+
+source_file="res://creatures/gilded_lioness/leg_r_0.vox"
+dest_files=["res://.godot/imported/leg_r_0.vox-350cef003c37aa5c5d59159d58f9aef2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

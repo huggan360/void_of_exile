@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dba7tkj8vx1dn"
+path="res://.godot/imported/head_glow.vox-519839c8030f5db56f099dc6c9b7dfec.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-519839c8030f5db56f099dc6c9b7dfec.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

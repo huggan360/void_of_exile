@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cb7w5dfgjjgi"
+path="res://.godot/imported/body.vox-d9fffb1a01df77327aab11890863d83c.tscn"
+
+[deps]
+
+source_file="res://creatures/crow_familiar/body.vox"
+dest_files=["res://.godot/imported/body.vox-d9fffb1a01df77327aab11890863d83c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

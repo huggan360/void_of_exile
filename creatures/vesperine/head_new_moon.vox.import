@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://n2db31yy6nrl"
+path="res://.godot/imported/head_new_moon.vox-d47c37d5134708cc4a05128db70ca86f.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/head_new_moon.vox"
+dest_files=["res://.godot/imported/head_new_moon.vox-d47c37d5134708cc4a05128db70ca86f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

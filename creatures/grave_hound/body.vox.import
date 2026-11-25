@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://chpq3p0bhga0c"
+path="res://.godot/imported/body.vox-a40971a5edc2057daefde845207a0d74.tscn"
+
+[deps]
+
+source_file="res://creatures/grave_hound/body.vox"
+dest_files=["res://.godot/imported/body.vox-a40971a5edc2057daefde845207a0d74.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

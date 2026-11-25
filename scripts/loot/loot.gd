@@ -53,6 +53,8 @@ const BOSS_GRADES := {
 	choirless_seraph = 9, oblivara = 10,
 	# The endgame: the Reliquary, the Hollow Heart's courtiers and Veyl.
 	ysolde = 9, orsolt = 10, aurik = 10, ilvane = 10, brannoc = 10, veyl = 10,
+	# The outer dungeons' bosses.
+	vesperine = 8, malverne = 9, ostrael = 9, ankhara = 9, nhul = 10,
 	# The biome lords.
 	azuryth = 7, hrimgard = 7, morthax = 7, sekhara = 7, noctra = 7, howlmother = 7, wickerfell = 7, kaldrith = 7, asharu = 7, aldamar = 7,
 }

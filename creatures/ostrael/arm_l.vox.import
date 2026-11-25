@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ccyoasajht3es"
+path="res://.godot/imported/arm_l.vox-f6e5fcbe6637b8a0fcf231a989c93b97.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-f6e5fcbe6637b8a0fcf231a989c93b97.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

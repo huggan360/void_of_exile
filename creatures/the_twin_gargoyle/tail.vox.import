@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://5telwwj1sfua"
+path="res://.godot/imported/tail.vox-1adaa3ecf89efd3a832163766d58d6d0.tscn"
+
+[deps]
+
+source_file="res://creatures/the_twin_gargoyle/tail.vox"
+dest_files=["res://.godot/imported/tail.vox-1adaa3ecf89efd3a832163766d58d6d0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

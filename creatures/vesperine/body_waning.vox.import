@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bn63j60q2sx8b"
+path="res://.godot/imported/body_waning.vox-8ba395256367470d37ecce5177420016.tscn"
+
+[deps]
+
+source_file="res://creatures/vesperine/body_waning.vox"
+dest_files=["res://.godot/imported/body_waning.vox-8ba395256367470d37ecce5177420016.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

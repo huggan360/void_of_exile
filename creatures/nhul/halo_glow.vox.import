@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://erw3tnwh4dce"
+path="res://.godot/imported/halo_glow.vox-cbdc78c4c31edaffcf3d9771aacdad7d.tscn"
+
+[deps]
+
+source_file="res://creatures/nhul/halo_glow.vox"
+dest_files=["res://.godot/imported/halo_glow.vox-cbdc78c4c31edaffcf3d9771aacdad7d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

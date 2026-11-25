@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bvguyts0rgbfx"
+path="res://.godot/imported/head.vox-7fd37b25c220227a7e773e42a6cf2744.tscn"
+
+[deps]
+
+source_file="res://creatures/jackal_priest/head.vox"
+dest_files=["res://.godot/imported/head.vox-7fd37b25c220227a7e773e42a6cf2744.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

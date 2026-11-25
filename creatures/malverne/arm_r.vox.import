@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d321eltljodjx"
+path="res://.godot/imported/arm_r.vox-b162aab3ab6755eb64da58be7e732126.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-b162aab3ab6755eb64da58be7e732126.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

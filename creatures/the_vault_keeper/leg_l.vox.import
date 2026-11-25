@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://vhk1qhh05tsn"
+path="res://.godot/imported/leg_l.vox-e96c41a46df5d4d85247dc27786e311a.tscn"
+
+[deps]
+
+source_file="res://creatures/the_vault_keeper/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-e96c41a46df5d4d85247dc27786e311a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

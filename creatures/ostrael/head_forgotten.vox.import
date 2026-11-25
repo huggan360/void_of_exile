@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cv61fiheccrfl"
+path="res://.godot/imported/head_forgotten.vox-9c7afd916e2167136e123bde516e1734.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/head_forgotten.vox"
+dest_files=["res://.godot/imported/head_forgotten.vox-9c7afd916e2167136e123bde516e1734.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

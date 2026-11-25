@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bvnaxv384sumo"
+path="res://.godot/imported/wing_l.vox-f30261f5ec80976398109699afebc8b6.tscn"
+
+[deps]
+
+source_file="res://creatures/belfry_bat/wing_l.vox"
+dest_files=["res://.godot/imported/wing_l.vox-f30261f5ec80976398109699afebc8b6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

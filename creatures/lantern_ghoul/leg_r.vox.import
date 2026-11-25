@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cd03e8ggwpmn6"
+path="res://.godot/imported/leg_r.vox-a2d07a3d46230a69803e62b1781189fa.tscn"
+
+[deps]
+
+source_file="res://creatures/lantern_ghoul/leg_r.vox"
+dest_files=["res://.godot/imported/leg_r.vox-a2d07a3d46230a69803e62b1781189fa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

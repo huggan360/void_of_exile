@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://clurj3sh4yp0h"
+path="res://.godot/imported/cloth_r.vox-dee917e3712bfbef3f7cf166c584f5c4.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-dee917e3712bfbef3f7cf166c584f5c4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

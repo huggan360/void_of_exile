@@ -27,6 +27,8 @@ const DEBUFFS := {
 	# The endgame (docs/ENDGAME.md).
 	ysolde = ["drunk", "speed"], orsolt = ["quiet", "dexterity"], aurik = ["defense", "dexterity"],
 	ilvane = ["quiet", "attack"], brannoc = ["defense", "speed"], veyl = ["quiet", "attack"],
+	vesperine = ["quiet", "speed"], malverne = ["speed", "burning"], ostrael = ["defense", "dexterity"],
+	ankhara = ["burning", "speed"], nhul = ["quiet", "defense"],
 }
 
 

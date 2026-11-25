@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bx12blh8toqih"
+path="res://.godot/imported/wing_r.vox-86fd11d3f5304b1067df9a9d0e5bc4fb.tscn"
+
+[deps]
+
+source_file="res://creatures/crow_familiar/wing_r.vox"
+dest_files=["res://.godot/imported/wing_r.vox-86fd11d3f5304b1067df9a9d0e5bc4fb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

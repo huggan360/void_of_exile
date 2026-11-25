@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://6vhce7towg8g"
+path="res://.godot/imported/arm_r_glow.vox-2a623c540c878442d1e22fc5156e2f93.tscn"
+
+[deps]
+
+source_file="res://creatures/the_vault_keeper/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-2a623c540c878442d1e22fc5156e2f93.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

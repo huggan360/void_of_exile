@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dsiqjutn5ijv1"
+path="res://.godot/imported/leg_l.vox-daf151804dc12fb871c3d77ba3b9f05d.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/leg_l.vox"
+dest_files=["res://.godot/imported/leg_l.vox-daf151804dc12fb871c3d77ba3b9f05d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

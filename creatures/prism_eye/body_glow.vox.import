@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://gn2ea8uito5b"
+path="res://.godot/imported/body_glow.vox-0f479512dcecd307da478964802e4c85.tscn"
+
+[deps]
+
+source_file="res://creatures/prism_eye/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-0f479512dcecd307da478964802e4c85.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

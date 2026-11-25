@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dpypug7meylfk"
+path="res://.godot/imported/cloth_r.vox-dfb2abd4f9528d06eb9e468752a32ea0.tscn"
+
+[deps]
+
+source_file="res://creatures/choir_shade/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-dfb2abd4f9528d06eb9e468752a32ea0.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dcswpw3adffqg"
+path="res://.godot/imported/head.vox-47aea9ee407764d1dd3a94f1ea2e23e9.tscn"
+
+[deps]
+
+source_file="res://creatures/shattered_squire/head.vox"
+dest_files=["res://.godot/imported/head.vox-47aea9ee407764d1dd3a94f1ea2e23e9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

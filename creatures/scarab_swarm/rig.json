@@ -1,0 +1,121 @@
+{
+  "voxel_size": 0.025,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -15,
+        9,
+        -14
+      ],
+      "glow": true
+    },
+    "scarab_1": {
+      "frame_min": [
+        -11,
+        -5,
+        -10
+      ],
+      "glow": true
+    },
+    "scarab_2": {
+      "frame_min": [
+        -11,
+        -5,
+        -10
+      ],
+      "glow": true
+    },
+    "scarab_3": {
+      "frame_min": [
+        -10,
+        -4,
+        -9
+      ],
+      "glow": true
+    },
+    "scarab_4": {
+      "frame_min": [
+        -10,
+        -4,
+        -9
+      ],
+      "glow": true
+    },
+    "scarab_5": {
+      "frame_min": [
+        -9,
+        -5,
+        -8
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {
+    "scarab_1": {
+      "part": "scarab_1",
+      "pivot": [
+        -15,
+        27,
+        2
+      ],
+      "role": "wing",
+      "phase": -1,
+      "amount": 0.25
+    },
+    "scarab_2": {
+      "part": "scarab_2",
+      "pivot": [
+        14,
+        28,
+        4
+      ],
+      "role": "wing",
+      "phase": 1,
+      "amount": 0.25
+    },
+    "scarab_3": {
+      "part": "scarab_3",
+      "pivot": [
+        -12,
+        3,
+        -1
+      ],
+      "role": "wing",
+      "phase": -1,
+      "amount": 0.25
+    },
+    "scarab_4": {
+      "part": "scarab_4",
+      "pivot": [
+        15,
+        5,
+        3
+      ],
+      "role": "wing",
+      "phase": 1,
+      "amount": 0.25
+    },
+    "scarab_5": {
+      "part": "scarab_5",
+      "pivot": [
+        1,
+        37,
+        7
+      ],
+      "role": "wing",
+      "phase": -1,
+      "amount": 0.25
+    }
+  },
+  "hand": [
+    0,
+    16,
+    -12
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 1.0,
+  "hover": 0.3,
+  "bob": 0.055,
+  "waddle": 0,
+  "flap_rate": 5
+}

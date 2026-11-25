@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b7yu0ycm1skpi"
+path="res://.godot/imported/leg_l_0.vox-9836448d29dab3c61a0b5ef4082a56eb.tscn"
+
+[deps]
+
+source_file="res://creatures/gilded_lioness/leg_l_0.vox"
+dest_files=["res://.godot/imported/leg_l_0.vox-9836448d29dab3c61a0b5ef4082a56eb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

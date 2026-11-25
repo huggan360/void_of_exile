@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://xp43lloeixju"
+path="res://.godot/imported/model.vox-3123e25fbe118a5e7fa60388c78df92a.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/star_tear/model.vox"
+dest_files=["res://.godot/imported/model.vox-3123e25fbe118a5e7fa60388c78df92a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

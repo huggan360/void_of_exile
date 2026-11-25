@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b8wtnrapai8ky"
+path="res://.godot/imported/leg_front_r.vox-8e0d2f1d7b65c4d7b43cef9123ecea70.tscn"
+
+[deps]
+
+source_file="res://creatures/grave_hound/leg_front_r.vox"
+dest_files=["res://.godot/imported/leg_front_r.vox-8e0d2f1d7b65c4d7b43cef9123ecea70.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

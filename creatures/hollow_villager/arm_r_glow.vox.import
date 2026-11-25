@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dha7tshe7d7ni"
+path="res://.godot/imported/arm_r_glow.vox-6c8a1e8fb7697fcbf2eb02c9d4bb1084.tscn"
+
+[deps]
+
+source_file="res://creatures/hollow_villager/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-6c8a1e8fb7697fcbf2eb02c9d4bb1084.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

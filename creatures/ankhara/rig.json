@@ -1,0 +1,175 @@
+{
+  "voxel_size": 0.1015625,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -13,
+        -1,
+        -10
+      ],
+      "glow": true
+    },
+    "head": {
+      "frame_min": [
+        -10,
+        -8,
+        -7
+      ],
+      "glow": true
+    },
+    "body_radiant": {
+      "frame_min": [
+        -13,
+        -1,
+        -10
+      ],
+      "glow": true
+    },
+    "head_radiant": {
+      "frame_min": [
+        -10,
+        -8,
+        -7
+      ],
+      "glow": true
+    },
+    "body_eclipse": {
+      "frame_min": [
+        -13,
+        -1,
+        -10
+      ],
+      "glow": true
+    },
+    "head_eclipse": {
+      "frame_min": [
+        -10,
+        -8,
+        -7
+      ],
+      "glow": true
+    },
+    "jaw": {
+      "frame_min": [
+        -4,
+        -5,
+        -4
+      ]
+    },
+    "arm_l": {
+      "frame_min": [
+        -4,
+        -19,
+        -5
+      ]
+    },
+    "cloth_l": {
+      "frame_min": [
+        -6,
+        -37,
+        -2
+      ]
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -38,
+        -5
+      ],
+      "glow": true
+    },
+    "cloth_r": {
+      "frame_min": [
+        -3,
+        -37,
+        -2
+      ]
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        50,
+        0
+      ],
+      "role": "head",
+      "phase": 1.0
+    },
+    "jaw": {
+      "part": "jaw",
+      "pivot": [
+        0,
+        -2,
+        -2
+      ],
+      "role": "jaw",
+      "phase": 1.0,
+      "parent_limb": "head"
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -8,
+        44,
+        0
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "cloth_l": {
+      "part": "cloth_l",
+      "pivot": [
+        -6,
+        44,
+        4
+      ],
+      "role": "cloth",
+      "phase": 1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        8,
+        44,
+        0
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "cloth_r": {
+      "part": "cloth_r",
+      "pivot": [
+        6,
+        44,
+        4
+      ],
+      "role": "cloth",
+      "phase": -1
+    }
+  },
+  "hand": [
+    2,
+    6,
+    -2
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 6.5,
+  "animation_style": "cantor",
+  "hand_limb": "arm_r",
+  "waddle": 0,
+  "bob": 0.015,
+  "variants": {
+    "radiant": {
+      "body": "body_radiant",
+      "head": "head_radiant"
+    },
+    "eclipse": {
+      "body": "body_eclipse",
+      "head": "head_eclipse"
+    }
+  }
+}

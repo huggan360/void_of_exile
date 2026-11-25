@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ccmh1ss20uuaf"
+path="res://.godot/imported/head_glow.vox-13952b4fc1a3c8656c2ae7289d69dc31.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-13952b4fc1a3c8656c2ae7289d69dc31.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

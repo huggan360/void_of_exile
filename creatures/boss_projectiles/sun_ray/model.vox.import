@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b8rhtq8rfir1s"
+path="res://.godot/imported/model.vox-3b780b50675c8a3afd74fc9e62df52d2.tscn"
+
+[deps]
+
+source_file="res://creatures/boss_projectiles/sun_ray/model.vox"
+dest_files=["res://.godot/imported/model.vox-3b780b50675c8a3afd74fc9e62df52d2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

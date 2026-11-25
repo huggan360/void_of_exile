@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cav8e6ecflk4m"
+path="res://.godot/imported/body_glow.vox-f82d9266d6efdeda0bf4e5e9bdd259ce.tscn"
+
+[deps]
+
+source_file="res://creatures/ostrael/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-f82d9266d6efdeda0bf4e5e9bdd259ce.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

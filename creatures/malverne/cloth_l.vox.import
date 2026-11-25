@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c8mfwh6hikooh"
+path="res://.godot/imported/cloth_l.vox-92b57626d98250a16b7e258ec4d19420.tscn"
+
+[deps]
+
+source_file="res://creatures/malverne/cloth_l.vox"
+dest_files=["res://.godot/imported/cloth_l.vox-92b57626d98250a16b7e258ec4d19420.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

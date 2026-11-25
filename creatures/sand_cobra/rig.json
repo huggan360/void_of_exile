@@ -1,0 +1,41 @@
+{
+  "voxel_size": 0.04,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -14,
+        -1,
+        -11
+      ]
+    },
+    "head": {
+      "frame_min": [
+        -12,
+        -19,
+        -10
+      ],
+      "glow": true
+    }
+  },
+  "limbs": {
+    "head": {
+      "part": "head",
+      "pivot": [
+        0,
+        31,
+        -2
+      ],
+      "role": "head",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    0,
+    30,
+    -11
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 1.6,
+  "waddle": 0.025,
+  "bob": 0.015
+}

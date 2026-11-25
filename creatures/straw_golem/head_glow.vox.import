@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bmpmgpo1lwkbn"
+path="res://.godot/imported/head_glow.vox-c1cfe7b3afd3f09651b1be13fce84999.tscn"
+
+[deps]
+
+source_file="res://creatures/straw_golem/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-c1cfe7b3afd3f09651b1be13fce84999.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

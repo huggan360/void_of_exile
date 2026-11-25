@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dha7ca23hmt22"
+path="res://.godot/imported/arm_r.vox-14cc2373059dbd51048b7f19e50d4f4b.tscn"
+
+[deps]
+
+source_file="res://creatures/ankhara/arm_r.vox"
+dest_files=["res://.godot/imported/arm_r.vox-14cc2373059dbd51048b7f19e50d4f4b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,184 @@
+{
+  "voxel_size": 0.075,
+  "parts": {
+    "body": {
+      "frame_min": [
+        -8,
+        6,
+        -9
+      ],
+      "glow": true
+    },
+    "head_l": {
+      "frame_min": [
+        -5,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_l": {
+      "frame_min": [
+        -4,
+        -16,
+        -6
+      ]
+    },
+    "wing_l": {
+      "frame_min": [
+        -20,
+        -8,
+        -2
+      ],
+      "glow": true
+    },
+    "head_r": {
+      "frame_min": [
+        -5,
+        -6,
+        -6
+      ],
+      "glow": true
+    },
+    "arm_r": {
+      "frame_min": [
+        -4,
+        -16,
+        -6
+      ]
+    },
+    "wing_r": {
+      "frame_min": [
+        -2,
+        -8,
+        -2
+      ],
+      "glow": true
+    },
+    "leg_l": {
+      "frame_min": [
+        -4,
+        -12,
+        -6
+      ]
+    },
+    "leg_r": {
+      "frame_min": [
+        -4,
+        -12,
+        -6
+      ]
+    },
+    "tail": {
+      "frame_min": [
+        -3,
+        -7,
+        -3
+      ]
+    }
+  },
+  "limbs": {
+    "head_l": {
+      "part": "head_l",
+      "pivot": [
+        -4,
+        32,
+        -1
+      ],
+      "role": "head",
+      "phase": 1
+    },
+    "arm_l": {
+      "part": "arm_l",
+      "pivot": [
+        -7,
+        26,
+        1
+      ],
+      "role": "arm",
+      "phase": 1,
+      "throws": false
+    },
+    "wing_l": {
+      "part": "wing_l",
+      "pivot": [
+        -5,
+        28,
+        4
+      ],
+      "role": "wing",
+      "phase": 1
+    },
+    "head_r": {
+      "part": "head_r",
+      "pivot": [
+        4,
+        32,
+        -1
+      ],
+      "role": "head",
+      "phase": -1
+    },
+    "arm_r": {
+      "part": "arm_r",
+      "pivot": [
+        7,
+        26,
+        1
+      ],
+      "role": "arm",
+      "phase": -1,
+      "throws": true
+    },
+    "wing_r": {
+      "part": "wing_r",
+      "pivot": [
+        5,
+        28,
+        4
+      ],
+      "role": "wing",
+      "phase": -1
+    },
+    "leg_l": {
+      "part": "leg_l",
+      "pivot": [
+        -4,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": 1
+    },
+    "leg_r": {
+      "part": "leg_r",
+      "pivot": [
+        4,
+        11,
+        0
+      ],
+      "role": "leg",
+      "phase": -1
+    },
+    "tail": {
+      "part": "tail",
+      "pivot": [
+        0,
+        13,
+        5
+      ],
+      "role": "tail",
+      "phase": 1.0
+    }
+  },
+  "hand": [
+    0,
+    14,
+    -4
+  ],
+  "art_source": "tools/make_big_dungeon_creatures_b.py",
+  "art_height_m": 3.0,
+  "waddle": 0.065,
+  "bob": 0,
+  "flap_rate": 1.8
+}

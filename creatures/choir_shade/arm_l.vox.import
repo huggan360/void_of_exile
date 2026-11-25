@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bsx2t0ov3gry8"
+path="res://.godot/imported/arm_l.vox-3028da8d4ce94f2f1870ecda8d55a563.tscn"
+
+[deps]
+
+source_file="res://creatures/choir_shade/arm_l.vox"
+dest_files=["res://.godot/imported/arm_l.vox-3028da8d4ce94f2f1870ecda8d55a563.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

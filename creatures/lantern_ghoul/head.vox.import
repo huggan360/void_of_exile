@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dx5wdat5edlay"
+path="res://.godot/imported/head.vox-c2ab8eb12218f02f826b088207f15e08.tscn"
+
+[deps]
+
+source_file="res://creatures/lantern_ghoul/head.vox"
+dest_files=["res://.godot/imported/head.vox-c2ab8eb12218f02f826b088207f15e08.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

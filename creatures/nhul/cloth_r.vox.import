@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://yufgjff0eto6"
+path="res://.godot/imported/cloth_r.vox-3a6afa992a93df38d8158f5701dd699d.tscn"
+
+[deps]
+
+source_file="res://creatures/nhul/cloth_r.vox"
+dest_files=["res://.godot/imported/cloth_r.vox-3a6afa992a93df38d8158f5701dd699d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

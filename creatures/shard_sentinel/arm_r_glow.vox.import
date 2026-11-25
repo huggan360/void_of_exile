@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://2ppno8v2aatb"
+path="res://.godot/imported/arm_r_glow.vox-dfe0606691fbfbf1d225bfb86e01661e.tscn"
+
+[deps]
+
+source_file="res://creatures/shard_sentinel/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-dfe0606691fbfbf1d225bfb86e01661e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true
