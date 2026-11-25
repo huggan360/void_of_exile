@@ -458,10 +458,16 @@ func refresh_markers() -> void:
 	for pos in _world.portal_positions():
 		minimap.markers.append({pos = pos, color = Color(0.75, 0.55, 1.0)})
 	if _world is IslandWorld:
+		# Only towns with a steward (where you can set home), and your home.
 		for v in (_world as IslandWorld).generator.villages:
 			var home: bool = v.display_name == stats.home
+			if not home and not v.residents.any(func(r: Dictionary) -> bool: return r.get("role", "") == "steward"): continue
 			minimap.markers.append({pos = Vector3(v.center.x, 0, v.center.y), color = v.map_color,
-				kind = "home" if home else "town"})
+				kind = "home" if home else "town", label = v.display_name})
+		var index := 0
+		for b: Dictionary in (_world as IslandWorld).beacon_spots():
+			minimap.markers.append({pos = b.pos, color = b.color, kind = "beacon", label = b.name, beacon = index})
+			index += 1
 		var pad := (_world as IslandWorld).launchpad_center()
 		if pad.is_finite():
 			minimap.markers.append({pos = pad + Vector3(-14, 0, -2), color = Color.WHITE, kind = "rocket"})

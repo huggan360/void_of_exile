@@ -249,6 +249,7 @@ func _ready() -> void:
 	enemy_director.world = self
 	enemy_director.realm_id = realm_id
 	add_child(enemy_director)
+	_build_beacons()
 	for f in (generator.features if not server_build else []):
 		for spot in f.light_spots:
 			var ground := ground_height(spot.x, spot.z)
@@ -268,6 +269,86 @@ func _ready() -> void:
 
 ## The Skyward Launch Pad's centre on its paving (the "launchpad" landmark),
 ## or INF when this island has none.
+## The travel beacons (one per biome, baked; docs/ENDGAME.md section 5):
+## [{name, biome, pos (its foot), arrive (where travellers land), color}].
+func beacon_spots() -> Array:
+	if _beacons.is_empty() and generator and generator.map:
+		for b: Dictionary in generator.map.data.get("beacons", []):
+			var x := float(b.at[0]) + 0.5
+			var z := float(b.at[1]) + 0.5
+			var pos := Vector3(x, ground_height(x, z), z)
+			var arrive := Vector3(x, 0, z + 2.6)
+			arrive.y = ground_height(arrive.x, arrive.z)
+			_beacons.append({name = str(b.name), biome = int(b.biome), pos = pos, arrive = arrive,
+				color = BEACON_COLORS.get(int(b.biome), Color("c8f0ff"))})
+	return _beacons
+
+var _beacons: Array = []
+const BEACON_COLORS := {Biomes.WOODS: Color("7af06a"), Biomes.FOSEN: Color("9ad8ff"), Biomes.DOOM: Color("ff7a2a"),
+	Biomes.DESERT: Color("ffd060"), Biomes.DEEP_DESERT: Color("ffa040"), Biomes.BLUELAY: Color("5a8aff"),
+	Biomes.JUNGLE: Color("c8ff5a"), Biomes.DEEP_DARK: Color("ff6ad8")}
+
+
+## A beacon: a dark stone obelisk (solid) with a crystal in its biome's colour
+## and a pillar of light that shows from far off.
+func _build_beacons() -> void:
+	for b: Dictionary in beacon_spots():
+		var body := StaticBody3D.new()
+		body.collision_layer = Player.TERRAIN_LAYER
+		body.collision_mask = 0
+		body.position = b.pos
+		add_child(body)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.4, 3.2, 1.4)
+		shape.shape = box
+		shape.position.y = 1.6
+		body.add_child(shape)
+		if server_build or Net.is_server(): continue
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color("2a2c36")
+		stone.roughness = 0.85
+		var trim := StandardMaterial3D.new()
+		trim.albedo_color = Color("c8a24a")
+		trim.metallic = 0.6
+		trim.roughness = 0.4
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = b.color
+		glow.emission_enabled = true
+		glow.emission = b.color
+		glow.emission_energy_multiplier = 3.0
+		var beam := StandardMaterial3D.new()
+		beam.albedo_color = Color(b.color, 0.18)
+		beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		beam.emission_enabled = true
+		beam.emission = b.color
+		beam.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for part: Array in [[Vector3(0, 0.2, 0), Vector3(2.2, 0.4, 2.2), stone], [Vector3(0, 0.5, 0), Vector3(1.8, 0.2, 1.8), trim],
+				[Vector3(0, 1.5, 0), Vector3(1.1, 2.0, 1.1), stone], [Vector3(0, 2.55, 0), Vector3(1.3, 0.12, 1.3), trim],
+				[Vector3(0, 3.1, 0), Vector3(0.6, 0.9, 0.6), glow], [Vector3(0, 9.0, 0), Vector3(0.35, 11.0, 0.35), beam]]:
+			var mesh := MeshInstance3D.new()
+			var cube := BoxMesh.new()
+			cube.size = part[1]
+			mesh.mesh = cube
+			mesh.material_override = part[2]
+			mesh.position = part[0]
+			if part[2] == beam: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			body.add_child(mesh)
+		var crystal: MeshInstance3D = body.get_child(body.get_child_count() - 2)
+		var spin := create_tween().set_loops()
+		spin.tween_property(crystal, "rotation:y", TAU, 6.0).from(0.0)
+		var light := OmniLight3D.new()
+		light.light_color = b.color
+		light.light_energy = 1.6
+		light.omni_range = 9.0
+		light.position = Vector3(0, 3.2, 0)
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 60.0
+		light.distance_fade_length = 20.0
+		body.add_child(light)
+
+
 func launchpad_center() -> Vector3:
 	for f in generator.features:
 		if f.type == "launchpad":

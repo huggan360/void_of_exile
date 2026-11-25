@@ -40,6 +40,8 @@ const PLAYER_MAX_PREDICT_SPEED := 20.0
 const PLAYER_TELEPORT_DISTANCE := 6.0
 
 var address := ""
+## Everyone on this Surface: [[player id, name, x, z], ...] (RealmTravel, every 2 s).
+var roster: Array = []
 var port := Net.DEFAULT_PORT
 var token := ""
 var character_id := 0
@@ -433,6 +435,7 @@ func _apply(ev: Array) -> void:
 			if is_instance_valid(world):
 				for child in world.get_children():
 					if child is DungeonPortal and child.data.id == ev[2]: child.despawn()
+		"roster": roster = ev[2]
 		"realm_close":  # [seconds left]: every stronghold lord fell (RealmClose)
 			if EventBanner.instance:
 				EventBanner.instance.show_event("realm_close", "THE REALM IS CLOSING",

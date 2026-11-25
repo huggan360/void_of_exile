@@ -40,6 +40,7 @@ var api := AccountApi.new()
 var social := SocialServer.new()
 var dungeons := DungeonServer.new()
 var realm_close := RealmClose.new()
+var travel := RealmTravel.new()
 ## Campaigns and their quests.
 var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
@@ -110,6 +111,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(dungeons)
 	realm_close.server = self
 	add_child(realm_close)
+	travel.server = self
+	add_child(travel)
 	social.server = self
 	campaigns.server = self
 	add_child(social)
@@ -934,6 +937,10 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 				realm.world.encounter.on_action(p, args)
 		"tp":  # [name]: go to another player
 			if args.size() == 1: social.teleport(p, str(args[0]))
+		"map_tp":  # [name]: a player clicked on the big map (shared cooldown)
+			if args.size() == 1: travel.to_player(p, str(args[0]))
+		"beacon":  # [index]: a travel beacon clicked on the big map
+			if args.size() == 1: travel.beacon(p, int(args[0]))
 		"home":  # [village]: a steward changes the account's realm spawn town
 			if args.size() == 1: _set_account_home(p, str(args[0]))
 		"obstacle":  # [obstacle id, position]

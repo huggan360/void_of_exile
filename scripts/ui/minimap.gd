@@ -60,6 +60,9 @@ var _done_lock := Mutex.new()
 var _all_explored: ImageTexture
 var _material := ShaderMaterial.new()
 var _map_rect := TextureRect.new()
+## The big map's pointer: what it rests on ({label, art, beacon | player}) for the label and a click.
+var _hover := {}
+const PLAYER_DOT := Color("ffe9a8")
 
 
 func _init() -> void:
@@ -140,6 +143,9 @@ func set_expanded(on: bool, art_pixels := ART_PIXELS) -> void:
 	elif not on and expanded:
 		view_radius = _small_radius
 	expanded = on
+	# The big map takes clicks (beacons, players); the small one lets them through.
+	mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	_hover = {}
 	_art_pixels = art_pixels if on else ART_PIXELS
 	_map_edge = 1.0 - 8.0 / _art_pixels
 	custom_minimum_size = Vector2(_art_pixels, _art_pixels) * PixelArt.SCALE
@@ -350,10 +356,21 @@ func _draw() -> void:
 	for m in ordered:
 		var a := _to_art(Vector2(m.pos.x - _center.x, m.pos.z - _center.y))
 		var kind: String = m.get("kind", "")
-		if kind not in ["", "contact"] and a.length() >= map_radius_art - 3.0:
+		if kind not in ["", "contact", "beacon"] and a.length() >= map_radius_art - 3.0:
 			a = a.normalized() * (map_radius_art - 3.0)  # towns stay on the rim, pointing the way
-		if a.length() < map_radius_art - 1.0 or kind not in ["", "contact"]:
+		if a.length() < map_radius_art - 1.0 or kind not in ["", "contact", "beacon"]:
 			match kind:
+				"beacon":  # a little obelisk with a crystal in its biome's colour
+					for y in range(-4, 3):
+						for x in range(-2, 3):
+							if absi(x) == 2 and y < -2: continue
+							_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06))
+					for y in range(-1, 2):
+						_art_px(a + Vector2(0, y), Color("4a4c58"))
+						_art_px(a + Vector2(-1, y), Color("4a4c58"))
+						_art_px(a + Vector2(1, y), Color("4a4c58"))
+					for px: Vector2 in [Vector2(0, -3), Vector2(0, -2), Vector2(-1, -2), Vector2(1, -2)]:
+						_art_px(a + px, m.color)
 				"contact":
 					var point: Vector2 = size*0.5+a*PixelArt.SCALE
 					draw_circle(point, 4.0, Color("101522"))
@@ -384,11 +401,69 @@ func _draw() -> void:
 					for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 						_art_px(a + d, Color(0.03, 0.03, 0.06))
 					_art_px(a, m.color)
+	_draw_roster(map_radius_art)
+	if expanded and not _hover.is_empty():
+		var at: Vector2 = size * 0.5 + (_hover.art as Vector2) * PixelArt.SCALE + Vector2(10, -10)
+		var text: String = _hover.label
+		var font := UIStyle.font()
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_rect(Rect2(at + Vector2(-6, -20), Vector2(width + 12, 28)), Color(0.04, 0.05, 0.08, 0.85))
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIStyle.GOLD)
 	# North marker just inside the thin rim.
 	var north := _to_art(Vector2(0, -1)).normalized() * (_art_pixels * 0.5 * _map_edge - 3.0)
 	PixelArt.draw_tiny(self, ((size / PixelArt.SCALE * 0.5).floor() + north.floor() - Vector2(1, 2)) * PixelArt.SCALE,
 			"N", UIStyle.GOLD, PixelArt.SCALE)
 	_draw_facing_arrow()
+
+
+## Everyone else on this Surface (RealmTravel's roster), as small gold dots.
+func _draw_roster(map_radius_art: float) -> void:
+	for entry: Array in _roster():
+		var a := _to_art(Vector2(float(entry[2]) - _center.x, float(entry[3]) - _center.y))
+		if a.length() >= map_radius_art - 1.0: continue
+		var point: Vector2 = size * 0.5 + a * PixelArt.SCALE
+		draw_circle(point, 4.5, Color("101522"))
+		draw_circle(point, 3.2, PLAYER_DOT)
+
+
+func _roster() -> Array:
+	if not Net.is_client() or Net.client == null: return []
+	var me := social.my_name if is_instance_valid(social) else ""
+	return Net.client.roster.filter(func(e: Array) -> bool: return str(e[1]) != me)
+
+
+## The big map: rest on a beacon or a player to see its name, click to go there.
+func _gui_input(event: InputEvent) -> void:
+	if not expanded: return
+	if event is InputEventMouseMotion:
+		var was := _hover.duplicate()
+		_hover = _pick((event as InputEventMouseMotion).position)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not _hover.is_empty() else Control.CURSOR_ARROW
+		if _hover != was: queue_redraw()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var pick := _pick((event as InputEventMouseButton).position)
+		accept_event()
+		if pick.is_empty() or not Net.is_client() or Net.client == null: return
+		if pick.has("beacon"): Net.client.send_action("beacon", [int(pick.beacon)])
+		elif pick.has("player"): Net.client.send_action("map_tp", [str(pick.player)])
+
+
+func _pick(mouse: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := 6.0  # art pixels
+	var art_at := (mouse - size * 0.5) / PixelArt.SCALE
+	for m: Dictionary in markers:
+		if str(m.get("kind", "")) != "beacon": continue
+		var a := _to_art(Vector2(m.pos.x - _center.x, m.pos.z - _center.y))
+		if a.distance_to(art_at) < best_d:
+			best_d = a.distance_to(art_at)
+			best = {label = "%s - click to travel" % str(m.get("label", "Beacon")), art = a, beacon = m.beacon}
+	for entry: Array in _roster():
+		var a := _to_art(Vector2(float(entry[2]) - _center.x, float(entry[3]) - _center.y))
+		if a.distance_to(art_at) < best_d:
+			best_d = a.distance_to(art_at)
+			best = {label = "%s - click to teleport" % str(entry[1]), art = a, player = str(entry[1])}
+	return best
 
 
 ## The rocket marker: red nose and fins, white body, a blue porthole and a

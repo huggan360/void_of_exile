@@ -527,14 +527,56 @@ def main():
     log("haunted swamp...")
     no_farms(W)
     haunted_swamp(W)
+    log("beacons...")
+    beacons(W)
+    log("stair rails and bridge decks...")
+    stair_rails(W)
+    deck_finish(W)
     log("materials...")
     materials(W)
     log("flora...")
     flora = forest(W)
     write(W, flora)
+    if DEBUG_CUTS:
+        DEBUG_CUTS.sort(key=lambda c: -abs(c[0]))
+        for c in DEBUG_CUTS[:30]:
+            log("  cut %+.1f m at (%d, %d) flag %d len %d" % c)
 
 
 # --------------------------------------------------------------------------------------
+
+BEACON_NAMES = {WOODS: "The Heartwoods", FOSEN: "Fosen", DOOM: "Doom", DESERT: "The Sunreach", DEEP_DESERT: "The Deep Desert",
+                BLUELAY: "Bluelay", JUNGLE: "The Jungle", DEEP_DARK: "The Deep Dark"}
+
+
+def beacons(W):
+    """A travel beacon in each biome (docs/ENDGAME.md, section 5): a few metres off a road, on level
+    open ground, as near the biome's main anchor as there is such a spot. Clicking one on the big map
+    takes you there. Reads the world only (no random draws), so nothing else in the bake moves."""
+    road = (W.flags & F_ROAD).astype(bool)
+    from_road = distance_to(road, 8)
+    gy, gx = np.gradient(W.rel)
+    steep = np.hypot(gx, gy)
+    busy = ((W.flags & (F_TOWN | F_FIELD | F_RIVER | F_LAKE | F_BRIDGE)) != 0) | (W.occupied == 2) | (W.water > 0) | ~W.land
+    W.json["beacons"] = []
+    zz, xx = np.mgrid[0:N, 0:N]
+    for b in BIOME_LIST:
+        ax, az = ANCHORS[b][0][0], ANCHORS[b][0][1]
+        near = (W.biome == b) & ~busy & (steep < 0.2)
+        spots = near & (from_road >= 3) & (from_road <= 5)
+        if not spots.any():
+            spots = near
+        if not spots.any():
+            log("  no beacon spot for biome %d" % b)
+            continue
+        d = np.where(spots, (xx - HALF + 0.5 - ax) ** 2 + (zz - HALF + 0.5 - az) ** 2, np.inf)
+        pz, px = np.unravel_index(int(np.argmin(d)), d.shape)
+        x, z = int(px - HALF), int(pz - HALF)
+        W.json["beacons"].append({"biome": int(b), "name": BEACON_NAMES[b], "at": [x, z], "height": int(round(SEA + float(W.rel[pz, px])))})
+        # A little clearing round it: no trees or bushes on the beacon.
+        W.flags[max(pz - 3, 0):pz + 4, max(px - 3, 0):px + 4] |= F_CLEAR
+    log("  beacons %d" % len(W.json["beacons"]))
+
 
 def rivers(W):
     h4 = block_mean(W.rel, C)
@@ -678,6 +720,8 @@ def rivers(W):
 
 CLIMB = 1.2  # meters between neighbouring cells the player can still step over
 STAIR_REACH = 18  # meters a stair may span to reach a cut-off plateau
+STAIR_GRADE = 0.75  # rise per metre of a flight
+STAIR_SPACING = 22.0  # no second flight within this of another
 ISLAND_REACH = 170  # meters a rope bridge may span to an island
 
 
@@ -758,7 +802,10 @@ def connect_land(W):
                 continue
             bz, bx = divmod(k, N)
             az, ax = divmod(int(origin.flat[k]), N)
-            if carve_stairs(W, (ax - HALF + 0.5, az - HALF + 0.5), (bx - HALF + 0.5, bz - HALF + 0.5)):
+            end = (bx - HALF + 0.5, bz - HALF + 0.5)
+            if any(math.hypot(end[0] - s["points"][-1][0], end[1] - s["points"][-1][1]) < STAIR_SPACING for s in W.json["stairs"]):
+                continue
+            if carve_stairs(W, (ax - HALF + 0.5, az - HALF + 0.5), end):
                 made += 1
         stairs += made
         if made == 0:
@@ -786,38 +833,86 @@ def connect_land(W):
 
 
 def carve_stairs(W, a, b):
-    """A narrow path with wooden stairs from a (reachable ground) up or down a
-    stone wall to b (a cut-off plateau), cut into the rock with railings."""
-    ha = float(W.rel[pix(*a)])
-    hb = float(W.rel[pix(*b)])
-    dx, dz = b[0] - a[0], b[1] - a[1]
-    length = math.hypot(dx, dz)
-    if length < 0.5:
+    """Wooden stairs from a (reachable ground) to b (a cut-off plateau) over a
+    stone wall. The flight is built out from the wall on the lower side, as a
+    ramp that ends level with the edge, so the plateau is never cut into; its
+    sides slope down to the ground. Rails come at the end (stair_rails)."""
+    lo, hi = (a, b) if W.rel[pix(*a)] <= W.rel[pix(*b)] else (b, a)
+    h_lo = float(W.rel[pix(*lo)])
+    h_hi = float(W.rel[pix(*hi)])
+    dx, dz = hi[0] - lo[0], hi[1] - lo[1]
+    gap = math.hypot(dx, dz)
+    if gap < 0.5:
         return False
-    ux, uz = dx / length, dz / length
-    run = max(length + 2.0, abs(hb - ha) / 0.8 + 2.0)
-    start = (a[0] - ux * 1.5, a[1] - uz * 1.5)
-    pts = [(start[0] + ux * t, start[1] + uz * t) for t in np.arange(0, run + 1.5, 0.5)]
+    ux, uz = dx / gap, dz / gap
+    rise = h_hi - h_lo
+    run = max(gap, rise / STAIR_GRADE)  # horizontal length of the flight
+    top = (hi[0] + ux * 1.0, hi[1] + uz * 1.0)  # a step onto the plateau
+    foot = (hi[0] - ux * run, hi[1] - uz * run)
+    pts = [(foot[0] + ux * s, foot[1] + uz * s) for s in np.arange(0, run + 1.0 + 0.01, 0.5)]
     for x, z in pts:
         q = pix(x, z)
         if W.water[q] > 0 or W.occupied[q] == 2 or not W.land[q]:
             return False
-    heights = np.interp(np.linspace(0, 1, len(pts)), [0, 1.5 / (run + 1.5), 1], [ha, ha, hb]).astype(np.float32)
-    half = 0.8
-    rows, cols, dist, val, along = segments_field(pts, half + 0.8, list(range(len(pts))))
+    h_foot = float(W.rel[pix(*foot)])
+    heights = np.array([h_foot + (h_hi - h_foot) * min(1.0, i * 0.5 / max(run, 0.5)) for i in range(len(pts))], np.float32)
+    half = 0.9
+    reach = half + 1.0 + max(0.0, rise) * SLOPE_RUN
+    rows, cols, dist, val, along = segments_field(pts, reach, list(range(len(pts))))
     idx = np.clip(np.round(val).astype(int), 0, len(pts) - 1)
+    target = heights[idx]
     core = dist < half
-    W.rel[rows[core], cols[core]] = heights[idx[core]]
-    band = ~core
-    t = smoothstep(half, half + 0.8, dist[band])
-    W.rel[rows[band], cols[band]] = W.rel[rows[band], cols[band]] * t + heights[idx[band]] * (1 - t)
+    here = W.rel[rows, cols]
+    W.rel[rows[core], cols[core]] = target[core]
+    band = ~core & (W.occupied[rows, cols] < 2) & (W.water[rows, cols] <= 0)
+    width = np.maximum(1.0, np.abs(target[band] - here[band]) * SLOPE_RUN)
+    t = smoothstep(half, half + width, dist[band])
+    # Only build up toward the flight (an embankment); never lower the plateau.
+    blended = here[band] * t + target[band] * (1 - t)
+    W.rel[rows[band], cols[band]] = np.maximum(here[band], blended)
     W.material[rows[core], cols[core]] = M_STAIRS
     W.flags[rows[core], cols[core]] |= F_TRAIL
     W.occupied[rows[core], cols[core]] = np.maximum(W.occupied[rows[core], cols[core]], 1)
     W.json["stairs"].append({"points": [[round(p[0], 2), round(p[1], 2)] for p in pts],
-                             "heights": [round(float(SEA + h), 2) for h in heights]})
-    rails(W, pts, half + 0.2, [float(h) for h in heights], 1.5)
+                             "heights": [round(float(SEA + h), 2) for h in heights], "rail": round(half + 0.2, 2)})
     return True
+
+
+def deck_finish(W):
+    """Bridge decks meet the finished ground: where a deck runs over dry land
+    (its approaches) it lies on the ground, easing up to the span over the
+    water at most 0.35 m per metre, so there is no step at either end. Then
+    its rails, over the span."""
+    for beam in W.json["beams"]:
+        if not beam.get("deck"):
+            continue
+        line = beam["line"]
+        heights = []
+        dry = []
+        for x, z, y in line:
+            q = pix(x, z)
+            ground = SEA + float(W.rel[q])
+            wet = W.water[q] > 0 or not W.land[q]
+            dry.append(not wet)
+            heights.append(ground if not wet else max(y, ground))
+        for _ in range(2):
+            for i in range(1, len(heights)):
+                if dry[i]: heights[i] = max(heights[i], heights[i - 1] - 0.35)
+            for i in range(len(heights) - 2, -1, -1):
+                if dry[i]: heights[i] = max(heights[i], heights[i + 1] - 0.35)
+        beam["line"] = [[p[0], p[1], round(h, 2)] for p, h in zip(line, heights)]
+        a, b = beam.pop("span", [0, len(line) - 1])
+        rails(W, [(p[0], p[1]) for p in line[a:b + 1]], beam.pop("rail", 1.0), [h - SEA for h in heights[a:b + 1]], 1.6)
+
+
+def stair_rails(W):
+    """Posts and handrails on every flight, from the finished ground (later
+    roads and bridges may have reshaped it), so no rail hangs in the air."""
+    for s in W.json["stairs"]:
+        pts = [tuple(p) for p in s["points"]]
+        hs = [float(W.rel[pix(*p)]) for p in pts]
+        s["heights"] = [round(SEA + h, 2) for h in hs]
+        rails(W, pts, s.pop("rail", 1.0), hs, 1.5)
 
 
 def rope_bridge(W, a, b, labels, main, comp):
@@ -1188,6 +1283,11 @@ def lane(W, start, angle, length, step=2.0, max_slope=0.42):
     return pts
 
 
+DEBUG_CUTS = [] if os.environ.get("BAKE_DEBUG") else None
+SLOPE_RUN = 2.2  # metres of slope per metre a path cuts or fills
+SLOPE_REACH = 10.0  # the most a path's slope reaches past its shoulder
+
+
 def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck_over_water=True, stairs_grade=None,
                record=None):
     """Grades a path into the terrain: a smoothed height profile with a
@@ -1236,7 +1336,7 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
         steep = diff > stairs_grade
         steep = np.convolve(steep.astype(float), np.ones(5), mode="same") > 0
         prof = np.where(steep, raw, prof)
-    rows, cols, dist, val, along = segments_field(pts, half + shoulder, list(range(len(pts))))
+    rows, cols, dist, val, along = segments_field(pts, half + shoulder + SLOPE_REACH, list(range(len(pts))))
     idx = np.clip(np.round(val).astype(int), 0, len(pts) - 1)
     target = prof[idx]
     is_over = over[idx]
@@ -1250,10 +1350,19 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
         W.water[br, bc] = 0
         W.flags[br, bc] &= ~np.uint8(F_RIVER | F_LAKE)
     cut = core & ~is_over & (W.water[rows, cols] <= 0) & ~brush
+    if DEBUG_CUTS is not None and cut.any():
+        change = target[cut] - W.rel[rows[cut], cols[cut]]
+        k = int(np.argmax(np.abs(change)))
+        DEBUG_CUTS.append((float(change[k]), int(cols[cut][k]) - HALF, int(rows[cut][k]) - HALF, flag, len(pts)))
     W.rel[rows[cut], cols[cut]] = target[cut]
+    # Cuts and fills slope back to the land at about 1:2 (never a wall beside the
+    # road); past the usual shoulder they leave towns, buildings and other paths be.
     band = (dist >= half) & ~is_over & (W.water[rows, cols] <= 0)
-    t = smoothstep(half, half + shoulder, dist[band])
-    W.rel[rows[band], cols[band]] = W.rel[rows[band], cols[band]] * t + target[band] * (1 - t)
+    here = W.rel[rows[band], cols[band]]
+    width = np.maximum(shoulder, np.abs(target[band] - here) * SLOPE_RUN)
+    keep = (dist[band] > half + shoulder) & ((W.occupied[rows[band], cols[band]] > 0) | ((W.flags[rows[band], cols[band]] & F_TOWN) != 0))
+    t = np.where(keep, 1.0, smoothstep(half, half + width, dist[band]))
+    W.rel[rows[band], cols[band]] = here * t + target[band] * (1 - t)
     mat = np.full(cut.sum(), material, np.uint8)
     if stairs_grade is not None:
         mat[steep[idx][cut]] = M_STAIRS
@@ -1265,22 +1374,22 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     if deck_over_water and over.any():
         runs = runs_of(over)
         for a, b in runs:
-            a0, b0 = max(a - 2, 0), min(b + 2, len(pts) - 1)
+            a0, b0 = max(a - 5, 0), min(b + 5, len(pts) - 1)
             seg = pts[a0:b0 + 1]
             # The deck follows the graded road, so it meets the ground at both
             # ends without a step.
             heights = [float(prof[i]) for i in range(a0, b0 + 1)]
             W.json["beams"].append({"line": [[round(p[0], 2), round(p[1], 2), round(SEA + h, 2)] for p, h in zip(seg, heights)],
-                                    "width": round(half * 2 + 0.6, 2), "thick": 0.5, "block": "planks", "deck": True})
-            rails(W, pts[a:b + 1], half + 0.25, [float(prof[i]) for i in range(a, b + 1)], 1.6)
+                                    "width": round(half * 2 + 0.6, 2), "thick": 0.5, "block": "planks", "deck": True,
+                                    "rail": round(half + 0.25, 2), "span": [a - a0, b - a0]})
     if stairs_grade is not None and steep.any():
         for a, b in runs_of(steep):
             if b - a < 2:
                 continue
             seg = pts[a:b + 1]
             W.json["stairs"].append({"points": [[round(p[0], 2), round(p[1], 2)] for p in seg],
-                                     "heights": [round(float(SEA + prof[i]), 2) for i in range(a, b + 1)]})
-            rails(W, seg, half + 0.2, [float(prof[i]) for i in range(a, b + 1)], 1.5)
+                                     "heights": [round(float(SEA + prof[i]), 2) for i in range(a, b + 1)],
+                                     "rail": round(half + 0.2, 2)})
     if record is not None:
         record["points"] = [[round(p[0], 2), round(p[1], 2)] for p in pts[::2]]
     return prof

@@ -34,6 +34,18 @@ the bake is deterministic, so an unchanged baker reproduces it byte for byte). `
 land, `WorldServer.MAP_SEED` places trees, obstacles, packs and features. Campaign anchors can name
 `{glade = "<town>"}` or `{glade = "<town>", along = 0.4}`.
 
+Getting round (2026-11-25): each biome has a travel beacon (the baker's `beacons` pass: a few metres off a road,
+level ground, near the biome's main anchor; IslandWorld draws a solid obelisk with a crystal and a pillar of
+light). On the big map (M) everyone on the Surface shows as a gold dot (RealmTravel's roster, every 2 s); rest on
+a beacon or a player to see the name, click to go there (server actions `beacon` / `map_tp`, one shared 10 s
+cooldown). Town markers show only towns with a steward (where you can set home), and your home.
+
+Paths: a road's cut or fill slopes back to the land at about 1:2 (`SLOPE_RUN`), never a wall beside it. Stairs
+up stone walls are built out from the wall on the low side as a ramp that ends level with the plateau edge (the
+plateau is never cut into), at most one flight per 22 m of wall. Stair rails and bridge decks are fitted to the
+finished ground at the end of the bake (`stair_rails`, `deck_finish`), so nothing hangs in the air; decks reach
+five metres past the water and lie on the ground at their ends.
+
 On foot, V switches between overhead and over the shoulder (no first person outdoors); depth of field keeps
 the area round the character sharp.
 
