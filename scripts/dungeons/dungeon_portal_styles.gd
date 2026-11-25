@@ -4,6 +4,10 @@ extends Node3D
 ## DungeonPortal owns travel and lifetime. This node only draws and animates.
 ## Pieces: {at, size, color, glow, move, a (phase), r (radius), h (height), s (speed)}
 ## Legacy hole dressing remains available to callers using its shape names.
+enum { ARCH, POINTED, RECT, OVAL, DIAMOND, KEYHOLE, RIFT }
+## The endgame gates are built this much larger than the rest.
+const LARGE := ["oak_gate", "horn_gate"]
+const LARGE_SCALE := 1.3
 const UPRIGHT := {
 	sunken_court = "sun_gate",
 	cinder_depths = "lava_gate",
@@ -11,7 +15,6 @@ const UPRIGHT := {
 	azure_grotto = "coral_gate",
 	drowned_spire = "bell_gate",
 	theory_of_everything = "cube_gate",
-	sporewomb = "mushroom_gate",
 	saltbone_wreck = "rib_gate",
 	jade_ziggurat = "jade_gate",
 	afterlife = "veil_gate",
@@ -38,6 +41,8 @@ var _t := 0.0
 var _upright := false
 var _solid_index: Array[int] = []
 var _lit_index: Array[int] = []
+var _open := {}
+var _swirl_mat: ShaderMaterial
 
 
 func _init(p_style: Dictionary) -> void:
@@ -55,7 +60,6 @@ func _ready() -> void:
 		"coral_gate": _upright_azure_grotto()
 		"bell_gate": _upright_drowned_spire()
 		"cube_gate": _upright_theory_of_everything()
-		"mushroom_gate": _upright_sporewomb()
 		"rib_gate": _upright_saltbone_wreck()
 		"jade_gate": _upright_jade_ziggurat()
 		"veil_gate": _upright_afterlife()
@@ -87,11 +91,14 @@ func _ready() -> void:
 		else: _solid_index.append(i)
 	_solid.multimesh.instance_count = _solid_index.size()
 	_lit.multimesh.instance_count = _lit_index.size()
-	for k in _solid_index.size(): _solid.multimesh.set_instance_color(k, _pieces[_solid_index[k]].color)
+	for k in _solid_index.size(): _solid.multimesh.set_instance_color(k, _linear(_pieces[_solid_index[k]].color))
 	for k in _lit_index.size(): _lit.multimesh.set_instance_color(k, _pieces[_lit_index[k]].color)
 	_light = OmniLight3D.new()
 	_light.light_color = style.get("glow", Color.WHITE)
-	_light.omni_range = 5.0 if _upright else r * 4.0
+	_light.omni_range = (4.0 if _upright else r * 4.0)
+	if str(style.get("shape", "")) in LARGE:
+		scale = Vector3.ONE * LARGE_SCALE
+		_light.omni_range = 6.0
 	_light.position.y = 1.2
 	_light.shadow_enabled = false
 	add_child(_light)
@@ -112,6 +119,7 @@ func _batch(glow: bool) -> MultiMeshInstance3D:
 		m.emission = Color.WHITE
 		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		m.emission_energy_multiplier = 0.35
+		m.vertex_color_is_srgb = _upright
 		batch.material_override = m
 	else:
 		var m := ShaderMaterial.new()
@@ -127,10 +135,13 @@ func update(delta: float, opening: float, growth: float, fade := 1.0) -> void:
 	_t += delta
 	_light.light_energy = 1.6 * growth * fade * (0.85 + 0.15 * sin(_t * 2.3))
 	var brightness := fade * opening if _upright else 1.0
+	if _swirl_mat:
+		_swirl_mat.set_shader_parameter("opening", opening)
+		_swirl_mat.set_shader_parameter("fade", fade)
 	for k in _solid_index.size():
 		var piece := _pieces[_solid_index[k]]
 		_solid.multimesh.set_instance_transform(k, _transform(piece, opening, growth))
-		_solid.multimesh.set_instance_color(k, piece.color.darkened(1.0 - brightness))
+		_solid.multimesh.set_instance_color(k, _linear(piece.color.darkened(1.0 - brightness)))
 	for k in _lit_index.size():
 		var piece := _pieces[_lit_index[k]]
 		_lit.multimesh.set_instance_transform(k, _transform(piece, opening, growth))
@@ -143,13 +154,27 @@ func update(delta: float, opening: float, growth: float, fade := 1.0) -> void:
 		_lit.multimesh.set_instance_color(k, color.darkened(1.0 - brightness * pulse))
 
 
+## Gate colours are written as sRGB hex; the voxel shader reads instance colours as linear.
+func _linear(c: Color) -> Color:
+	return c.srgb_to_linear() if _upright else c
+
+
 func _transform(p: Dictionary, opening: float, growth: float) -> Transform3D:
 	var at: Vector3 = p.at
 	var size: Vector3 = p.size
 	var basis := Basis.IDENTITY
 	var phase: float = p.get("a", 0.0)
 	var speed: float = p.get("s", 1.0)
+	if p.has("rot"): basis = p.rot
 	match str(p.get("move", "")):
+		"turn":
+			var q := Basis(Vector3.UP, _t * speed + phase)
+			at = p.pivot + q * Vector3(p.local)
+			basis = q * basis
+		"swing":
+			var q := Basis(Vector3.FORWARD, sin(_t * speed + phase) * float(p.get("h", 0.15)))
+			at = p.pivot + q * Vector3(p.local)
+			basis = q
 		"orbit":
 			var a := phase + _t * speed
 			var r: float = p.get("r", 1.0) * lerpf(0.6, 1.0, opening)
@@ -476,38 +501,6 @@ func _heart_gate(r: float) -> void:
 
 # --- Upright gates: fixed metre dimensions, independent of the old hole radius. ---
 
-func _gate_membrane(colors: Array, profile := "round") -> void:
-	# Nine thin voxel ribbons, tiled into six rippling bands. Both faces are lit.
-	for x in 9:
-		var xx := (x - 4) * 0.245
-		var bottom := 0.06
-		var top := 2.0 + sqrt(maxf(0.0, 1.0 - pow(xx / 1.34, 2.0)))
-		if profile == "point": top = 3.0 - absf(xx) * 0.746
-		if profile == "square": top = 2.63
-		if profile == "circle":
-			var arc := sqrt(maxf(0.0, 1.0 - pow(xx / 1.2, 2.0)))
-			bottom = 1.65 - 1.4 * arc
-			top = 1.65 + 1.4 * arc
-		if profile == "rift": top = 2.95 - absf(xx) * 0.08
-		for y in 6:
-			var h := (top - bottom) / 6.0
-			var at := Vector3(xx, bottom + (y + 0.5) * h, 0)
-			var color: Color = colors[0].lerp(colors[1], 0.5 + 0.38 * sin(x * 0.72 - y * 0.63))
-			_add(at, Vector3(0.25, h + 0.012, 0.045), color.darkened(0.22), true,
-				{move = "pulse", membrane = true, tint = colors[1].darkened(0.16), s = 1.6, a = x * 0.52 - y * 0.65})
-		var line_y := lerpf(bottom, top, 0.28 + 0.055 * (x % 5))
-		_add(Vector3(xx, line_y, 0.07), Vector3(0.20, 0.055, 0.025), colors[x % colors.size()], true,
-			{move = "bob", h = 0.13, s = 1.6, a = x * 0.5})
-	for k in 12:
-		_add(Vector3((k % 7 - 3) * 0.28, 0, 0.13 + (k % 3) * 0.12), Vector3(0.045, 0.09, 0.045), colors[k % colors.size()], true,
-			{move = "rise", h = 3.25, s = 0.14 + (k % 3) * 0.025, a = k / 12.0})
-	# A little threshold pad, never a dark disc. Front/back breaks show the way in.
-	for k in 16:
-		var a := TAU * k / 16.0
-		_add(Vector3(cos(a) * 1.15, 0.035, sin(a) * 0.72), Vector3(0.16, 0.035, 0.12), colors[k % colors.size()], true,
-			{move = "pulse", s = 1.8, a = k * 0.3})
-
-
 func _gate_arch(color: Color, pointed := false) -> void:
 	for side in [-1.0, 1.0]:
 		_add(Vector3(side * 1.34, 0.12, 0), Vector3(0.62, 0.24, 0.68), color.lightened(0.08))
@@ -529,260 +522,10 @@ func _gate_lantern(at: Vector3, color: Color, metal: Color) -> void:
 	_add(at, Vector3(0.18, 0.26, 0.16), color, true, {move = "pulse", s = 4.3, a = at.x})
 
 
-func _upright_sunken_court() -> void:
-	var sand := Color("d6b77a")
-	var gold := Color("ffcf58")
-	_gate_arch(sand)
-	_gate_membrane([Color("e2b45a"), Color("f07f9e")])
-	for side in [-1.0, 1.0]:
-		for y in 5:
-			var at := Vector3(side * 1.34, 0.52 + y * 0.34, 0.27)
-			_add(at, Vector3(0.08, 0.20, 0.035), gold, true, {move = "pulse", s = 1.5, a = y})
-			_add(at + Vector3(side * 0.06, 0.04, 0), Vector3(0.18, 0.045, 0.035), gold, true)
-		_add(Vector3(side * 1.5, 2.65, 0), Vector3(0.24, 0.16, 0.65), sand)
-	# A sandstone sun-disc and a ring of square gold rays at the crown.
-	_add(Vector3(0, 3.08, 0.31), Vector3(0.42, 0.42, 0.14), gold, true, {move = "pulse", s = 1.8})
-	for k in 12:
-		var a := TAU * k / 12.0
-		_add(Vector3(cos(a) * 0.37, 3.08 + sin(a) * 0.37, 0.29), Vector3(0.11, 0.14, 0.13), gold)
-
-
-func _upright_cinder_depths() -> void:
-	var rock := Color("201a26")
-	_gate_arch(rock)
-	_gate_membrane([Color("ff6a1f"), Color("ffd24a")])
-	for side in [-1.0, 1.0]:
-		for y in 7:
-			_add(Vector3(side * (1.34 + 0.04 * (y % 2)), 0.35 + y * 0.38, 0.27), Vector3(0.07, 0.28, 0.035), Color("ff5a12"), true,
-				{move = "pulse", s = 3.1, a = y * 0.6})
-		for k in 3:
-			_add(Vector3(side * (0.65 + k * 0.3), 2.64 - k * 0.16, 0.22), Vector3(0.08, 0.3 + k * 0.11, 0.08), Color("ff9a28"), true,
-				{move = "bob", h = 0.09, s = 2.3, a = k})
-		_add(Vector3(side * 1.65, 0.09, 0.15), Vector3(0.55, 0.10, 0.64), Color("ff5a12"), true, {move = "pulse", s = 2.4})
-	for k in 7:
-		_add(Vector3((k - 3) * 0.27, 3.1 + 0.1 * (k % 2), 0), Vector3(0.2, 0.32, 0.28), rock)
-
-
-func _upright_cinder_depths_encore() -> void:
-	var bark := Color("49281c")
-	_gate_membrane([Color("ff3b0f"), Color("ffe066")], "point")
-	for side in [-1.0, 1.0]:
-		for y in 11:
-			var t := y / 10.0
-			var at := Vector3(side * (1.38 - 0.65 * pow(t, 3.0)), 0.17 + t * 2.95, 0)
-			_add(at, Vector3(0.38 - t * 0.12, 0.35, 0.46), bark.lightened(0.06 * (y % 3)))
-			_add(at + Vector3(0, 0, 0.24), Vector3(0.06, 0.23, 0.04), Color("ff7a1a"), true, {move = "pulse", s = 3.7, a = y})
-		for k in 5:
-			_add(Vector3(side * (1.45 + k * 0.12), 0.12 - k * 0.01, k * 0.16), Vector3(0.26, 0.19, 0.29), bark)
-			_add(Vector3(side * (1.3 + k * 0.11), 2.0 + k * 0.27, -0.04), Vector3(0.16, 0.36, 0.20), bark)
-			_add(Vector3(side * (1.3 + k * 0.11), 2.22 + k * 0.24, -0.03), Vector3(0.11, 0.30, 0.11), Color("ff681c"), true,
-				{move = "pulse", s = 4.6, a = k})
-	for k in 7:
-		_add(Vector3((k - 3) * 0.25, 3.07 + 0.16 * sin(k * 0.5), 0), Vector3(0.3, 0.24, 0.4), bark)
-
-
-func _upright_azure_grotto() -> void:
-	_gate_membrane([Color("3ad1ff"), Color("9be8ff")], "circle")
-	for k in 30:
-		var a := TAU * k / 30.0
-		var at := Vector3(cos(a) * 1.38, 1.65 + sin(a) * 1.46, 0)
-		_add(at, Vector3(0.30, 0.30, 0.46), Color("34647c").lightened(0.08 * (k % 3)))
-		if k % 3 == 0:
-			_add(at + Vector3(0, 0.10, 0.27), Vector3(0.14, 0.44, 0.14), Color("9be8ff"), true, {move = "pulse", s = 2.0, a = k})
-	for side in [-1.0, 1.0]:
-		for k in 5:
-			var at := Vector3(side * (1.35 + k * 0.11), 0.2 + k * 0.11, 0.15)
-			_add(at, Vector3(0.14, 0.4 + k * 0.08, 0.18), Color("f07f9e"))
-			_add(at + Vector3(side * 0.12, 0.14, 0), Vector3(0.30, 0.12, 0.16), Color("f7aaa9"))
-
-
-func _upright_drowned_spire() -> void:
-	var stone := Color("344967")
-	_gate_membrane([Color("2b6cff"), Color("d6e6ff")], "square")
-	for side in [-1.0, 1.0]:
-		for y in 9:
-			_add(Vector3(side * 1.36, 0.15 + y * 0.3, 0), Vector3(0.48, 0.3, 0.63), stone.lightened(0.055 * (y % 2)))
-		for k in 3:
-			_add(Vector3(side * (1.58 + k * 0.10), 0.16 + k * 0.17, 0.08), Vector3(0.20, 0.36, 0.60), Color("24605f"))
-	_add(Vector3(0, 2.82, 0), Vector3(3.18, 0.26, 0.7), stone)
-	_add(Vector3(0, 3.42, 0), Vector3(3.18, 0.18, 0.74), stone)
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 0.52, 3.12, 0), Vector3(0.13, 0.5, 0.30), stone)
-	# Bronze bell hangs in the open belfry above the door.
-	_add(Vector3(0, 3.16, 0.08), Vector3(0.42, 0.32, 0.34), Color("998453"))
-	_add(Vector3(0, 3.0, 0.08), Vector3(0.62, 0.09, 0.46), Color("c3ab6c"))
-	_add(Vector3(0, 2.97, 0.08), Vector3.ONE * 0.09, Color("d6e6ff"), true, {move = "bob", h = 0.04, s = 1.2})
-	for k in 8:
-		_add(Vector3((k % 2 * 2 - 1) * 1.65, 0, 0.22), Vector3.ONE * 0.10, Color("9be8ff"), true,
-			{move = "rise", h = 3.5, s = 0.12, a = k / 8.0})
-
-
-func _upright_theory_of_everything() -> void:
-	_gate_membrane([Color("67f0ff"), Color("ef70ff")], "circle")
-	for k in 24:
-		var a := TAU * k / 24.0
-		var at := Vector3(cos(a) * 1.40, 1.65 + sin(a) * 1.44, 0)
-		var color := Color("67f0ff") if k % 2 else Color("ef70ff")
-		_add(at, Vector3.ONE * 0.27, Color("42516f"), false, {move = "spin", s = 0.28, a = a})
-		_add(at + Vector3(0, 0, 0.18), Vector3.ONE * 0.12, color, true, {move = "spin", s = -0.5, a = a})
-	for k in 4:
-		_add(Vector3(0, 0.30 + k * 0.78, 0), Vector3.ONE * 0.11, Color("ef70ff") if k % 2 else Color("67f0ff"), true,
-			{move = "orbit", r = 1.78, s = 0.33 if k % 2 else -0.27, a = k * PI * 0.5})
-
-
-func _upright_sporewomb() -> void:
-	_gate_membrane([Color("ffb347"), Color("6fe8d6")], "square")
-	for side in [-1.0, 1.0]:
-		for y in 8:
-			_add(Vector3(side * (1.35 + 0.035 * sin(y)), 0.18 + y * 0.32, 0), Vector3(0.45 - y * 0.014, 0.34, 0.54), Color("d8cdb0").darkened(0.025 * (y % 3)))
-		for k in 3:
-			var at := Vector3(side * (1.5 + k * 0.14), 0.22 + k * 0.25, 0.22)
-			_add(at, Vector3(0.45, 0.12, 0.40), Color("c47a2c"))
-			_add(at - Vector3(0, 0.07, 0), Vector3(0.38, 0.025, 0.34), Color("6fe8d6"), true)
-	# Broad, terraced mushroom cap with teal gills and pale speckles.
-	for k in 4:
-		_add(Vector3(0, 2.67 + k * 0.18, 0), Vector3(3.6 - k * 0.55, 0.20, 0.9 - k * 0.13), Color("c47a2c").lightened(k * 0.055))
-	for x in 11:
-		_add(Vector3((x - 5) * 0.29, 2.57, 0.08), Vector3(0.055, 0.055, 0.74), Color("6fe8d6"), true, {move = "pulse", s = 1.1, a = x * 0.3})
-	for k in 7:
-		_add(Vector3((k - 3) * 0.42, 2.88 + 0.16 * (k % 2), 0.44 - (k % 2) * 0.08), Vector3(0.16, 0.10, 0.07), Color("f4d895"))
-
-
-func _upright_saltbone_wreck() -> void:
-	var bone := Color("b4b29a")
-	var wood := Color("5a4330")
-	_gate_membrane([Color("3fd8c8"), Color("f0b060")], "point")
-	# Three ribs in depth, joined by a keel across their crown.
-	for rib in 3:
-		var zz := (rib - 1) * 0.36
-		for side in [-1.0, 1.0]:
-			for k in 8:
-				var t := k / 7.0
-				_add(Vector3(side * (1.34 - pow(t, 2.7) * 1.22), 0.18 + t * 2.84, zz), Vector3(0.18, 0.40, 0.18), bone.darkened(0.1 * rib))
-	_add(Vector3(0, 3.03, 0), Vector3(0.24, 0.22, 1.28), wood)
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 1.4, 0.16, 0), Vector3(0.52, 0.25, 1.15), wood)
-		for y in [0.5, 1.3]:
-			_add(Vector3(side * 1.38, y, 0.12), Vector3(0.31, 0.065, 1.0), Color("65746a"))
-	_gate_lantern(Vector3(-1.56, 2.43, 0.42), Color("ffb860"), Color("3a3e3c"))
-	for k in 5:
-		_add(Vector3(1.43 + 0.06 * (k % 2), 0.36 + k * 0.32, 0.34), Vector3(0.14, 0.37, 0.08), Color("3f6a4a"))
-
-
-func _upright_jade_ziggurat() -> void:
-	var jade := Color("4a9a74")
-	_gate_arch(jade)
-	_gate_membrane([Color("3fbf7f"), Color("ffd060")])
-	for side in [-1.0, 1.0]:
-		for y in 7:
-			_add(Vector3(side * 1.34, 0.38 + y * 0.29, 0.28), Vector3(0.28, 0.10, 0.06), Color("ffd060"), true, {move = "pulse", s = 1.3, a = y * 0.6})
-		for k in 4:
-			_add(Vector3(side * (0.32 + k * 0.21), 3.14 - k * 0.08, -0.04), Vector3(0.14, 0.43 - k * 0.04, 0.12), Color("d8b04a"))
-	# A broad serpent mask, projecting toward the arriving player.
-	_add(Vector3(0, 3.12, 0.28), Vector3(0.64, 0.39, 0.60), jade)
-	_add(Vector3(0, 2.98, 0.55), Vector3(0.46, 0.14, 0.34), jade.darkened(0.18))
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 0.23, 3.17, 0.61), Vector3(0.10, 0.09, 0.055), Color("ffd060"), true)
-		_add(Vector3(side * 0.15, 2.89, 0.60), Vector3(0.065, 0.20, 0.065), Color("fff0b0"))
-
-
-func _upright_afterlife() -> void:
-	var stone := Color("69667f")
-	_gate_arch(stone, true)
-	_gate_membrane([Color("5ff0ff"), Color("e070ff"), Color("ffd27a")], "point")
-	for side in [-1.0, 1.0]:
-		for k in 5:
-			var at := Vector3(side * (1.30 - k * 0.21), 2.18 + k * 0.18, 0.30)
-			var h := 0.30 + 0.17 * (k % 3)
-			_add(at - Vector3(0, h * 0.5, 0), Vector3(0.09, h, 0.025), Color("b89cda"), true,
-				{move = "bob", h = 0.08, s = 0.85, a = k * 0.5})
-	_gate_lantern(Vector3(-1.56, 2.35, 0.35), Color("5ff0ff"), Color("302d48"))
-	_gate_lantern(Vector3(1.56, 2.35, 0.35), Color("e070ff"), Color("302d48"))
-	_gate_lantern(Vector3(0, 3.10, 0.32), Color("ffd27a"), Color("302d48"))
-	for k in 6:
-		_add(Vector3((k - 2.5) * 0.3, 0.18, 0.4), Vector3(0.14, 0.05, 0.20), Color("9676b3"), true, {move = "pulse", s = 0.8, a = k})
-
-
-func _upright_rimewake_barrow() -> void:
-	var rock := Color("4a5262")
-	_gate_membrane([Color("6ad0ff"), Color("a0ffd8"), Color("b08aff")], "square")
-	for side in [-1.0, 1.0]:
-		for y in 9:
-			_add(Vector3(side * (1.36 + 0.025 * (y % 3)), 0.15 + y * 0.30, 0), Vector3(0.52 - y * 0.015, 0.31, 0.60), rock.lightened(0.06 * (y % 2)))
-			_add(Vector3(side * 1.42, 0.18 + y * 0.30, 0.32), Vector3(0.12, 0.30, 0.06), Color("78b8da"))
-		_add(Vector3(side * 1.39, 2.89, 0), Vector3(0.52, 0.13, 0.64), Color("e8f0f8"))
-	_add(Vector3(0, 2.84, 0), Vector3(3.26, 0.36, 0.72), rock.lightened(0.12))
-	_add(Vector3(0, 3.06, 0), Vector3(3.30, 0.10, 0.74), Color("e8f0f8"))
-	for k in 7:
-		var at := Vector3((k - 3) * 0.39, 2.84, 0.38)
-		_add(at, Vector3(0.045, 0.23, 0.035), Color("6ad0ff"), true, {move = "pulse", s = 1.4, a = k})
-		_add(at + Vector3(0.05, 0.04, 0), Vector3(0.14, 0.045, 0.035), Color("a0ffd8"), true)
-		_add(Vector3((k - 3) * 0.43, 2.56 - 0.05 * (k % 3), 0.25), Vector3(0.10, 0.24 + 0.1 * (k % 3), 0.10), Color("c8e4ff"), true)
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 1.65, 0.34, 0.12), Vector3(0.22, 0.66, 0.27), Color("6ad0ff"), true)
-
-
-func _upright_glass_labyrinth() -> void:
-	var rainbow := [Color("ff8af0"), Color("7af0ff"), Color("fff07a"), Color("8aff9a"), Color("ffb07a"), Color("8a9aff")]
-	_gate_membrane([Color("fff0c0"), Color("ff8af0"), Color("7af0ff")], "point")
-	for side in [-1.0, 1.0]:
-		for y in 7:
-			var at := Vector3(side * 1.35, 0.32 + y * 0.34, 0)
-			_add(at, Vector3(0.29, 0.29, 0.31), Color("e6dab0"), false, {move = "bob", h = 0.035, s = 1.2, a = y * 0.35})
-			_add(at + Vector3(0, 0, 0.19), Vector3(0.08, 0.23, 0.05), rainbow[y % 6], true, {move = "pulse", s = 1.8, a = y})
-		for k in 6:
-			var at := Vector3(side * (1.23 - k * 0.23), 2.48 + k * 0.14, 0)
-			_add(at, Vector3(0.27, 0.30, 0.24), rainbow[k], true, {move = "spin", s = 0.16, a = k * 0.3})
-	for k in 4:
-		_add(Vector3((k - 1.5) * 0.2, 3.30, 0), Vector3(0.13, 0.36, 0.13), rainbow[k], true,
-			{move = "bob", h = 0.06, s = 0.9, a = k})
-
-
-func _upright_unlit_cathedral() -> void:
-	var stone := Color("2e2c36")
-	var glass := [Color("e04a8a"), Color("8a4ae0"), Color("4a6ae0"), Color("f0c04a")]
-	_gate_arch(stone, true)
-	_gate_membrane([Color("8a4ae0"), Color("e04a8a")], "point")
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 1.62, 1.28, -0.02), Vector3(0.19, 2.56, 0.58), stone)
-		for k in 3:
-			_add(Vector3(side * 1.62, 2.61 + k * 0.20, -0.02), Vector3(0.30 - k * 0.08, 0.23, 0.34 - k * 0.08), stone.lightened(0.1))
-		for k in 4:
-			var at := Vector3(side * (1.36 + (k % 2) * 0.32), 0.18 + (k % 3) * 0.12, 0.45 + k * 0.15)
-			_add(at, Vector3(0.07, 0.32, 0.07), Color("ece6d8"))
-			_add(at + Vector3.UP * 0.22, Vector3(0.05, 0.11, 0.05), Color("ffcf8a"), true, {move = "pulse", s = 8.0, a = k})
-	# Small rose window sits above head height, set into the pointed doorway.
-	_add(Vector3(0, 2.88, 0.31), Vector3(0.92, 0.92, 0.12), stone.darkened(0.25))
-	for k in 12:
-		var a := TAU * k / 12.0
-		_add(Vector3(cos(a) * 0.34, 2.88 + sin(a) * 0.34, 0.39), Vector3(0.15, 0.15, 0.035), glass[k % 4], true,
-			{move = "pulse", s = 0.9, a = k * 0.5})
-	_add(Vector3(0, 2.88, 0.39), Vector3(0.13, 0.13, 0.04), Color("fff0b0"), true)
-
-
-func _upright_starless_sepulchre() -> void:
-	var black := Color("141218")
-	var gold := Color("ffc24a")
-	_gate_membrane([gold, Color("fff0b0")], "rift")
-	# A split black monolith: its broad broken gold seam is the traversable opening.
-	for side in [-1.0, 1.0]:
-		for y in 10:
-			var inner := 1.14 + (0.05 if y % 3 == 0 else 0.0)
-			_add(Vector3(side * (inner + 0.26), 0.16 + y * 0.30, 0), Vector3(0.52, 0.31, 0.64), black.lightened(0.025 * (y % 3)))
-			_add(Vector3(side * inner, 0.16 + y * 0.30, 0.34), Vector3(0.055, 0.31, 0.035), gold, true, {move = "pulse", s = 0.9, a = y * 0.2})
-			if y % 3 == 0:
-				_add(Vector3(side * (inner + 0.27), 0.12 + y * 0.30, 0.34), Vector3(0.50, 0.035, 0.035), gold, true)
-	for k in 9:
-		_add(Vector3((k - 4) * 0.34, 3.10 + 0.04 * (k % 2), 0), Vector3(0.35, 0.34, 0.64), black)
-		_add(Vector3((k - 4) * 0.34, 3.00 + 0.04 * (k % 2), 0.34), Vector3(0.35, 0.04, 0.035), gold, true)
-	for k in 7:
-		_add(Vector3((k - 3) * 0.23, 3.43, 0), Vector3(0.13, 0.08, 0.13), gold, true, {move = "bob", h = 0.06, s = 0.7, a = k})
-
-
 func _upright_reliquary() -> void:
 	var oak := Color("493024")
 	var iron := Color("555665")
-	_gate_membrane([Color("ba304c"), Color("ffb64d")], "square")
+	_opening(RECT, Vector2(2.36, 2.66), [Color("2a0610"), Color("a8203c"), Color("ffb64d"), Color("ffe0a0")], {px = 0.07, arms = 3.0})
 	for side in [-1.0, 1.0]:
 		_add(Vector3(side * 1.36, 1.36, 0), Vector3(0.36, 2.72, 0.48), oak)
 		_add(Vector3(side * 1.36, 0.13, 0), Vector3(0.60, 0.26, 0.68), Color("777281"))
@@ -814,7 +557,8 @@ func _upright_hollow_heart() -> void:
 	var navy := Color("202a46")
 	var gold := Color("d9a94d")
 	_gate_arch(navy, true)
-	_gate_membrane([Color("78bade"), Color("e9faff")], "point")
+	_opening(POINTED, Vector2(2.24, 3.0), [Color("0a1430"), Color("5a9ad0"), Color("e9faff"), Color("ffd060")],
+		{shoulder = 0.68, curve = 1.0, px = 0.07, arms = 4.0, twist = 2.6})
 	for side in [-1.0, 1.0]:
 		for y in 7:
 			_add(Vector3(side * 1.19, 0.38 + y * 0.26, 0.28), Vector3(0.045, 0.26, 0.04), gold)
@@ -845,152 +589,428 @@ func _upright_hollow_heart() -> void:
 	_add(seal + Vector3(-0.15, -0.005, 0.085), Vector3(0.10, 0.065, 0.035), gold.lightened(0.2))
 
 
-func _upright_moonhollow() -> void:
-	var wood := Color("493b45")
-	var silver := Color("b7bdcf")
-	_gate_membrane([Color("788bc8"), Color("b5e5ff")], "square")
-	for side in [-1.0, 1.0]:
-		for y in 11:
-			_add(Vector3(side * 1.36, 0.125 + y * 0.25, 0), Vector3(0.3, 0.25, 0.4), wood.lightened(0.04 * (y % 3)))
-		_add(Vector3(side * 1.36, 0.15, 0), Vector3(0.6, 0.3, 0.65), silver.darkened(0.2))
-		# A little picket wing makes the silhouette a village entrance.
-		for k in 3:
-			_add(Vector3(side * (1.65 + k * 0.25), 0.65, 0), Vector3(0.16, 1.3 - k * 0.16, 0.16), wood)
-		_add(Vector3(side * 1.95, 0.75, 0.02), Vector3(0.9, 0.12, 0.16), wood)
-	for y in 3:
-		_add(Vector3(0, 2.75 + y * 0.125, 0), Vector3(3.6 - y * 0.25, 0.125, 0.6), wood.lightened(y * 0.05))
-	for k in 5:
-		var at := Vector3((k - 2) * 0.65, 2.7 + absf(k - 2) * 0.04, 0.4)
-		_add(at, Vector3(0.66, 0.035, 0.035), wood)
-		_gate_lantern(at - Vector3.UP * 0.32, Color("b5e5ff") if k % 2 else Color("ffcb83"), wood)
-	# A stepped moon disc rests above the lintel.
-	for y in range(-4, 5):
-		for x in range(-4, 5):
-			if Vector2(x, y).length() > 4.0: continue
-			var color := silver if (x * 3 + y) % 7 == 0 else Color("e5edff")
-			_add(Vector3(x * 0.125, 3.72 + y * 0.125, 0), Vector3(0.125, 0.125, 0.12), color, true, {move = "pulse", s = 0.6, a = 0.0})
+# --- Medium gates: a pixel swirl cut to one opening shape, with the frame grown round it. ---
+# A little taller than a player (1.8 m). The two endgame gates are built large.
+
+## The opening the swirl fills; _frame() grows voxels round the same shape.
+func _opening(profile: int, size: Vector2, colors: Array, opts := {}) -> void:
+	_open = {profile = profile, w = size.x * 0.5, h = size.y, shoulder = float(opts.get("shoulder", 0.7)),
+		curve = float(opts.get("curve", 2.0)), lean = float(opts.get("lean", 0.0)),
+		seed = float(opts.get("seed", 0.0)), base = float(opts.get("base", 0.0))}
+	var pad := absf(_open.lean) * size.y
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size.x + pad * 2.0 + 0.1, size.y)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = quad
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position = Vector3(0, _open.base + size.y * 0.5, 0)
+	_swirl_mat = ShaderMaterial.new()
+	_swirl_mat.shader = preload("res://shaders/dungeon_gate_swirl.gdshader")
+	var p := _swirl_mat
+	p.set_shader_parameter("quad", quad.size)
+	p.set_shader_parameter("size", size)
+	p.set_shader_parameter("profile", profile)
+	p.set_shader_parameter("shoulder", _open.shoulder)
+	p.set_shader_parameter("curve", _open.curve)
+	p.set_shader_parameter("lean", _open.lean)
+	p.set_shader_parameter("jag_seed", _open.seed)
+	p.set_shader_parameter("dark", colors[0])
+	p.set_shader_parameter("mid", colors[1])
+	p.set_shader_parameter("bright", colors[2])
+	p.set_shader_parameter("rim", colors[3] if colors.size() > 3 else Color(colors[2]).lightened(0.5))
+	for key in ["px", "core", "arms", "twist", "speed"]:
+		if opts.has(key): p.set_shader_parameter(key, opts[key])
+	mesh.material_override = p
+	add_child(mesh)
 
 
-func _upright_thornhall() -> void:
-	var wood := Color("36252b")
-	var straw := Color("bd8745")
-	var hedge := Color("354139")
-	_gate_membrane([Color("8d263c"), Color("d68a43")], "square")
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 1.34, 1.35, 0), Vector3(0.38, 2.7, 0.55), wood)
-		# Door leaves fold outward, showing red panels and brass hinges.
-		for k in 3:
-			_add(Vector3(side * (1.6 + k * 0.1), 1.3, 0.2 + k * 0.18), Vector3(0.15, 2.45, 0.2), wood.lightened(k * 0.03))
-		for y in [0.6, 2.05]:
-			_add(Vector3(side * 1.7, y, 0.5), Vector3(0.5, 0.12, 0.65), straw)
-		for y in 9:
-			var at := Vector3(side * (1.8 + 0.08 * sin(y * 1.5)), 0.18 + y * 0.3, -0.12)
-			_add(at, Vector3(0.55, 0.32, 0.6), hedge.lightened(0.035 * (y % 3)))
-			_add(at + Vector3(side * 0.3, 0.13, 0.3), Vector3(0.3, 0.08, 0.09), wood)
-			_add(at + Vector3(side * 0.4, 0.22, 0.3), Vector3(0.08, 0.22, 0.09), straw.darkened(0.35))
-		_gate_lantern(Vector3(side * 1.35, 2.15, 0.6), Color("ffcb83"), straw)
-	_add(Vector3(0, 2.78, 0), Vector3(3.4, 0.3, 0.7), wood)
-	_add(Vector3(0, 2.95, 0), Vector3(3.7, 0.12, 0.75), straw.darkened(0.2))
-	# Woven harvest crest, a straw mask with crossed wicker ribs.
-	for y in 5:
-		var w := 0.65 - absf(y - 2) * 0.12
-		_add(Vector3(0, 3.08 + y * 0.125, 0.12), Vector3(w, 0.08, 0.25), straw)
-		for side in [-1.0, 1.0]:
-			_add(Vector3(side * (0.3 - y * 0.06), 3.08 + y * 0.125, 0.15), Vector3(0.07, 0.14, 0.3), straw.lightened(0.14))
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 0.12, 3.4, 0.31), Vector3.ONE * 0.06, Color("ffcb83"), true, {move = "pulse", s = 0.8, a = side})
-		for k in 3:
-			_add(Vector3(side * (0.35 + k * 0.16), 3.3 + k * 0.12, 0.1), Vector3(0.23, 0.075, 0.12), straw)
+## Swirl colours from two theme colours: a dark, the two, and a pale rim.
+func _swirl(a: Color, b: Color, dark := 0.72) -> Array:
+	return [a.darkened(dark), a, b, b.lightened(0.55)]
 
 
-func _upright_sundered_throne() -> void:
-	var slate := Color("414356")
-	var violet := Color("a586ed")
-	var ice := Color("92dfff")
-	_gate_membrane([violet, ice], "point")
-	for side in [-1.0, 1.0]:
-		_add(Vector3(side * 1.4, 0.125, 0), Vector3(0.85, 0.25, 0.85), slate)
-		for y in 8:
-			_add(Vector3(side * 1.36, 0.35 + y * 0.25, 0), Vector3(0.5, 0.25, 0.6), slate.lightened(0.06 * (y % 3)))
-		for k in 6:
-			var at := Vector3(side * (1.3 - k * 0.23), 2.35 + k * 0.14, 0)
-			# Missing voussoirs leave a crystal-stitched break in the arch.
-			if k != 3: _add(at, Vector3(0.32, 0.28, 0.6), slate.lightened(0.08 * (k % 2)))
-			_add(at + Vector3(0, 0, 0.32), Vector3(0.12, 0.25 + (k % 3) * 0.16, 0.12), ice if k % 2 else violet, true,
-				{move = "pulse", s = 1.1, a = k * 0.4})
-		for k in 4:
-			var h := 0.5 + k * 0.18
-			_add(Vector3(side * (1.55 + k * 0.18), h * 0.5, 0.25), Vector3(0.2, h, 0.2), violet if k % 2 else ice, true,
-				{move = "pulse", s = 0.9, a = k})
-		for k in 3:
-			_add(Vector3(side * (1.7 + k * 0.25), 0.125, -0.3), Vector3(0.4, 0.25, 0.35), slate)
-	for k in 3:
-		_add(Vector3((k - 1) * 0.22, 3.25 + (k % 2) * 0.2, 0), Vector3(0.18, 0.35, 0.18), ice if k % 2 else violet, true,
-			{move = "bob", h = 0.05, s = 0.7, a = k})
+## Half the opening's width at height y on one side (-1 left, 1 right); -1 outside.
+func _half(y: float, side: float) -> float:
+	var w: float = _open.w
+	var h: float = _open.h
+	if y < 0.0 or y > h: return -1.0
+	var sh: float = _open.shoulder * h
+	var t := clampf((y - sh) / maxf(h - sh, 0.001), 0.0, 1.0)
+	match int(_open.profile):
+		ARCH: return w if y <= sh else w * sqrt(maxf(0.0, 1.0 - t * t))
+		POINTED: return w if y <= sh else w * (1.0 - pow(t, float(_open.curve)))
+		RECT: return w
+		OVAL:
+			var o := (y - h * 0.5) / (h * 0.5)
+			return w * sqrt(maxf(0.0, 1.0 - o * o))
+		DIAMOND: return w * (1.0 - absf(y - h * 0.5) / (h * 0.5))
+		KEYHOLE:
+			var cy := h - w
+			var top := sqrt(maxf(0.0, w * w - (y - cy) * (y - cy))) if y >= cy - w else -1.0
+			var stem := w * (0.45 + 0.25 * (1.0 - y / cy)) if y <= cy else -1.0
+			return maxf(top, stem)
+	var jag := 0.8 + 0.2 * fposmod((floorf(y / 0.12) + float(_open.seed) + side * 7.0) * 0.618034, 1.0)
+	return w * (0.25 + 0.75 * pow(maxf(sin(PI * y / h), 0.0), 0.6)) * jag
 
 
-func _gate_lion(at: Vector3) -> void:
-	var gold := Color("e5bd5c")
-	_add(at + Vector3.UP * 0.125, Vector3(0.85, 0.25, 1.15), Color("c3a16c"))
-	_add(at + Vector3(0, 0.6, 0), Vector3(0.5, 0.75, 0.7), gold)
-	for side in [-1.0, 1.0]:
-		_add(at + Vector3(side * 0.26, 0.38, 0.38), Vector3(0.22, 0.25, 0.6), gold)
-		_add(at + Vector3(side * 0.23, 0.7, 0.25), Vector3(0.18, 0.65, 0.22), gold)
-	for y in 3:
-		_add(at + Vector3(0, 0.95 + y * 0.2, 0.16), Vector3(0.68 if y == 1 else 0.5, 0.2, 0.45), gold.darkened(0.18))
-	_add(at + Vector3(0, 1.22, 0.4), Vector3(0.38, 0.35, 0.3), gold.lightened(0.15))
-	_add(at + Vector3(0, 1.08, 0.57), Vector3(0.3, 0.12, 0.22), gold)
-	for side in [-1.0, 1.0]:
-		_add(at + Vector3(side * 0.11, 1.29, 0.57), Vector3.ONE * 0.055, Color("39bcb9"), true)
+func _inside(x: float, y: float) -> bool:
+	var xx := x - float(_open.lean) * y
+	return xx >= -_half(y, -1.0) and xx <= _half(y, 1.0)
 
 
-func _upright_lion_temple() -> void:
-	var sand := Color("c3a16c")
-	var gold := Color("e5bd5c")
-	_gate_arch(sand)
-	_gate_membrane([Color("238f9c"), Color("69dfcb")])
-	for side in [-1.0, 1.0]:
-		_gate_lion(Vector3(side * 1.95, 0, 0.3))
-		for y in [0.35, 1.9]:
-			_add(Vector3(side * 1.34, y, 0.28), Vector3(0.5, 0.1, 0.08), gold)
-		for k in 5:
-			var at := Vector3(side * 1.34, 0.6 + k * 0.25, 0.28)
-			_add(at, Vector3(0.25, 0.045, 0.06), Color("304d88"))
-			_add(at + Vector3(side * 0.07, 0.06, 0), Vector3(0.045, 0.12, 0.06), gold)
-	# The sun seal over the turquoise opening.
-	_add(Vector3(0, 3.15, 0.3), Vector3(0.7, 0.7, 0.15), gold)
+func _hash(a: int, b: int) -> float:
+	return fposmod(sin(a * 12.9898 + b * 78.233 + float(style.get("seed", 1)) * 0.013) * 43758.5453, 1.0)
+
+
+## Voxels within `thick` of the opening, outside it. opts: cell, z, mode
+## ("noise", "courses" bricks, "grain" vertical), skip(x, y) -> bool,
+## paint(x, y, color) -> Color, lit(x, y) -> bool with lit_color.
+func _frame(thick: float, depth: float, palette: Array, opts := {}) -> void:
+	var c := float(opts.get("cell", 0.12))
+	var z := float(opts.get("z", 0.0))
+	var mode := str(opts.get("mode", "noise"))
+	var skip: Callable = opts.get("skip", Callable())
+	var paint: Callable = opts.get("paint", Callable())
+	var lit: Callable = opts.get("lit", Callable())
+	var w: float = _open.w
+	var h: float = _open.h
+	var nx := int(ceil((w + thick + absf(_open.lean) * h) / c)) + 1
+	var ny := int(ceil((h + thick) / c)) + 1
+	var reach := int(ceil(thick / c))
+	for iy in ny:
+		var y := (iy + 0.5) * c
+		for ix in range(-nx, nx + 1):
+			var x := ix * c
+			if _inside(x, y): continue
+			var near := false
+			for dy in range(-reach, reach + 1):
+				for dx in range(-reach, reach + 1):
+					if (dx * dx + dy * dy) * c * c > thick * thick + 0.0001: continue
+					if _inside(x + dx * c, y + dy * c):
+						near = true
+						break
+				if near: break
+			if not near: continue
+			if skip.is_valid() and skip.call(x, y): continue
+			var n := _hash(ix, iy)
+			var pick := n
+			match mode:
+				"courses":
+					var row := iy / 2
+					pick = _hash((ix + (row % 2) * 2 + 64) / 3, row)
+				"grain": pick = _hash(ix, iy / 5)
+			var color: Color = palette[int(pick * palette.size()) % palette.size()]
+			color = color.darkened(n * 0.1)
+			if paint.is_valid(): color = paint.call(x, y, color)
+			var glow := lit.is_valid() and bool(lit.call(x, y))
+			if glow: color = opts.get("lit_color", color)
+			_add(Vector3(x, _open.base + y, z), Vector3(c, c, depth * (1.0 + (n - 0.5) * 0.2)), color, glow,
+				{move = "pulse", s = 2.4, a = n * TAU} if glow else {})
+
+
+func _ring(center: Vector3, r: float, count: int, size: Vector3, color: Color, glow := false, extra := {}) -> void:
+	for k in count:
+		var a := TAU * k / count
+		var e := extra.duplicate()
+		e["a"] = float(e.get("a", 0.0)) + k * 0.4
+		_add(center + Vector3(cos(a) * r, sin(a) * r, 0), size, color, glow, e)
+
+
+func _motes(colors: Array, count: int, h: float, spread: float) -> void:
+	for k in count:
+		_add(Vector3((k % 5 - 2) * spread * 0.25, 0, 0.12 + (k % 3) * 0.1), Vector3.ONE * 0.06, colors[k % colors.size()], true,
+			{move = "rise", h = h, s = 0.16 + (k % 4) * 0.03, a = k / float(count)})
+
+
+## The Sunken Court: a sandstone arch under a turning sun disc.
+func _upright_sunken_court() -> void:
+	var sand := Color("d6b77a")
+	var gold := Color("ffcf58")
+	_opening(ARCH, Vector2(1.24, 2.0), _swirl(Color("e2b45a"), Color("f07f9e")))
+	_frame(0.25, 0.34, [sand, sand.darkened(0.08), sand.lightened(0.06)], {mode = "courses"})
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 0.82, 0.06, 0), Vector3(0.44, 0.12, 0.48), sand.darkened(0.15))
+	_add(Vector3(0, 2.18, 0.17), Vector3(0.2, 0.26, 0.06), gold, true, {move = "pulse", s = 1.6})
+	_add(Vector3(0, 2.62, 0), Vector3(0.3, 0.3, 0.1), gold, true, {move = "spin", s = 0.6})
 	for k in 8:
 		var a := TAU * k / 8.0
-		_add(Vector3(cos(a) * 0.48, 3.15 + sin(a) * 0.48, 0.3), Vector3(0.17, 0.17, 0.14), gold)
-	_add(Vector3(0, 3.15, 0.4), Vector3(0.25, 0.25, 0.06), Color("69dfcb"), true, {move = "pulse", s = 0.8, a = 0.0})
+		_add(Vector3(cos(a) * 0.3, 2.62 + sin(a) * 0.3, 0), Vector3(0.09, 0.09, 0.08), gold.darkened(0.1), true, {move = "pulse", s = 2.0, a = k * 0.8})
 
 
-func _upright_lost_vaults() -> void:
-	var marble := Color("e0dce5")
-	var gold := Color("c7a85e")
-	var violet := Color("ab6bea")
-	_gate_membrane([Color("37204f"), violet], "square")
-	for side in [-1.0, 1.0]:
-		for y in 11:
-			var at := Vector3(side * 1.36, 0.125 + y * 0.25, 0)
-			_add(at, Vector3(0.55, 0.25, 0.65), marble.darkened(0.035 * (y % 3)))
-			_add(at + Vector3(side * 0.21, 0, 0.34), Vector3(0.045, 0.25, 0.04), gold)
-		for y in [0.2, 2.6]:
-			_add(Vector3(side * 1.36, y, 0), Vector3(0.8, 0.15, 0.8), gold)
-		_add(Vector3(side * 1.36, 2.85, 0), Vector3(0.85, 0.25, 0.85), marble)
-	# The broken lintel visibly splits over the void, with two displaced halves.
-	for side in [-1.0, 1.0]:
-		for k in 4:
-			var at := Vector3(side * (0.28 + k * 0.38), 3.0 + (0.1 if side > 0 else 0), 0)
-			_add(at, Vector3(0.38, 0.4, 0.75), marble)
-			_add(at + Vector3(0, 0.12, 0.39), Vector3(0.38, 0.055, 0.04), gold)
-	# A black-violet fracture reaches from the split crown down through the sill.
-	for k in 14:
-		var at := Vector3(0.12 * sin(k * 1.7), 0.12 + k * 0.25, 0.15)
-		_add(at, Vector3(0.25, 0.27, 0.08), Color("20152e"))
-		_add(at + Vector3(0, 0, 0.06), Vector3(0.07, 0.26, 0.04), violet, true, {move = "pulse", s = 0.8, a = k * 0.18})
-		if k % 4 == 0:
-			_add(at + Vector3(0.18, 0.03, 0.06), Vector3(0.36, 0.045, 0.04), violet, true, {move = "pulse", s = 0.8, a = k * 0.18})
+## Cinder Depths: a crooked rift torn between two leaning basalt slabs.
+func _upright_cinder_depths() -> void:
+	var rock := Color("2a2230")
+	_opening(RIFT, Vector2(1.3, 2.1), _swirl(Color("ff6a1f"), Color("ffd24a"), 0.8), {lean = 0.08, seed = 3.0, arms = 2.0, twist = 3.0})
+	_frame(0.3, 0.36, [rock, rock.lightened(0.06), Color("1a1520")], {
+		skip = func(x: float, y: float) -> bool: return y > 2.0 - x * 0.35,
+		lit = func(x: float, y: float) -> bool: return fposmod(x * 7.0 + y * 3.1, 1.3) < 0.12,
+		lit_color = Color("ff6a1f")})
+	_add(Vector3(-0.78, 0.22, 0.05), Vector3(0.36, 0.44, 0.44), rock.darkened(0.2))
+	_add(Vector3(0.72, 0.12, -0.05), Vector3(0.3, 0.24, 0.4), rock)
+	_motes([Color("ff9a28"), Color("ffd24a"), Color("ff5a12")], 10, 2.8, 1.2)
+
+
+## Cinder Depths Encore: charred roots knotted into an oval, embers in the bark.
+func _upright_cinder_depths_encore() -> void:
+	var bark := Color("2a1a14")
+	_opening(OVAL, Vector2(1.3, 2.1), _swirl(Color("ff3b0f"), Color("ffe066"), 0.8), {arms = 4.0})
+	_frame(0.2, 0.3, [bark, bark.lightened(0.08), Color("3a241a")], {mode = "grain",
+		lit = func(x: float, y: float) -> bool: return _hash(int(x * 50.0), int(y * 50.0)) < 0.08,
+		lit_color = Color("ff5a12")})
+	# Two roots rise past the top and curl over, one each side, not mirrored.
+	for k in 6:
+		var t := k / 5.0
+		_add(Vector3(-0.62 - t * 0.12, 2.0 + t * 0.4, 0.04), Vector3(0.14, 0.16, 0.16), bark)
+		_add(Vector3(0.5 + t * 0.18, 2.1 + sin(t * PI) * 0.22, -0.04), Vector3(0.12, 0.12, 0.14), bark.lightened(0.05))
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			_add(Vector3(side * (0.8 + k * 0.14), 0.05, (k - 1) * 0.16), Vector3(0.22, 0.1, 0.12), bark.darkened(0.1))
+	_motes([Color("ff7a1a"), Color("ffe066")], 8, 2.6, 1.0)
+
+
+## The Azure Grotto: a round coral porthole, coral growing up one side.
+func _upright_azure_grotto() -> void:
+	var coral := Color("e0708a")
+	var reef := Color("3f6f8a")
+	_opening(OVAL, Vector2(1.6, 1.7), _swirl(Color("3ad1ff"), Color("9be8ff"), 0.75), {base = 0.25, arms = 3.0})
+	_frame(0.22, 0.3, [reef, reef.lightened(0.1), Color("2e5a74")])
+	_add(Vector3(0, 0.12, 0), Vector3(0.8, 0.24, 0.5), reef.darkened(0.2))
+	# A branching coral on the right, shells on the left.
 	for k in 7:
-		_add(Vector3(0.1 * (k % 2), 0.045, 0.3 + k * 0.22), Vector3(0.08, 0.03, 0.25), violet, true,
-			{move = "pulse", s = 0.8, a = k * 0.2})
+		_add(Vector3(0.92 + 0.05 * sin(k), 0.3 + k * 0.2, 0.1), Vector3(0.12, 0.2, 0.12), coral.lightened(k * 0.03))
+	for k in 3:
+		_add(Vector3(1.04 + k * 0.03, 0.9 + k * 0.35, 0.1), Vector3(0.18, 0.08, 0.1), coral)
+		_add(Vector3(1.12 + k * 0.03, 1.0 + k * 0.35, 0.1), Vector3(0.08, 0.16, 0.1), coral.lightened(0.1))
+	_add(Vector3(-0.7, 0.3, 0.2), Vector3(0.16, 0.1, 0.08), Color("f0d8c0"))
+	_add(Vector3(-0.85, 0.75, 0.18), Vector3(0.12, 0.12, 0.08), Color("ffb0c0"))
+	_motes([Color("bff4ff"), Color("ffffff")], 8, 2.6, 1.0)
+
+
+## The Drowned Spire: a gothic arch of sea-worn stone, a bell hanging in it.
+func _upright_drowned_spire() -> void:
+	var stone := Color("3a4a62")
+	var brass := Color("c8a04a")
+	_opening(POINTED, Vector2(1.2, 2.05), _swirl(Color("2b6cff"), Color("d6e6ff")), {shoulder = 0.6, curve = 1.6})
+	_frame(0.24, 0.32, [stone, stone.lightened(0.07), Color("324058")], {mode = "courses",
+		paint = func(x: float, y: float, c: Color) -> Color: return Color("5a8a7a") if y < 0.5 and _hash(int(x * 40.0), int(y * 40.0)) < 0.35 else c})
+	var hook := Vector3(0, 1.98, 0.22)
+	_add(hook + Vector3(0, -0.08, 0), Vector3(0.04, 0.16, 0.04), brass.darkened(0.3), false, {move = "swing", pivot = hook, local = Vector3(0, -0.08, 0), s = 1.3, h = 0.2})
+	_add(hook + Vector3(0, -0.28, 0), Vector3(0.22, 0.24, 0.22), brass, false, {move = "swing", pivot = hook, local = Vector3(0, -0.28, 0), s = 1.3, h = 0.2})
+	_add(hook + Vector3(0, -0.42, 0), Vector3(0.3, 0.06, 0.3), brass.lightened(0.1), false, {move = "swing", pivot = hook, local = Vector3(0, -0.42, 0), s = 1.3, h = 0.2})
+	for k in 4:
+		_add(Vector3(-0.72, 1.6 - k * 0.2, 0.2), Vector3(0.06, 0.2, 0.04), Color("3a7a5a"), false, {move = "bob", h = 0.03, s = 1.2, a = k})
+
+
+## The Theory of Everything: a turning wireframe cube round a diamond of light.
+func _upright_theory_of_everything() -> void:
+	_opening(DIAMOND, Vector2(1.5, 2.1), _swirl(Color("67f0ff"), Color("ef70ff"), 0.8), {base = 0.2, arms = 4.0, twist = 1.5})
+	var tilt := Basis(Quaternion(Vector3.ONE.normalized(), Vector3.UP))
+	var pivot := Vector3(0, 1.3, 0)
+	var corners: Array[Vector3] = []
+	for k in 8:
+		corners.append(Vector3(-1 if k & 1 else 1, -1 if k & 2 else 1, -1 if k & 4 else 1) * 0.64)
+	for a in 8:
+		for b in range(a + 1, 8):
+			if (corners[a] - corners[b]).length() > 1.3: continue
+			for s in 9:
+				var local := tilt * corners[a].lerp(corners[b], s / 8.0)
+				var color := Color("8af4ff").lerp(Color("ff8af8"), s / 8.0)
+				_add(pivot + local, Vector3.ONE * 0.13, color, true, {move = "turn", pivot = pivot, local = local, rot = tilt, s = 0.35})
+	for k in 4:
+		var local := Vector3(cos(k * PI * 0.5), 0, sin(k * PI * 0.5)) * 1.05
+		_add(pivot + local, Vector3.ONE * 0.12, Color("ffffff"), true, {move = "turn", pivot = pivot + Vector3(0, sin(k) * 0.4, 0), local = local, s = -0.7})
+	for k in 4:
+		_add(Vector3((k - 1.5) * 0.3, 0.04, 0), Vector3(0.22, 0.04, 0.3), Color("2a2a3a"))
+
+
+## Saltbone Wreck: whale ribs, one broken short, lashed with rope.
+func _upright_saltbone_wreck() -> void:
+	var bone := Color("e8dcc0")
+	var rope := Color("8a6a3a")
+	_opening(POINTED, Vector2(1.2, 2.05), _swirl(Color("3fd8c8"), Color("f0b060"), 0.75), {shoulder = 0.35, curve = 1.3, lean = -0.04})
+	_frame(0.16, 0.22, [bone, bone.darkened(0.06), bone.lightened(0.04)], {mode = "grain",
+		skip = func(x: float, y: float) -> bool: return x > 0.0 and y > 1.7,
+		paint = func(x: float, y: float, c: Color) -> Color: return rope if absf(y - 1.0) < 0.07 or absf(y - 0.4) < 0.07 else c})
+	for k in 4:
+		_add(Vector3(0.38 - k * 0.05, 1.9 + k * 0.1, 0.12), Vector3(0.1, 0.1, 0.1), bone.darkened(0.1), false, {move = "bob", h = 0.04, s = 0.9, a = k})
+	_add(Vector3(-0.2, 0.08, 0.15), Vector3(1.0, 0.12, 0.14), bone.darkened(0.15))
+	_add(Vector3(0.85, 0.3, 0.1), Vector3(0.24, 0.24, 0.24), Color("6a4a2a"))
+	_add(Vector3(0.85, 0.3, 0.23), Vector3(0.26, 0.04, 0.02), Color("3a2a1a"))
+
+
+## The Jade Ziggurat: a stepped jade doorway with a gold mask on top.
+func _upright_jade_ziggurat() -> void:
+	var jade := Color("2f8a5f")
+	var gold := Color("ffd060")
+	_opening(RECT, Vector2(1.1, 1.85), _swirl(Color("3fbf7f"), Color("ffd060"), 0.78), {arms = 2.0})
+	_frame(0.24, 0.36, [jade, jade.lightened(0.08), jade.darkened(0.1)], {mode = "courses",
+		paint = func(x: float, y: float, c: Color) -> Color: return gold if absf(y - 1.92) < 0.07 else c})
+	for k in 3:
+		var w := 1.7 - k * 0.45
+		_add(Vector3(0, 2.15 + k * 0.14, 0), Vector3(w, 0.14, 0.36 - k * 0.05), jade.lightened(k * 0.05))
+	_add(Vector3(0, 2.62, 0.04), Vector3(0.3, 0.28, 0.14), gold)
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 0.07, 2.65, 0.12), Vector3(0.06, 0.05, 0.02), Color("3fbf7f"), true, {move = "pulse", s = 2.0})
+		_add(Vector3(side * 0.82, 0.06, 0), Vector3(0.36, 0.12, 0.5), jade.darkened(0.2))
+
+
+## Afterlife: a ring of pale stones floating apart, wisps rising through it.
+func _upright_afterlife() -> void:
+	var pale := Color("c8d0e0")
+	_opening(OVAL, Vector2(1.5, 1.8), _swirl(Color("5ff0ff"), Color("e070ff"), 0.8), {base = 0.4, arms = 5.0, twist = 1.2})
+	_frame(0.2, 0.26, [pale, pale.darkened(0.08), pale.lightened(0.05)], {
+		skip = func(x: float, y: float) -> bool: return fposmod(atan2(y - 0.9, x) * 9.0 / TAU, 1.0) < 0.14})
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.3
+		_add(Vector3(cos(a) * 1.15, 1.3 + sin(a) * 1.15, 0), Vector3(0.12, 0.12, 0.12), Color("e070ff"), true,
+			{move = "bob", h = 0.08, s = 1.1, a = k})
+	_motes([Color("5ff0ff"), Color("e070ff"), Color("ffffff")], 10, 2.8, 1.0)
+
+
+## Rimewake Barrow: a dolmen under ice, frost crystals heaped on one side.
+func _upright_rimewake_barrow() -> void:
+	var stone := Color("454c5c")
+	var ice := Color("bfefff")
+	_opening(RECT, Vector2(1.2, 1.9), _swirl(Color("6ad0ff"), Color("a0ffd8"), 0.78), {arms = 2.0, speed = 0.25})
+	_frame(0.26, 0.4, [stone, stone.darkened(0.08), stone.lightened(0.06)], {
+		skip = func(x: float, y: float) -> bool: return y > 1.9 and x < -0.8,
+		paint = func(x: float, y: float, c: Color) -> Color: return ice.darkened(0.1) if y > 1.95 and _hash(int(x * 30.0), 3) < 0.4 else c})
+	for k in 5:
+		_add(Vector3(-0.4 + k * 0.2, 1.84 - (k % 2) * 0.06, 0.16), Vector3(0.06, 0.16 + (k % 3) * 0.06, 0.06), ice, true, {move = "pulse", s = 1.2, a = k})
+	for k in 5:
+		var h := 0.25 + (k % 3) * 0.18
+		_add(Vector3(0.82 + (k % 3) * 0.1, h * 0.5, (k - 2) * 0.12), Vector3(0.12, h, 0.12), ice.lerp(Color("6ad0ff"), k * 0.15), true, {move = "pulse", s = 1.0, a = k})
+
+
+## The Glass Labyrinth: a diamond of glass panes, prisms turning round it.
+func _upright_glass_labyrinth() -> void:
+	var glass := Color("cfe8f0")
+	_opening(DIAMOND, Vector2(1.4, 2.1), _swirl(Color("fff0c0"), Color("ff8af0"), 0.6), {base = 0.12, arms = 4.0})
+	_frame(0.18, 0.18, [glass, Color("e0f4ff"), Color("ffd8f4")], {
+		lit = func(x: float, y: float) -> bool: return _hash(int(x * 20.0), int(y * 20.0)) < 0.3,
+		lit_color = Color("fff0c0")})
+	for k in 3:
+		var local := Vector3(cos(k * TAU / 3.0), 0, sin(k * TAU / 3.0)) * 1.0
+		_add(Vector3(0, 1.2, 0) + local, Vector3(0.1, 0.22, 0.1), Color("ff8af0"), true,
+			{move = "turn", pivot = Vector3(0, 1.2 + k * 0.2, 0), local = local, s = 0.5})
+	_add(Vector3(0, 0.06, 0), Vector3(0.6, 0.12, 0.4), Color("8a9aa8"))
+
+
+## The Unlit Cathedral: a gothic arch with a rose window over it.
+func _upright_unlit_cathedral() -> void:
+	var stone := Color("3a3448")
+	_opening(POINTED, Vector2(1.1, 1.95), _swirl(Color("8a4ae0"), Color("e04a8a"), 0.8), {shoulder = 0.55, curve = 1.4})
+	_frame(0.22, 0.32, [stone, stone.lightened(0.07), stone.darkened(0.08)], {mode = "courses"})
+	var rose := Vector3(0, 2.55, 0.0)
+	_add(rose, Vector3(0.62, 0.62, 0.22), stone.darkened(0.1))
+	_ring(rose + Vector3(0, 0, 0.12), 0.2, 8, Vector3(0.1, 0.1, 0.04), Color("e04a8a"), true, {move = "pulse", s = 1.5})
+	_add(rose + Vector3(0, 0, 0.13), Vector3(0.1, 0.1, 0.04), Color("ffd060"), true, {move = "pulse", s = 2.0})
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 0.9, 1.0, 0), Vector3(0.12, 2.0, 0.2), stone.darkened(0.15))
+		_add(Vector3(side * 0.9, 2.12, 0), Vector3(0.06, 0.24, 0.06), stone.darkened(0.2))
+
+
+## The Starless Sepulchre: a keyhole between two black monoliths, stars in the stone.
+func _upright_starless_sepulchre() -> void:
+	var black := Color("16141c")
+	_opening(KEYHOLE, Vector2(1.1, 2.05), _swirl(Color("ffc24a"), Color("ffffff"), 0.85), {arms = 3.0, twist = 3.0})
+	_frame(0.3, 0.4, [black, Color("201c28"), Color("1a1822")], {
+		lit = func(x: float, y: float) -> bool: return _hash(int(x * 30.0) + 5, int(y * 30.0)) < 0.05,
+		lit_color = Color("fff0c0")})
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 1.0, 1.25, -0.05), Vector3(0.26, 2.5, 0.3), black.lightened(0.04))
+		_add(Vector3(side * 1.0, 2.56, -0.05), Vector3(0.14, 0.12, 0.16), black.lightened(0.04))
+		_add(Vector3(side * 1.0, 1.9, 0.11), Vector3(0.06, 0.06, 0.02), Color("ffc24a"), true, {move = "pulse", s = 1.0, a = side})
+
+
+## Nocturne: a red torii round a red moon, paper lanterns hung from the beam.
+func _upright_moonhollow() -> void:
+	var red := Color("c22a2a")
+	var black := Color("1e1a1e")
+	_opening(OVAL, Vector2(1.5, 1.6), [Color("3a0612"), Color("b81a2a"), Color("ff6a5a"), Color("ffd8c8")],
+		{base = 0.3, arms = 3.0, twist = 2.6, speed = 0.3})
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 0.92, 1.2, 0), Vector3(0.2, 2.4, 0.2), red)
+		_add(Vector3(side * 0.92, 0.1, 0), Vector3(0.28, 0.2, 0.28), black)
+		_add(Vector3(side * 1.32, 2.62, 0), Vector3(0.24, 0.12, 0.26), black)
+		_add(Vector3(side * 1.48, 2.7, 0), Vector3(0.12, 0.1, 0.24), black)
+		# Lanterns sway under the lower beam.
+		var hook := Vector3(side * 0.6, 2.08, 0.16)
+		_add(hook + Vector3(0, -0.07, 0), Vector3(0.02, 0.14, 0.02), black)
+		_add(hook + Vector3(0, -0.26, 0), Vector3(0.18, 0.24, 0.18), Color("ff6a3a"), true,
+			{move = "swing", pivot = hook, local = Vector3(0, -0.26, 0), s = 1.4, h = 0.12, a = side})
+	_add(Vector3(0, 2.12, 0), Vector3(2.2, 0.14, 0.18), red)
+	_add(Vector3(0, 2.5, 0), Vector3(2.5, 0.16, 0.24), red)
+	_add(Vector3(0, 2.62, 0), Vector3(2.7, 0.1, 0.3), black)
+	_add(Vector3(0, 2.3, 0.04), Vector3(0.22, 0.24, 0.12), black)
+	_add(Vector3(0, 2.3, 0.11), Vector3(0.1, 0.1, 0.02), Color("fff0d0"), true, {move = "pulse", s = 1.0})
+	_motes([Color("ff6a5a"), Color("ffd8c8")], 6, 2.6, 1.2)
+
+
+## The Pyre: a crooked gate of bound sticks, candles burning at its foot.
+func _upright_thornhall() -> void:
+	var wood := Color("6a3e1e")
+	var straw := Color("d8a040")
+	_opening(POINTED, Vector2(1.15, 2.0), _swirl(Color("ff7a2a"), Color("c03030"), 0.8),
+		{shoulder = 0.45, curve = 1.0, lean = 0.06, arms = 2.0})
+	_frame(0.2, 0.26, [wood, wood.lightened(0.08), straw.darkened(0.3)], {mode = "grain",
+		paint = func(x: float, y: float, c: Color) -> Color: return straw if fposmod(y, 0.6) < 0.1 else c})
+	# Stick ends cross above the peak.
+	for k in 4:
+		_add(Vector3(0.05 + (k - 1.5) * 0.12, 2.25 + k * 0.05, 0.05), Vector3(0.07, 0.4, 0.07), wood.lightened(0.1))
+	for k in 5:
+		var x := -0.85 + k * 0.38 + (0.1 if k > 2 else 0.0)
+		if absf(x) < 0.5: continue
+		_add(Vector3(x, 0.1 + (k % 2) * 0.04, 0.3), Vector3(0.07, 0.2 + (k % 2) * 0.08, 0.07), Color("e8dcc0"))
+		_add(Vector3(x, 0.26 + (k % 2) * 0.08, 0.3), Vector3(0.05, 0.08, 0.05), Color("ffb040"), true, {move = "pulse", s = 6.0, a = k})
+	_motes([Color("ff7a2a"), Color("ffb040")], 8, 2.8, 1.0)
+
+
+## The Fracture: a slate arch broken on one side, its pieces still floating.
+func _upright_sundered_throne() -> void:
+	var slate := Color("5a5868")
+	var violet := Color("c070ff")
+	_opening(ARCH, Vector2(1.24, 2.0), _swirl(Color("c070ff"), Color("8ad8ff"), 0.78), {arms = 3.0})
+	_frame(0.24, 0.32, [slate, slate.lightened(0.07), slate.darkened(0.1)], {mode = "courses",
+		skip = func(x: float, y: float) -> bool: return x > 0.25 and y > 1.25,
+		lit = func(x: float, y: float) -> bool: return x > 0.5 and y > 1.0 and y < 1.25,
+		lit_color = violet})
+	for k in 5:
+		var t := k / 4.0
+		var at := Vector3(0.75 - t * 0.55, 1.5 + sin(t * PI * 0.5) * 0.75 + 0.12, 0)
+		_add(at, Vector3(0.2, 0.18, 0.28), slate.lightened(0.05), false, {move = "bob", h = 0.07, s = 1.0, a = k * 1.3})
+	for k in 3:
+		_add(Vector3(-0.82 + k * 0.08, 0.15 + k * 0.12, 0.12), Vector3(0.08, 0.3 + k * 0.1, 0.08), violet, true, {move = "pulse", s = 1.4, a = k})
+
+
+## Drowned Sun: a sandstone doorway, a lion over the lintel and the sun above.
+func _upright_lion_temple() -> void:
+	var sand := Color("c8a872")
+	var gold := Color("ffd060")
+	_opening(RECT, Vector2(1.1, 1.9), _swirl(Color("3ad8c8"), Color("ffd060"), 0.75), {arms = 3.0})
+	_frame(0.24, 0.36, [sand, sand.darkened(0.07), sand.lightened(0.05)], {mode = "courses"})
+	_add(Vector3(0, 2.1, 0.05), Vector3(1.9, 0.16, 0.44), sand.darkened(0.1))
+	var head := Vector3(0, 2.38, 0.06)
+	_add(head, Vector3(0.38, 0.32, 0.24), gold.darkened(0.25))
+	_add(head + Vector3(0, -0.04, 0.12), Vector3(0.2, 0.18, 0.08), gold)
+	for side: float in [-1.0, 1.0]:
+		_add(head + Vector3(side * 0.06, 0.03, 0.17), Vector3(0.04, 0.04, 0.02), Color("3ad8c8"), true, {move = "pulse", s = 1.5})
+		_add(Vector3(side * 0.8, 0.06, 0), Vector3(0.36, 0.12, 0.5), sand.darkened(0.2))
+	_add(Vector3(0, 2.78, -0.02), Vector3(0.26, 0.26, 0.08), gold, true, {move = "spin", s = 0.5})
+	_ring(Vector3(0, 2.78, -0.02), 0.25, 8, Vector3(0.07, 0.07, 0.06), gold.darkened(0.1), true, {move = "pulse", s = 1.8})
+
+
+## The Undercroft: a white marble arch split by a crack of void.
+func _upright_lost_vaults() -> void:
+	var marble := Color("e8e4ee")
+	var vein := Color("8a4aff")
+	_opening(ARCH, Vector2(1.2, 1.95), [Color("0c0614"), Color("4a1a8a"), Color("8a4aff"), Color("ffffff")], {arms = 3.0, twist = 2.8})
+	_frame(0.24, 0.34, [marble, marble.darkened(0.05), Color("d8d4e4")], {mode = "courses",
+		lit = func(x: float, y: float) -> bool: return absf(x - 0.08 * sin(y * 9.0)) < 0.07 and y > 1.9,
+		lit_color = vein})
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 0.88, 1.0, 0.04), Vector3(0.14, 2.0, 0.3), marble.darkened(0.03))
+		_add(Vector3(side * 0.88, 2.04, 0.04), Vector3(0.24, 0.1, 0.36), marble.darkened(0.08))
+		_add(Vector3(side * 0.88, 0.06, 0.04), Vector3(0.26, 0.12, 0.38), marble.darkened(0.08))
+	for k in 6:
+		_add(Vector3(0.05 * sin(k * 2.0), 0.03, 0.3 + k * 0.2), Vector3(0.07, 0.03, 0.16), vein, true, {move = "pulse", s = 0.8, a = k * 0.4})

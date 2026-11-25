@@ -116,9 +116,14 @@ bridges and stairs rebuilt so they sit right on walls and slopes. Each biome get
 
 ## 6. Portals stand up (after the endgame art)
 
-Every dungeon portal becomes its own upright, animated 3D gate (RotMG-style pixel portals made voxel, not too
-big): you walk into it and stand inside it to enter. A few keep the hole where it fits (Goblins Cave). The
-Reliquary gets a cellar door, the Hollow Heart the spiky navy arch with horn flames and a white-blue glow.
+Every dungeon portal is an upright, animated 3D gate you walk into (DungeonPortalStyles). Each one is a
+pixel-art swirl (shaders/dungeon_gate_swirl.gdshader: three colours turning round a dark eye, a one-pixel
+rim, sparkles) cut to one opening shape (arch, pointed, rect, oval, diamond, keyhole, rift), with a voxel
+frame grown round that same shape (`_frame`) and a few themed details. Most are medium, about 2.4 m (a
+little taller than a player), simple, some symmetrical and some not: Nocturne is a red torii round a red
+moon (our Moonlight Village), the Theory of Everything a turning wireframe cube (our Third Dimension). The
+Reliquary (cellar door) and the Hollow Heart (horned navy arch) are built 1.3x larger (`LARGE`). Goblins
+Cave and the Sporewomb keep a hole in the ground.
 
 ## 7. Biome lords (built 2026-11-25)
 

@@ -79,7 +79,9 @@ func _update_walk_in() -> void:
 	if not is_instance_valid(player): return
 	if not is_instance_valid(player.ground_view) or player.ground_view.world != get_parent(): return
 	var at := to_local(player.global_position)
-	var inside := absf(at.x) <= 1.05 and Vector2(at.x, at.z).length() <= 1.6 and absf(at.y) <= 1.5
+	# Medium gates are about 1.2 m wide inside; the endgame gates are much wider.
+	var half := 1.3 if str(_style.get("shape", "")) in DungeonPortalStyles.LARGE else 0.75
+	var inside := absf(at.x) <= half and Vector2(at.x, at.z).length() <= 1.6 and absf(at.y) <= 1.5
 	if not inside:
 		_walk_armed = true
 		_entry_requested = false
