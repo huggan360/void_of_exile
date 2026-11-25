@@ -1,5 +1,5 @@
 extends SurfaceBoss
-## Elegy, the Lantern Shepherd (6.0/10): the guide of the dead. Quick and
+## Elegy (6.0/10): the guide of the dead. Quick and
 ## graceful, with many thin fast shots that leave clean lanes. Souls walk a
 ## circle round her before they go; her lantern sweeps the room like a
 ## lighthouse; she glides between the room's corners. From the second stage

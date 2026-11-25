@@ -162,7 +162,7 @@ SETS = (
              "..oggo..",
              "........"),
     )),
-    DivineSet("Afterlife", "Elegy, the Lantern Shepherd", (
+    DivineSet("Afterlife", "Elegy", (
         icon("D_wand_oftheafterlife", "Wand of the Last Breath", "Wand", AFTERLIFE,
              "......C.",
              "....cCp.",
@@ -229,7 +229,7 @@ SETS = (
              "...ii...",
              "...io..."),
     )),
-    DivineSet("Prism", "Solenne, the Prism Oracle", (
+    DivineSet("Prism", "Solenne", (
         icon("D_bow_ofprism", "Refraction", "Bow", PRISM,
              "...cwwc.",
              "..wso.r.",
@@ -314,7 +314,7 @@ SETS = (
              "...wGg..",
              "..gGGgo."),
     )),
-    DivineSet("Unmade", "Oblivara, the Unmade God", (
+    DivineSet("Unmade", "Oblivara", (
         icon("D_bow_oftheunmade", "Bow of the Mended Sky", "Bow", UNMADE,
              "...hGhk.",
              "..Gko.w.",

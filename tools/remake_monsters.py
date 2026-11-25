@@ -1154,7 +1154,7 @@ def hive_mother():
 # --- The Hollow Castle ----------------------------------------------------------------------
 
 def _castle_knight(name, champion):
-    """The Hollow King's knights: empty plate that still stands guard, the
+    """Morgrave's knights: empty plate that still stands guard, the
     curse leaking from the visor and the joints as pale light. A faded royal
     tabard with the broken crown, a torn cape; the knight carries sword and
     kite shield, the champion a greatsword, a crowned helm and spiked plate.
@@ -1260,7 +1260,7 @@ def castle_champion():
 # --- Amberfall ---------------------------------------------------------------------------
 
 def amber_colossus():
-    """Aurum, the Amber Colossus: the Ziggurat's guardian, a sphinx grown to
+    """Aurum: the Ziggurat's guardian, a sphinx grown to
     a mountain. A lion's body of honey stone, a warrior's torso rising from
     it, a pharaoh-lion face in a honeycomb nemes, and in its chest a window
     of amber with an ancient insect caught inside. Molten: the amber has

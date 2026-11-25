@@ -7,7 +7,7 @@ Four bosses for the four empty strongholds. **Staged art only**: no enemies, fig
 | Biome | Model | Reserved divine set | Visual design |
 |---|---|---|---|
 | Fosen | Rimeheart Prism | Frost | Six-faceted ice heart, orbiting shards, three genuinely different forms |
-| Lava | Vharok, the Cinder Tyrant | Satan | Dark red demon, black armor, curved horns, bat wings, molten heart and tail |
+| Lava | Vharok | Satan | Dark red demon, black armor, curved horns, bat wings, molten heart and tail |
 | Desert | Aureate Scarab Regent | Holy Divine | Gilded six-legged scarab, ivory pharaoh mask, solar halo and pink jewel inlays |
 | Dark | The Hollow Crown | Void | Floating torn mantle, hollow face, magenta eye/core, bony hands, broken runic halo |
 

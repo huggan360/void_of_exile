@@ -192,7 +192,7 @@ static func _rimeheart() -> BossDef:
 
 
 static func _vharok() -> BossDef:
-	var b := _boss("vharok", "Vharok, the Cinder Tyrant", "vharok_cinder_tyrant", "egg_vharok", "vharok")
+	var b := _boss("vharok", "Vharok", "vharok_cinder_tyrant", "egg_vharok", "vharok")
 	b.model_scale = 0.68
 	b.body_height = 9.0
 	b.hit_radius = 1.8

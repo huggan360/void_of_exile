@@ -372,7 +372,7 @@ def king():
         a.polygon(c,[(side*1,14),(side*4,14),(side*5,5),(side*3,3),
                      (side*3,6),(side*1,5)],-4,-2,"wing")
         slash(c,[(side*2,13,-5),(side*3,9,-5),(side*3,7,-5)],"accent")
-    s.finish("hollow_king","The Hollow King","void","death_knight",.035,{},(5,-7,-3))
+    s.finish("hollow_king","Morgrave","void","death_knight",.035,{},(5,-7,-3))
 
 
 def main():

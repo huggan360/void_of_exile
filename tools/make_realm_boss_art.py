@@ -199,7 +199,7 @@ def demon():
  for (x,y,z),c in list(hot.items()):
   if c in ['skin','skin_light'] and z<-13 and ((x+int(y*.4))%21 in [0,1]):hot[x,y,z]='glow_core'
  parts['body_infernal']=hot
- save('vharok_cinder_tyrant','Vharok, the Cinder Tyrant','Lava',FIRE,parts,limbs,{'infernal':{'body':'body_infernal'}},hover=0,flap_rate=1.4,hand=[0,128,-30])
+ save('vharok_cinder_tyrant','Vharok','Lava',FIRE,parts,limbs,{'infernal':{'body':'body_infernal'}},hover=0,flap_rate=1.4,hand=[0,128,-30])
 
 def scarab():
  p=part(GOLD)

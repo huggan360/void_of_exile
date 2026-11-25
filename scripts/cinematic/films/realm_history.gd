@@ -4,7 +4,7 @@ extends RefCounted
 ## King and the night something came to his throne, turning to colour when
 ## it reaches today. Format: scripts/cinematic/README.md.
 ## Shot indexes (for actors' `shots`): 0 card, 1-3 the kingdom, 4 the King,
-## 5 card, 6 the Hollow King, 7 the curse spreads, 8 card, 9-10 today.
+## 5 card, 6 Morgrave, 7 the curse spreads, 8 card, 9-10 today.
 ## Cut to the length of its score (music.intro, 124 s) plus a breath.
 const OLD := {mono = 1.0, old = 1.0, grain = 0.6, vignette = 0.7, warmth = 0.25, contrast = 1.12}
 const TODAY := {mono = 0.0, old = 0.0, grain = 0.3, vignette = 0.45, warmth = 0.15, contrast = 1.05}
@@ -34,7 +34,7 @@ const FILMS := {
 			{stage_at = {from = Vector3(4.5, 5.4, -61), to = Vector3(2.0, 4.8, -66.5), look = Vector3(0, 3.8, -74)}, duration = 13.5, sound = "boss_intro",
 				cards = [{text = "Something came to the throne room that night. It [i]offered[/i], and the King listened.", at = 0.8, hold = 3.4},
 					{text = "What sat on the throne afterwards was not a man.", at = 5.4, hold = 2.8},
-					{text = "They called it [enemy][b]the Hollow King[/b][/enemy].", at = 9.2, hold = 3.2}]},
+					{text = "They called it [enemy][b]Morgrave[/b][/enemy].", at = 9.2, hold = 3.2}]},
 			{place = {glade = "Bramblebrook"}, from = Vector3(26, 14, 28), to = Vector3(14, 7, 15), look = Vector3(0, 1.2, 0), duration = 14.5,
 				cards = [{text = "By morning the woods were full of things that had not been there the night before.", at = 0.8, hold = 3.2},
 					{text = "Goblins in the hedgerows. Thorns with teeth. Fortresses in the far corners of the realm.", at = 5.0, hold = 3.2},

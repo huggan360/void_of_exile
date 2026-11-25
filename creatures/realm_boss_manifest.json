@@ -542,7 +542,7 @@
   },
   {
     "id": "vharok_cinder_tyrant",
-    "display_name": "Vharok, the Cinder Tyrant",
+    "display_name": "Vharok",
     "biome": "Lava",
     "folder": "creatures/vharok_cinder_tyrant",
     "status": "live",
@@ -910,7 +910,7 @@
   },
   {
     "id": "hollow_king",
-    "display_name": "The Hollow King",
+    "display_name": "Morgrave",
     "biome": "Dark",
     "folder": "creatures/hollow_king",
     "status": "live",

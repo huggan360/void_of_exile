@@ -9,12 +9,12 @@ room layout; `fine = true` turns on `FineDungeonGenerator`), and the first to us
 | --- | ---: | --- | --- | --- | --- |
 | The Sporewomb | 3.5 | Sporeback, Moss Tortoise (Woods) | Mother Mycora | hp, mp | Mycelium (2) |
 | Saltbone Wreck | 4.5 | Tide Snail, Shore Crab (Shores) | Captain Saltmourn | attack, dexterity | Saltmourn (3) |
-| The Jade Ziggurat | 5.5 | Green Dragon, Vine Mantis (Jungle) | Ixalith, the Jade Coil | magic, speed | Jade (3) |
-| Afterlife | 6.0 | Brown, Blue and Purple Spirits | Elegy, the Lantern Shepherd | speed, dexterity | Afterlife (3) |
-| Rimewake Barrow | 7.0 | Icebound Colossus, Rime Stag, Glacier Hermit (Fosen) | Jarl Hrimvald, the Barrow King | defense, attack | Barrow (4) |
-| The Glass Labyrinth | 8.0 | Glass Scorpion, Dune Monolith (Desert) | Solenne, the Prism Oracle | magic, mp | Prism (4) |
+| The Jade Ziggurat | 5.5 | Green Dragon, Vine Mantis (Jungle) | Ixalith | magic, speed | Jade (3) |
+| Afterlife | 6.0 | Brown, Blue and Purple Spirits | Elegy | speed, dexterity | Afterlife (3) |
+| Rimewake Barrow | 7.0 | Icebound Colossus, Rime Stag, Glacier Hermit (Fosen) | Jarl Hrimvald | defense, attack | Barrow (4) |
+| The Glass Labyrinth | 8.0 | Glass Scorpion, Dune Monolith (Desert) | Solenne | magic, mp | Prism (4) |
 | The Unlit Cathedral | 9.0 | Nightbell Idol, Umbral Reaper, Amethyst Widow (Deep Dark) | The Choirless Seraph | attack, mp | Requiem (5) |
-| The Starless Sepulchre | 10.0 | The Unlit Cathedral (25%), the Glass Labyrinth (8%) | Oblivara, the Unmade God | 1 to 3 of any | The Unmade (6) |
+| The Starless Sepulchre | 10.0 | The Unlit Cathedral (25%), the Glass Labyrinth (8%) | Oblivara | 1 to 3 of any | The Unmade (6) |
 
 Divine items are special, not automatically better: each set leans the way its boss does and pays for it
 (the Afterlife gear trades attack for speed and dexterity). Their power follows the rating, and the

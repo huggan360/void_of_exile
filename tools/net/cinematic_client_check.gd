@@ -84,7 +84,7 @@ func _run() -> void:
 		await until(func() -> bool: return cinematic.visible)
 		check(player.cinematic_locked and cinematic._camera.current,"Participant gets cinematic camera and input lock")
 		check(player.player_id in boss.intro_players,"Personal intro admission decoded from actual server snapshots")
-		check(cinematic._name.text=="Vharok, the Cinder Tyrant","Correct boss name in cinematic")
+		check(cinematic._name.text=="Vharok","Correct boss name in cinematic")
 		var before := cinematic._camera.global_position
 		await get_tree().create_timer(1.6).timeout
 		check(cinematic._camera.global_position.distance_to(before)>.1,"Network-driven cinematic camera moves")

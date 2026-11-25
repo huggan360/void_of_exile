@@ -1,5 +1,5 @@
 extends Boss
-## Aurum, the Amber Colossus, in the Amber Ziggurat on Amberfall. A sandstone
+## Aurum, in the Amber Ziggurat on Amberfall. A sandstone
 ## sphinx-beetle that slams, charges and drowns the ziggurat in honey.
 ##
 ## 1 (100-75%)  amber volleys (three wide fans), slams (a ring of honey and a

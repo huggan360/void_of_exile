@@ -24,7 +24,7 @@ Stone caves use a larger, brighter echo; interiors use a smaller room; outdoors 
 
 Local magic shield activation sweeps the entire GameMix low-pass from 20 kHz to 1.25 kHz and releases smoothly. Only that player's shield controls the bubble filter. Remote shields remain quiet positional sources. UI mute does not mute combat warnings. Effects volume also controls interface and reward sounds.
 
-Server-authoritative enemy/boss cues use trusted realm-scoped sfx events; clients play the local spatial mix. Projectile packets already carry firing information and are sounded locally rather than duplicated through this relay. The Hollow King's red floor warning alarm is driven by the same client clock and pulse as its visible warning_fill hazards, including the final coronation.
+Server-authoritative enemy/boss cues use trusted realm-scoped sfx events; clients play the local spatial mix. Projectile packets already carry firing information and are sounded locally rather than duplicated through this relay. Morgrave's red floor warning alarm is driven by the same client clock and pulse as its visible warning_fill hazards, including the final coronation.
 
 ## Validation
 

@@ -19,8 +19,8 @@ R = Path(__file__).resolve().parents[1]
 MANIFEST = R / 'creatures/planet_bosses_manifest.json'
 DEFS = [
     ('queen_briarrose', 'Queen Briarrose', 'Rosamund', 7.5, ('bloom', 'wilted'), ('rose_petal', 'thorn_spike')),
-    ('amber_colossus', 'Aurum, the Amber Colossus', 'Amberfall', 9.0, ('molten', 'hive'), ('amber_shard', 'honey_orb')),
-    ('selenarch', 'Selenarch, the Moon-Eater', 'Hollowmoon', 8.0, ('eclipse', 'void'), ('moon_shard', 'ghost_wisp')),
+    ('amber_colossus', 'Aurum', 'Amberfall', 9.0, ('molten', 'hive'), ('amber_shard', 'honey_orb')),
+    ('selenarch', 'Selenarch', 'Hollowmoon', 8.0, ('eclipse', 'void'), ('moon_shard', 'ghost_wisp')),
     ('brood_matriarch', 'The Brood Matriarch', 'Mawgrave', 8.5, ('swarm', 'rot'), ('spore_cluster', 'acid_lance')),
     ('stormeye_tyrant', 'The Stormeye Tyrant', 'The Pale Eye', 9.5, ('tempest', 'cataclysm'), ('storm_orb', 'eye_lance')),
 ]

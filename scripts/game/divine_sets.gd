@@ -105,7 +105,7 @@ static func _venom(out: Array[Item]) -> void:
 	_relics(out, "ofvenom", VENOM)
 
 
-# --- Eclipse: Selenarch, the Moon-Eater. Magic and patience; the sun and moon at once. --
+# --- Eclipse: Selenarch. Magic and patience; the sun and moon at once. --
 
 static func _eclipse(out: Array[Item]) -> void:
 	_weapon(out, "D_bow_ofeclipse", "Bow of the Total Eclipse", "Bow", "Drawn once in a hundred years. Every draw is that once.",

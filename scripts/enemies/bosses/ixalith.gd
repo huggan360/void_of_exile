@@ -1,5 +1,5 @@
 extends SurfaceBoss
-## Ixalith, the Jade Coil (5.5/10): curling spiral arms of fangs, gold sun
+## Ixalith (5.5/10): curling spiral arms of fangs, gold sun
 ## glyphs that fall on you and burst into feathers, plume storms sweeping
 ## back and forth, and once molted, a strike across the room.
 const JADE := Color("4fd88a")

@@ -360,7 +360,7 @@ const STORY_ITEMS := {
 	story_nav_core = ["Salvaged Navigation Core", "Story item - starship component",
 		"An immaculate Vesperis navigation unit, bought for 500 Dots. Starwright Fen needs its guided stars to steer his rebuild.", ""],
 	story_amber_regulator = ["Amber Power Regulator", "Story item - starship component",
-		"A heavy golden pressure ring once guarded by Aurum, the Amber Colossus. It holds steady even when it hums.", ""],
+		"A heavy golden pressure ring once guarded by Aurum. It holds steady even when it hums.", ""],
 	story_tidal_stabilizer = ["Tidal Stabilizer", "Story item - starship component",
 		"A brass device found in Tidewell's shallows. Tiny waves turn beneath its glass.", ""],
 	story_wizard_starball = ["Aldren's Stolen Starball", "Story item - magical sphere",
@@ -372,7 +372,7 @@ const STORY_ITEMS := {
 	story_moon_lily = ["Moon-Lily", "Story item", "Gerald's last living moon-lily. It glows faintly in the dark.", ""],
 	story_clue = ["Torn Map", "Story item - map pieces", "Pieces of an old map, marked with a crown.", "map"],
 	story_necklace = ["Maribel's Necklace", "Story item", "Old silver and a cloudy stone, engraved with a tiny crown.", ""],
-	story_heart_of_stone = ["Heart of Stone", "Story item", "The Hollow King's heart. It is still warm, and it still beats, slowly.", ""],
+	story_heart_of_stone = ["Heart of Stone", "Story item", "Morgrave's heart. It is still warm, and it still beats, slowly.", ""],
 	story_tide_pearl = ["Siren's Pearl", "Story item", "Hold it to your ear: a whole choir, singing under the sea.", ""],
 	story_candle = ["Wick's Candle", "Story item - readable", "A stub of black wax that never lights.",
 		"Scratched into the wax, in a shaking hand:|[i]Don't turn around. Don't answer. Don't read the map in the dark.[/i]"],
@@ -1092,7 +1092,7 @@ static func _storm_set(out: Array[Item]) -> void:
 static func _iron_set(out: Array[Item]) -> void:
 	for spec in [["bow", "Bow"], ["wand", "Wand"], ["trident", "Trident"]]:
 		var item := _divine("D_%s_ofiron" % spec[0], "%s of the Iron Oath" % spec[1], "weapon", spec[1],
-			"The Hollow King's oath, forged into a weapon that outlived its bearer.",
+			"Morgrave's oath, forged into a weapon that outlived its bearer.",
 			{attack = 10, magic = 8, defense = 4}, ["Piercing iron shots", "Charge to invoke the Iron Oath"], {})
 		item.damage_min = 120
 		item.damage_max = 155

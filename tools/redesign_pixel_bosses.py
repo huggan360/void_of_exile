@@ -263,7 +263,7 @@ def demon():
  for name,spec in limbs.items():
   if name.startswith(('leg','shin')):continue
   spec['pivot'][1]-=16;spec['pivot'][2]-=8
- save('vharok_cinder_tyrant' ,'Vharok, the Cinder Tyrant','fire',parts,limbs,{'infernal':{'body':'body_infernal'},'heart_unbound':{'body':'body_unbound','wing_l':'wing_l_unbound','wing_r':'wing_r_unbound'}},(0,15,-6))
+ save('vharok_cinder_tyrant' ,'Vharok','fire',parts,limbs,{'infernal':{'body':'body_infernal'},'heart_unbound':{'body':'body_unbound','wing_l':'wing_l_unbound','wing_r':'wing_r_unbound'}},(0,15,-6))
 
 def frost():
  body={};diamond(body,(0,16,0),5,12,'base');box(body,(-2,15,-5),(2,18,-4),'dark');box(body,(-1,16,-6),(1,17,-5),'glow_eye')

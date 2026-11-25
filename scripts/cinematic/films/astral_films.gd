@@ -93,7 +93,7 @@ const FILMS := {
 			{from_marker = "ShotBridgeFrom", to_marker = "ShotBridgeTo", look_marker = "ShotBridgeLook", duration = 9.0,
 				cards = [{text = "The King gave the order the next morning.", at = 0.6, hold = 3.4}, {text = "His own knights. His own people.", at = 4.6, hold = 3.8}]},
 			{from_marker = "ShotHallFrom", to_marker = "ShotHallTo", look_marker = "ShotHallLook", duration = 8.0,
-				cards = [{text = "What sat on the throne after that was not a man.", at = 0.6, hold = 3.4}, {text = "We called him [enemy]the Hollow King[/enemy]. You brought him down.", at = 4.2, hold = 3.4}]},
+				cards = [{text = "What sat on the throne after that was not a man.", at = 0.6, hold = 3.4}, {text = "We called him [enemy]Morgrave[/enemy]. You brought him down.", at = 4.2, hold = 3.4}]},
 			{space = {planet = "pale_eye", at = "fort", from = Vector3(0, 48, -130), to = Vector3(0, 22, -58), look = Vector3(0, 8, 0)}, duration = 10.0,
 				cards = [{text = "But a spell has a [i]caster[/i].", at = 0.8, hold = 3.2}, {text = "And the one who cast it is still watching. Still [enemy]hungry[/enemy].", at = 4.4, hold = 4.6}]},
 		],

@@ -121,7 +121,7 @@
   },
   {
     "id": "vharok_cinder_tyrant",
-    "display_name": "Vharok, the Cinder Tyrant",
+    "display_name": "Vharok",
     "biome": "Lava",
     "folder": "creatures/staging/realm_bosses_01/vharok_cinder_tyrant",
     "status": "art_staging_only",

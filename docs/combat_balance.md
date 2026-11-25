@@ -187,8 +187,8 @@ boss loot tables and the old dungeon boss potion rolls are ignored for bosses wi
 ## Boss gear grades
 
 Bosses top out at G6. Harder ones (`Loot.BOSS_GRADES`) roll extra grades on top of their own table, each roll
-on its own: grade 7 bosses G6 30% and G7 15%; grade 8 bosses (Vaelith, the Brood Matriarch, Selenarch, the
-Hollow King) G6 40%, G7 30% and G8 15%. The goblin treasure cache rolls the Fallenwood Divine set at 30% of the
+on its own: grade 7 bosses G6 30% and G7 15%; grade 8 bosses (Vaelith, the Brood Matriarch, Selenarch,
+Morgrave) G6 40%, G7 30% and G8 15%. The goblin treasure cache rolls the Fallenwood Divine set at 30% of the
 usual chances (`Items.DIVINE_SOURCE_SCALE`).
 
 ## Enemy difficulty

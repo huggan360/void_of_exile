@@ -1,5 +1,5 @@
 extends Boss
-## Selenarch, the Moon-Eater, in the Shattered Observatory on Hollowmoon. A
+## Selenarch, in the Shattered Observatory on Hollowmoon. A
 ## floating astronomer-lich with an orrery of little moons: it fights with
 ## orbits, curving ghost-lights and beams of cold moonlight.
 ##

@@ -368,7 +368,7 @@
   {
     "set": "Satan",
     "status": "LIVE",
-    "boss": "Vharok, the Cinder Tyrant",
+    "boss": "Vharok",
     "biome": "Lava (Doom)",
     "boss_id": "vharok",
     "items": [

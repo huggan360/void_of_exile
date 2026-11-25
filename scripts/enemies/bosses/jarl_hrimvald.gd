@@ -1,5 +1,5 @@
 extends SurfaceBoss
-## Jarl Hrimvald, the Barrow King (7.0/10): heavy and deliberate. Axe cleaves
+## Jarl Hrimvald (7.0/10): heavy and deliberate. Axe cleaves
 ## throw crescents of ice, the runes of his barrow erupt one after another
 ## round the hall, avalanches fall in lanes from the walls, and in his wrath he
 ## charges the length of the hall. The aurora answers him on the ice.

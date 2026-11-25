@@ -1,5 +1,5 @@
 extends Boss
-## Vaelith, the Stormeye Tyrant, in the Stormeye Citadel on The Pale Eye: the
+## Vaelith, in the Stormeye Citadel on The Pale Eye: the
 ## Pale One itself and the last and worst of the Reach's bosses. A floating
 ## storm-eye that fights with magic: freezing shards, mind bubbles that leave
 ## you drunk, heavy magic spheres, and eight squid arms out of the deep.

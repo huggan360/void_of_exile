@@ -115,12 +115,12 @@ const NAMES := {
 const BOSSES := [
 	["mother_mycora", "Mother Mycora", 14000, 10, 5.5, 1.8, ["bloom", "rot"], "ffc04a"],
 	["captain_saltmourn", "Captain Saltmourn", 25000, 14, 5.0, 1.6, ["storm", "abyss"], "3fd8c8"],
-	["ixalith", "Ixalith, the Jade Coil", 33000, 18, 6.0, 1.9, ["radiant", "molted"], "6af0a0"],
-	["lantern_shepherd", "Elegy, the Lantern Shepherd", 38000, 16, 6.0, 1.6, ["veil", "unbound"], "5ff0ff"],
-	["jarl_hrimvald", "Jarl Hrimvald, the Barrow King", 48000, 26, 6.0, 1.9, ["wrath", "thaw"], "6ad0ff"],
-	["solenne", "Solenne, the Prism Oracle", 62000, 24, 6.0, 1.8, ["refracted", "eclipse"], "fff6d8"],
+	["ixalith", "Ixalith", 33000, 18, 6.0, 1.9, ["radiant", "molted"], "6af0a0"],
+	["lantern_shepherd", "Elegy", 38000, 16, 6.0, 1.6, ["veil", "unbound"], "5ff0ff"],
+	["jarl_hrimvald", "Jarl Hrimvald", 48000, 26, 6.0, 1.9, ["wrath", "thaw"], "6ad0ff"],
+	["solenne", "Solenne", 62000, 24, 6.0, 1.8, ["refracted", "eclipse"], "fff6d8"],
 	["choirless_seraph", "The Choirless Seraph", 82000, 28, 6.5, 2.0, ["kindled", "hollow"], "c070ff"],
-	["oblivara", "Oblivara, the Unmade God", 140000, 32, 8.0, 2.4, ["awakened", "unmade"], "ffc24a"],
+	["oblivara", "Oblivara", 140000, 32, 8.0, 2.4, ["awakened", "unmade"], "ffc24a"],
 ]
 const BOSS_DEFENSE_DROP := 4
 

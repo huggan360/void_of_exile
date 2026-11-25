@@ -8,10 +8,10 @@ class_name PlanetBosses
 ## The Stormeye Tyrant is the Pale One itself, the god behind the King (mission 6).
 const BOSSES := {
 	queen_briarrose = ["Queen Briarrose", "rosamund", 7.5, 36000, 10, 1600, "ff6eb4", ["bloom", "wilted"]],
-	amber_colossus = ["Aurum, the Amber Colossus", "amberfall", 9.0, 52000, 14, 2400, "ffb84a", ["molten", "hive"]],
-	selenarch = ["Selenarch, the Moon-Eater", "hollowmoon", 8.0, 68000, 18, 3200, "7dff6a", ["eclipse", "void"]],
+	amber_colossus = ["Aurum", "amberfall", 9.0, 52000, 14, 2400, "ffb84a", ["molten", "hive"]],
+	selenarch = ["Selenarch", "hollowmoon", 8.0, 68000, 18, 3200, "7dff6a", ["eclipse", "void"]],
 	brood_matriarch = ["The Brood Matriarch", "mawgrave", 8.5, 84000, 22, 4000, "ff5fd2", ["swarm", "rot"]],
-	stormeye_tyrant = ["Vaelith, the Stormeye Tyrant", "pale_eye", 9.5, 100000, 26, 4800, "9ab0ff", ["tempest", "cataclysm"]],
+	stormeye_tyrant = ["Vaelith", "pale_eye", 9.5, 100000, 26, 4800, "9ab0ff", ["tempest", "cataclysm"]],
 }
 ## Planet creatures that come when a boss calls (copies without loot or XP).
 const THRALLS := ["petal_sprite", "quartz_hopper", "honey_mite", "amber_scarab", "lantern_ghost", "bone_crawler",

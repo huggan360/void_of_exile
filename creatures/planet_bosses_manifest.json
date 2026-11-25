@@ -46,7 +46,7 @@
   },
   {
     "id": "amber_colossus",
-    "display_name": "Aurum, the Amber Colossus",
+    "display_name": "Aurum",
     "planet": "Amberfall",
     "folder": "creatures/amber_colossus",
     "status": "live",
@@ -83,7 +83,7 @@
   },
   {
     "id": "selenarch",
-    "display_name": "Selenarch, the Moon-Eater",
+    "display_name": "Selenarch",
     "planet": "Hollowmoon",
     "folder": "creatures/selenarch",
     "status": "live",

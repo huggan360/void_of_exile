@@ -107,7 +107,7 @@ const FILMS := {
 					{text = "Whoever goes through must be ready to finish it.", at = 4.4, hold = 3.0}]},
 			{from_marker = "ShotThroneFrom", to_marker = "ShotThroneTo", look_marker = "ShotThroneLook", duration = 10.0, sound = "boss_intro",
 				cards = [{text = "He is still on his throne.", at = 1.2, hold = 3.0},
-					{text = "[enemy][b]The Hollow King.[/b][/enemy] End it.", at = 5.0, hold = 4.0}]},
+					{text = "[enemy][b]Morgrave.[/b][/enemy] End it.", at = 5.0, hold = 4.0}]},
 		],
 		actors = [
 			{model = "hollow_king", stage = Vector3(0, 2, -74.1), scale = 0.85, yaw = PI, pose = "sit"},
@@ -136,7 +136,7 @@ const FILMS := {
 		title = "The Realm Breathes", world = "surface", fireworks = true,
 		look = {warmth = 0.3},
 		shots = [
-			{village = "Hearthwick", duration = 7.5, cards = [{text = "The Hollow King is gone.", at = 1.0, hold = 3.4}]},
+			{village = "Hearthwick", duration = 7.5, cards = [{text = "Morgrave is gone.", at = 1.0, hold = 3.4}]},
 			{village = "Bramblebrook", duration = 7.0, cards = [{text = "In [place]Bramblebrook[/place], Gerald's moon-lilies bloom again.", at = 0.8, hold = 3.6}]},
 			{village = "Snowbell", duration = 7.0, cards = [{text = "In [place]Snowbell[/place], the bells ring all night.", at = 0.8, hold = 3.6}]},
 			{village = "Sunveil", duration = 8.0, cards = [{text = "And in [place]Sunveil[/place], nobody whispers anymore.", at = 0.8, hold = 3.0},

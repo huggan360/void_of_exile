@@ -242,11 +242,11 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 			var pick := SurfaceMap.hash01(cx, cz, 94)
 			var kind := "vox:surface/bush_green"
 			match b:
-				Biomes.FOSEN: kind = "vox:surface/bush_snow" if pick < 0.7 else "vox:surface/rock_snow"
+				Biomes.FOSEN: kind = "vox:surface/bush_snow"
 				Biomes.JUNGLE: kind = "vox:surface/bush_jungle"
 				Biomes.DESERT, Biomes.DEEP_DESERT, Biomes.BEACH: kind = "vox:surface/bush_dry"
-				Biomes.BLUELAY: kind = "vox:surface/bush_blue" if pick < 0.7 else "vox:surface/crystal_blue"
-				Biomes.DOOM: kind = "vox:surface/rock_lava"
+				Biomes.BLUELAY: kind = "vox:surface/bush_blue"
+				Biomes.DOOM: continue  # No walk-through boulders: Doom keeps its solid obstacles.
 				Biomes.DEEP_DARK:
 					if map.cell_flags(mx, mz) & IslandGenerator.BUSY or map.cell_shape(mx, mz) & SurfaceMap.CLIFF or gen.feature_at(mx, mz) != null: continue
 					if glow_region(x, z) > 0.58: kind = "vox:surface/bush_deep" if pick < 0.7 else "vox:surface/fine_deep_fungus"

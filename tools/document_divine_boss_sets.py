@@ -12,7 +12,7 @@ BOSSES = {  # set -> (encounter, location, biome, enemy id, model folder)
     'Spirit': ('Purple Spirit', 'realm spirit encounters', 'Spirit biomes', 'spirit_purple', 'creatures/spirit_purple/'),
     'The_Blue': ('Blue Dragon', 'The Azure Crucible', 'Bluelay', 'blue_dragon', 'creatures/blue_dragon/'),
     'Frost': ('Rimeheart Prism', 'Crown of the Rime', 'Fosen', 'rimeheart_prism', 'creatures/rimeheart_prism/'),
-    'Satan': ('Vharok, the Cinder Tyrant', 'The Cinder Bastion', 'Lava (Doom)', 'vharok', 'creatures/vharok_cinder_tyrant/'),
+    'Satan': ('Vharok', 'The Cinder Bastion', 'Lava (Doom)', 'vharok', 'creatures/vharok_cinder_tyrant/'),
     'Holy_Divine': ('Aureate Scarab Regent', 'Court of the Sun', 'Desert', 'scarab_regent', 'creatures/aureate_scarab_regent/'),
     'Void': ('The Hollow Crown', 'The Hollow Throne', 'Deep Dark', 'hollow_crown', 'creatures/hollow_crown/'),
 }

@@ -1,4 +1,4 @@
-# Vharok, the Cinder Tyrant
+# Vharok
 
 The existing Lava Boss Fight Watcher uses this fight automatically.
 

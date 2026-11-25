@@ -121,7 +121,7 @@ func _sword() -> void:
 		shard.radius = 2.8
 		shard.size = 1.0
 		shard.effects = [{id = "attack", amount = -8, duration = 2.5}]
-		shard.effect_source = "Hollow King dread cleave"
+		shard.effect_source = "Morgrave dread cleave"
 		shoot(origin, direction, shard)
 		behavior = "chase"
 		face_override = Vector3.ZERO)

@@ -28,7 +28,7 @@ static func build(defs: Dictionary) -> void:
 		defs[d.id] = d
 	var b := BossDef.new()
 	b.id = "hollow_king"
-	b.enemy_name = "The Hollow King"
+	b.enemy_name = "Morgrave"
 	b.model = "hollow_king"
 	b.actor_script = "res://scripts/enemies/bosses/hollow_king.gd"
 	b.wake_on = "hit"

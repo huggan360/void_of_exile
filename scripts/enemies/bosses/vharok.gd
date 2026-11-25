@@ -1,5 +1,5 @@
 extends Boss
-## Vharok, the Cinder Tyrant, Cinder Bastion (lava). A black-armored demon.
+## Vharok, Cinder Bastion (lava). A black-armored demon.
 ##
 ## 1: planted at the throne, six-arm white spiral every .5 s, frequent fans,
 ##    wide flame cleaves and brands.

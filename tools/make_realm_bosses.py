@@ -436,7 +436,7 @@ def demon():
     t.triangle((25, -23, 60), (35, -1, 72), (41, -25, 78), 4, 'glow_core')
     parts['tail'] = t.voxels()
     limbs['tail'] = limb('tail', [0, 83, 18])
-    save('vharok_cinder_tyrant', 'Vharok, the Cinder Tyrant', 'Lava', FIRE, parts, limbs,
+    save('vharok_cinder_tyrant', 'Vharok', 'Lava', FIRE, parts, limbs,
          {'infernal': {'body': 'body_infernal'},
           'heart_unbound': {'body': 'body_unbound', 'wing_l': 'wing_l_unbound', 'wing_r': 'wing_r_unbound'}},
          hover=0, flap_rate=1.4, hand=[0, 128, -30])

@@ -6,7 +6,7 @@ from PIL import Image
 spec=importlib.util.spec_from_file_location('pixel',Path(__file__).with_name('redesign_pixel_bosses.py'))
 p=importlib.util.module_from_spec(spec);spec.loader.exec_module(p)
 p.PAL['void']={'base':(30,33,43),'light':(174,182,197),'shade':(17,20,29),'belly':(48,52,65),'bone':(229,232,236),'dark':(9,11,17),'wing':(31,25,43),'glow_eye':(231,220,255),'glow_core':(157,100,224),'accent':(111,116,133)}
-for name,title in [('hollow_king','The Hollow King'),('castle_knight','Castle Knight'),('castle_champion','Castle Champion')]:
+for name,title in [('hollow_king','Morgrave'),('castle_knight','Castle Knight'),('castle_champion','Castle Champion')]:
  body={};p.box(body,(-4,13,-2),(4,22,3),'base');p.box(body,(-4,20,-3),(4,22,-2),'bone')
  p.box(body,(-3,14,-3),(3,19,-2),'belly');p.box(body,(-1,16,-4),(1,21,-3),'light')
  p.box(body,(-4,12,-3),(4,14,3),'light');p.box(body,(-3,22,-2),(3,28,3),'base')

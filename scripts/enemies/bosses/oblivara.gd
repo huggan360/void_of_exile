@@ -1,5 +1,5 @@
 extends SurfaceBoss
-## Oblivara, the Unmade God (10.0/10), the hardest fight in the game. Five
+## Oblivara (10.0/10), the hardest fight in the game. Five
 ## stages, each a little less calm:
 ##   The Still God    concentric rings with turning gaps, gold seams cracking
 ##                    the floor in a star, stars falling on everyone.

@@ -1,5 +1,5 @@
 extends SurfaceBoss
-## Solenne, the Prism Oracle (8.0/10): light, split. Prism rays sweep the room
+## Solenne (8.0/10): light, split. Prism rays sweep the room
 ## from her halo, lenses fly out and split into rings where they stop, a
 ## spectrum of seven colored fans turns round her, and in eclipse her light
 ## inverts: the room goes dark and only her rays and the glass still shine.
