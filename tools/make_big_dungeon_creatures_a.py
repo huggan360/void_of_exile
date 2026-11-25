@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moonhollow and Thornhall Manor: original chunky voxel creatures.
+"""Nocturne and The Pyre: original chunky voxel creatures.
 
     python3 tools/make_big_dungeon_creatures_a.py
     python3 tools/make_big_dungeon_creatures_a.py --sheet tmp_review/dungeons/creatures_a.png
@@ -716,7 +716,7 @@ def sheet(names, out):
     small = ImageFont.truetype(str(ROOT / 'fonts/BreeSerif.ttf'), 18)
     result = Image.new('RGB', (1280, 320 * len(rows) + 70), '#171c27')
     draw = ImageDraw.Draw(result)
-    draw.text((18, 12), 'Moonhollow and Thornhall Manor - creature workshop', font=font,
+    draw.text((18, 12), 'Nocturne and The Pyre - creature workshop', font=font,
               fill='#eee5d0', stroke_width=1)
     for row, (name, phase) in enumerate(rows):
         vox, rig = assemble(ROOT / 'creatures' / name, phase)

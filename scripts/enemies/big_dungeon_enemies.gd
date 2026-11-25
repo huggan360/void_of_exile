@@ -1,11 +1,11 @@
 class_name BigDungeonEnemies
 ## The five outer dungeons (docs/ENDGAME.md section 8), each opened by its
-## biome lord: Moonhollow, Thornhall Manor, the Sundered Throne, the Sunken
-## Lion Temple and the Lost Vaults. Fights live in scripts/enemies/bosses/.
+## biome lord: Nocturne, the Pyre, the Fracture, Drowned Sun and the
+## Undercroft. Fights live in scripts/enemies/bosses/.
 
 ## id: [hp, defense, behavior, height, speed, attacks] (SurfaceDungeonEnemies._attack attacks).
 const CREATURES := {
-	# --- Moonhollow (8.0) ---------------------------------------------------------------------
+	# --- Nocturne (8.0) ---------------------------------------------------------------------
 	hollow_villager = [1500, 8, "spirit", 1.7, 3.6, [["moon_lantern", "ffb060", 70, "aimed", 1, 0, 7.0, 12.0, 2.0, {turn = 0.3, magic = true}]]],
 	belfry_bat = [1100, 6, "strafe", 0.9, 4.6, [["bell_toll", "d8e0f0", 64, "sweep", 5, 0, 9.0, 11.0, 2.2, {arc_deg = 60.0, interval = 0.07}]]],
 	moon_moth = [1300, 6, "strafe", 1.2, 4.2, [["moth_dust", "e0e8ff", 66, "ring", 8, 0, 5.0, 10.0, 2.6, {magic = true}]]],
@@ -14,7 +14,7 @@ const CREATURES := {
 	grave_hound = [2400, 12, "dart", 1.2, 5.0, [["star_tear", "a8c8ff", 78, "burst", 4, 0, 10.0, 10.0, 2.0, {interval = 0.1}]]],
 	the_night_watch = [12000, 26, "stationary", 3.0, 0.0, [["bell_toll", "d8e0f0", 96, "ring", 16, 0, 4.6, 14.0, 4.0, {turn = 0.25}],
 		["moon_lantern", "ffb060", 92, "spread", 7, 10, 8.0, 14.0, 2.6, {}]]],
-	# --- Thornhall Manor (8.5) ----------------------------------------------------------------
+	# --- The Pyre (8.5) ----------------------------------------------------------------
 	harvest_cultist = [1600, 10, "skirmish", 1.9, 3.0, [["sickle", "c03030", 74, "spread", 3, 14, 9.0, 12.0, 2.0, {returns = 0.6}]]],
 	crow_familiar = [1000, 4, "strafe", 0.9, 5.0, [["black_quill", "2a2a34", 66, "sweep", 5, 0, 10.0, 11.0, 2.2, {arc_deg = 60.0, interval = 0.06}]]],
 	candle_acolyte = [1400, 8, "skirmish", 1.7, 3.0, [["candle_wax", "ff8a4a", 72, "ring", 8, 0, 5.0, 10.0, 2.8,
@@ -23,7 +23,7 @@ const CREATURES := {
 	wicker_hound = [2400, 14, "dart", 1.3, 5.0, [["wicker_ember", "ffb04a", 80, "burst", 4, 0, 10.0, 10.0, 2.0, {interval = 0.1}]]],
 	the_butler = [13000, 28, "chase", 2.6, 2.4, [["sickle", "e0e4f0", 100, "spread", 7, 10, 9.0, 13.0, 2.4, {returns = 0.5}],
 		["candle_wax", "ff8a4a", 94, "ring", 16, 0, 4.6, 13.0, 4.4, {}]]],
-	# --- The Sundered Throne (9.0) -------------------------------------------------------------
+	# --- The Fracture (9.0) -------------------------------------------------------------
 	shattered_squire = [1700, 16, "skirmish", 1.6, 3.0, [["slate_spike", "4a4858", 78, "spread", 3, 12, 9.0, 11.0, 2.0, {}]]],
 	prism_eye = [1300, 6, "orbit", 1.2, 3.6, [["throne_shard", "c070ff", 74, "ring", 6, 0, 6.0, 12.0, 2.6, {magic = true, turn = 0.4}]]],
 	crystal_wraith = [1600, 8, "spirit", 2.0, 3.6, [["throne_shard", "8ad8ff", 76, "sweep", 7, 0, 8.5, 12.0, 2.4, {arc_deg = 80.0, interval = 0.06}]]],
@@ -32,7 +32,7 @@ const CREATURES := {
 	slate_wyrm = [3000, 20, "dart", 1.4, 4.4, [["slate_spike", "6a6878", 84, "burst", 4, 0, 10.0, 11.0, 2.2, {interval = 0.1}]]],
 	the_twin_gargoyle = [14000, 30, "stationary", 3.0, 0.0, [["throne_shard", "c070ff", 104, "ring", 18, 0, 4.6, 15.0, 4.0, {}],
 		["crystal_sword_arc", "8ad8ff", 100, "spread", 5, 12, 8.0, 14.0, 2.6, {}]]],
-	# --- The Sunken Lion Temple (8.5) ---------------------------------------------------------
+	# --- Drowned Sun (8.5) ---------------------------------------------------------
 	temple_cat = [1200, 6, "dart", 1.0, 5.4, [["sun_ray", "ffd060", 70, "spread", 3, 12, 11.0, 10.0, 1.8, {}]]],
 	sand_cobra = [1500, 10, "skirmish", 1.6, 2.8, [["lapis_orb", "3a6aff", 74, "aimed", 1, 0, 9.0, 13.0, 1.8,
 		{effects = [{id = "speed", amount = -4, duration = 2.0}], effect_source = "Cobra venom"}]]],
@@ -42,7 +42,7 @@ const CREATURES := {
 	gilded_lioness = [3800, 22, "dart", 1.6, 4.6, [["lion_fang", "ffd060", 90, "burst", 4, 0, 11.0, 11.0, 2.2, {interval = 0.1}]]],
 	the_temple_guardian = [13000, 30, "chase", 3.2, 1.8, [["sun_ray", "ffd060", 100, "spread", 7, 10, 9.0, 14.0, 2.4, {}],
 		["lapis_orb", "3a6aff", 96, "ring", 16, 0, 4.6, 13.0, 4.4, {}]]],
-	# --- The Lost Vaults (9.5) -----------------------------------------------------------------
+	# --- The Undercroft (9.5) -----------------------------------------------------------------
 	vault_cultist = [1800, 10, "skirmish", 1.9, 3.0, [["void_orb", "8a4aff", 80, "spread", 3, 12, 8.5, 12.0, 2.0, {magic = true}]]],
 	void_crawler = [1500, 14, "dart", 1.0, 4.6, [["void_tendril", "b070ff", 76, "burst", 3, 0, 9.0, 9.0, 1.8, {interval = 0.12, turn = 0.4}]]],
 	void_eye = [1400, 6, "orbit", 1.3, 3.6, [["void_orb", "6a2aff", 78, "ring", 6, 0, 6.0, 12.0, 2.6, {magic = true, turn = -0.4}]]],

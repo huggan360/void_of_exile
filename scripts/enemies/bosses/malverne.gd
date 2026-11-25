@@ -1,5 +1,5 @@
 extends EndgameBoss
-## Malverne (8.5/10), master of the harvest cult in Thornhall Manor
+## Malverne (8.5/10), master of the harvest cult in the Pyre
 ## (docs/ENDGAME.md section 8; a Cultist Hideout homage, our own fight).
 ##   The Feast     sickles thrown in fans that come back, candle wax rings.
 ##   The Ritual    he stands in the middle and can't be hurt while his four

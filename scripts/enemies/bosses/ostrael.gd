@@ -1,5 +1,5 @@
 extends EndgameBoss
-## Ostrael (9.0/10), the forgotten king of the Sundered Throne (docs/ENDGAME.md
+## Ostrael (9.0/10), the forgotten king of the Fracture (docs/ENDGAME.md
 ## section 8; a Shatters homage, our own fight).
 ##   The Court     wide crystal sword arcs, shards raining from the ceiling.
 ##   Fractured     he slams his sword and the floor shatters into lanes that

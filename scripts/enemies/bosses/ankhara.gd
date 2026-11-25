@@ -1,5 +1,5 @@
 extends EndgameBoss
-## Ankhara (8.5/10), the sun lioness of the Sunken Lion Temple
+## Ankhara (8.5/10), the sun lioness of Drowned Sun
 ## (docs/ENDGAME.md section 8).
 ##   Noon      rays of the sun turn round her, gold rings with gaps, scarabs.
 ##   Radiant   she pounces on the nearest of you and roars a ring; temple cats.

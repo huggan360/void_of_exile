@@ -136,11 +136,11 @@ Each outer biome lord always opens its dungeon for two minutes (`BigDungeonEnemi
 
 | Dungeon | Opened by | Rating | Homage | Miniboss | Boss |
 | --- | --- | ---: | --- | --- | --- |
-| Moonhollow | Howlmother (Moonmoor) | 8.0 | Moonlight Village | The Night Watch | Vesperine: moon phases, crescents, star tears |
-| Thornhall Manor | Wickerfell (Emberleaf) | 8.5 | Cultist Hideout | The Butler | Malverne: returning sickles, the rite (immune while four acolytes chant), burning wicker |
-| The Sundered Throne | Kaldrith (Shatterpeaks) | 9.0 | The Shatters | The Twin Gargoyle | Ostrael: crystal sword arcs, the floor shatters into turning lanes, he steps out of the air |
-| The Sunken Lion Temple | Asharu (Goldsteppe) | 8.5 | (our own) | The Temple Guardian | Ankhara: sun rays, pounces, the eclipse |
-| The Lost Vaults | Aldamar (Pale Ruins) | 9.5 | Lost Halls | The Vault Keeper | Nhul: void tendrils, shard halo, three void eyes shield it, void cracks |
+| Nocturne | Howlmother (Moonmoor) | 8.0 | Moonlight Village | The Night Watch | Vesperine: moon phases, crescents, star tears |
+| The Pyre | Wickerfell (Emberleaf) | 8.5 | Cultist Hideout | The Butler | Malverne: returning sickles, the rite (immune while four acolytes chant), burning wicker |
+| The Fracture | Kaldrith (Shatterpeaks) | 9.0 | The Shatters | The Twin Gargoyle | Ostrael: crystal sword arcs, the floor shatters into turning lanes, he steps out of the air |
+| Drowned Sun | Asharu (Goldsteppe) | 8.5 | (our own) | The Temple Guardian | Ankhara: sun rays, pounces, the eclipse |
+| The Undercroft | Aldamar (Pale Ruins) | 9.5 | Lost Halls | The Vault Keeper | Nhul: void tendrils, shard halo, three void eyes shield it, void cracks |
 
 Themes in Dungeons.THEMES and FineScenery; upright gates in DungeonPortalStyles.UPRIGHT. Watchers:
 tools/boss_watch/watch_<boss>.sh.

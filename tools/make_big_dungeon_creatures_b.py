@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sundered Throne, Sunken Lion Temple and Lost Vaults creature sculptures.
+"""The Fracture, Drowned Sun and Undercroft creature sculptures.
 
     python3 tools/make_big_dungeon_creatures_b.py
     python3 tools/make_big_dungeon_creatures_b.py --sheet tmp_review/dungeons/creatures_b.png

@@ -1,5 +1,5 @@
 extends EndgameBoss
-## Vesperine (8.0/10), the moon-spirit who cursed Moonhollow (docs/ENDGAME.md
+## Vesperine (8.0/10), the moon-spirit who cursed Nocturne (docs/ENDGAME.md
 ## section 8). Her fight follows the moon:
 ##   Full moon   rings that grow outward in waves, lanterns that drift and curve.
 ##   Waning      a crescent of light sweeps the square; the villagers rise.

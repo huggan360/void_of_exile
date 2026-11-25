@@ -1,5 +1,5 @@
 extends EndgameBoss
-## Nhul (9.5/10), the void beneath the Lost Vaults (docs/ENDGAME.md section 8;
+## Nhul (9.5/10), the void beneath the Undercroft (docs/ENDGAME.md section 8;
 ## a Lost Halls homage, our own fight).
 ##   Waking     void tendrils that curl, marble lances, a halo of shards that
 ##              orbits it and flies out.

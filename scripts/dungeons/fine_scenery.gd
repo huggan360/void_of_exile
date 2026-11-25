@@ -1004,7 +1004,7 @@ func _gold_seam(base: Vector3, n: Vector3, t: Vector3) -> void:
 	s.glow_point(base + Vector3.UP * h * 0.06)
 
 
-# --- Moonhollow ---------------------------------------------------------------------
+# --- Nocturne ---------------------------------------------------------------------
 
 const MOON_TIMBER := Color("493b45")
 const MOON_SILVER := Color("b7bdcf")
@@ -1117,7 +1117,7 @@ func _village_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 	s.glow_point(window)
 
 
-# --- Thornhall Manor ----------------------------------------------------------------
+# --- The Pyre ----------------------------------------------------------------
 
 const MANOR_WOOD := Color("36252b")
 const HARVEST_GOLD := Color("bd8745")
@@ -1212,7 +1212,7 @@ func _manor_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 	s.glow_point(shelf + Vector3.UP * 0.4)
 
 
-# --- The Sundered Throne -------------------------------------------------------------
+# --- The Fracture -------------------------------------------------------------
 
 const THRONE_SLATE := Color("414356")
 const THRONE_VIOLET := Color("a586ed")
@@ -1298,7 +1298,7 @@ func _slate_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 	s.glow_point(base + Vector3.UP)
 
 
-# --- The Sunken Lion Temple ----------------------------------------------------------
+# --- Drowned Sun ----------------------------------------------------------
 
 const LION_SAND := Color("c3a16c")
 const LION_GOLD := Color("e5bd5c")
@@ -1393,7 +1393,7 @@ func _lion_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 	s.glow_point(p)
 
 
-# --- The Lost Vaults ----------------------------------------------------------------
+# --- The Undercroft ----------------------------------------------------------------
 
 const VAULT_MARBLE := Color("e0dce5")
 const VAULT_GOLD := Color("c7a85e")
