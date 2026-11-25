@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 			# NetServer only checks IslandWorld gates; this realm validates its own barriers.
 			if stage == WOODS and not _placed.has(peer.player_id) and not _marchers.is_empty():
 				pos = _land(peer.player_id)
-			elif _crosses_closed(previous, pos) or (stage < THRONE and pos.z < -30) or (stage >= KNIGHTS and pos.z > GATE_Z + 1):
+			elif _crosses_closed(previous, pos) or (stage < THRONE and pos.z < -30 and _in_castle(pos)) or (stage >= KNIGHTS and pos.z > GATE_Z + 1):
 				var safe: Vector3
 				if stage < ENTRANCE: safe = previous if not blocks_point(previous) and previous.z > ASH_Z + 0.5 else CastleWoods.BRIDGEHEAD
 				else: safe = previous if not blocks_point(previous) and previous.z < GATE_Z else Vector3(0, 0, 7)
@@ -123,12 +123,16 @@ func _physics_process(delta: float) -> void:
 				_start_guardians()
 				break
 
+## Inside the chasm ring: the castle and its bridge, not the Ashwood round them.
+func _in_castle(pos: Vector3) -> bool:
+	return CastleWoods.CHASM.has_point(Vector2(pos.x, pos.z))
+
 func _crosses_closed(a: Vector3, b: Vector3) -> bool:
-	return (stage >= KNIGHTS and (a.z - GATE_Z) * (b.z - GATE_Z) < 0) or (stage < THRONE and (a.z + 29) * (b.z + 29) < 0) \
+	return (stage >= KNIGHTS and (a.z - GATE_Z) * (b.z - GATE_Z) < 0) or (stage < THRONE and (a.z + 29) * (b.z + 29) < 0 and _in_castle(b)) \
 		or (stage < ENTRANCE and (a.z - ASH_Z) * (b.z - ASH_Z) < 0 and absf(b.x) < 9.0)
 
 func blocks_point(pos: Vector3) -> bool:
-	return (stage >= KNIGHTS and absf(pos.z - GATE_Z) < 0.8 and absf(pos.x) < 6.5) or (stage < THRONE and absf(pos.z + 29) < 0.9 and absf(pos.x) < 8.5) \
+	return (stage >= KNIGHTS and absf(pos.z - GATE_Z) < 0.8 and absf(pos.x) < 6.5) or (stage < THRONE and absf(pos.z + 29) < 0.9 and absf(pos.x) < 8.5 and _in_castle(pos)) \
 		or (stage < ENTRANCE and absf(pos.z - ASH_Z) < 0.8 and absf(pos.x) < 8.5)
 
 func broadcast(kind: String, args: Array = []) -> void:
@@ -317,20 +321,11 @@ func _open_ash() -> void:
 	broadcast("ash_open")
 	broadcast("state", _state_args())
 
-## Clients: the March's notice at the top of the screen.
+## No on-screen banner for the March (the user's call); clear any left from an older build.
 func _show_banner() -> void:
 	if Net.is_server() or EventBanner.instance == null: return
-	var banner := EventBanner.instance
-	match stage:
-		WOODS:
-			if banner.showing("castle_march"): banner.set_line("castle_march", _march_line)
-			else: banner.show_event("castle_march", "THE ASHWOOD MARCH", _march_line, UIStyle.GOLD)
-		BRIDGE:
-			if banner.showing("castle_bridge"): banner.set_line("castle_bridge", _march_line)
-			else: banner.show_event("castle_bridge", "THE LAST BRIDGE", _march_line, UIStyle.HP_LIGHT)
-		_:
-			banner.clear("castle_march")
-			banner.clear("castle_bridge")
+	EventBanner.instance.clear("castle_march")
+	EventBanner.instance.clear("castle_bridge")
 
 
 ## Called by NetServer's "castle" action. Never trust a client stage or key claim.

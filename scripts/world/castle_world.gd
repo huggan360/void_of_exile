@@ -37,8 +37,9 @@ func biome_at(_pos: Vector3) -> BiomeDef:
 		_biome.sky_horizon_color = Color("101521")
 		_biome.sun_color = Color(0.78, 0.84, 0.96)
 		_biome.sun_energy = 0.8
-		_biome.sun_pitch = 56.0
+		_biome.sun_pitch = 38.0
 		_biome.sun_yaw = -28.0
+		_biome.night_sky = true
 		_biome.ambient_energy = 0.48
 		_biome.fog_density = 0.0
 		_biome.volumetric_fog_density = 0.0

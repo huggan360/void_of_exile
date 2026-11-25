@@ -39,6 +39,8 @@ var _current := BiomeDef.new()
 var _settled := false
 var _target: BiomeDef
 var _sky_mat := ProceduralSkyMaterial.new()
+var _night_mat: ShaderMaterial
+var _sky: Sky
 var _neutral := Biomes.neutral()
 var _grade_layer := CanvasLayer.new()
 var _grade_material := ShaderMaterial.new()
@@ -54,6 +56,7 @@ func _ready() -> void:
 	add_child(world_env)
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
+	_sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	# Keep the biome sky and horizon visible from ground-level camera views.
@@ -163,6 +166,7 @@ func _apply() -> void:
 	_sky_mat.sky_horizon_color = c.sky_horizon_color
 	_sky_mat.ground_horizon_color = c.sky_horizon_color
 	_sky_mat.ground_bottom_color = c.fog_color.darkened(0.5)
+	_apply_night_sky(c)
 	var graphics := AppSettings.graphics
 	env.ambient_light_color = c.ambient_color
 	env.ambient_light_sky_contribution = c.ambient_sky_contribution
@@ -286,3 +290,18 @@ func attach_particles(to: Node3D) -> void:
 		particles.reparent(to, false)
 	else:
 		to.add_child(particles)
+
+
+## Night worlds (BiomeDef.night_sky) swap in the starry sky with the moon at the light.
+func _apply_night_sky(c: BiomeDef) -> void:
+	var night := _target != null and _target.night_sky
+	if night and _night_mat == null:
+		_night_mat = ShaderMaterial.new()
+		_night_mat.shader = preload("res://shaders/night_sky.gdshader")
+	var wanted: Material = _night_mat if night else _sky_mat
+	if _sky and _sky.sky_material != wanted: _sky.sky_material = wanted
+	if night:
+		_night_mat.set_shader_parameter("top_color", c.sky_top_color)
+		_night_mat.set_shader_parameter("horizon_color", c.sky_horizon_color)
+		_night_mat.set_shader_parameter("ground_color", c.fog_color.darkened(0.6))
+		_night_mat.set_shader_parameter("moon_color", c.sun_color.lightened(0.35))
