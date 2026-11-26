@@ -102,6 +102,8 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 	var pool: int = spec.get("pool", -1)
 	var rug: int = spec.get("rug", -1)
 	var crack: int = spec.get("crack", -1)
+	var wainscot: int = spec.get("wainscot", -1)
+	var wainscot_rail: int = spec.get("wainscot_rail", SurfaceBlocks.CARPET_SAFFRON)
 	var jitter: float = spec.get("jitter", 0.12)
 	var slope: float = spec.get("slope", 0.6)
 	var top_jitter: float = spec.get("top_jitter", 3.0)
@@ -124,6 +126,7 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 				if pool >= 0 and v > 0.85 and _pools.get_noise_2d(vx, vz) > 0.42:
 					block = pool
 				var carpet := _rug(mx, mz, rug)
+				if carpet < 0: carpet = _royal_carpet(mx, mz)
 				if carpet >= 0:
 					block = carpet
 				if crack >= 0 and layout.is_crack(floori(mx), floori(mz)) and absf(_detail.get_noise_2d(vx * 0.6, vz * 0.6)) < 0.35:
@@ -142,6 +145,10 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 				# Built halls: tall windows at even steps along the wall face.
 				if windows > 0 and into < 0.3 and posmod(floori(mx) + floori(mz), windows) == 0:
 					_fill(buffer, x, z, y0, y1, FLOOR + 6, top - 6, walls[1 % walls.size()])
+				# Built halls: dark oak panelling along the foot of the wall, a gold rail on top.
+				if wainscot >= 0 and into < 0.3:
+					_fill(buffer, x, z, y0, y1, FLOOR, FLOOR + 5, wainscot)
+					_fill(buffer, x, z, y0, y1, FLOOR + 5, FLOOR + 6, wainscot_rail)
 				if foot >= 0 and into < 0.25:
 					_fill(buffer, x, z, y0, y1, FLOOR, FLOOR + 2 + int(absf(shape) * 6.0), foot)
 
@@ -166,6 +173,53 @@ func _rug(x: float, z: float, fallback: int) -> int:
 		var dz := z - c.y - 0.5
 		var length := float(room.get("rz", r)) if str(room.get("rug_axis", "z")) == "z" else float(room.get("rx", r))
 		if str(room.get("rug_axis", "z")) == "x":
-			if absf(dx) < length - 1.5 and absf(dz) < 1.25: return block
-		elif absf(dz) < length - 1.5 and absf(dx) < 1.25: return block
+			if absf(dx) < length - 1.5:
+				var b := _carpet_pattern(block, absf(dz), dx, 2.0)
+				if b >= 0: return b
+		elif absf(dz) < length - 1.5:
+			var b := _carpet_pattern(block, absf(dx), dz, 2.0)
+			if b >= 0: return b
 	return -1
+
+
+## Runners and round rugs from the layout (royal halls), or -1.
+func _royal_carpet(x: float, z: float) -> int:
+	var p := Vector2(x, z)
+	for runner: Dictionary in layout.runners:
+		var a: Vector2 = runner.a
+		var b: Vector2 = runner.b
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(0.001, ab.length_squared()), 0.0, 1.0)
+		var across := p.distance_to(a + ab * t)
+		var half: float = runner.half
+		if across < half and t > 0.0 and t < 1.0:
+			return _carpet_pattern(int(runner.block), across, t * ab.length(), half)
+	for rug: Dictionary in layout.round_rugs:
+		var d := p.distance_to(rug.center)
+		var r: float = rug.radius
+		if d < r:
+			var trim := _trim_for(int(rug.block))
+			if d > r - 0.3 or (d > r - 1.1 and d < r - 0.85) or (d > 2.0 and d < 2.25): return trim
+			# Eight gold spokes between the rings.
+			var off := absf(fposmod(atan2(p.y - rug.center.y, p.x - rug.center.x) / TAU * 8.0, 1.0) - 0.5)
+			if d > 2.25 and d < r - 1.1 and off * d * TAU / 8.0 < 0.14: return trim
+			return int(rug.block)
+	return -1
+
+
+## A royal carpet: its colour, a gold border and a gold diamond every 3 m.
+## `across` from its middle line, `along` it (metres), `half` its half width.
+func _carpet_pattern(block: int, across: float, along: float, half: float) -> int:
+	if across >= half: return -1
+	var trim := _trim_for(block)
+	if across > half - 0.3: return trim
+	if across > half - 0.55: return block
+	if across > half - 0.8 and half > 1.4: return trim
+	var diamond := absf(fposmod(along, 3.0) - 1.5) + across
+	if diamond < 0.7 and diamond > 0.4: return trim
+	if diamond < 0.15: return trim
+	return block
+
+
+func _trim_for(block: int) -> int:
+	return SurfaceBlocks.CARPET_CRIMSON if block == SurfaceBlocks.CARPET_SAFFRON else SurfaceBlocks.CARPET_SAFFRON

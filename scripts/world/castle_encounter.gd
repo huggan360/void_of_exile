@@ -12,7 +12,8 @@ const ARRIVAL_TOUGHNESS := 0.02
 const ARRIVAL_CAP := 0.3
 var world: CastleWorld
 var stage := WOODS
-## The March: every marcher and camp guard still in the woods, and how many reached the castle.
+## The March: every marcher still in the woods (camp guards stay home and never
+## hold the gate shut), and how many reached the castle.
 var _marchers: Array[Enemy] = []
 var _marches: Array[CastleMarch] = []
 var arrived := 0
@@ -20,6 +21,9 @@ var _arrivals: Array[String] = []  # enemy ids, for the bridge garrison
 var _placed := {}  # player id -> camp index, dealt round-robin
 var _march_started := false
 var _march_line := ""
+## The woods can't stall: marchers still out when this passes reach the castle.
+var _woods_deadline := INF
+const WOODS_LIMIT := 150.0  # seconds after the last band sets off
 var _ash_gate: StaticBody3D
 var _pack := EnemyPack.new()
 var _living: Array[Enemy] = []
@@ -239,10 +243,14 @@ func _start_march() -> void:
 		guards.site = {id = "camp_%d" % i, pack = "", pos = band.at, seed = 5200 + i}
 		guards.respawn_time = -1.0
 		for k in 3:
-			_spawn_foe("ember_archer" if k != 1 else "ash_footman", guards, band.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 3.0 + 0.5) * 7.5, count)
+			_spawn_foe("ember_archer" if k != 1 else "ash_footman", guards, band.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 3.0 + 0.5) * 7.5, count, false)
+	var last := 0.0
+	for band: Dictionary in CastleWoods.BANDS: last = maxf(last, float(band.delay))
+	_woods_deadline = now + 10.0 + last + WOODS_LIMIT
+	morgrave_says("My warbands march on my castle. Stop them, if you can.")
 	_update_march_line(true)
 
-func _spawn_foe(id: String, pack: EnemyPack, at: Vector3, players: int) -> Enemy:
+func _spawn_foe(id: String, pack: EnemyPack, at: Vector3, players: int, counts := true) -> Enemy:
 	var definition := Enemies.get_def(id).duplicate(true) as EnemyDef
 	definition.hp = roundi(definition.hp * (1.0 + 0.2 * (players - 1)))
 	var actor := Enemy.new().setup(definition, pack, world.enemy_director)
@@ -250,19 +258,25 @@ func _spawn_foe(id: String, pack: EnemyPack, at: Vector3, players: int) -> Enemy
 	actor.position = spot if spot.is_finite() else at
 	actor.position.y = world.ground_height(actor.position.x, actor.position.z)
 	pack.members.append(actor)
-	_marchers.append(actor)
 	world.enemy_director.add_child(actor)
-	actor.died.connect(_marcher_died)
+	if counts:
+		_marchers.append(actor)
+		actor.died.connect(_marcher_died)
+	else:
+		actor.died.connect(func(dead: Enemy) -> void:
+			if is_instance_valid(dead.pack): dead.pack._on_member_died(dead)
+			world.enemy_director.enemy_killed.emit(dead))
 	return actor
 
 func _tick_march() -> void:
-	for actor in _marchers:
+	var late := Time.get_ticks_msec() / 1000.0 > _woods_deadline
+	for actor: Enemy in _marchers.duplicate():
 		if not is_instance_valid(actor) or not actor.is_alive(): continue
 		# Wherever a fight leaves them, that is where they pick the road up again.
 		if actor.state != Enemy.State.ACTIVE: actor._home = actor.global_position
 		if actor.pack.patrol is CastleMarch and stage == WOODS:
 			var to := CastleWoods.BRIDGEHEAD - actor.global_position
-			if Vector2(to.x, to.z).length() < 5.0:
+			if Vector2(to.x, to.z).length() < 5.0 or late:
 				actor.set_meta(&"arrived", true)
 				actor.despawn()
 	_update_march_line()
@@ -303,6 +317,7 @@ func _marcher_died(actor: Enemy) -> void:
 func _start_bridge() -> void:
 	stage = BRIDGE
 	broadcast("bridge")
+	morgrave_says("The woods are lost. Then break my bridge." if arrived == 0 else "%d of mine reached the bridge. They wait for you there." % arrived)
 	var count := maxi(1, world.enemy_director.players.size())
 	var pack := EnemyPack.new()
 	pack.site = {id = "bridge", pack = "", pos = Vector3(0, 0, 70), seed = 5300}
@@ -317,6 +332,7 @@ func _start_bridge() -> void:
 
 func _open_ash() -> void:
 	stage = ENTRANCE
+	morgrave_says("The gate is open. Come in, then.")
 	_march_line = ""
 	broadcast("ash_open")
 	broadcast("state", _state_args())
@@ -565,3 +581,11 @@ func _box(parent: Node3D, at: Vector3, size: Vector3, color: Color, solid := fal
 	material.roughness = 0.35
 	mesh.material_override = material
 	holder.add_child(mesh)
+
+
+## Morgrave speaks to everyone in the castle in the chat (no banner).
+func morgrave_says(text: String) -> void:
+	if not Net.is_server(): return
+	for p: Dictionary in Net.server.peers.values():
+		if p.get("joined", false) and p.get("realm", "") == world.realm_id:
+			Net.server.social.send(p.player_id, ["chat", "npc", "Morgrave", 0, text, ""])

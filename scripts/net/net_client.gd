@@ -437,9 +437,7 @@ func _apply(ev: Array) -> void:
 					if child is DungeonPortal and child.data.id == ev[2]: child.despawn()
 		"roster": roster = ev[2]
 		"realm_close":  # [seconds left]: every stronghold lord fell (RealmClose)
-			if EventBanner.instance:
-				EventBanner.instance.show_event("realm_close", "THE REALM IS CLOSING",
-					"Morgrave calls everyone on this Surface to his castle", UIStyle.HP_LIGHT, float(ev[2]))
+			_surface_closing(float(ev[2]))
 		"realm_lords":  # [fallen, total, name]: a stronghold lord fell
 			if EventBanner.instance:
 				EventBanner.instance.show_event("realm_lords", "%s HAS FALLEN" % str(ev[4]).to_upper(),
@@ -758,3 +756,28 @@ func _pet_pulse(ev: Array) -> void:
 	var end: Vector3 = ev[4]
 	if not end.is_finite(): end = actor.global_position + actor.global_basis.y * 0.9
 	PetBeam.spawn(world, start, end, str(ev[3]))
+
+
+## Every stronghold lord fell: Morgrave calls the Surface to his castle. He
+## speaks in the chat (like Oryx), a short notice shows, no countdown clock;
+## a last word just before everyone is taken.
+var _closing_serial := 0
+func _surface_closing(left: float) -> void:
+	_closing_serial += 1
+	var serial := _closing_serial
+	var surface := world
+	_morgrave_says("You have slain my lords. Come to my castle, all of you, and kneel.")
+	if EventBanner.instance:
+		EventBanner.instance.show_event("realm_close", "MORGRAVE CALLS YOU",
+			"Everyone on the Surface goes to his castle", UIStyle.HP_LIGHT, -1.0, 6.0)
+	if left > 6.0:
+		get_tree().create_timer(left - 5.0).timeout.connect(func() -> void:
+			if serial != _closing_serial or world != surface: return
+			_morgrave_says("Now.")
+			if EventBanner.instance:
+				EventBanner.instance.show_event("realm_close", "TO THE CASTLE", "", UIStyle.HP_LIGHT, -1.0, 5.0))
+
+
+func _morgrave_says(text: String) -> void:
+	social_event.emit(["chat", "npc", "Morgrave", 0, text, ""])
+

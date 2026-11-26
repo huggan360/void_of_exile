@@ -7,7 +7,7 @@ extends Node
 ## A lord is the leader of a stronghold lair pack (Enemies.PACKS "*_lair"). The
 ## record keeps which have fallen (`lords_down`), so a restart resumes the count.
 
-const COUNTDOWN := 60.0
+const COUNTDOWN := 30.0
 ## Seconds the castle waits for the last travellers before the Surface is reset.
 const RESET_AFTER := 20.0
 

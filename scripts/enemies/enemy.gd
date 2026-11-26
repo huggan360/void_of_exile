@@ -405,7 +405,7 @@ func _physics_step(delta: float) -> void:
 	if face_override != Vector3.ZERO:
 		look = face_override
 	if look.length() > 0.01:
-		_facing = lerp_angle(_facing, atan2(-look.x, -look.z), minf(1.0, delta * TURN_SPEED))
+		_turn_toward(atan2(-look.x, -look.z), delta)
 	model.rotation.y = _facing
 	model.animate(Vector2(velocity.x, velocity.z).length() / maxf(0.1, move_speed), delta)
 	if def.is_god:
@@ -442,6 +442,11 @@ func _wander(delta: float) -> Vector3:
 	var to := _wander_target - global_position
 	to.y = 0.0
 	return to.normalized() if to.length() > 0.5 else Vector3.ZERO
+
+
+## Turns the model toward `angle` (bosses may turn in steps instead).
+func _turn_toward(angle: float, delta: float) -> void:
+	_facing = lerp_angle(_facing, angle, minf(1.0, delta * TURN_SPEED))
 
 
 func _fight_move(to_player: Vector3, dist: float, delta: float) -> Vector3:

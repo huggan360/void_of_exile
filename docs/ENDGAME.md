@@ -4,7 +4,7 @@ Our answer to Realm of the Mad God's endgame (realm closes, Oryx's Castle, the W
 Same rhythm, our own story: the King who was offered something in his throne room (realm_history film).
 
 ```
-Surface (realm_N)                 all stronghold lords fall -> "The realm is closing" + 60 s countdown
+Surface (realm_N)                 all stronghold lords fall -> Morgrave calls everyone (chat), 30 s
   -> The Hollow Castle (public)   start outside in the Ashwood at one of four camps; the March; the bridge;
                                   the gate, knights, champions, the Throne Key; Morgrave
   -> The Reliquary                Morgrave always opens it (2 minutes). Cellar under the throne; Ysolde
@@ -29,8 +29,9 @@ Bosses go by their name only, no epithets (user, 2026-11-25).
 ## 1. Realm close (server)
 
 - Every public Surface (`realm_<n>`) counts its stronghold lords (the `*_lair` leaders: Blue Dragon, Rimeheart
-  Prism, Vharok, Scarab Regent, The Hollow Crown, and any later ones). When the last one falls: realm-wide banner
-  "The realm is closing - Morgrave calls you to his castle", 60 s countdown on every client.
+  Prism, Vharok, Scarab Regent, The Hollow Crown, and any later ones). When the last one falls Morgrave speaks
+  in the chat (like Oryx) and a short notice "MORGRAVE CALLS YOU" shows; no countdown clock and no word "realm"
+  on screen (user, 2026-11-26). 30 s later ("TO THE CASTLE" at 5 s) everyone goes.
 - At zero: a public castle instance `cst_pub_<serial>` (CastleWorld, `public = true`) opens and every living
   player on that Surface is sent in (party or not). Dead/switching players are skipped. The Surface stays up.
 - The Surface then wakes its strongholds again (lairs and guards forgotten, gates reset), so the cycle repeats.
@@ -45,7 +46,9 @@ Stage list (CastleEncounter.stage): 0 woods (the March), 1 bridge, 2 gate knight
   the chasm), dealt round-robin, three seconds of arrival protection.
 - **The March** (stage 0): four warbands (one per quadrant) form at their camps and march along the ring road
   toward the bridgehead. Each warband: a March Standard (leader, slow, buffs its band while alive) and its
-  footmen, archers and hounds; plus camp guards that never march. A warband member that reaches the bridgehead
+  footmen, archers and hounds; plus camp guards that never march (they never hold the gate shut). Any marcher
+  still out 150 s after the last band sets off reaches the castle. Morgrave narrates each stage in the chat;
+  there is no March banner (user's call). A warband member that reaches the bridgehead
   stands guard on the bridge ("Reached the castle: n"). Every arrival makes Morgrave 2% tougher (max +30%).
 - **The bridge** (stage 1): when no woods enemy is left, the bridge garrison (its own plus every arrival)
   wakes; burning ballistae on the gate towers fire lines down the bridge. Clear it and the gate opens.
@@ -100,6 +103,20 @@ shots into it come back. Stagger: enough damage in the opening of an attack knoc
 damage). At 60% the Dance (rotating arms), at 50% Exalted (variant `exalted`, everything faster), at 40% the
 Celestial (rises, pillars of light fall on the floor), at 20% the Heavens (beam walls between lightning), at 5%
 he kneels in the middle and beams sweep the floor until he falls.
+
+## Boss movement and animation (2026-11-26)
+
+Endgame bosses (EndgameBoss, Morgrave) set `holds_middle`: "chase"/"dart" become short sidesteps round the
+middle of the room (Boss._hold_move), skirmishers keep their weave on a 7 m leash (the user liked Aurik's),
+before every rest between stages they walk back to the middle, they hold their facing through windups and rests
+and turn in quick steps. The "cantor" rig style snaps into a windup in a fifth of the pose, trembles, and strikes.
+
+## Royal halls (2026-11-26)
+
+The Hollow Heart and the Reliquary lay carpets from the layout (DungeonLayout.runners / round_rugs): the wing's
+colour down its whole route into the Heart with a gold border and a diamond every 3 m, a round crimson rug in
+the Heart, crimson runners down every Reliquary passage. Hollow Heart walls: dark oak panelling with a gold rail
+(theme `wainscot`), crimson banners with sconces, warm candle light.
 
 ## Loot
 

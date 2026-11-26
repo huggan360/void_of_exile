@@ -33,15 +33,18 @@ func biome_at(_pos: Vector3) -> BiomeDef:
 		_biome = BiomeDef.new()
 		_biome.biome_name = "The Hollow Castle"
 		_biome.indoor = true
-		_biome.sky_top_color = Color("03050b")
-		_biome.sky_horizon_color = Color("101521")
-		_biome.sun_color = Color(0.78, 0.84, 0.96)
-		_biome.sun_energy = 0.8
+		# A clear moonlit night: blue moonlight, a little haze for depth.
+		_biome.sky_top_color = Color("040814")
+		_biome.sky_horizon_color = Color("17213a")
+		_biome.sun_color = Color("bcd0ff")
+		_biome.sun_energy = 1.05
 		_biome.sun_pitch = 38.0
 		_biome.sun_yaw = -28.0
 		_biome.night_sky = true
-		_biome.ambient_energy = 0.48
-		_biome.fog_density = 0.0
+		_biome.ambient_energy = 0.5
+		_biome.ambient_color = Color("3a4668")
+		_biome.fog_color = Color("1a2236")
+		_biome.fog_density = 0.006
 		_biome.volumetric_fog_density = 0.0
 		_biome.fog_of_war_enabled = false
 		_biome.torch_energy = 0.7
@@ -57,12 +60,11 @@ func _ready() -> void:
 	_solids.clear()
 	# Campaign cinematics instantiate this scene at their documented stage offset.
 	if global_position.y < -200.0: cinematic_stage = true
-	var bake := Bake.new()
+	var fine_brushes: Array = []
 	var playable := not cinematic_stage
 	if playable:
 		# The Ashwood is walkable in play (CastleWoods): its floor goes under the scene.
 		for brush: Dictionary in CastleWoods.floor_brushes():
-			bake.brushes.append(brush)
 			if brush.get("walk", false): _surfaces.append({bounds = brush.bounds, checker = false, block = brush.block})
 			elif brush.get("solid", false): _solids.append(brush.bounds)
 	for node in $Architecture.get_children():
@@ -79,17 +81,17 @@ func _ready() -> void:
 				var remaining: Array[AABB] = []
 				for piece in pieces: remaining.append_array(_subtract(piece, hole))
 				pieces = remaining
-		for piece in pieces: bake.brushes.append({bounds = piece, block = node.block, checker = node.checker})
+		for piece in pieces: fine_brushes.append({bounds = piece, block = node.block, checker = node.checker, walk = node.walk_surface, name = str(node.name)})
 		if node.walk_surface:
 			_surfaces.append({bounds = bounds, checker = node.checker, block = node.block})
 		else:
 			_solids.append_array(pieces)
-	_add_terrain(bake, AABB(Vector3(-192, -48, -192), Vector3(384, 144, 384)))
 	spawn_point = $Spawn.position
 	if playable:
 		spawn_point = CastleWoods.SPAWNS[3]
 		_dress_woods()
 	# Props supply small solid footprints without making overhead chains obstacles.
+	var trees: Array = []
 	for prop in $Props.get_children():
 		# Overhead decorations obscure enemies from the gameplay camera.
 		if not cinematic_stage and prop.get("kind") in ["chandelier", "chain"]: prop.hide()
@@ -102,6 +104,12 @@ func _ready() -> void:
 			var bounds: AABB = prop.solid_bounds()
 			if bounds.has_volume():
 				_solids.append(prop.transform * bounds)
+		# In play the forest is drawn in the terrain's own voxels (CastleFineGenerator).
+		if playable and str(prop.name).begins_with("Forest") and not prop.is_queued_for_deletion():
+			trees.append({pos = prop.position, kind = str(prop.get("kind")), yaw = prop.rotation.y,
+				seed = absi(hash(Vector2i(roundi(prop.position.x * 4.0), roundi(prop.position.z * 4.0))))})
+			prop.queue_free()
+	_add_fine_terrain(fine_brushes, trees, playable)
 
 	if not cinematic_stage:
 		enemy_director = EnemyDirector.new()
@@ -113,6 +121,27 @@ func _ready() -> void:
 		encounter.world = self
 		add_child(encounter)
 		_bind_client.call_deferred()
+
+## The castle and the Ashwood in the Surface's 0.25 m voxels (CastleFineGenerator).
+func _add_fine_terrain(brushes: Array, trees: Array, with_woods: bool) -> void:
+	var f := CastleFineGenerator.FINE
+	var r := ceili(196.0 * f / 32.0) * 32
+	# The castle is the same every time: after the first visit its voxels load
+	# from disk (TerrainCache) instead of being generated again.
+	var cache := "" if Net.is_server() else ("castle_play" if with_woods else "castle_stage")
+	_add_terrain(CastleFineGenerator.new(brushes, trees if not Net.is_server() else [], with_woods),
+		AABB(Vector3(-r, -192, -r), Vector3(r * 2, 448, r * 2)), cache,
+		[scene_file_path, "res://scripts/world/castle_woods.gd", "res://scripts/world/castle_world.gd",
+			"res://scripts/world/surface/surface_blocks.gd", "res://props/castle/castle_prop.gd"], SurfaceBlocks.mesher())
+	terrain.scale = Vector3.ONE / f
+	terrain.mesh_block_size = 32
+	terrain.max_view_distance = 384  # voxels: 96 m round the player
+	var format := VoxelFormat.new()
+	format.set_channel_depth(VoxelBuffer.CHANNEL_TYPE, VoxelBuffer.DEPTH_8_BIT)
+	terrain.format = format
+	if not Net.is_server():
+		terrain.material_override = SurfaceBlocks.material()
+
 
 ## Braziers at the players' camps, war banners and braziers at the warbands' camps.
 func _dress_woods() -> void:
@@ -172,8 +201,9 @@ func map_color(x: int, z: int) -> Color:
 	if not is_walkable(Vector3(x + 0.5, 0, z + 0.5)):
 		return Color("11131a")
 	if not cinematic_stage and CastleWoods.in_woods(x + 0.5, z + 0.5):
-		return Color("8a7a66") if CastleWoods.road_distance(x + 0.5, z + 0.5) <= CastleWoods.ROAD_HALF else Color("3b3532")
-	return Color("bfc1bf") if posmod(floori(float(x) / 3) + floori(float(z) / 3), 2) == 0 else Color("34353c")
+		return Color("7a7068") if CastleWoods.road_distance(x + 0.5, z + 0.5) <= CastleWoods.ROAD_HALF else Color("3e3836")
+	if absf(x + 0.5) < 1.75 and z > -73 and z < 12: return Color("8e1f24")
+	return Color("625e68")
 
 func region_at(pos: Vector3) -> String:
 	if not cinematic_stage and CastleWoods.in_woods(pos.x, pos.z): return "The Ashwood"

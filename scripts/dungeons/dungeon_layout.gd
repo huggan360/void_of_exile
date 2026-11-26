@@ -32,6 +32,11 @@ var miniboss := -1
 var wing := -1
 var gate_cells := {}
 var gate_center := Vector3.INF
+## Royal carpets (the Hollow Heart, the Reliquary): runners down the passages
+## {a, b (Vector2 metres), block, half (half width, m)} and round rugs
+## {center (Vector2), radius, block}. FineDungeonGenerator lays them.
+var runners: Array[Dictionary] = []
+var round_rugs: Array[Dictionary] = []
 var seed_value := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -179,11 +184,16 @@ func _cellar(definition: Dictionary, params: Dictionary) -> void:
 		edges.append(Vector2i(named[a], named[b]))
 		var from := Vector2(rooms[named[a]].center)
 		var to := Vector2(rooms[named[b]].center)
+		# A crimson runner follows every passage: the cellar of a royal house.
+		var red := SurfaceBlocks.CARPET_CRIMSON
 		if via != STRAIGHT:
 			_carve(from, Vector2(via), corridor)
 			_carve(Vector2(via), to, corridor)
+			runners.append({a = from, b = Vector2(via), block = red, half = 1.25})
+			runners.append({a = Vector2(via), b = to, block = red, half = 1.25})
 		else:
 			_carve(from, to, corridor)
+			runners.append({a = from, b = to, block = red, half = 1.25})
 	for s in [-1, 1]:
 		link.call("gallery%d" % s, "vault%d" % s, STRAIGHT)
 		link.call("vault%d" % s, "stores%d" % s, STRAIGHT)
@@ -195,6 +205,9 @@ func _cellar(definition: Dictionary, params: Dictionary) -> void:
 		link.call("stores%d" % s, "long", Vector2i(s * 30, 0))
 	link.call("press", "long", STRAIGHT)
 	link.call("long", "hall", STRAIGHT)
+	# The Tasting Hall: a great runner up to the queen and a rug at her feet.
+	runners.append({a = Vector2(0, -29), b = Vector2(0, -52), block = SurfaceBlocks.CARPET_CRIMSON, half = 2.25})
+	round_rugs.append({center = Vector2(0, -50), radius = 5.5, block = SurfaceBlocks.CARPET_CRIMSON})
 	_assign(definition, _hops())
 
 
@@ -229,9 +242,15 @@ func _sanctuary(definition: Dictionary, params: Dictionary) -> void:
 	for pair: Array in [[spawn, first], [first, second], [second, left], [second, right], [second, miniboss]]:
 		edges.append(Vector2i(pair[0], pair[1]))
 		_carve(Vector2(rooms[pair[0]].center), Vector2(rooms[pair[1]].center), corridor)
+		if rug >= 0:
+			var chapel: bool = pair[1] == left or pair[1] == right
+			runners.append({a = Vector2(rooms[pair[0]].center), b = Vector2(rooms[pair[1]].center), block = rug, half = 1.25 if chapel else 1.75})
 	# The gate: the passage from the courtier's hall into the Heart.
 	edges.append(Vector2i(miniboss, 1))
 	_carve(Vector2(d * 34), Vector2(d * 24), corridor)
+	if rug >= 0:
+		runners.append({a = Vector2(d * 44), b = Vector2(d * 12), block = rug, half = 1.75})
+	round_rugs.append({center = Vector2.ZERO, radius = 9.0, block = SurfaceBlocks.CARPET_CRIMSON})
 	for z in range(-40, 41):
 		for x in range(-40, 41):
 			var cell := Vector2i(x, z)

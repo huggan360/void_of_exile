@@ -908,7 +908,11 @@ func _heart_lamp(at: Vector3) -> void:
 
 
 func _heart_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
-	if rng.randf() < 0.65:
+	var roll := rng.randf()
+	if roll < 0.3:
+		_heart_banner(base, n, t)
+		return
+	if roll < 0.75:
 		for y in 11:
 			var width := 3 if y < 9 else 1
 			var p := base + Vector3.UP * (0.35 + y * 0.26) - n * 0.06
@@ -933,6 +937,33 @@ func _heart_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 			var h := 0.22 if k in [0, 3] else 0.3
 			s._voxel(front + t * (k - 1.5) * 0.078 + Vector3.UP * (1.68 + h * 0.5), Vector3.ONE * 0.018 + t.abs() * 0.035 + Vector3.UP * h, HEART_GOLD)
 		s._voxel(front - t * 0.2 + Vector3.UP * 1.55, Vector3.ONE * 0.025 + t.abs() * 0.1 + Vector3.UP * 0.1, HEART_GOLD)
+
+
+## A royal banner: crimson cloth with a gold border and crown, hung from a gold
+## rod, a warm sconce burning either side.
+func _heart_banner(base: Vector3, n: Vector3, t: Vector3) -> void:
+	var red := Color("8e1f24")
+	var front := base - n * 0.08
+	s._voxel(front + Vector3.UP * 3.65, Vector3.ONE * 0.1 + t.abs() * 1.0, HEART_GOLD)
+	for side: float in [-1.0, 1.0]:
+		s._voxel(front + Vector3.UP * 3.65 + t * side * 0.55, Vector3.ONE * 0.16, HEART_GOLD.lightened(0.15))
+	for y in 12:
+		var w := 0.8 if y < 10 else 0.8 - (y - 9) * 0.26
+		var at := front + Vector3.UP * (3.5 - y * 0.2)
+		s._voxel(at, Vector3.ONE * 0.05 + t.abs() * w + Vector3.UP * 0.2, red.darkened(0.06 * (y % 2)))
+		if y < 10:
+			for side in [-1.0, 1.0]:
+				s._voxel(at + t * side * (w * 0.5 - 0.04) - n * 0.02, Vector3.ONE * 0.06 + Vector3.UP * 0.2, HEART_GOLD)
+	# The crown: a band and three points.
+	var crown := front - n * 0.04 + Vector3.UP * 2.75
+	s._voxel(crown, Vector3.ONE * 0.04 + t.abs() * 0.36 + Vector3.UP * 0.08, HEART_GOLD)
+	for k in 3:
+		s._voxel(crown + t * (k - 1) * 0.15 + Vector3.UP * (0.12 if k != 1 else 0.17), Vector3.ONE * 0.04 + t.abs() * 0.04 + Vector3.UP * (0.1 if k != 1 else 0.18), HEART_GOLD)
+	for side in [-1.0, 1.0]:
+		var sconce: Vector3 = base - n * 0.12 + t * side * 1.05 + Vector3.UP * 1.9
+		s._voxel(sconce, Vector3(0.14, 0.3, 0.14), HEART_GOLD.darkened(0.2))
+		s.glow(sconce + Vector3.UP * 0.24, Vector3.ONE * 0.12, Color("ffb050"), 1.4, 0.2, 1.0)
+	s.glow_point(base - n * 0.5 + Vector3.UP * 2.0)
 
 
 # --- The Starless Sepulchre -----------------------------------------------------------

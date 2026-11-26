@@ -221,6 +221,11 @@ func boss_pose(pose: String, duration: float) -> void:
 	_boss_pose_left = _boss_pose_duration
 
 
+## A boss attack or rest pose is playing (not idle).
+func boss_pose_active() -> bool:
+	return _boss_pose_left > 0.0 and _boss_pose_name != "idle"
+
+
 func uses_articulated_intro() -> bool:
 	return _pose_style in ["cantor", "vizier", "warden", "death_knight"]
 
@@ -422,8 +427,8 @@ func _pose_state(delta: float) -> Array:
 
 
 ## Eases the rig and every listed limb toward their targets.
-func _settle(delta: float, fast: bool, lean: Vector3, sink: float, sink_depth: float, targets: Dictionary) -> void:
-	var blend := 1.0-exp(-delta*(16.0 if fast else 6.0))
+func _settle(delta: float, fast: bool, lean: Vector3, sink: float, sink_depth: float, targets: Dictionary, rate := -1.0) -> void:
+	var blend := 1.0-exp(-delta*(rate if rate > 0.0 else (16.0 if fast else 6.0)))
 	_rig.scale = Vector3.ONE
 	_pose_sink = lerpf(_pose_sink,sink,blend)
 	_rig.position.y = _hover-sink_depth*_pose_sink+sin(_time*1.5)*_bob*(1.0-_pose_sink)
@@ -512,6 +517,15 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 	var release: float = st[3]
 	var knight := _pose_style == "death_knight"
 	var furnace := _pose_style == "warden"
+	# The endgame's bosses (cantor) strike rather than drift: they snap into a
+	# windup within a fifth of the pose, hold it trembling, and release hard.
+	var snappy := _pose_style == "cantor"
+	var tremble := 0.0
+	if snappy:
+		gather = 1.0 - pow(1.0 - clampf(progress / 0.2, 0.0, 1.0), 3.0)
+		release = 1.0 - smoothstep(0.5, 1.0, progress)
+		if pose.ends_with("windup") or pose in ["cast", "summon", "channel"]:
+			tremble = sin(_time * 41.0) * 0.04 * gather
 	if knight and pose == "idle":
 		if _windup > 0.0: pose = "cleave_windup"
 		elif _strike > 0.0: pose = "cleave_release"
@@ -656,7 +670,12 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 				rest = Vector3(sin(_time*1.3+m.phase)*0.045+drive*0.12+flare*0.2,0.0,-m.phase*0.04)
 				rest.x = lerpf(rest.x,1.15,sitting)
 		targets[node] = rest
-	_settle(delta,pose.ends_with("release"),lean,sink,1.2 if knight else 0.8,targets)
+	if tremble != 0.0:
+		for node: Node3D in targets:
+			targets[node] += Vector3(tremble, 0.0, tremble * 0.5)
+	var rate := -1.0
+	if snappy: rate = 26.0 if pose != "idle" else 11.0
+	_settle(delta,pose.ends_with("release"),lean,sink,1.2 if knight else 0.8,targets,rate)
 
 
 func _animate_wraith(delta: float) -> void:

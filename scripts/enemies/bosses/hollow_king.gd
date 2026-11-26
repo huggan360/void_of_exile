@@ -18,6 +18,9 @@ var _barrage := false
 var _barrage_done := false
 var _barrage_step := 0
 
+func _init() -> void:
+	holds_middle = true  # fights from the middle of the throne hall, sidestepping
+
 ## The king is already present in the cinematic; never pop in or reset its intro.
 func _play_spawn() -> void:
 	state = State.IDLE

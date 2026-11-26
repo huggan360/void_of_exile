@@ -8,6 +8,10 @@ extends SurfaceBoss
 var _taunt_serial := 0
 
 
+func _init() -> void:
+	holds_middle = true  # fights from the middle, sidestepping (Boss._hold_move)
+
+
 ## Shows `line` on the boss bar for `hold` seconds (everyone near sees it).
 func taunt(line: String, hold := 2.6) -> void:
 	_taunt_serial += 1

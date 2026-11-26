@@ -33,6 +33,9 @@ enum {
 	# The five outer biomes' ground (docs/WORLD.md).
 	MOOR_GRASS_FINE, HEATHER_FINE, AUTUMN_GRASS_FINE, LEAF_LITTER_FINE, SLATE_FINE, STRATA_SLATE, CRYSTAL_FINE,
 	STEPPE_FINE, RED_EARTH_FINE, PALE_SAND_FINE, MARBLE_FINE, STRATA_MARBLE,
+	# Morgrave's castle and the Ashwood round it (CastleFineGenerator).
+	KEEP_STONE_A, KEEP_STONE_B, KEEP_STONE_C, KEEP_TRIM, KEEP_FLAG_A, KEEP_FLAG_B, KEEP_GROUT, KEEP_WINDOW,
+	ASHEN_SOIL, CINDER_SOIL, CHAR_BARK, EMBER_BARK, EMBER_LEAVES, ASH_ROCK,
 	COUNT,
 }
 
@@ -156,6 +159,20 @@ const TEXTURES := {
 	PALE_SAND_FINE: [S.SAND, [Color("e4ded0"), Color("d8d2c2"), Color("cac2b0"), Color("ffffff"), Color.BLACK], 0.0, 0.9],
 	MARBLE_FINE: [S.TILES, [Color("ecebe4"), Color("e2e0d8"), Color("b8b4a8"), Color.BLACK, Color("d8c08a")], 0.0, 0.45],
 	STRATA_MARBLE: [Style.STRATA, [Color("dcdad2"), Color("d0cec4"), Color("e8e6de"), Color("c8a86a"), Color("b8b4a8")], 0.0, 0.6],
+	KEEP_STONE_A: [S.SPECKLE, [Color("5c5e6a"), Color("545662"), Color("646672"), Color("4a4c58"), Color.BLACK], 0.0, 0.85],
+	KEEP_STONE_B: [S.SPECKLE, [Color("4c4e5a"), Color("464854"), Color("555764"), Color("3e404c"), Color.BLACK], 0.0, 0.85],
+	KEEP_STONE_C: [S.SPECKLE, [Color("686a74"), Color("5e606c"), Color("72747e"), Color("52545e"), Color.BLACK], 0.0, 0.85],
+	KEEP_TRIM: [S.SPECKLE, [Color("8e8c94"), Color("86848c"), Color("9a98a0"), Color("7a7880"), Color.BLACK], 0.0, 0.7],
+	KEEP_FLAG_A: [S.SPECKLE, [Color("6a6670"), Color("625e68"), Color("726e78"), Color("5a5660"), Color.BLACK], 0.0, 0.75],
+	KEEP_FLAG_B: [S.SPECKLE, [Color("57545e"), Color("504d57"), Color("5f5c66"), Color("48454f"), Color.BLACK], 0.0, 0.75],
+	KEEP_GROUT: [S.SPECKLE, [Color("2c2a30"), Color("28262c"), Color("302e34"), Color("242228"), Color.BLACK], 0.0, 0.95],
+	KEEP_WINDOW: [Blocks.Style.LAVA, [Color("5a2a10"), Color("ffb050"), Color("ffe0a0"), Color.BLACK, Color.BLACK], 2.2, 0.4],
+	ASHEN_SOIL: [S.SPECKLE, [Color("4a4440"), Color("413c38"), Color("554e48"), Color("36312e"), Color.BLACK], 0.0, 0.95],
+	CINDER_SOIL: [S.SPECKLE, [Color("3a3432"), Color("322d2b"), Color("443d3a"), Color("ff6a20"), Color.BLACK], 0.6, 0.95],
+	CHAR_BARK: [Style.PLANKS, [Color("2e2624"), Color("26201e"), Color("120e0d"), Color("3a302c"), Color.BLACK], 0.0, 0.95],
+	EMBER_BARK: [Style.VEIN, [Color("2a2220"), Color("221c1a"), Color("322926"), Color("ff6a1a"), Color("ffb040")], 2.6, 0.9],
+	EMBER_LEAVES: [Style.LEAVES, [Color("8a2416"), Color("a8341a"), Color("c8501e"), Color("ffa040"), Color("7a1e14")], 0.8, 0.9],
+	ASH_ROCK: [Style.STRATA, [Color("3e3a3c"), Color("363234"), Color("484446"), Color("2c2a2c"), Color("403c3e")], 0.0, 0.9],
 	CARPET_SAFFRON: [S.SPECKLE, [Color("c8962a"), Color("b88624"), Color("dcaa3a"), Color("fff0b0"), Color("a07420")], 0.0, 0.95],
 }
 

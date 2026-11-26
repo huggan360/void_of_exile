@@ -58,6 +58,25 @@ var shell_max := 0
 var players_counted := 1
 ## Visual spin of the model (radians per second), separate from aiming.
 var spin_rate := 0.0
+## Fights from the middle of its room (RotMG style): "chase" and "dart" become
+## short sidesteps round the middle instead of following players; skirmishers
+## keep their weave but on a leash to the middle; before every rest between
+## stages it walks back to the middle; it turns in quick steps and holds its
+## facing through windups and rests. Scripted moves (leaps, charges) go anywhere.
+var holds_middle := false
+const HOLD_RADIUS := 3.5  # how far from the middle a holder drifts
+const HOLD_WALKS := ["chase", "dart"]
+const LEASH_WALKS := ["skirmish", "spirit", "strafe"]
+const LEASH_RADIUS := 7.0  # skirmishers are pulled back beyond this
+const HOME_SPEED := 7.0  # walking back to the middle before a rest
+const TURN_STEP := 0.3  # radians off before a stepped turn starts
+const TURN_RATE := 11.0  # radians per second while turning
+var _turning := false
+var _rest_walk := 0.0  # seconds left walking home before a rest
+var _hold_spot := Vector3.ZERO
+var _hold_timer := 0.0
+var _juke := Vector3.ZERO
+var _juke_timer := 0.0
 var cycle_count := 0
 ## Hits stop at the next phase threshold (a boss may lift this while it
 ## holds a phase change back, e.g. during a stun).
@@ -214,7 +233,7 @@ func _physics_process(delta: float) -> void:
 			super._physics_process(delta)
 		State.INTRO:
 			_intro_left -= delta
-			_face_player(delta)
+			if not holds_middle or _intro_left > intro_duration - 0.1: _face_player(1.0)
 			model.animate(0.0, delta)
 			_hatch_update(1.0 - _intro_left / maxf(.01,intro_duration))
 			_check_abandon(delta)
@@ -225,6 +244,9 @@ func _physics_process(delta: float) -> void:
 		_:
 			var before := global_position
 			super._physics_process(delta)
+			if _rest_walk > 0.0 and state == State.ACTIVE:
+				steer_to(_middle(), HOME_SPEED)
+				face_override = scripted_move if scripted_move != Vector3.ZERO else Vector3.ZERO
 			if state == State.ACTIVE and not buffs.has_effect("static") and not buffs.has_effect("quiet"):
 				_update_charge(before, delta)
 				_update_run(before, delta)
@@ -488,13 +510,27 @@ func begin_rest(resume: Callable, text: String, pose := "kneel") -> void:
 	set_attacks([])
 	hazards.clear()
 	status_text = text
-	model.boss_pose(pose, 3.0)
-	CameraShake.shake_from(self, global_position, 0.35, boss_def.bar_radius)
-	after(2.25, func() -> void:
+	# Holders first walk back to the middle, so every stage starts from there.
+	var walk := 0.0
+	if holds_middle:
+		var away := _middle() - global_position
+		away.y = 0.0
+		if away.length() > 1.0: walk = minf(away.length() / HOME_SPEED, 2.5)
+	_rest_walk = walk
+	var speed_before := move_speed
+	after(walk, func() -> void:
+		_rest_walk = 0.0
+		move_speed = speed_before
+		behavior = "stationary"
+		scripted_move = Vector3.ZERO
+		face_override = Vector3.ZERO
+		model.boss_pose(pose, 3.0)
+		CameraShake.shake_from(self, global_position, 0.35, boss_def.bar_radius))
+	after(walk + 2.25, func() -> void:
 		model.hit_voxels(global_position + Vector3.UP * height() * 0.45)
 		model.boss_pose("rise", 0.75)
 		pulse_glow(2.0, 0.7))
-	after(3.0, func() -> void:
+	after(walk + 3.0, func() -> void:
 		resting = false
 		immune = false
 		status_text = ""
@@ -1156,3 +1192,75 @@ func net_visuals() -> Array:
 ## Mirror: shows the extra visuals the server's boss has (net_visuals).
 func mirror_visuals(_extra: Array) -> void:
 	pass
+
+
+func _fight_move(to_player: Vector3, dist: float, delta: float) -> Vector3:
+	if holds_middle and behavior in HOLD_WALKS:
+		return _hold_move(to_player, delta)
+	var move := super._fight_move(to_player, dist, delta)
+	if holds_middle and behavior in LEASH_WALKS:
+		var back := _middle() - global_position
+		back.y = 0.0
+		if back.length() > LEASH_RADIUS:
+			var pull := clampf((back.length() - LEASH_RADIUS) / 3.0, 0.0, 1.0)
+			_move = _move.lerp(back.normalized(), pull * minf(1.0, delta * 4.0))
+			move = _move
+	return move
+
+
+func _middle() -> Vector3:
+	return encounter_center if encounter_center != Vector3.ZERO else _home
+
+
+## Holders keep their facing through attack poses and rests (it was set when the
+## windup began) and otherwise turn in quick steps, not a smooth glide.
+func _turn_toward(angle: float, delta: float) -> void:
+	if not holds_middle:
+		super._turn_toward(angle, delta)
+		return
+	if resting and _rest_walk <= 0.0: return
+	if model.boss_pose_active() and face_override == Vector3.ZERO: return
+	var off := angle_difference(_facing, angle)
+	if absf(off) > TURN_STEP or face_override != Vector3.ZERO: _turning = true
+	if _turning:
+		var step := TURN_RATE * delta
+		if absf(off) <= step:
+			_facing = angle
+			_turning = false
+		else:
+			_facing += signf(off) * step
+
+
+## Stays near the middle of its room: drifts between spots a few metres out and
+## now and then jukes sideways across the nearest player's line of fire.
+func _hold_move(to_player: Vector3, delta: float) -> Vector3:
+	var middle := _middle()
+	_hold_timer -= delta
+	if _hold_timer <= 0.0:
+		_hold_timer = randf_range(1.6, 3.2)
+		_hold_spot = middle + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.0, HOLD_RADIUS)
+	_juke_timer -= delta
+	if _juke_timer <= 0.0:
+		_juke_timer = randf_range(0.9, 2.0)
+		var side := to_player.normalized().cross(Vector3.UP)
+		if side == Vector3.ZERO: side = Vector3.RIGHT
+		# Jukes back toward the middle when it has drifted off to one side.
+		var off := global_position - middle
+		off.y = 0.0
+		var sign := -signf(side.dot(off)) if off.length() > HOLD_RADIUS * 0.5 else (1.0 if randf() < 0.5 else -1.0)
+		_juke = side * sign * 1.3
+	var move := Vector3.ZERO
+	var to_spot := _hold_spot - global_position
+	to_spot.y = 0.0
+	if to_spot.length() > 0.4: move = to_spot.normalized() * clampf(to_spot.length() / 2.0, 0.3, 1.0)
+	# The juke itself: a quick sidestep that fades over a third of a second.
+	if _juke != Vector3.ZERO:
+		move = _juke
+		_juke = _juke.move_toward(Vector3.ZERO, delta * 4.0)
+	var back := middle - global_position
+	back.y = 0.0
+	if back.length() > HOLD_RADIUS + 1.5: move = back.normalized()
+	move += _separation()
+	_move = _move.lerp(move, minf(1.0, delta * MOVE_SMOOTHING))
+	return _move
+
