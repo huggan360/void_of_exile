@@ -68,9 +68,9 @@ static func handle(server: NetServer, p: Dictionary, args: Array) -> void:
 			var director: EnemyDirector = realm.world.enemy_director
 			director.set_process(false)
 			var pack := EnemyPack.new()
-			pack.site = {id = "qa_boss", pos = realm.world.get_node("BossSpot").position if realm.world is CastleWorld else realm.world.layout.boss, seed = 4217}
+			pack.site = {id = "qa_boss", pos = CastleMap.ARENA if realm.world is CastleWorld else realm.world.layout.boss, seed = 4217}
 			var actor := EnemyDirector._make_actor(def).setup(def, pack, director) as Boss
-			actor.position = realm.world.get_node("BossSpot").position if realm.world is CastleWorld else realm.world.layout.boss
+			actor.position = CastleMap.ARENA if realm.world is CastleWorld else realm.world.layout.boss
 			if realm.world is CastleWorld:
 				realm.world.encounter.set_process(false)
 				realm.world.encounter.set_physics_process(false)

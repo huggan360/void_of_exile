@@ -266,20 +266,22 @@ func _npc_here(npc: String, camp: Dictionary) -> bool:
 	return not info.has("from") or int(camp.step) >= Campaigns.step_index(camp.id, info.from) or npc in camp.get("revealed", [])
 
 
-## Aurelian's door to the Hollow Castle: a tall portal of white light beside him.
+## Aurelian's door to the Hollow Castle: the castle's own crowned gate of
+## ember and violet (DungeonPortal, crown_gate), beside him.
 func _spawn_white_portal() -> void:
 	var at := Campaigns.resolve({village = "Hearthwick", offset = Vector3(-6, 0, 14)}, _world)
 	if at == Vector3.INF:
 		return
-	var portal: Portal = _world._add_portal(at, Vector3.BACK, "castle", Color(1, 1, 1), Color(0.82, 0.88, 1.0))
-	portal.scale = Vector3.ONE * 1.6
+	var gate := DungeonPortal.new({id = "hollow_castle_gate", pos = at, dungeon = "hollow_castle", travel = "castle",
+		description = "Morgrave's castle. Two roads through the Amberwood, his guardians, and the king himself."})
+	_world.add_child(gate)
 	var light := OmniLight3D.new()
-	light.light_color = Color(0.9, 0.94, 1.0)
-	light.light_energy = 3.0
-	light.omni_range = 14.0
+	light.light_color = Color(1.0, 0.7, 0.45)
+	light.light_energy = 2.4
+	light.omni_range = 12.0
 	light.position.y = 3.0
-	portal.add_child(light)
-	_spawned.append(portal)
+	gate.add_child(light)
+	_spawned.append(gate)
 
 
 ## Halvard's cabin at the foot of the mountain: log walls, a roof, a door.

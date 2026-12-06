@@ -598,9 +598,7 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 	elif record.get("space", false):
 		world = SpaceWorld.new(record)
 	elif record.get("castle", false):
-		world = load("res://scenes/castle/hollow_castle.tscn").instantiate()
-		world.realm_id = str(record.id)
-		world.display_name = str(record.get("name", "The Hollow Castle"))
+		world = CastleWorld.new(record)
 	elif record.has("dungeon"):
 		world = Dungeons.create_world(record)
 	else:

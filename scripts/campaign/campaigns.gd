@@ -645,10 +645,10 @@ const LIST := {
 			{id = "aurelian", kind = "talk", npc = "aurelian", world = "campaign", shared = true, gather = true,
 				text = "Find Aurelian the Old Wizard in Hearthwick",
 				say = "So the Stranger showed you. I felt it, the moment the sixth piece touched the map.|He is no stranger. He is [enemy]Morgrave[/enemy], and he has been feeding on this realm for a thousand years.|I am old, but I can still open one door. Step through it, end him, and bring me his [b]heart[/b]. It must not keep beating."},
-			{id = "castle", kind = "enter", world = "castle", text = "Step through Aurelian's white portal into the Hollow Castle"},
-			{id = "knights", kind = "kill", world = "castle", text = "Defeat the knight guardians behind the iron gate (%d/%d)", count = 2,
+			{id = "castle", kind = "enter", world = "castle", text = "Step through Aurelian's crowned gate into the Hollow Castle"},
+			{id = "knights", kind = "kill", world = "castle", text = "Take the road through the Amberwood and defeat the Oathsworn Knights in the court (%d/%d)", count = 2,
 				enemies = ["castle_knight"]},
-			{id = "champions", kind = "kill", world = "castle", text = "Defeat the champions from the walls (%d/%d)", count = 2,
+			{id = "champions", kind = "kill", world = "castle", text = "Defeat the Ashen Champions from the alcoves (%d/%d)", count = 2,
 				enemies = ["castle_champion"]},
 			{id = "king", kind = "kill", world = "castle", text = "Take the Throne Key to the throne room door, and defeat Morgrave", count = 1,
 				enemies = ["hollow_king"]},
@@ -659,7 +659,13 @@ const LIST := {
 				lack = "The heart. Whoever carries his heart, bring it to me. Quickly.",
 				say = "It's still warm. Give it here.|There. Stone, all the way through now. He's gone.|Listen... do you hear that? The whole realm is breathing again."},
 		],
-		side = [],
+		# Optional: Morgrave's portal leads on (his death always opens the Reliquary).
+		side = [
+			{id = "reliquary", kind = "kill", world = "dungeon", chain = true, count = 1, enemies = ["ysolde"],
+				text = "Side quest: step through the portal Morgrave leaves behind and defeat Ysolde in the Reliquary"},
+			{id = "hollow_heart", kind = "kill", world = "dungeon", chain = true, count = 1, enemies = ["veyl"],
+				text = "Side quest: follow Ysolde's portal into the Hollow Heart and defeat Veyl"},
+		],
 	},
 }
 

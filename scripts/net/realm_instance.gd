@@ -31,9 +31,7 @@ func _init(p_record: Dictionary) -> void:
 
 func _ready() -> void:
 	if record.get("castle", false):
-		world = load("res://scenes/castle/hollow_castle.tscn").instantiate()
-		world.realm_id = realm_id
-		world.display_name = record.get("name", "The Hollow Castle")
+		world = CastleWorld.new(record)
 	else:
 		world = Dungeons.create_world(record) if record.has("dungeon") else SpaceWorld.new(record) if record.get("space", false) else IslandWorld.new(record)
 	world.server_build = true

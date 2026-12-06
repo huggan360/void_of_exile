@@ -1,30 +1,35 @@
 class_name CastleEnemies
-## Final campaign encounter: 8/10, with deliberate tells and safe ring sectors.
+## The Hollow Castle's fights (docs/ENDGAME.md): the guardians and Morgrave (about 6.5/10).
 static func build(defs: Dictionary) -> void:
+	# The guardians (castle_guardian.gd): two knights, then two champions, each with a bar.
 	for champion in [false, true]:
-		var d := EnemyDef.new()
+		var d := BossDef.new()
 		d.id = "castle_champion" if champion else "castle_knight"
-		d.enemy_name = "Castle Champion" if champion else "Castle Knight"
+		d.enemy_name = "Ashen Champion" if champion else "Oathsworn Knight"
 		d.model = d.id
-		d.hp = 6800 if champion else 3600
-		d.xp = 0
-		d.defense = 24 if champion else 18
+		d.actor_script = "res://scripts/enemies/bosses/castle_guardian.gd"
+		d.wake_on = "script"  # CastleEncounter starts them after they rise
+		d.behavior = "chase"
+		d.hp = 24000 if champion else 15000
+		d.hp_per_extra_player = 0.25
+		d.xp = 900 if champion else 600
+		d.defense = 22 if champion else 18
 		d.body_height = 5.8 if champion else 4.0
 		d.model_scale = 0.8 if champion else 0.58
-		d.hit_radius = 1.0
-		d.behavior = "chase"
-		d.move_speed = 3.2 if champion else 2.7
-		d.aggro_radius = 70.0
+		d.hit_radius = 1.2 if champion else 1.0
+		d.move_speed = 2.2 if champion else 2.5
+		d.aggro_radius = 60.0
 		d.lose_radius = 200.0
 		d.lose_time = 9999.0
+		d.bar_radius = 45.0
+		d.abandon_radius = 70.0
+		d.abandon_time = 30.0
+		d.intro_time = 0.0
+		d.death_time = 1.6
 		d.sheds = false
-		d.spawn_anim = "summon"
+		d.burst_color = Color("ff8a3a") if champion else Color("dfe6f2")
+		d.phases.assign([{until = 0.5, defense = d.defense}, {until = 0.0, defense = d.defense - 4}])
 		d.loot.assign([])
-		d.attacks.assign([{style = "crescent", color = Color("b7bbc5"), damage_min = 55 if champion else 35,
-			damage_max = 75 if champion else 50, speed = 10.0, range = 28.0 if champion else 5.0,
-			cooldown = 2.5, windup = 0.85, recover = 0.55, root = true, pattern = "spread",
-			count = 7 if champion else 3, spread_deg = 12.0, radius = 0.22,
-			voxel_model = "boss_projectiles/iron_bolt", authored_projectile = true, pixel_projectile = true}])
 		defs[d.id] = d
 	var b := BossDef.new()
 	b.id = "hollow_king"
@@ -33,7 +38,7 @@ static func build(defs: Dictionary) -> void:
 	b.actor_script = "res://scripts/enemies/bosses/hollow_king.gd"
 	b.wake_on = "hit"
 	b.behavior = "stationary"
-	b.hp = 72000
+	b.hp = 60000
 	b.hp_per_extra_player = 0.2
 	b.support_hp_per_extra_player = 0.2
 	b.defense = 28
@@ -51,8 +56,7 @@ static func build(defs: Dictionary) -> void:
 	b.sheds = false
 	b.loot_threshold = 0.025
 	b.burst_color = Color("e3d9ff")
-	b.phases.assign([{until = 0.75, defense = 28}, {until = 0.5, defense = 24},
-		{until = 0.25, defense = 22}, {until = 0.0, defense = 16}])
+	b.phases.assign([{until = 0.7, defense = 26}, {until = 0.4, defense = 24}, {until = 0.0, defense = 20}])
 	b.loot.assign([{item = "elixir_hp", chance = 1.0}, {item = "elixir_mp", chance = 1.0},
 		{pool = {tier = 7}, chance = 0.55}, {pool = {tier = 8}, chance = 0.3}])
 	b.dungeon_reward = true

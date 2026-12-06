@@ -789,8 +789,8 @@ func _surface_closing(left: float) -> void:
 	var surface := world
 	_morgrave_says("You have slain my lords. Come to my castle, all of you, and kneel.")
 	if EventBanner.instance:
-		EventBanner.instance.show_event("realm_close", "MORGRAVE CALLS YOU",
-			"Everyone on the Surface goes to his castle", UIStyle.HP_LIGHT, -1.0, 6.0)
+		EventBanner.instance.show_event("realm_close", "THE SURFACE IS CLOSED",
+			"Morgrave calls everyone to his castle", UIStyle.HP_LIGHT, -1.0, 6.0)
 	if left > 6.0:
 		get_tree().create_timer(left - 5.0).timeout.connect(func() -> void:
 			if serial != _closing_serial or world != surface: return

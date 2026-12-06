@@ -28,6 +28,10 @@ var _dressing: DungeonPortalStyles
 var _vortices: Array[Node3D] = []  # dark-magic swirls: in the hole, or filling the gate's opening both ways (Binbun Dark Magic)
 var _vortex_size := 1.0
 
+## The Hollow Castle's gate (not a dungeon: it travels to `data.travel`).
+const CASTLE_GATE := {name = "The Hollow Castle", rating = 6.5, portal_colors = [Color("ffa04a"), Color("b070ff")],
+	portal_hole = {seed = 9301, radius = 2.0, voxel = 0.16}}
+
 func _init(p_data: Dictionary = {}) -> void:
 	data = p_data
 	remaining = float(data.get("remaining", -1.0))
@@ -36,7 +40,7 @@ func _ready() -> void:
 	add_to_group("dungeon_portals")
 	position = data.get("pos", Vector3.ZERO)
 	var dungeon := str(data.get("dungeon", "goblins_cave"))
-	var definition := Dungeons.definition(dungeon)
+	var definition := CASTLE_GATE if dungeon == "hollow_castle" else Dungeons.definition(dungeon)
 	if definition.is_empty(): definition = Dungeons.definition("goblins_cave")
 	_style = definition.portal_hole.duplicate(true)
 	_upright = DungeonPortalStyles.UPRIGHT.has(dungeon)
@@ -57,7 +61,7 @@ func _ready() -> void:
 	_build_vortex(definition)
 	target = InteractionTarget.new()
 	target.title = "Return to the Realm" if data.get("exit", false) else definition.name
-	target.description = "Return to the realm this cave opened from." if data.get("exit", false) else ""
+	target.description = "Return to the realm this cave opened from." if data.get("exit", false) else str(data.get("description", ""))
 	target.response = ""
 	target.action_text = "Enter"
 	target.difficulty = -1.0 if data.get("exit", false) else float(definition.rating)
@@ -103,6 +107,9 @@ func _build_vortex(definition: Dictionary) -> void:
 ## a gate never sends you through by itself.
 func _enter(_player: Node3D) -> void:
 	if _closing: return
+	if data.has("travel"):  # a plain door to a place (the Hollow Castle)
+		get_parent().portal_entered.emit(str(data.travel))
+		return
 	if Net.is_client(): Net.client.send_action("dungeon", [str(data.id)])
 	else: get_parent().portal_entered.emit(str(data.get("destination", "hall")))
 

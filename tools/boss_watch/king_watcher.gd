@@ -19,8 +19,7 @@ func _ready() -> void:
 		if arg.begins_with("--seconds="): _limit = float(arg.get_slice("=", 1))
 		if arg == "--fast": _fast = true
 		if arg == "--shots": _shots = true
-	world = load("res://scenes/castle/hollow_castle.tscn").instantiate()
-	world.realm_id = "cst_watch_king"
+	world = CastleWorld.new({id = "cst_watch_king", seed = 1})
 	add_child(world)
 	add_child(bullets)
 	player.player_id = GameServer.join(false)
@@ -32,7 +31,7 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	player.input_locked = true
 	player.frozen = false
-	player.position = Vector3(0, 0, -46)
+	player.position = CastleMap.ARENA + Vector3(0, 0, 12)
 	bullets.players = [player]
 	world.enemy_director.setup(player, bullets, [], {})
 	var environment := WorldEnvironment.new()
@@ -60,13 +59,13 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _limit > 0 and _clock > _limit: get_tree().quit()
 	if not is_instance_valid(world): return
-	player.camera.global_position = Vector3(0, 54, -18)
-	player.camera.look_at(Vector3(0, 2, -55))
+	player.camera.global_position = CastleMap.ARENA + Vector3(0, 54, 36)
+	player.camera.look_at(CastleMap.ARENA + Vector3(0, 2, -2))
 	if not is_instance_valid(boss):
 		_label.text = "Morgrave defeated - R replay - Escape close"
 		return
 	var a := _clock * 0.19
-	player.global_position = Vector3(sin(a) * 12, 0, -53 + cos(a) * 12)
+	player.global_position = CastleMap.ARENA + Vector3(sin(a) * 12, 0, cos(a) * 12)
 	GameServer.report_position(player.player_id, world.realm_id, player.global_position)
 	player.model.animate(0.4, delta)
 	if boss.phase != _phase:

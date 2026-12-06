@@ -819,7 +819,16 @@ func _on_bag(bag_id: int, _items: Variant = null) -> void:
 func enemy_died(realm_id: String, def: EnemyDef, pos: Vector3, site_id := "") -> void:
 	for party: Dictionary in server.social.parties.values():
 		var run := _run_of(party)
-		if run.is_empty() or run.status != "active" or realm_id not in [party.campaign.realm, run.get("dungeon", ""),
+		if run.is_empty() or run.status != "active": continue
+		# Side quests that follow the story onward (`chain`): the boss counts
+		# wherever a member of the party fought it (the Reliquary, the Hollow Heart).
+		if not run.side_done and site_id == "":
+			var side := Campaigns.step_def(run.id, int(run.side_step), true)
+			if side.get("kind", "") == "kill" and side.get("chain", false) and def.id in side.get("enemies", []) \
+					and party.members.any(func(pid: int) -> bool: return server.peers.values().any(func(peer: Dictionary) -> bool:
+						return peer.get("player_id", -1) == pid and peer.get("realm", "") == realm_id)):
+				_advance(party, {}, true)
+		if realm_id not in [party.campaign.realm, run.get("dungeon", ""),
 				run.get("encore", ""), party.campaign.get("castle", "")]:
 			continue
 		var step := _step(run)

@@ -45,7 +45,7 @@ const BOSS_POTIONS := {
 ## G6 30% and G7 15%, grade 8 bosses G6 40%, G7 30% and G8 15%. Every other
 ## boss tops out at G6.
 const BOSS_GRADES := {
-	stormeye_tyrant = 8, brood_matriarch = 8, selenarch = 8, hollow_king = 8,
+	stormeye_tyrant = 8, brood_matriarch = 8, selenarch = 8, hollow_king = 7,
 	amber_colossus = 7, veil_herald = 7, vharok = 7, pyre_ent = 7, hollow_crown = 7, rimeheart_prism = 7,
 	drowned_cantor = 7, scarab_regent = 7, blue_dragon = 7, void_empress = 7,
 	# The Surface dungeons, by rating.

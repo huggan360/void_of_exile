@@ -6,7 +6,7 @@ extends Node3D
 ## Legacy hole dressing remains available to callers using its shape names.
 enum { ARCH, POINTED, RECT, OVAL, DIAMOND, KEYHOLE, RIFT }
 ## The endgame gates are built this much larger than the rest.
-const LARGE := ["oak_gate", "horn_gate"]
+const LARGE := ["oak_gate", "horn_gate", "crown_gate"]
 const LARGE_SCALE := 1.3
 const UPRIGHT := {
 	sunken_court = "sun_gate",
@@ -29,6 +29,7 @@ const UPRIGHT := {
 	sundered_throne = "slate_gate",
 	lion_temple = "lion_gate",
 	lost_vaults = "void_gate",
+	hollow_castle = "crown_gate",
 }
 
 var style: Dictionary
@@ -74,6 +75,7 @@ func _ready() -> void:
 		"slate_gate": _upright_sundered_throne()
 		"lion_gate": _upright_lion_temple()
 		"void_gate": _upright_lost_vaults()
+		"crown_gate": _upright_hollow_castle()
 		"fairy_ring": _fairy_ring(r)
 		"whirlpool": _whirlpool(r)
 		"serpent_arch": _serpent_arch(r)
@@ -583,6 +585,50 @@ func _upright_hollow_heart() -> void:
 		var h := 0.14 + (0.06 if k in [1, 2] else 0.0)
 		_add(seal + Vector3(-0.1 + k * 0.066, 0.02 + h * 0.5, 0.09), Vector3(0.032, h, 0.035), gold.lightened(0.2))
 	_add(seal + Vector3(-0.15, -0.06, 0.09), Vector3(0.1, 0.065, 0.035), gold.lightened(0.2))
+
+
+## The Hollow Castle's gate (the endgame's door): a pointed arch of blackened
+## castle stone banded in iron, ember light in its joints, an iron crown of
+## spikes burning at the tips over the keystone, chains hanging from the
+## shoulders and a fire bowl at each foot. The swirl is ember gold round a
+## violet heart (Morgrave's two colours).
+func _upright_hollow_castle() -> void:
+	var stone := Color("2a2a33")
+	var iron := Color("4a4c58")
+	var ember := Color("ff8a3a")
+	_opening(POINTED, Vector2(2.3, 2.9), [Color("12081e"), Color("8a3ad0"), Color("ffb04a"), Color("fff0c0")],
+		{shoulder = 0.58, curve = 1.6, px = 0.07, arms = 5.0, twist = 3.2})
+	var c := 0.14
+	_frame(0.42, 0.56, [stone, stone.lightened(0.07), stone.darkened(0.12)], {mode = "courses", cell = c,
+		paint = func(x: float, y: float, col: Color) -> Color:
+			return iron.lightened(0.15) if _inside(x + c, y) or _inside(x - c, y) or _inside(x, y + c) or _inside(x, y - c) else col,
+		lit = func(x: float, y: float) -> bool: return _hash(int(x / c) + 31, int(y / c)) < 0.07, lit_color = ember})
+	for side: float in [-1.0, 1.0]:
+		# Stepped buttresses with iron bands.
+		for k in 5:
+			_add(Vector3(side * (1.62 - k * 0.05), 0.28 + k * 0.52, 0), Vector3(0.38 - k * 0.04, 0.52, 0.7 - k * 0.07), stone.lightened(0.03 * (k % 2)))
+			if k % 2 == 0: _add(Vector3(side * (1.62 - k * 0.05), 0.28 + k * 0.52, 0.02), Vector3(0.42 - k * 0.04, 0.08, 0.74 - k * 0.07), iron)
+		# Fire bowls at the feet.
+		_add(Vector3(side * 2.15, 0.35, 0.5), Vector3(0.18, 0.7, 0.18), iron)
+		_add(Vector3(side * 2.15, 0.76, 0.5), Vector3(0.5, 0.14, 0.5), iron.lightened(0.1))
+		for k in 4:
+			_add(Vector3(side * 2.15 + (k % 2 - 0.5) * 0.14, 0.9 + k * 0.1, 0.5 + (k / 2 - 0.5) * 0.14), Vector3(0.16, 0.16, 0.16),
+				[Color("ffd070"), ember, Color("ff5a20"), ember][k], true, {move = "pulse", s = 5.0, a = side + k})
+		# Chains from the shoulders.
+		for k in 7:
+			_add(Vector3(side * (1.25 - k * 0.03), 2.55 - k * 0.17, 0.34), Vector3(0.07, 0.12, 0.07) if k % 2 else Vector3(0.12, 0.07, 0.07), iron.lightened(0.2))
+	# The iron crown over the keystone, its spikes burning.
+	_add(Vector3(0, 3.2, 0.05), Vector3(1.5, 0.2, 0.5), iron)
+	_add(Vector3(0, 3.36, 0.05), Vector3(1.3, 0.12, 0.44), iron.lightened(0.1))
+	for k in 5:
+		var x := (k - 2) * 0.3
+		var tall := 0.55 if k == 2 else 0.4 if k % 2 == 0 else 0.3
+		for j in 4:
+			var t := j / 3.0
+			_add(Vector3(x, 3.46 + t * tall, 0.05), Vector3.ONE * lerpf(0.14, 0.06, t), iron.lightened(0.1 + t * 0.15))
+		_add(Vector3(x, 3.52 + tall, 0.05), Vector3.ONE * 0.1, ember, true, {move = "pulse", s = 4.0, a = k * 0.8})
+	_add(Vector3(0, 3.0, 0.3), Vector3(0.36, 0.36, 0.08), Color("b070ff"), true, {move = "pulse", s = 1.6})
+	_motes([ember, Color("b070ff"), Color("ffd070")], 16, 3.4, 2.2)
 
 
 # --- Medium gates: a pixel swirl cut to one opening shape, with the frame grown round it. ---

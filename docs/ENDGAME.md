@@ -37,23 +37,35 @@ Bosses go by their name only, no epithets (user, 2026-11-25).
 - The Surface then wakes its strongholds again (lairs and guards forgotten, gates reset), so the cycle repeats.
 - Exits from the castle chain return to that Surface (origin), or the Tavern if it closed.
 
-## 2. The Hollow Castle, extended (public and campaign)
+## 2. The Hollow Castle (public and campaign), rebuilt 2026-12-06
 
-Stage list (CastleEncounter.stage): 0 woods (the March), 1 bridge, 2 gate knights, 3 champions, 4 key/door,
-5 throne procession, 6 king, 7 complete.
+Built from the instance seed (CastleMap, scripts/world/castle/): everything fixed except where you start, like
+Oryx's Castle. Two of four camps in the **Amberwood** are picked per run; from each a sunken lane (10 m, dry-stone
+banks 3.25 m high you can't climb, amber/ember maples and gold oaks on top) winds past two clearings to the
+**Crossing**; one cobbled road runs to the bridgehead; the **Last Bridge** (76 m, parapets, torches) crosses the chasm
+(lava far below) to the gatehouse; inside the **Guardians' Court** (two sealed alcoves in its side walls) and the
+**throne hall** (48 x 41 m floor, the throne on a dais, four arrow banks on each side wall). Voxels: CastleTerrain
+(0.25 m); trees and torches: CastleDressing (clients); walking/enemies/server use CastleMap's 1 m grid; enemies are
+held to the floor (no terrain sliding). The authored hollow_castle.tscn is only the campaign films' stage now.
 
-- **Arrival**: players land at one of four camps in the Ashwood ring (NW, NE, SW, SE corners of the plateau round
-  the chasm), dealt round-robin, three seconds of arrival protection.
-- **The March** (stage 0): four warbands (one per quadrant) form at their camps and march along the ring road
-  toward the bridgehead. Each warband: a March Standard (leader, slow, buffs its band while alive) and its
-  footmen, archers and hounds; plus camp guards that never march (they never hold the gate shut). Any marcher
-  still out 150 s after the last band sets off reaches the castle. Morgrave narrates each stage in the chat;
-  there is no March banner (user's call). A warband member that reaches the bridgehead
-  stands guard on the bridge ("Reached the castle: n"). Every arrival makes Morgrave 2% tougher (max +30%).
-- **The bridge** (stage 1): when no woods enemy is left, the bridge garrison (its own plus every arrival)
-  wakes; burning ballistae on the gate towers fire lines down the bridge. Clear it and the gate opens.
-- Then the existing flow: knights, champions through the broken walls, the Throne Key, the throne door, Morgrave.
-- **Morgrave's death** always opens a Reliquary portal at the throne for 120 s (story or public).
+Stages (CastleEncounter.stage): WOODS, BRIDGE, ENTRANCE, KNIGHTS, CHAMPIONS, KEY, THRONE, KING, DONE.
+- **Woods**: players are dealt to the two camps. Each lane's warband (March Standard + footmen, archers, hounds)
+  musters at its first clearing (22 s / 34 s) and marches to the bridgehead; camp guards hold the second clearing
+  and the Crossing (don't count). Each arrival makes Morgrave 2% tougher (max 30%); stragglers arrive after 150 s.
+- **Bridge**: the garrison and every arrival hold the bridge; clearing it raises the Gate of Ash.
+- **Court**: stepping in drops the portcullis; two **Oathsworn Knights** (castle_guardian.gd: shield bash lane,
+  oath fan, ring with a marked gap, quake circle; the survivor of a pair avenges, faster), then the alcoves burst
+  and two **Ashen Champions** (hammerfall circles under everyone, flame wheel, marked leap, cross of ash lanes).
+  The last champion drops the Throne Key; the door opens with it.
+- **Morgrave** (hollow_king.gd, about 6.5/10, 60k): Iron Court (100-70%), Spellblade (70-40%, sigils), the Iron
+  Barrage at 40% (he sits the throne, the banks of one wall fire six waves, only an unmarked band is safe and it
+  narrows), Last Coronation (40-0%). Every arrow-bank volley shows its lane across the floor 1.2 s before firing.
+- **Morgrave's death** always opens the Reliquary portal (120 s). In the campaign the Reliquary (Ysolde) and the
+  Hollow Heart (Veyl) are an optional side quest; Morgrave and his heart finish the tale.
+- The campaign enters through Aurelian's crowned gate (DungeonPortal style crown_gate). Realm close shows
+  "THE SURFACE IS CLOSED".
+Checks: tools/boss_watch/check_castle.tscn (the run), tools/castle_review/check_castle_map.gd (grid connectivity),
+tools/castle_review/castle_review.tscn (stills), watcher tools/boss_watch/watch_king.sh.
 
 ## 3. The Reliquary (Wine Cellar)
 

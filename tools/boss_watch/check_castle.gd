@@ -16,8 +16,7 @@ func _ready() -> void:
 	assert(realm.world.gates.states().is_empty())
 	realm.queue_free()
 	GameServer.debug_godmode = true
-	world = load("res://scenes/castle/hollow_castle.tscn").instantiate()
-	world.realm_id = "cst_check_king"
+	world = CastleWorld.new({id = "cst_check_king", seed = 7})
 	add_child(world)
 	add_child(bullets)
 	player.player_id = GameServer.join(false)
@@ -27,31 +26,33 @@ func _ready() -> void:
 	add_child(player.aim_marker)
 	player.set_physics_process(false)
 	player.frozen = false
-	player.position = Vector3(0, 0, 7)
+	player.position = Vector3(0, 0, CastleMap.FRONT_Z.x - 6.0)
 	bullets.players = [player]
 	world.enemy_director.setup(player, bullets, [], {})
 	# Skip the Ashwood March and the bridge: this checks the castle's own waves.
 	world.encounter._march_started = true
+	world.encounter._placed[player.player_id] = 0
 	world.encounter._open_ash()
-	await get_tree().create_timer(5.5).timeout
+	await get_tree().create_timer(4.5).timeout
 	assert(world.encounter.stage == Encounter.KNIGHTS)
 	assert(world.encounter._living.size() == 2)
-	for guard in world.encounter._living.duplicate(): guard.take_hit(guard.global_position, Vector3.ZERO, 999999, player)
-	await get_tree().create_timer(3.0).timeout
+	await _kill(world.encounter._living.duplicate())
+	await get_tree().create_timer(4.5).timeout
 	assert(world.encounter.stage == Encounter.CHAMPIONS)
 	assert(world.encounter._living.size() == 2)
-	for guard in world.encounter._living.duplicate(): guard.take_hit(guard.global_position, Vector3.ZERO, 999999, player)
+	await _kill(world.encounter._living.duplicate())
+	await get_tree().create_timer(2.5).timeout  # their fall (death_time)
 	assert(world.encounter.stage == Encounter.KEY)
 	var bags := GameServer.bags_in(world.realm_id, player.player_id)
 	assert(bags.any(func(b: Dictionary) -> bool: return b.type == "story"))
-	var peer := {player_id = player.player_id, realm = world.realm_id, pos = Vector3(0, 0, -25)}
+	var peer := {player_id = player.player_id, realm = world.realm_id, pos = CastleMap.DOOR + Vector3(0, 0, 4)}
 	world.encounter.on_action(peer, ["door"])
 	assert(world.encounter.stage == Encounter.KEY, "Door opened without key")
 	player.stats.give([Items.make("story_throne_key")])
 	peer.pos = Vector3.ZERO
 	world.encounter.on_action(peer, ["door"])
 	assert(world.encounter.stage == Encounter.KEY, "Door opened at a distance")
-	peer.pos = Vector3(0, 0, -25)
+	peer.pos = CastleMap.DOOR + Vector3(0, 0, 4)
 	world.encounter.on_action(peer, ["door"])
 	assert(world.encounter.stage == Encounter.THRONE)
 	assert(not gui.visible, "Throne boss intro hides the game GUI")
@@ -83,3 +84,15 @@ func _ready() -> void:
 			assert(arrows._meshes_for(item, item.projectile.style).size() == 2)
 	print("[castle-check] Guardians, champions, story chest, key/range checks, key consumption, timestamp events, king spawn and G7/G8/Iron loot passed")
 	get_tree().quit()
+
+
+## Guardians are bosses: their phase thresholds hold a blow, so hit until they fall.
+func _kill(guards: Array) -> void:
+	for k in 40:
+		var alive := false
+		for guard in guards:
+			if is_instance_valid(guard) and guard.is_alive() and guard.state != Enemy.State.DYING:
+				alive = true  # still rising counts: wait for it
+				if guard.state == Enemy.State.ACTIVE: guard.take_hit(guard.global_position, Vector3.ZERO, 999999, player)
+		if not alive: return
+		await get_tree().create_timer(0.3).timeout

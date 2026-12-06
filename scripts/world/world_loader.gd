@@ -32,13 +32,7 @@ func prepare(destination: String, record: Dictionary) -> GameWorld:
 			detached.display_name = str(record.get("name",detached.display_name))
 	elif record.get("castle",false):
 		kind = "castle"
-		var packed := await _resource("res://scenes/castle/hollow_castle.tscn") as PackedScene
-		if packed == null:
-			_busy = false
-			return null
-		detached = packed.instantiate() as GameWorld
-		detached.realm_id = str(record.id)
-		detached.display_name = str(record.get("name","The Hollow Castle"))
+		detached = CastleWorld.new(record)
 	elif record.get("pet_yard",false) or PetYardWorld.is_pet_yard(destination): kind = "pet_yard"
 	elif record.get("chambers",false): kind = "chambers"
 	elif record.get("space",false): kind = "space"
