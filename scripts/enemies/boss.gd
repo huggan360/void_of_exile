@@ -159,6 +159,17 @@ static func nearest_active(pos: Vector3) -> Boss:
 	return best
 
 
+## Up to `count` bosses whose bars `pos` should see, nearest first.
+static func active_near(pos: Vector3, count := 2) -> Array:
+	var found: Array = []
+	for b in all:
+		if not is_instance_valid(b) or b.state == State.DEAD: continue
+		if b.state == State.IDLE and not (b.is_sealed() and b.shell_hp < b.shell_max): continue
+		if b.global_position.distance_to(pos) < b.boss_def.bar_radius: found.append(b)
+	found.sort_custom(func(a: Boss, c: Boss) -> bool: return a.global_position.distance_to(pos) < c.global_position.distance_to(pos))
+	return found.slice(0, count)
+
+
 ## 0..1 while the intro runs (how full its bar is), 1 after.
 func intro_progress() -> float:
 	if state == State.INTRO:

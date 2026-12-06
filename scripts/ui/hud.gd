@@ -8,7 +8,7 @@ extends ResponsiveUILayer
 ##                 fallen ones' records); toasts under it
 ##   top center    the account's XP bar and level, with the reward drawer
 ##                 (AccountBar); under it the health bar of a boss you're
-##                 fighting (BossBar)
+##                 fighting (BossBars: one, or two side by side)
 ##   top right     Stats button, XP ring with level, gear slots, and the two
 ##                 quickslots (F and G) for elixirs
 ##   bottom center health bar with the magic bar under it
@@ -72,7 +72,7 @@ var _center := CenterContainer.new()
 var _stack := VBoxContainer.new()  # backpack, and the loot bag under it
 var _quick: Array[ItemSlot] = []
 var _drop_zone := DropZone.new()
-var _boss_bar := BossBar.new()
+var _boss_bar := BossBars.new()
 var event_banner := EventBanner.new()
 var interaction := InteractionCard.new()
 var chat: ChatPanel
@@ -132,13 +132,8 @@ func _ready() -> void:
 	root.add_child(_drop_zone)
 
 	# Under the account bar: the bar of the boss you're fighting.
-	_boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_boss_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_boss_bar.position.y = MARGIN + AccountBar.HEADER_HEIGHT + 8
-	var boss_width := BossBar.BAR_SIZE.x + BossBar.PORTRAIT + 14
-	_boss_bar.offset_left = -boss_width * 0.5
-	_boss_bar.offset_right = boss_width * 0.5
 	root.add_child(_boss_bar)
+	_boss_bar.position.y = MARGIN + AccountBar.HEADER_HEIGHT + 8
 	# Under it: world-wide notices (the realm closing, the castle's March).
 	event_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	event_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -597,7 +592,7 @@ func _profile_process(_delta: float) -> void:
 				chat.button_row.global_position.y - social_panel.size.y - 4.0)
 	player.ui_blocked = tab or interaction.opened or account_bar.is_open()
 	player.map_open = minimap.expanded
-	_boss_bar.track(Boss.nearest_active(player.global_position))
+	_boss_bar.track_list(Boss.active_near(player.global_position, 2))
 	quest_banner.boss_visible = _boss_bar.visible
 	event_banner.offset_top = (_boss_bar.position.y + _boss_bar.size.y + 8.0) if _boss_bar.visible else MARGIN + AccountBar.HEADER_HEIGHT + 8
 	toasts.position.y = quest_banner.position.y + quest_banner.size.y + 10.0 if quest_banner.visible else MARGIN + 116
