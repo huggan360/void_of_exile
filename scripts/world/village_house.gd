@@ -28,11 +28,20 @@ func _ready() -> void:
 	var folder: String = spec.asset
 	warm_asset(folder)
 	var data: Dictionary = _cache[folder]
+	# Street lanterns burn as fire torches now (TorchPost); the town's own
+	# light spot already lights them, so the torch brings only its flame.
+	var torch_post := folder.ends_with("/lantern") or folder.ends_with("/lantern_post")
+	if torch_post and not Net.is_server():
+		var torch := TorchPost.new()
+		torch.height = 3.2
+		torch.lit = false
+		torch.palette = TorchPost.for_spot(Vector3(spec.pos))
+		add_child(torch)
 	var frame: Array = data.rig.parts.body.frame_min
 	var voxel_size: float = data.rig.voxel_size
 	for i in 2:
 		# The dedicated server never draws: the house is only its collision there.
-		if data.meshes[i] == null or Net.is_server():
+		if data.meshes[i] == null or Net.is_server() or torch_post:
 			continue
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = data.meshes[i]
