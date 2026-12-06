@@ -1,13 +1,15 @@
 {
-  "version": "26.5-beta",
-  "title": "Beta Release",
-  "date": "2026-11-18",
+  "version": "26.6-beta",
+  "title": "The Hollow Heart",
+  "date": "2026-11-27",
   "notes": [
-    "Unique Legendary weapon icons, projectile shapes, trails and firing patterns",
-    "Full 3D wand heads with matching detail on every side and corrected hand placement",
-    "Subtle third-person camera smoothing in the Surface, Space and standard dungeons",
-    "Dungeon exploration now reveals rooms gradually; Theory of Everything keeps its own cameras",
-    "Portal difficulty uses ten pixel markers below the dungeon name",
-    "Updated website item icons and projectile previews with fresh image cache keys"
+    "Endgame: close the realm, march through the Ashwood to Morgrave, then the Reliquary and the Hollow Heart",
+    "The Surface is now 3072 m with an outer ring of five new biomes and their creatures",
+    "Biome lords in every realm; stronghold lords drop fortress keys, outer lords open five new dungeons",
+    "Travel beacons, map teleport to players, and gentler roads, stairs and bridges",
+    "New Regeneration stat with its own elixir",
+    "Repainted Legendary and Divine items, new Legendary and Divine projectiles, remade dungeon gates",
+    "Deep Dark is now a black haunted swamp; Doom cleaned up; fewer trees in Frozen and Woods",
+    "Servers handle crowds better. Surfaces start over on the new map"
   ]
 }
