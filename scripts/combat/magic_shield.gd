@@ -11,9 +11,9 @@ extends Node3D
 ## Around the bubble spin two rings of the spell's motes (SpellFX), in
 ## opposite directions. Letting go flings the motes outward.
 ##
-## Over the bubble lies the energy shield's hex skin (hex_shield.gdshader):
-## raising the shield switches its cells on from the ground up, every hit
-## flares the cells round it and sends a ripple across the surface.
+## Over the bubble lies the energy shield's skin (energy_shield.gdshader):
+## raising the shield climbs a curtain of light up from the ground, every hit
+## flares where it lands and sends ripples across the surface.
 
 const RADIUS := 1.35
 const FADE_SPEED := 7.0
@@ -61,7 +61,7 @@ func _ready() -> void:
 	skin.height = RADIUS * 2.06
 	skin.radial_segments = 64
 	skin.rings = 32
-	_hex_material.shader = preload("res://shaders/hex_shield.gdshader")
+	_hex_material.shader = preload("res://shaders/energy_shield.gdshader")
 	_hex.mesh = skin
 	_hex.material_override = _hex_material
 	_hex.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -97,8 +97,8 @@ func set_spell(spell: Item) -> void:
 	_material.set_shader_parameter("warp", spell.warp)
 	_hex_material.set_shader_parameter("cell_color", spell.shield_tint)
 	_hex_material.set_shader_parameter("edge_color", spell.shield_arcs.lerp(Color.WHITE, 0.25))
-	# Finer, livelier lattices for the stronger spells.
-	_hex_material.set_shader_parameter("hex_scale", 3.0 + (1.2 if spell.is_special() else spell.tier * 0.18))
+	# Finer, livelier veins for the stronger spells.
+	_hex_material.set_shader_parameter("vein_scale", 2.2 + (1.0 if spell.is_special() else spell.tier * 0.15))
 	_hex_material.set_shader_parameter("flicker", 1.6 if spell.is_special() else 0.6 + spell.tier * 0.12)
 	_light.light_color = spell.shield_tint.lerp(spell.shield_arcs, 0.5)
 
@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 		if not active and _spell != null and is_inside_tree():
 			SpellFX.flash(self, _mesh.global_position, SpellFX.style(_spell).accent, 1.4 if heavy else 1.0)
 	for ring in _rings: SpellFX.spin(ring, delta)
-	# The hex skin builds up from the ground over a third of a second, and falls away the same way.
+	# The skin climbs up from the ground over a third of a second, and falls away the same way.
 	_reveal = move_toward(_reveal, 1.0 if active else 0.0, delta * (3.0 if active else 4.0))
 	for i in range(_hits.size() - 1, -1, -1):
 		var h := _hits[i]

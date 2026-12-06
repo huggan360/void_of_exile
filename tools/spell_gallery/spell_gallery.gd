@@ -102,8 +102,8 @@ func _fire_modes() -> void:
 
 
 func _spell_modes() -> void:
-	for spec: Array in [["WARD", "G5_spell", "Hold Space: the energy shield. Its hex cells switch on from the ground up; every hit flares the cells round it and ripples across."],
-			["DIVINE WARD", "D_spell_ofthedivine", "A Divine spell's ward: a finer, livelier lattice in its own colours."],
+	for spec: Array in [["WARD", "G5_spell", "Hold Space: the energy shield. A curtain of light climbs from the ground; every hit flares where it lands and ripples across."],
+			["DIVINE WARD", "D_spell_ofthedivine", "A Divine spell's ward: finer, livelier veins in its own colours."],
 			["BLACK MAGIC WARD", "D_spell_oftheblue", "Spell of the Blue: dark warp with blue sparks."]]:
 		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
 
