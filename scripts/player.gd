@@ -73,7 +73,7 @@ const CHARGE_MOVE_SPEED := 0.65  # walk slower while drawing a charged shot
 ## Where the bow sits relative to the character (for the charge effect).
 const BOW_HAND := Vector3(-0.45, 1.05, -0.45)
 const DOUBLE_TAP := 0.3  # seconds between Space presses that count as a double tap
-const RING_COOLDOWN := 0.6
+const RING_COOLDOWN := 0.25
 const SHAKE_DECAY := 1.8  # trauma lost per second
 const SHAKE_MAX_OFFSET := 0.35  # meters, at full trauma
 const SHAKE_MAX_ROLL := deg_to_rad(1.2)

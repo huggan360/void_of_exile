@@ -38,7 +38,7 @@ static var _quads := {}  # "shape/energy/dark" -> QuadMesh
 ## "spectral" or "metal". Rings it fires follow the energy/hex/plasma family.
 const SHIELDS := {
 	D_spell_oftheblue = ["void", 0.0], D_spell_ofeclipse = ["void", 1.0], D_spell_ofthevoid = ["void", 0.4],
-	D_spell_ofthedivine = ["holy", 0.0], D_spell_oftheunmade = ["holy", 0.6],
+	D_spell_ofthedivine = ["energy", 0.9], D_spell_oftheunmade = ["spectral", 0.6],
 	D_spell_offrost = ["crystal", 0.0], D_spell_ofthebarrow = ["crystal", 0.2], D_spell_ofprism = ["crystal", 1.0],
 	D_spell_ofjade = ["crystal", 0.5],
 	D_spell_ofstorm = ["storm", 0.3], D_spell_ofthestormeye = ["storm", 0.8], G7_spell = ["storm", 0.5],
@@ -47,26 +47,42 @@ const SHIELDS := {
 	D_spell_ofblood = ["plasma", 0.0], D_spell_ofmadness = ["plasma", 1.0],
 	D_spell_ofdragonfire = ["inferno", 0.0], D_spell_ofsatan = ["inferno", 1.0],
 	D_spell_ofsaltmourn = ["tide", 0.0],
-	D_spell_offallenwood = ["nature", 0.0], D_spell_ofmycelium = ["nature", 0.5], D_spell_ofcindrella = ["nature", 1.0],
+	D_spell_offallenwood = ["nature", 0.0], D_spell_ofmycelium = ["nature", 0.5], D_spell_ofcindrella = ["plasma", 0.6],
 	D_spell_ofvenom = ["venom", 0.0],
 	D_spell_ofspirit = ["spectral", 0.0], D_spell_ofrequiem = ["spectral", 0.5], D_spell_oftheafterlife = ["spectral", 1.0],
-	D_spell_ofgoldslinger = ["metal", 0.0], D_spell_ofsilver = ["metal", 1.0],
+	D_spell_ofgoldslinger = ["metal", 0.0], D_spell_ofsilver = ["storm", 1.0],
 }
 
 
 ## Shields from Binbun's Battle FX (BinbunFX), per spell: [preset, primary,
 ## secondary, tertiary] (colours null: the spell's own). Spells not listed use
-## SHIELDS (our shaders: holy runes, liquid metal, tide, glass hex armour).
+## SHIELDS (our shaders). Every spell that raises a shield has a look of its
+## own: no two share a preset or a shader (the holy rune dome is Sanctuary's
+## alone). Beam spells (SpellActions.BEAMS) never raise one.
 const BATTLE_SHIELDS := {
-	G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
-	L_spell_stormfilament = ["plasma_shield_02"], L_spell_wyrmcall = ["ice_shield_01"],
-	D_spell_ofstorm = ["plasma_shield_02"], D_spell_ofthestormeye = ["data_shield_02"], D_spell_ofprism = ["ice_shield_02"],
-	D_spell_offrost = ["ice_shield_01"], D_spell_ofthebarrow = ["ice_shield_02"], D_spell_ofjade = ["nature_shield_02"],
-	D_spell_ofdragonfire = ["fire_shield_01"], D_spell_ofsatan = ["fire_shield_02"], D_spell_ofblood = ["fire_shield_02"],
-	D_spell_ofmadness = ["plasma_shield_02"], D_spell_offallenwood = ["nature_shield_01"], D_spell_ofmycelium = ["nature_shield_02"],
-	D_spell_ofcindrella = ["nature_shield_01"], D_spell_ofvenom = ["nature_shield_02"],
-	D_spell_oftheblue = ["dark_shield_01"], D_spell_ofeclipse = ["dark_shield_01"], D_spell_ofthevoid = ["dark_shield_01"],
-	D_spell_ofrequiem = ["dark_shield_01"], D_spell_ofspirit = ["wind_shield_02"], D_spell_oftheafterlife = ["wind_shield_01"],
+	G6_spell = ["data_shield_02"], L_spell_wyrmcall = ["ice_shield_01"],
+	D_spell_ofthestormeye = ["data_shield_01"], D_spell_ofprism = ["ice_shield_02"],
+	D_spell_ofthebarrow = ["blank_shield_01"], D_spell_ofjade = ["nature_shield_02"],
+	D_spell_ofblood = ["fire_shield_02"], D_spell_offallenwood = ["nature_shield_01"],
+	D_spell_oftheblue = ["dark_shield_01"], D_spell_ofthevoid = ["plasma_shield_02"],
+	D_spell_ofrequiem = ["fire_shield_01"], D_spell_ofspirit = ["wind_shield_02"], D_spell_oftheafterlife = ["wind_shield_01"],
+	D_spell_ofthedivine = ["blank_shield_02"],
+	# Beams: their hold is the beam, these only colour the rings.
+	G7_spell = ["plasma_shield_02"], L_spell_stormfilament = ["plasma_shield_02"], D_spell_ofstorm = ["plasma_shield_02"],
+	D_spell_ofmadness = ["plasma_shield_02"], D_spell_ofdragonfire = ["fire_shield_01"], D_spell_ofsatan = ["fire_shield_02"],
+}
+## How each spell's ward protects (ward()), fixed per spell so a new look never
+## changes the gameplay. Unlisted spells (G1-G5) are light wards.
+const FAMILIES := {
+	D_spell_ofspirit = "spirit", D_spell_ofrequiem = "spirit", D_spell_oftheafterlife = "spirit",
+	D_spell_ofthestormeye = "tech", D_spell_ofprism = "tech", D_spell_ofgoldslinger = "tech", D_spell_ofiron = "tech", G6_spell = "tech",
+	L_spell_wyrmcall = "frost", D_spell_offrost = "frost", D_spell_ofthebarrow = "frost", D_spell_ofjade = "frost",
+	D_spell_ofdragonfire = "fire", D_spell_ofsatan = "fire", D_spell_ofblood = "fire", D_spell_ofmadness = "fire",
+	G7_spell = "storm", L_spell_stormfilament = "storm", D_spell_ofstorm = "storm",
+	D_spell_offallenwood = "nature", D_spell_ofmycelium = "nature", D_spell_ofcindrella = "nature", D_spell_ofvenom = "nature",
+	D_spell_oftheblue = "dark", D_spell_ofeclipse = "dark", D_spell_ofthevoid = "dark",
+	D_spell_ofthedivine = "holy", D_spell_oftheunmade = "holy", L_spell_sanctuary = "holy",
+	D_spell_ofsilver = "metal", D_spell_ofsaltmourn = "tide",
 }
 
 
@@ -96,19 +112,7 @@ static func hex_armour(spell: Item) -> bool:
 static func ward(spell: Item) -> Dictionary:
 	var w := {family = "air", shots = 1.0, magic = 0.0, heal = 0.0, cleanse = [], drain = 1.0, free = false, zap = false}
 	if spell == null: return w
-	var family := "air"
-	var preset: String = str(BATTLE_SHIELDS.get(spell.id, [""])[0])
-	var style := shield_style(spell)
-	if spell.id in ["D_spell_ofspirit", "D_spell_ofrequiem", "D_spell_oftheafterlife"]: family = "spirit"
-	elif spell.id in ["D_spell_ofthestormeye", "D_spell_ofprism", "D_spell_ofgoldslinger", "D_spell_ofiron", "G6_spell"]: family = "tech"
-	elif preset.begins_with("ice") or style == "crystal": family = "frost"
-	elif preset.begins_with("fire") or style in ["inferno", "plasma"]: family = "fire"
-	elif preset.begins_with("plasma") or style == "storm": family = "storm"
-	elif preset.begins_with("nature") or style in ["nature", "venom"]: family = "nature"
-	elif preset.begins_with("dark") or style == "void": family = "dark"
-	elif style == "holy": family = "holy"
-	elif style == "metal": family = "metal"
-	elif style == "tide": family = "tide"
+	var family := str(FAMILIES.get(spell.id, "air"))
 	w.family = family
 	match family:
 		"air": w.drain = 0.85

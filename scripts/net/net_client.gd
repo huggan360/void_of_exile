@@ -649,7 +649,7 @@ func _remote_ring(ev: Array) -> void:
 	if spell.id in SpellActions.SANCTUARIES:
 		SpellSanctuary.raise(world, ev[4])
 		return
-	if spell.id in SpellActions.MEND: MagicEffects.heal(world, ev[4], spell.shield_arcs)
+	if spell.id in SpellActions.MEND: MagicEffects.heal_area(world, ev[4], spell.shield_arcs)
 	GameAudio.play("magic_ring",ev[4],{ally=true})
 	for i in spell.ring.get("pulses", 1):
 		var ring := MagicRing.cast(world, ev[4], spell, i * 0.18, float(ev[5]), ev[6] if ev.size() > 6 else Vector3.FORWARD)

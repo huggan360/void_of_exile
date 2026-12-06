@@ -98,6 +98,22 @@ static func petals(parent: Node3D, at: Vector3, color: Color) -> void:
 ## Healing magic: a rune circle turns on the ground, a glassy lotus of light
 ## blooms open round the healed, two spirals of light climb round them, motes
 ## rise, the light swells, and the heal floats up as a number.
+## Healing magic as everyone sees it: the full bloom on the caster, a ring on
+## the ground as wide as its reach (GameServer.HEAL_RADIUS), and a burst of
+## light on every ally it reached, so you can see who it healed.
+static func heal_area(parent: Node3D, at: Vector3, color: Color) -> void:
+	if Net.is_server() or not is_instance_valid(parent) or not parent.is_inside_tree(): return
+	heal(parent, at, color)
+	sigil(parent, at, color, 1.4, GameServer.HEAL_RADIUS, 1.0)
+	for node in parent.get_tree().get_nodes_in_group("local_player") + parent.get_tree().get_nodes_in_group("remote_players"):
+		var ally := node as Node3D
+		if ally == null or not ally.is_inside_tree(): continue
+		var d := Vector2(ally.global_position.x - at.x, ally.global_position.z - at.z).length()
+		if d < 0.8 or d > GameServer.HEAL_RADIUS: continue
+		sigil(parent, ally.global_position, color, 1.2, 1.1, 1.0)
+		rising(parent, ally.global_position, color, 1.4, 1.0)
+
+
 static func heal(parent: Node3D, at: Vector3, color := Color(0.35, 1.0, 0.62), amount := 50) -> void:
 	if Net.is_server() or not is_instance_valid(parent) or not parent.is_inside_tree(): return
 	var root := Node3D.new()

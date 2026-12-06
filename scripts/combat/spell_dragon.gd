@@ -30,6 +30,9 @@ var _glow := Color(0.85, 0.97, 1.0)
 
 static func spawn(parent: Node3D, source: Node3D, item: Item, combat: bool) -> void:
 	if not is_instance_valid(source) or not is_instance_valid(parent): return
+	# One dragon each: calling again sends the old one away.
+	for other in parent.get_children():
+		if other is SpellDragon and other.caster == source: other.queue_free()
 	var dragon := SpellDragon.new()
 	dragon.caster = source
 	dragon.spell = item

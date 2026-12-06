@@ -733,7 +733,7 @@ func _on_ring_cast(spell: Item) -> void:
 		SpellSanctuary.raise(world, player.global_position)
 		return
 	if spell.id in SpellActions.MEND or spell.ring.get("heal", 0) > 0:
-		MagicEffects.heal(world, player.global_position, spell.shield_arcs)
+		MagicEffects.heal_area(world, player.global_position, spell.shield_arcs)
 	for i in spell.ring.get("pulses", 1):
 		var ring := MagicRing.cast(world, player.global_position, spell, i * 0.18, stats.spell_multiplier(spell), player._aim_origin_and_direction()[1])
 		ring.hit.connect(func(_t: Node, _d: int) -> void: _heal_from_hit())

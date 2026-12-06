@@ -15,18 +15,35 @@ const SANCTUARIES := ["L_spell_sanctuary"]
 static func beam(item: Item) -> bool:
 	return item != null and item.id in BEAMS
 
-static func description(item: Item) -> String:
+## What holding Space does with this spell, in plain words.
+static func hold_text(item: Item) -> String:
+	if beam(item): return "a plasma beam toward the cursor, %d m long, %d-%d damage every %.1f s (%d MP a tick)" % [REACH, 10, 20, PERIOD, COST]
+	return SpellFX.ward_text(item)
+
+
+## What a double-tap does with this spell ("" if nothing).
+static func tap_text(item: Item, multiplier := 1.0) -> String:
+	if item.ring.is_empty(): return ""
+	var dmg := roundi(float(item.ring.damage) * multiplier)
 	if CHAINS.has(item.id):
-		return "Double-tap Space: chain lightning hits up to %d enemies, nearest first. %d base damage per target. %s" % [CHAINS[item.id], item.ring.damage, "Hold to channel plasma." if beam(item) else "Hold for a ward."]
-	if beam(item): return "Hold Space to steer plasma. 9 m reach, 10-20 base damage per 0.2 s, 3 MP per tick."
-	if item.id in DRAGONS: return "Hold for a ward. Double-tap to call a spirit dragon for 10 seconds; it breathes on the nearest enemy."
-	if item.id in SANCTUARIES: return "Hold for a ward. Double-tap to raise a rune dome for 5.6 seconds (300 MP): blocks attacks entering from outside; attacks born inside pass freely."
-	if item.id in FAMILIARS: return "Hold for a ward. Double-tap to call a wisp for 10 seconds."
-	if item.id in WAVES: return "Hold for a ward. Double-tap for a 90 degree wave toward the cursor."
-	if item.id in MEND: return "Hold for a ward. Double-tap for a mending ring and 4 seconds of regeneration."
-	if item.id == "D_spell_ofjade": return "Double-tap for a ring and +5 speed for 4 seconds."
-	if SpellFX.hex_armour(item): return "Hold for hex armour. Takes 40% less projectile damage than a ward. Half of magic passes through."
-	return "Hold Space for a ward." if item.ring.is_empty() else "Hold for a ward. Double-tap for a shockwave."
+		var more := int(CHAINS[item.id]) - 1
+		if more == 0: return "a bolt of lightning: %d damage to the nearest enemy" % dmg
+		return "chain lightning: %d damage to the nearest enemy, then jumps to %d more within 6 m (never the same one twice)" % [dmg, more]
+	if item.id in DRAGONS: return "a spirit dragon flies with you for 10 s and breathes on the nearest enemy"
+	if item.id in SANCTUARIES: return "a dome of runes for %.1f s: shots and magic from outside stop at it, allies inside are warded, your own shots fly out freely" % SpellSanctuary.DURATION
+	if item.id in FAMILIARS: return "a wisp circles you for 10 s and lashes the nearest enemy within %d m for %d every %.1f s (up to %d wisps)" % [SpellWisp.REACH, roundi(dmg * SpellWisp.SHARE), SpellWisp.PERIOD, SpellWisp.MAX_PER_CASTER]
+	if item.id in MEND: return "heals you and every ally within %d m by %d at once, then regenerates for 4 s; a ring on the ground shows the reach" % [int(GameServer.HEAL_RADIUS), int(GameServer.HEAL_BURST)]
+	if item.id == "D_spell_ofjade": return "a ring of %d damage and +5 speed for 4 s" % dmg
+	var pulses := int(item.ring.get("pulses", 1))
+	var shape := "a 90 degree wave toward the cursor" if item.id in WAVES else "a ring around you"
+	return "%s, %d-%d damage (more up close), %s m%s" % [shape, roundi(dmg * MagicRing.MIN_DAMAGE_SHARE), dmg, str(item.ring.range), " x%d pulses" % pulses if pulses > 1 else ""]
+
+
+## One line for places with no room for both (old callers).
+static func description(item: Item) -> String:
+	var tap := tap_text(item)
+	return "Hold Space: %s.%s" % [hold_text(item), (" Double-tap: %s." % tap) if tap != "" else ""]
+
 
 static func trace(caster: Node3D, origin: Vector3, direction: Vector3) -> Dictionary:
 	var end := origin + direction.normalized() * REACH
