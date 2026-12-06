@@ -55,6 +55,9 @@ func spawn(origin: Vector3, direction: Vector3, damage: int, weapon: Item, phase
 	node.scale = Vector3.ONE * p.get("size", 1.0) * mods.get("size", 1.0)
 	_magic_look(weapon, str(p.get("style", "arrow")), node)
 	add_child(node)
+	if str(weapon.kind) in ["Wand", "Spell"] and float(mods.get("delay", 0)) <= 0.0:
+		var a: Color = p.get("color", Color(0.5, 0.75, 1.0))
+		MagicOrb.cast_flare(self, origin, direction, a, p.get("color2", a.lerp(Color.WHITE, 0.55)), 0.22)
 	node.global_transform = Transform3D(_flight_basis(direction), origin).scaled_local(node.scale)
 	if p.get("glow",false): GameAudio.projectile_flight(node,bool(mods.get("visual",false)))
 	if p.get("trail", false) or trail_override != "":

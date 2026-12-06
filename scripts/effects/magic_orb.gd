@@ -1,17 +1,22 @@
 class_name MagicOrb
 extends Node3D
 ## A shot of pure magic (wand shots, spell bolts, magic touches on arrows and
-## tridents), after the energy-ball concept art: a ball of energy with a rim,
-## an inner swirl and a star-bright core in its element's look
-## (magic_orb.gdshader), a soft halo, a turning star flare, a ragged
-## streaming tail along its flight (magic_tail.gdshader), a trail of sparkles
-## and, for special items, its own light. Fire shots are FireFX fireballs.
-## burst() is its impact: flash, shockwave, sparks, light.
+## tridents), after the energy-ball concept art and Binbun's Elemental Magic
+## FX: at its head a ball of energy with a rim, an inner swirl and a
+## star-bright core in its element's look (magic_orb.gdshader), a soft halo and
+## a turning star; laid along its flight, spheres stretched into two wobbling,
+## crisp-edged flame bodies (magic_flame), a ragged tail (magic_trail) and a
+## sheath of whirling spiral streaks (magic_spiral); a trail of sparkles and,
+## for special items, its own light. Fire shots are FireFX fireballs.
+## cast_flare() is the flash at the muzzle, burst() the impact.
 
 enum Element { ARCANE, FROST, STORM, VOID, HOLY, NATURE, VENOM, BLOOD, FIRE }
 
 const ORB := preload("res://shaders/magic_orb.gdshader")
 const TAIL := preload("res://shaders/magic_tail.gdshader")
+const FLAME := preload("res://shaders/magic_flame.gdshader")
+const TRAIL := preload("res://shaders/magic_trail.gdshader")
+const SPIRAL := preload("res://shaders/magic_spiral.gdshader")
 const SPARK := preload("res://shaders/hazard_spark.gdshader")
 const SHOCKWAVE := preload("res://shaders/hazard_shockwave.gdshader")
 const LIGHTS_MAX := 8
@@ -24,6 +29,7 @@ var element := Element.ARCANE
 var size := 0.3
 var _tail_mat: ShaderMaterial
 var _tail: MeshInstance3D
+var _flight: Node3D  # turned so its +Y points back along the flight
 var _flare: MeshInstance3D
 var _last := Vector3.INF
 var _speed := 0.0
@@ -91,20 +97,16 @@ func _build(lit: bool) -> void:
 	add_child(ball)
 	_billboard(size * 4.2, color_a, 1.2)  # the soft halo
 	_flare = _billboard(size * 3.2, color_b, 3.5)  # the star
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size * 2.6, size * 9.0)
-	quad.center_offset = Vector3(0, size * 4.3, 0)
-	_tail_mat = ShaderMaterial.new()
-	_tail_mat.shader = TAIL
-	_tail_mat.set_shader_parameter("color_a", color_a)
-	_tail_mat.set_shader_parameter("color_b", color_b)
-	_tail_mat.set_shader_parameter("seed", seed_value)
-	_tail = MeshInstance3D.new()
-	_tail.mesh = quad
-	_tail.material_override = _tail_mat
-	_tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_tail.visible = false
-	add_child(_tail)
+	# Laid along the flight: flame bodies, the tail and the spiral streaks.
+	_flight = Node3D.new()
+	_flight.visible = false
+	add_child(_flight)
+	var bright := color_b.lerp(Color.WHITE, 0.35)
+	var deep := Color(color_a.r * 0.3, color_a.g * 0.3, color_a.b * 0.35)
+	_stretched(FLAME, size * 0.75, size * 5.5, size * 1.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value})
+	_stretched(FLAME, size * 0.5, size * 7.0, size * 2.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value + 3.0, twist = -1.0})
+	_stretched(TRAIL, size * 0.55, size * 11.0, size * 4.2, {primary_color = bright, secondary_color = color_a, seed = seed_value})
+	_stretched(SPIRAL, size * 1.2, size * 8.0, size * 2.8, {primary_color = color_b})
 	var trail := _sparkles(24, 0.55, size)
 	trail.local_coords = false
 	trail.emitting = true
@@ -116,6 +118,25 @@ func _build(lit: bool) -> void:
 		_light.omni_range = 3.0 + size * 6.0
 		add_child(_light)
 		tree_exiting.connect(func() -> void: _lights -= 1)
+
+
+## A sphere stretched along the flight (radius across, `length` along), its
+## middle `back` metres behind the head.
+func _stretched(shader: Shader, radius: float, length: float, back: float, params: Dictionary) -> void:
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = length
+	sphere.radial_segments = 24
+	sphere.rings = 16
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	for key: String in params: m.set_shader_parameter(key, params[key])
+	var mi := MeshInstance3D.new()
+	mi.mesh = sphere
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, back, 0)
+	_flight.add_child(mi)
 
 
 func _billboard(diameter: float, tint: Color, hot: float) -> MeshInstance3D:
@@ -171,15 +192,57 @@ func _sparkles(amount: int, life: float, s: float) -> GPUParticles3D:
 
 func _process(delta: float) -> void:
 	if _flare: _flare.rotate_object_local(Vector3.FORWARD, delta * 3.0)
-	if _tail_mat == null: return
+	if _flight == null: return
 	var here := global_position
 	if _last.is_finite() and delta > 0.0:
 		var move := here - _last
 		_speed = lerpf(_speed, move.length() / delta, minf(1.0, delta * 12.0))
-		if move.length() > 0.0001: _tail_mat.set_shader_parameter("axis", -move.normalized())
+		if move.length() > 0.0001:
+			var back := -move.normalized()
+			var side := back.cross(Vector3.UP if absf(back.y) < 0.95 else Vector3.RIGHT).normalized()
+			_flight.global_basis = Basis(side, back, side.cross(back).normalized())
 	_last = here
-	_tail.visible = _speed > 1.0
-	_tail.scale = Vector3(1.0, clampf(_speed * 0.05, 0.3, 1.3), 1.0)
+	_flight.visible = _speed > 1.0
+
+
+## The flash where a magic shot leaves the wand: a star, a ring turned along
+## the shot and a spray of sparks forward.
+static func cast_flare(parent: Node, pos: Vector3, direction: Vector3, a: Color, b: Color, p_size := 0.3) -> void:
+	if not shows() or not is_instance_valid(parent) or not parent.is_inside_tree(): return
+	var fx := MagicOrb.new()
+	fx.color_a = a
+	fx.color_b = b
+	fx.size = p_size
+	parent.add_child(fx)
+	fx.global_position = pos
+	var star := fx._billboard(p_size * 5.0, b, 5.0)
+	var ring_mat := ShaderMaterial.new()
+	ring_mat.shader = SHOCKWAVE
+	ring_mat.set_shader_parameter("tint", a)
+	ring_mat.set_shader_parameter("thickness", 0.1)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * p_size * 6.0
+	var ring := MeshInstance3D.new()
+	ring.mesh = quad
+	ring.material_override = ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(ring)
+	if direction.length() > 0.01: ring.look_at(pos + direction, Vector3.UP if absf(direction.normalized().y) < 0.95 else Vector3.RIGHT)
+	var sparks := fx._sparkles(14, 0.3, p_size)
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.local_coords = false
+	var pm := sparks.process_material as ParticleProcessMaterial
+	pm.direction = direction.normalized() if direction.length() > 0.01 else Vector3.UP
+	pm.spread = 25.0
+	pm.initial_velocity_min = 4.0
+	pm.initial_velocity_max = 9.0
+	sparks.emitting = true
+	var tween := fx.create_tween().set_parallel()
+	tween.tween_property(star, "scale", Vector3.ONE * 0.1, 0.18).from(Vector3.ONE)
+	tween.tween_method(func(v: float) -> void: ring_mat.set_shader_parameter("wave", v), 0.2, 0.8, 0.2)
+	tween.tween_method(func(v: float) -> void: ring_mat.set_shader_parameter("intensity", v), 1.3, 0.0, 0.2)
+	fx.get_tree().create_timer(0.5).timeout.connect(fx.queue_free)
 
 
 ## Where a magic shot lands: a flash, a shockwave ring, a spray of sparks and a
