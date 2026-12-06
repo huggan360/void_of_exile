@@ -151,6 +151,8 @@ func _ready() -> void:
 		auras.body = model
 		add_child(auras)
 	add_to_group("realm_creatures")
+	# Ordinary enemies get a small bar overhead; bosses have the big one (BossBars).
+	if not (self is Boss or def is BossDef): EnemyHealthBar.attach(self)
 	var target_flag := TargetFlag.new()
 	target_flag.name = "TurretTarget"
 	target_flag.position = Vector3.UP*height()*0.5
@@ -237,7 +239,7 @@ func _sync_status_badges() -> void:
 			_status_flags[effect.key] = flag
 		var row: int = i / 4
 		var count := mini(4, active.size() - row * 4)
-		flag.position = Vector3((i % 4 - (count - 1) * 0.5) * 0.46, height() + 0.45 + row * 0.45, 0)
+		flag.position = Vector3((i % 4 - (count - 1) * 0.5) * 0.46, height() + 0.62 + row * 0.45, 0)
 		flag.texture = BuffArt.badge(effect)
 	for key in _status_flags.keys():
 		if live.has(key): continue

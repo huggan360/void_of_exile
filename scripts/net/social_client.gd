@@ -235,6 +235,13 @@ func campaign_state() -> Dictionary:
 	return party.get("campaign", {})
 
 
+## The party's tale while it is still being told ({} once it is done or given up):
+## what the campaign browser and the party panel call "Playing".
+func campaign_playing() -> Dictionary:
+	var camp := campaign_state()
+	return {} if str(camp.get("status", "active")) in ["done", "abandoned"] else camp
+
+
 ## The campaign's time played, counting on since the last update.
 func campaign_elapsed() -> float:
 	var camp := campaign_state()

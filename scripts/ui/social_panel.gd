@@ -187,7 +187,7 @@ func _party() -> void:
 				if leading:
 					line.add_child(_button("Kick", func() -> void: social.party_op("kick", player_name)))
 			_body.add_child(line)
-		var camp := social.campaign_state()
+		var camp := social.campaign_playing()
 		if not camp.is_empty():
 			_body.add_child(HSeparator.new())
 			_body.add_child(UIStyle.label("Campaign: %s" % camp.title, UIStyle.SIZE_SMALL, UIStyle.GOLD))

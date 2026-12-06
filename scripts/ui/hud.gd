@@ -593,6 +593,11 @@ func _profile_process(_delta: float) -> void:
 	player.ui_blocked = tab or interaction.opened or account_bar.is_open()
 	player.map_open = minimap.expanded
 	_boss_bar.track_list(Boss.active_near(player.global_position, 2))
+	# In a boss fight the boss bars take the account bar's place at the top
+	# (unless its drawer is open).
+	var fighting := _boss_bar.visible and not account_bar.is_open()
+	account_bar.visible = not fighting
+	_boss_bar.position.y = MARGIN if fighting else MARGIN + AccountBar.HEADER_HEIGHT + 8
 	quest_banner.boss_visible = _boss_bar.visible
 	event_banner.offset_top = (_boss_bar.position.y + _boss_bar.size.y + 8.0) if _boss_bar.visible else MARGIN + AccountBar.HEADER_HEIGHT + 8
 	toasts.position.y = quest_banner.position.y + quest_banner.size.y + 10.0 if quest_banner.visible else MARGIN + 116

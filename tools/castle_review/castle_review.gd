@@ -49,6 +49,23 @@ func _ready() -> void:
 		crossing = CastleMap.CROSSING, bridgehead = CastleMap.BRIDGEHEAD + Vector3(0, 0, 6),
 		bridge = Vector3(0, 0, -10), court = CastleMap.COURT_CENTER, hall = CastleMap.ARENA,
 	}
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="): only = arg.get_slice("=", 1)
+	if only == "enemies":
+		spots = {enemies = map.clearings[0].pos}
+		var pack := EnemyPack.new()
+		pack.site = {id = "review", pack = "", pos = spots.enemies, seed = 1}
+		var ids := ["ash_footman", "ember_archer", "cinder_hound", "march_standard", "ash_footman"]
+		for k in ids.size():
+			var def := Enemies.get_def(ids[k])
+			var actor := Enemy.new().setup(def, pack, world.enemy_director)
+			actor.position = spots.enemies + Vector3((k - 2) * 3.0, 0, -3.0)
+			world.enemy_director.add_child(actor)
+			actor.set_physics_process(false)
+			actor.hp = roundi(actor.max_hp * [1.0, 0.8, 0.45, 0.2, 0.65][k])
+	elif only != "":
+		spots = {only: spots[only]}
 	for name: String in spots:
 		var at: Vector3 = spots[name]
 		player.global_position = at
@@ -58,7 +75,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			if Time.get_ticks_msec() - t > 30000: break
 		var wait := Time.get_ticks_msec() - t
-		player.camera.global_position = at + Vector3(0, 30, 22)
+		player.camera.global_position = at + (Vector3(0, 12, 9) if name == "enemies" else Vector3(0, 30, 22))
 		player.camera.look_at(at)
 		await get_tree().create_timer(1.0).timeout
 		await RenderingServer.frame_post_draw

@@ -60,7 +60,7 @@ func _fill() -> void:
 func _status(id: String) -> Array:
 	var def := Campaigns.get_def(id)
 	var run: Dictionary = _runs.get(id, {})
-	var playing := social.campaign_state()
+	var playing := social.campaign_playing()
 	if not playing.is_empty() and playing.id == id:
 		return ["Playing", UIStyle.GOOD, true]
 	if not Campaigns.unlocked(id, {runs = _runs}):
@@ -91,7 +91,7 @@ func _list() -> void:
 			packs.append(pack)
 		tales[pack].append(id)
 	if _open_packs.is_empty() and not packs.is_empty():
-		var playing := social.campaign_state()
+		var playing := social.campaign_playing()
 		var pick: String = packs[0]
 		for pack: String in packs:
 			for id: String in tales[pack]:
@@ -196,7 +196,7 @@ func _page(id: String) -> void:
 	row.add_child(_button("Back", func() -> void:
 		_open = ""
 		_fill()))
-	var playing := social.campaign_state()
+	var playing := social.campaign_playing()
 	if status[2] and social.is_leader() and (playing.is_empty() or playing.id != id):
 		var half_told: bool = str(run.get("status", "")) in ["paused", "active"]
 		if half_told:
