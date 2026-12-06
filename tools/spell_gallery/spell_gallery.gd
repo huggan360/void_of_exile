@@ -1,0 +1,281 @@
+extends Node3D
+## Spells and fire, around a character standing in the middle of a round
+## arena, so their look and animation can be judged without a fight. Each
+## mode loops one effect; target dummies stand round the ring to be hit.
+## Left/Right or A/D: next mode. 1-9: jump. Wheel: zoom. Right drag: turn.
+## Modes come from add_mode(); spells add theirs in _spell_modes().
+
+const ARENA := 16.0
+
+var _modes: Array[Dictionary] = []
+var _index := 0
+var _generation := 0
+var _stage: Node3D
+var _yaw := 0.5
+var _pitch := -0.75
+var _distance := 15.0
+var _camera: Camera3D
+var _title: Label
+var _text: Label
+var character: Node3D
+var dummies: Array[Node3D] = []
+var class_id := "wizard"
+
+
+func _ready() -> void:
+	_build_world()
+	_fire_modes()
+	_spell_modes()
+	var start := 0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--mode="): start = int(arg.trim_prefix("--mode=")) - 1
+	_show(start)
+
+
+# --- Modes ---------------------------------------------------------------------------
+
+func add_mode(title: String, meaning: String, run: Callable) -> void:
+	_modes.append({title = title, meaning = meaning, run = run})
+
+
+## Is this mode still the one showing? (loops stop when it changes)
+func live(generation: int) -> bool:
+	return generation == _generation and is_inside_tree()
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _fire_modes() -> void:
+	add_mode("CAMPFIRE", "The game's fire: flame tongues, billowing fire, embers, smoke, heat shimmer, glowing coals.", func(stage: Node3D, _g: int) -> void:
+		var fire := VoxelFire.new(1.2)
+		fire.contact_burn = false
+		stage.add_child(fire)
+		fire.position = Vector3(2.6, 0, 1.2))
+	add_mode("MAGIC FIRES", "The same fire in every palette: fire, ghost, frost, void, holy, venom, blood.", func(stage: Node3D, _g: int) -> void:
+		var names := FireFX.PALETTES.keys()
+		for k in names.size():
+			var fire := VoxelFire.new(0.9)
+			fire.contact_burn = false
+			fire.palette = str(names[k])
+			stage.add_child(fire)
+			fire.position = Vector3.FORWARD.rotated(Vector3.UP, TAU * k / names.size()) * 5.5)
+	add_mode("BURNING", "A character on fire (the Burning status), and a burning tree.", func(stage: Node3D, _g: int) -> void:
+		var fire := VoxelFire.new(1.0)
+		fire.contact_burn = false
+		fire.set_meta("burning_character", true)
+		character.add_child(fire)
+		fire.position.y = 0.6
+		stage.tree_exiting.connect(fire.queue_free)
+		var big := VoxelFire.new(1.6)
+		big.contact_burn = false
+		stage.add_child(big)
+		big.position = Vector3(-4.0, 2.2, -2.0))
+	add_mode("FIREBALLS", "Fireballs: churning core, comet tail, ember trail; they explode on the dummies.", func(stage: Node3D, g: int) -> void:
+		var k := 0
+		while live(g):
+			var target := dummies[k % dummies.size()]
+			k += 1
+			_cast_pose(target.global_position)
+			var ball := FireFX.fireball(0.38)
+			stage.add_child(ball)
+			var from := character.global_position + Vector3.UP * 1.3
+			ball.global_position = from
+			var to := target.global_position + Vector3.UP * 1.0
+			var t := 0.0
+			var flight := from.distance_to(to) / 16.0
+			while t < flight and live(g):
+				t += get_process_delta_time()
+				var arc := sin(clampf(t / flight, 0.0, 1.0) * PI) * 0.8
+				ball.global_position = from.lerp(to, clampf(t / flight, 0.0, 1.0)) + Vector3.UP * arc
+				await get_tree().process_frame
+			ball.queue_free()
+			if not live(g): return
+			FireFX.explode(stage, to, 1.4)
+			_hit_dummy(target)
+			await wait(0.55))
+	add_mode("FIRE BLAST", "A big fire explosion: swelling fireball, billowing fire, shockwave, sparks, smoke, light.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			FireFX.explode(stage, Vector3(0, 1.2, -5.0), 3.0)
+			await wait(2.4))
+
+
+func _spell_modes() -> void:
+	pass  # (spells add theirs here)
+
+
+# --- The stage --------------------------------------------------------------------------
+
+func _show(index: int) -> void:
+	_generation += 1
+	_index = wrapi(index, 0, _modes.size())
+	if is_instance_valid(_stage): _stage.queue_free()
+	_stage = Node3D.new()
+	_stage.name = "Stage"
+	add_child(_stage)
+	var mode := _modes[_index]
+	_title.text = "%d/%d  %s" % [_index + 1, _modes.size(), mode.title]
+	_text.text = str(mode.meaning)
+	(mode.run as Callable).call(_stage, _generation)
+
+
+func _cast_pose(at: Vector3) -> void:
+	var to := at - character.global_position
+	character.rotation.y = atan2(-to.x, -to.z)
+	if character.has_method("play_shot"): character.play_shot()
+
+
+func _hit_dummy(d: Node3D) -> void:
+	var tween := d.create_tween()
+	tween.tween_property(d, "scale", Vector3(1.15, 0.85, 1.15), 0.06)
+	tween.tween_property(d, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _build_world() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.1, 0.13, 0.24)
+	sky_mat.sky_horizon_color = Color(0.36, 0.38, 0.46)
+	sky_mat.ground_horizon_color = Color(0.25, 0.25, 0.28)
+	sky_mat.ground_bottom_color = Color(0.12, 0.12, 0.14)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.6
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.05
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.3
+	env.fog_enabled = true
+	env.fog_density = 0.004
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.95, 0.6, 0.0)
+	sun.light_energy = 0.7
+	sun.shadow_enabled = true
+	add_child(sun)
+	# A round flagstone arena with a darker ring, and grass beyond.
+	var grass := MeshInstance3D.new()
+	var big := PlaneMesh.new()
+	big.size = Vector2(300, 300)
+	grass.mesh = big
+	grass.material_override = _mat(Color(0.18, 0.26, 0.14))
+	grass.position.y = -0.03
+	add_child(grass)
+	var floor_mesh := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = ARENA
+	disc.bottom_radius = ARENA
+	disc.height = 0.06
+	disc.radial_segments = 64
+	floor_mesh.mesh = disc
+	floor_mesh.material_override = _mat(Color(0.42, 0.4, 0.38))
+	add_child(floor_mesh)
+	var rim := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = ARENA - 0.4
+	torus.outer_radius = ARENA + 0.3
+	rim.mesh = torus
+	rim.material_override = _mat(Color(0.28, 0.26, 0.25))
+	rim.scale.y = 0.4
+	add_child(rim)
+	character = PlayerClasses.make_model(class_id)
+	add_child(character)
+	for k in 6:
+		var dummy := _dummy()
+		dummy.position = Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 6.0 + 0.4) * 9.0
+		dummies.append(dummy)
+	_camera = Camera3D.new()
+	_camera.fov = 55.0
+	add_child(_camera)
+	var ui := CanvasLayer.new()
+	add_child(ui)
+	var box := VBoxContainer.new()
+	box.position = Vector2(24, 18)
+	ui.add_child(box)
+	_title = _label(34)
+	box.add_child(_title)
+	_text = _label(22)
+	box.add_child(_text)
+	var keys := _label(16)
+	keys.text = "Left/Right or A/D: next   1-9: jump   C: class   Wheel: zoom   Right drag: turn"
+	keys.modulate = Color(1, 1, 1, 0.7)
+	box.add_child(keys)
+
+
+func _dummy() -> Node3D:
+	var d := Node3D.new()
+	var post := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.08
+	cyl.bottom_radius = 0.1
+	cyl.height = 1.9
+	post.mesh = cyl
+	post.position.y = 0.95
+	post.material_override = _mat(Color(0.45, 0.32, 0.2))
+	d.add_child(post)
+	var body := MeshInstance3D.new()
+	var sack := CapsuleMesh.new()
+	sack.radius = 0.38
+	sack.height = 1.1
+	body.mesh = sack
+	body.position.y = 1.25
+	body.material_override = _mat(Color(0.75, 0.66, 0.45))
+	d.add_child(body)
+	add_child(d)
+	return d
+
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.9
+	return m
+
+
+func _label(font_size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_constant_override("outline_size", font_size / 4)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	return l
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := (event as InputEventKey).keycode
+		if key in [KEY_RIGHT, KEY_D]: _show(_index + 1)
+		elif key in [KEY_LEFT, KEY_A]: _show(_index - 1)
+		elif key >= KEY_1 and key <= KEY_9: _show(key - KEY_1)
+		elif key == KEY_C:
+			var classes := ["wizard", "archer", "priest", "alchemist", "merrow"]
+			class_id = classes[(classes.find(class_id) + 1) % classes.size()]
+			var at := character.transform
+			character.queue_free()
+			character = PlayerClasses.make_model(class_id)
+			character.transform = at
+			add_child(character)
+			_show(_index)
+		elif key == KEY_ESCAPE: get_tree().quit()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP: _distance = maxf(5.0, _distance * 0.9)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _distance = minf(60.0, _distance * 1.1)
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_yaw -= event.relative.x * 0.005
+		_pitch = clampf(_pitch - event.relative.y * 0.005, -1.45, -0.1)
+
+
+func _process(delta: float) -> void:
+	if character.has_method("animate"): character.animate(0.0, delta)
+	var focus := Vector3(0, 1.0, 0)
+	_camera.global_position = focus + Vector3(sin(_yaw) * cos(_pitch), -sin(_pitch), cos(_yaw) * cos(_pitch)) * _distance
+	_camera.look_at(focus)

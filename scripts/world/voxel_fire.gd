@@ -1,15 +1,21 @@
 class_name VoxelFire
 extends Node3D
-## Flames made of little glowing voxels that rise, shrink and cool from yellow
-## to red, plus a flickering light. Ground fires ignite actors passing through.
+## A fire burning in the world: campfires, burning trees and characters,
+## wrecked ship parts. Its look is FireFX (flame sheets, fire puffs, embers,
+## smoke, heat haze, coals and a flickering light), drawn only while on screen.
+## Ground fires ignite actors passing through. (The name is older than the look.)
 
 const DRAW_DISTANCE := 70.0
 
 ## 1 = campfire-sized; larger values make bigger, brighter fires.
-static var _resources := {}
 var size := 1.0
 ## Burning characters carry visual flames, never another contact hazard.
 var contact_burn := true
+## FireFX palette: fire, ghost, frost, void, holy, venom, blood.
+var palette := "fire"
+## How far away it still draws (wrecked ships are seen from far off).
+var draw_distance := DRAW_DISTANCE
+var fx: FireFX
 
 var _light: OmniLight3D
 var _time := randf() * 10.0
@@ -19,75 +25,44 @@ func _init(p_size := 1.0) -> void:
 	size = p_size
 
 
-static func warm(size: float) -> void:
-	if _resources.has(size): return
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.3 * size
-	pm.direction = Vector3.UP
-	pm.spread = 12.0
-	pm.initial_velocity_min = 1.0 * size
-	pm.initial_velocity_max = 2.0 * size
-	pm.gravity = Vector3(0, 0.8, 0)  # hot air keeps pushing them up
-	pm.scale_min = 0.6
-	pm.scale_max = 1.3
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0, 1))
-	shrink.add_point(Vector2(1, 0))
-	var shrink_tex := CurveTexture.new()
-	shrink_tex.curve = shrink
-	pm.scale_curve = shrink_tex
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.95, 0.6))
-	ramp.set_color(1, Color(0.6, 0.08, 0.02, 0.0))
-	ramp.add_point(0.35, Color(1.0, 0.55, 0.1))
-	ramp.add_point(0.7, Color(0.85, 0.2, 0.04))
-	var ramp_tex := GradientTexture1D.new()
-	ramp_tex.gradient = ramp
-	pm.color_ramp = ramp_tex
-
-	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 0.13 * size
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/fire_voxel.gdshader")
-	cube.material = mat
-
-	_resources[size] = {process=pm,mesh=cube}
+## Kept for callers that warm fires while a world loads; the fire shaders need nothing up front.
+static func warm(_size: float) -> void:
+	pass
 
 func _ready() -> void:
 	if contact_burn: _register_contact.call_deferred()
 	if Net.is_server():
 		set_process(false)
 		return
-	warm(size)
-	var particles := GPUParticles3D.new()
-	particles.process_material = _resources[size].process
-	particles.draw_pass_1 = _resources[size].mesh
-	particles.amount = int(36 * size)
-	particles.lifetime = 0.9
-	particles.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5) * size, Vector3(3, 4, 3) * size)
-	particles.visibility_range_end = DRAW_DISTANCE
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.emitting = false
-	add_child(particles)
-	# Rendering distance alone does not stop GPU particle simulation. Activate
-	# offscreen fires before their visible flames enter the camera frustum.
+	var character := has_meta("burning_character")
+	var on_ground := position.y <= 0.3 and not character
+	fx = FireFX.flame(size, {palette = palette, smoke = not character, haze = not character and size >= 0.9,
+		coals = on_ground, height = 0.9 if character else 1.0})
+	add_child(fx)
+	_light = fx.light
+	if _light:
+		_light.distance_fade_begin = draw_distance - 20.0
+		_light.distance_fade_length = 15.0
+	var bounds := AABB(Vector3(-1.5, -0.5, -1.5) * size, Vector3(3, 4.5, 3) * size)
+	for node in fx.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).visibility_range_end = draw_distance
+	# Rendering distance alone does not stop GPU particle simulation. Run the
+	# fire only while it is on screen (slightly before it comes into view).
 	var notifier := VisibleOnScreenNotifier3D.new()
-	notifier.aabb = particles.visibility_aabb.grow(4)
-	notifier.screen_entered.connect(func() -> void: particles.emitting = true; set_process(true))
-	notifier.screen_exited.connect(func() -> void: particles.emitting = false; set_process(false))
+	notifier.aabb = bounds.grow(4)
+	notifier.screen_entered.connect(func() -> void: _awake(true))
+	notifier.screen_exited.connect(func() -> void: _awake(false))
 	add_child(notifier)
+	_awake(false)
 	set_process(false)
 
-	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.55, 0.2)
-	_light.omni_range = 5.0 * size
-	_light.position.y = 0.6 * size
-	_light.light_volumetric_fog_energy = 1.5
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = DRAW_DISTANCE - 20.0
-	_light.distance_fade_length = 15.0
-	add_child(_light)
+
+func _awake(on: bool) -> void:
+	if not is_instance_valid(fx): return
+	fx.visible = on
+	fx.set_process(on)
+	for p in fx.find_children("*", "GPUParticles3D", true, false):
+		if not (p as GPUParticles3D).one_shot: (p as GPUParticles3D).emitting = on
 
 func _register_contact() -> void:
 	var ancestor := get_parent()
@@ -96,9 +71,3 @@ func _register_contact() -> void:
 			(ancestor as GameWorld).register_contact_fire(self)
 			return
 		ancestor = ancestor.get_parent()
-
-
-func _process(delta: float) -> void:
-	_time += delta
-	var flicker := 0.15 * sin(_time * 11.0) + 0.1 * sin(_time * 17.3 + 1.1) + 0.08 * sin(_time * 29.0)
-	_light.light_energy = 2.2 * size * (1.0 + flicker)

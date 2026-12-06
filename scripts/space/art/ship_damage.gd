@@ -69,8 +69,9 @@ static func blaze(size: float) -> VoxelFire:
 	return fire
 
 static func widen(fire: VoxelFire, distance: float) -> void:
-	for child in fire.get_children():
-		if child is GPUParticles3D: (child as GPUParticles3D).visibility_range_end = distance
+	fire.draw_distance = distance  # before it is built
+	for child in fire.find_children("*", "", true, false):
+		if child is GeometryInstance3D: (child as GeometryInstance3D).visibility_range_end = distance
 		elif child is OmniLight3D:
 			(child as OmniLight3D).distance_fade_begin = distance-40.0
 
