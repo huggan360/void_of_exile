@@ -259,7 +259,9 @@ func _valid_key(stats: PlayerStats, place: Dictionary) -> bool:
 ## Standing by one of the Astral Reach's town smiths.
 func _by_reach_smith(p: Dictionary) -> bool:
 	var realm: RealmInstance = server.realms.get(p.get("realm", ""))
-	return realm != null and realm.world is SpaceWorld and (realm.world as SpaceWorld).near_smith(p.pos)
+	if realm == null: return false
+	if realm.world is IslandWorld: return (realm.world as IslandWorld).near_smith(p.pos)  # a town smith
+	return realm.world is SpaceWorld and (realm.world as SpaceWorld).near_smith(p.pos)
 
 
 ## Spends Dots on the server's word (a ship...): false when they can't afford

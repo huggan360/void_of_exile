@@ -356,6 +356,8 @@ func _draw() -> void:
 	for m in ordered:
 		var a := _to_art(Vector2(m.pos.x - _center.x, m.pos.z - _center.y))
 		var kind: String = m.get("kind", "")
+		# Towns show on the small map only once they are in view (the big map shows them all).
+		if kind == "town" and not expanded and a.length() >= map_radius_art - 2.0: continue
 		if kind not in ["", "contact", "beacon"] and a.length() >= map_radius_art - 3.0:
 			a = a.normalized() * (map_radius_art - 3.0)  # towns stay on the rim, pointing the way
 		if a.length() < map_radius_art - 1.0 or kind not in ["", "contact", "beacon"]:
@@ -393,10 +395,10 @@ func _draw() -> void:
 								_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06) if d > r else m.color if d > 0 else Color(1, 1, 1))
 				"rocket":  # the launch pad: a little rocket, nose up
 					_draw_rocket(a)
-				"town":  # a square in the town's color
-					for y in range(-2, 3):
-						for x in range(-2, 3):
-							_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06) if absi(x) == 2 or absi(y) == 2 else m.color)
+				"town":  # a small square in the town's color
+					for y in range(-1, 2):
+						for x in range(-1, 2):
+							_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06) if absi(x) == 1 and absi(y) == 1 else m.color)
 				_:
 					for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 						_art_px(a + d, Color(0.03, 0.03, 0.06))

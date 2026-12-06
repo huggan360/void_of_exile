@@ -489,6 +489,20 @@ func is_presentation_ready() -> bool:
 
 ## A conversation with a townsperson. The steward also offers to make the
 ## town your home.
+## Inside a town's walk-in house or bar: the camera goes first person there.
+func first_person_at(position: Vector3) -> bool:
+	for v in generator.villages:
+		if v.indoors(position): return true
+	return false
+
+
+## A town smith close enough to work the forge for you (EconomyServer.dismantle).
+func near_smith(position: Vector3) -> bool:
+	for service: Dictionary in service_sites:
+		if service.role == "smith" and (service.npc.pos as Vector3).distance_to(position) < 6.0: return true
+	return false
+
+
 func _talk_target(resident: Dictionary) -> InteractionTarget:
 	var role := str(resident.role)
 	var village := str(resident.village)
@@ -499,6 +513,10 @@ func _talk_target(resident: Dictionary) -> InteractionTarget:
 		target.portrait = load(portrait)
 	target.position.y = 1.0
 	target.reach = 3.0
+	var service := str(resident.get("service", ""))
+	if service != "":
+		_service_talk(target, service, village)
+		return target
 	if role == "steward":
 		target.description = "The steward keeps the town book of %s." % village
 		target.action_text = "Talk"
@@ -517,6 +535,39 @@ func _talk_target(resident: Dictionary) -> InteractionTarget:
 		target.action_text = "Talk"
 		target.activated.connect(func(_player: Node3D) -> void: target.response = TownTalk.line(role, village))
 	return target
+
+
+## What a town's trades do: the smith works the forge (gear into Dots) and
+## sells weapons, the herbalist sells elixirs, the barkeep pours and chats, and
+## the wizard waits for the work he will have for you one day.
+func _service_talk(target: InteractionTarget, service: String, village: String) -> void:
+	target.action_text = "Talk"
+	match service:
+		"smith":
+			target.description = "Forge and weapons"
+			target.confirm_text = "Buy weapons"
+			target.cancel_text = "Close"
+			target.activated.connect(func(_player: Node3D) -> void:
+				target.response = TownTalk.line("smith", village) + "|Lay anything on the anvil and the forge turns it into Dots. Or buy a weapon off my rack."
+				get_tree().call_group("forge_panels", "open_for", target, target))
+			target.confirmed.connect(func(_player: Node3D) -> void:
+				get_tree().call_group("forge_panels", "close")
+				get_tree().call_group("shop_panels", "open_for", target, "weaponsmith"))
+		"herbalist":
+			target.description = "Elixirs and potions"
+			target.action_text = "Trade"
+			target.activated.connect(func(_player: Node3D) -> void:
+				target.response = TownTalk.line("herbalist", village)
+				get_tree().call_group("shop_panels", "open_for", target, "alchemist"))
+		"inn":
+			target.description = "Drinks and rumours"
+			target.activated.connect(func(_player: Node3D) -> void: target.response = TownTalk.line("inn", village))
+		"magician":
+			target.description = "The wizard of %s" % village
+			target.activated.connect(func(_player: Node3D) -> void: target.response = TownTalk.line("magician", village))
+		_:
+			target.description = "Say hello?"
+			target.activated.connect(func(_player: Node3D) -> void: target.response = TownTalk.line(service, village))
 
 
 ## Where you arrive when `village` is your home (by its town hall), or INF.
@@ -708,7 +759,7 @@ func _build_town_tree(root: Node3D, tree: Dictionary) -> void:
 
 func _build_service(root: Node3D, service: Dictionary) -> void:
 	# A signpost beside the keeper, square to the house front.
-	var words: String = {smith = "Forge", magician = "Arcane Lodge", inn = "Lodge", herbalist = "Herbs"}.get(service.role, "Home")
+	var words: String = {smith = "Smith", magician = "Wizard", inn = "Bar", herbalist = "Herbalist"}.get(service.role, "Home")
 	var icon: String = {smith = "sword", magician = "potion", inn = "beer", herbalist = "heart"}.get(service.role, "")
 	var sign := SignBoard.post(words, "plank", icon, 2.0, 0.55)
 	var yaw := float(service.npc.get("yaw", 0.0))

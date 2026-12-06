@@ -1,6 +1,9 @@
 class_name VillageHouse
 extends Node3D
-## Fine-grained native VOX buildings, with a CLOSED solid collision envelope.
+## Fine-grained native VOX buildings. Closed ones get one solid collision
+## envelope; open ones (record.colliders, from their building.json) only their
+## walls, so you walk in through the door. A town's bar gets its counter,
+## taps and stools (record.bar).
 static var _cache := {}
 var spec: Dictionary
 
@@ -33,12 +36,28 @@ func _ready() -> void:
 			continue
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = data.meshes[i]
-		mesh.position = Vector3(frame[0], frame[1], frame[2]) * voxel_size
+		# A small lift keeps an open building's own floor just over the flattened ground.
+		mesh.position = Vector3(frame[0], frame[1], frame[2]) * voxel_size + Vector3.UP * float(spec.get("lift", 0.0))
 		mesh.scale = Vector3.ONE * voxel_size
 		mesh.material_override = VoxModel.material() if i == 0 else VoxModel.glow_material()
 		add_child(mesh)
 	if folder.ends_with("/bench"):
 		LeisureFurniture.bench_targets(self, "bench:town:"+str(spec.pos), Transform3D.IDENTITY, 0.8, 2.7)
+	if spec.has("bar") and not Net.is_server(): _furnish_bar()
+	if spec.has("colliders"):
+		var walls := StaticBody3D.new()
+		walls.collision_layer = Player.OBSTACLE_LAYER
+		walls.collision_mask = 0
+		for c: Dictionary in spec.colliders:
+			var wall := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(float(c.size[0]), float(c.size[1]), float(c.size[2]))
+			wall.shape = box
+			wall.position = Vector3(float(c.offset[0]), float(c.offset[1]), float(c.offset[2]))
+			wall.rotation.y = float(c.get("yaw", 0.0))
+			walls.add_child(wall)
+		add_child(walls)
+		return
 	if spec.solid_size == Vector3.ZERO: return  # floors (pads, plazas) bring their own
 	var body := StaticBody3D.new()
 	body.collision_layer = Player.OBSTACLE_LAYER
@@ -50,3 +69,42 @@ func _ready() -> void:
 	collider.position = spec.get("solid_offset", Vector3(0, shape.size.y * 0.5, 0))
 	body.add_child(collider)
 	add_child(body)
+
+
+## A town bar inside a walk-in house: a counter along the left wall with beer
+## taps and bottles, the keeper behind it (a TownNPC), stools in front, a
+## warm lamp. House space; the counter is solid.
+func _furnish_bar() -> void:
+	var bar: Dictionary = spec.bar
+	var holder := Node3D.new()
+	holder.name = "Bar"
+	add_child(holder)
+	var art := NexusStation.Brush.new(holder, false, 120.0)
+	var x: float = bar.counter_x
+	var length: float = maxf(1.6, float(bar.length))
+	var wood := Color("5a3420")
+	art.box(Vector3(x, 0.55, -0.3), Vector3(0.7, 1.1, length), wood, true)
+	art.box(Vector3(x, 1.12, -0.3), Vector3(0.85, 0.06, length + 0.15), Color("7a4a2a"))
+	# Taps and a row of bottles on the counter.
+	for k in 3:
+		var z := -0.3 - length * 0.3 + k * length * 0.3
+		art.box(Vector3(x, 1.32, z), Vector3(0.08, 0.34, 0.08), Color("c8a050"), false, 0.4)
+		art.box(Vector3(x + 0.12, 1.45, z), Vector3(0.2, 0.05, 0.05), Color("c8a050"))
+	var bottles := [Color("3a7a3a"), Color("8a3a2a"), Color("d0a040"), Color("3a5a8a")]
+	for k in 6:
+		art.box(Vector3(x - 0.15, 1.27, -0.3 - length * 0.42 + k * length * 0.12), Vector3(0.09, 0.24, 0.09), bottles[k % 4], false, 0.15)
+	# Stools along the front of the counter.
+	for k in 3:
+		var z := -0.3 - length * 0.3 + k * length * 0.3
+		art.round_part(Vector3(x + 0.85, 0.35, z), 0.06, 0.7, Color("3a2418"))
+		art.round_part(Vector3(x + 0.85, 0.72, z), 0.24, 0.08, Color("8a3a2a"))
+	# A barrel by the door and the lamp over the counter.
+	art.round_part(Vector3(x, 0.45, -0.3 - length * 0.5 - 0.6), 0.4, 0.9, Color("6a4428"), true)
+	art.box(Vector3(x + 0.3, 2.6, -0.3), Vector3(0.25, 0.12, length * 0.7), Color("ffc27a"), false, 1.6)
+	art.finish()
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color("ffb36a")
+	lamp.light_energy = 1.4
+	lamp.omni_range = 7.0
+	lamp.position = Vector3(x + 0.6, 2.4, -0.3)
+	holder.add_child(lamp)

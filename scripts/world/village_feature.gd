@@ -16,6 +16,15 @@ const HOME_STYLES := {
 	5: ["res://props/houses/desert_1", Vector3(8.5, 6.0, 8.5)],
 }
 
+## Walk-in shells a town inn can become a bar in, largest first (footprints
+## from their building.json; one is picked that fits the inn's baked pad).
+const BAR_SHELLS := ["res://props/vesperis/lodge_slate", "res://props/vesperis/house_moss", "res://props/vesperis/house_blue",
+	"res://props/vesperis/house_plum", "res://props/vesperis/cottage_thatch", "res://props/vesperis/cottage_red"]
+const SMITH_SCALE := 0.8  # a smaller forge house: it took too much of the street
+## What each trade is called over their head and in their card.
+const SERVICE_TITLES := {smith = "Smith", magician = "Wizard", inn = "Barkeep", herbalist = "Herbalist"}
+static var _buildings := {}  # asset folder -> its building.json
+
 var village_seed := 0
 ## "capital", "town", "village" or "hamlet" when baked into the Surface; ""
 ## for a planned round town (generated places).
@@ -138,6 +147,7 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 		var spec := {center = Vector2i(floori(pos.x), floori(pos.z)), half = Vector2i(4, 4), turn = 0, yaw = yaw,
 			role = str(h.role), variant = 0, seed = rng.randi(), asset = str(h.asset), pos = pos, scale = float(h.scale),
 			solid_size = Vector3(h.solid[0], h.solid[1], h.solid[2]), solid_offset = Vector3(h.offset[0], h.offset[1], h.offset[2])}
+		f._walk_in(spec)
 		f.houses.append(spec)
 		for cell in f._rect_cells(Vector2(pos.x, pos.z) + Vector2(spec.solid_offset.x, spec.solid_offset.z).rotated(-yaw),
 				Vector2(spec.solid_size.x, spec.solid_size.z) * 0.5 + Vector2.ONE * 0.4, yaw):
@@ -149,6 +159,14 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 			var npc_role: String = spec.role if spec.role in ["smith", "magician"] else "baker" if spec.role == "inn" else "gardener"
 			var npc := f._npc(npc_role, station, spec.seed, true)
 			npc.yaw = yaw
+			npc.service = str(spec.role)
+			npc.title = str(SERVICE_TITLES.get(spec.role, npc_role.capitalize()))
+			if spec.has("bar"):
+				# The barkeep works behind the counter inside.
+				var keeper: Vector3 = spec.bar.keeper
+				npc.pos = keeper
+				npc.yaw = yaw + PI * 0.5
+				npc.indoors = true
 			f.residents.append(npc)
 			f.service_sites.append({id = "%s_%d" % [f.display_name, i], role = spec.role, house = i,
 				door = Vector3(station.x, pos.y, station.y), npc = npc,
@@ -195,8 +213,76 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 		for k in route.size():
 			route[k].y = generator.ground_y(route[k].x, route[k].z)
 	for service in f.service_sites:
-		service.door = service.npc.pos
+		if not service.npc.get("indoors", false): service.door = service.npc.pos
 	return f
+
+
+## A building's building.json (colliders, footprint, door), cached; {} if none.
+static func building_info(folder: String) -> Dictionary:
+	if not _buildings.has(folder):
+		var path := folder + "/building.json"
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		_buildings[folder] = data if data is Dictionary else {}
+	return _buildings[folder]
+
+
+## Open buildings (walls with a door, an open forge) are walked into: their
+## own wall colliders instead of the closed box, and an indoor area where the
+## camera goes first person. The smith's forge house is built smaller, an
+## inn becomes a walk-in bar.
+func _walk_in(spec: Dictionary) -> void:
+	var yaw := float(spec.yaw)
+	var turn := Basis(Vector3.UP, yaw)
+	var center := Vector3(spec.solid_offset.x, 0, spec.solid_offset.z)  # the baked pad's middle (house space)
+	if spec.role == "inn":
+		var pad := Vector2(spec.solid_size.x, spec.solid_size.z) / 0.86
+		for shell: String in BAR_SHELLS:
+			var info := building_info(shell)
+			if info.is_empty() or not info.has("footprint"): continue
+			if float(info.footprint[0]) > pad.x + 0.3 or float(info.footprint[1]) > pad.y + 0.3: continue
+			# Same middle as the pad; the door still faces the lane (-Z).
+			var mid := Vector3(float(info.center[0]), 0, float(info.center[1]))
+			spec.pos = (spec.pos as Vector3) + turn * (center * float(spec.scale) - mid)
+			spec.asset = shell
+			spec.scale = 1.0
+			spec.bar = {}
+			break
+	elif spec.role == "smith" and str(spec.asset).ends_with("forge_house"):
+		var smaller := float(spec.scale) * SMITH_SCALE
+		spec.pos = (spec.pos as Vector3) + turn * (center * (float(spec.scale) - smaller))
+		spec.scale = smaller
+	var info := building_info(str(spec.asset))
+	var walls: Array = info.get("colliders", [])
+	if walls.is_empty() or info.get("closed", false): return
+	spec.colliders = walls
+	spec.lift = float(info.get("lift", 0.0))
+	# Indoors: inside the walls' bounds (house space, before scaling).
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c: Dictionary in walls:
+		var half := Vector2(float(c.size[0]), float(c.size[2])) * 0.5
+		var at := Vector2(float(c.offset[0]), float(c.offset[2]))
+		lo = Vector2(minf(lo.x, at.x - half.x), minf(lo.y, at.y - half.y))
+		hi = Vector2(maxf(hi.x, at.x + half.x), maxf(hi.y, at.y + half.y))
+	spec.indoor = Rect2(lo, hi - lo).grow(-0.45)
+	if spec.has("bar"):
+		# Counter along the left wall, the keeper between it and the wall, stools in front.
+		var left := lo.x + 0.4
+		var keeper_local := Vector3(left + 0.55, 0, -0.3)
+		spec.bar = {counter_x = left + 1.3, keeper_local = keeper_local,
+			keeper = (spec.pos as Vector3) + turn * keeper_local, length = minf(3.2, hi.y - lo.y - 3.0)}
+
+
+## Is `at` (world) inside one of this town's walk-in buildings?
+func indoors(at: Vector3) -> bool:
+	if Vector2(at.x - center.x, at.z - center.y).length() > radius + 8.0: return false
+	for h: Dictionary in houses:
+		if not h.has("indoor"): continue
+		var pos: Vector3 = h.pos
+		if at.y < pos.y - 1.0 or at.y > pos.y + 3.6: continue
+		var local := Basis(Vector3.UP, float(h.yaw)).inverse() * (at - pos) / float(h.scale)
+		if (h.indoor as Rect2).has_point(Vector2(local.x, local.z)): return true
+	return false
 
 
 func shapes_terrain() -> bool:
@@ -455,6 +541,7 @@ func _furnish(streets: Array[Dictionary], rng: RandomNumberGenerator) -> void:
 func _settle_residents() -> void:
 	var taken: Array[Vector2] = []
 	for resident in residents:
+		if resident.get("indoors", false): continue  # a barkeep behind the counter stays there
 		var desired := Vector2(resident.pos.x, resident.pos.z)
 		var best := desired
 		var score := INF
@@ -480,7 +567,7 @@ func _settle_residents() -> void:
 			resident.yaw = atan2(-toward.x, -toward.y)
 		taken.append(best)
 	for service in service_sites:
-		service.door = service.npc.pos
+		if not service.npc.get("indoors", false): service.door = service.npc.pos
 
 
 func _free_angle(rng: RandomNumberGenerator, gap: float) -> float:
