@@ -102,7 +102,53 @@ func _fire_modes() -> void:
 
 
 func _spell_modes() -> void:
-	pass  # (spells add theirs here)
+	for spec: Array in [["WARD", "G5_spell", "Hold Space: the energy shield. Its hex cells switch on from the ground up; every hit flares the cells round it and ripples across."],
+			["DIVINE WARD", "D_spell_ofthedivine", "A Divine spell's ward: a finer, livelier lattice in its own colours."],
+			["BLACK MAGIC WARD", "D_spell_oftheblue", "Spell of the Blue: dark warp with blue sparks."]]:
+		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
+
+
+func _ward_mode(stage: Node3D, g: int, spell_id: String) -> void:
+	var shield := MagicShield.new()
+	shield.set_spell(Items.make(spell_id))
+	character.add_child(shield)
+	stage.tree_exiting.connect(shield.queue_free)
+	while live(g):
+		shield.active = true
+		await wait(0.6)
+		for k in 12:
+			if not live(g): return
+			_bolt_at(stage, dummies[(k * 5) % dummies.size()], shield)
+			await wait(0.22)
+		await wait(1.0)
+		shield.active = false
+		await wait(1.3)
+
+
+## An enemy shot from a dummy that splashes on the shield.
+func _bolt_at(stage: Node3D, from_dummy: Node3D, shield: MagicShield) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/hazard_spark.gdshader")
+	m.set_shader_parameter("tint", Color(1.0, 0.35, 0.3))
+	m.set_shader_parameter("hot", 3.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.5
+	var bolt := MeshInstance3D.new()
+	bolt.mesh = quad
+	bolt.material_override = m
+	stage.add_child(bolt)
+	var from := from_dummy.global_position + Vector3.UP * 1.3
+	var to := character.global_position + Vector3.UP * 0.95
+	var dir := (to - from).normalized()
+	var stop := to - dir * MagicShield.RADIUS
+	var t := 0.0
+	var flight := from.distance_to(stop) / 18.0
+	while t < flight and is_instance_valid(bolt):
+		t += get_process_delta_time()
+		bolt.global_position = from.lerp(stop, clampf(t / flight, 0.0, 1.0))
+		await get_tree().process_frame
+	if is_instance_valid(bolt): bolt.queue_free()
+	if is_instance_valid(shield) and shield.active: shield.impact(dir)
 
 
 # --- The stage --------------------------------------------------------------------------

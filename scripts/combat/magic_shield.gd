@@ -10,6 +10,10 @@ extends Node3D
 ##
 ## Around the bubble spin two rings of the spell's motes (SpellFX), in
 ## opposite directions. Letting go flings the motes outward.
+##
+## Over the bubble lies the energy shield's hex skin (hex_shield.gdshader):
+## raising the shield switches its cells on from the ground up, every hit
+## flares the cells round it and sends a ripple across the surface.
 
 const RADIUS := 1.35
 const FADE_SPEED := 7.0
@@ -33,6 +37,11 @@ var _spell: Item
 var _aura := Node3D.new()
 var _rings: Array[Node3D] = []
 var _was_active := false
+var _hex := MeshInstance3D.new()
+var _hex_material := ShaderMaterial.new()
+var _reveal := 0.0
+var _hits: Array[Vector4] = []  # local direction, age 0..1
+const HIT_LIFE := 0.7
 
 
 func _ready() -> void:
@@ -47,6 +56,17 @@ func _ready() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.position.y = 0.95
 	add_child(_mesh)
+	var skin := SphereMesh.new()
+	skin.radius = RADIUS * 1.03
+	skin.height = RADIUS * 2.06
+	skin.radial_segments = 64
+	skin.rings = 32
+	_hex_material.shader = preload("res://shaders/hex_shield.gdshader")
+	_hex.mesh = skin
+	_hex.material_override = _hex_material
+	_hex.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hex.position.y = _mesh.position.y
+	add_child(_hex)
 	_light.light_color = Color(0.6, 0.75, 1.0)
 	_light.omni_range = 4.0
 	_light.position.y = 1.0
@@ -75,6 +95,11 @@ func set_spell(spell: Item) -> void:
 	(_wind.process_material as ParticleProcessMaterial).color = spell.shield_arcs
 	_material.set_shader_parameter("rainbow", spell.shield_rainbow)
 	_material.set_shader_parameter("warp", spell.warp)
+	_hex_material.set_shader_parameter("cell_color", spell.shield_tint)
+	_hex_material.set_shader_parameter("edge_color", spell.shield_arcs.lerp(Color.WHITE, 0.25))
+	# Finer, livelier lattices for the stronger spells.
+	_hex_material.set_shader_parameter("hex_scale", 3.0 + (1.2 if spell.is_special() else spell.tier * 0.18))
+	_hex_material.set_shader_parameter("flicker", 1.6 if spell.is_special() else 0.6 + spell.tier * 0.12)
 	_light.light_color = spell.shield_tint.lerp(spell.shield_arcs, 0.5)
 
 
@@ -86,6 +111,10 @@ func flash() -> void:
 ## Every projectile dents the bubble in its incoming direction, like a warp wave.
 func impact(direction: Vector3) -> void:
 	flash()
+	if direction.length() > 0.01:
+		var local := (_hex.global_basis.inverse() * -direction.normalized()) if is_inside_tree() else -direction.normalized()
+		_hits.push_front(Vector4(local.x, local.y, local.z, 0.001))
+		if _hits.size() > 8: _hits.resize(8)
 	if is_inside_tree() and direction.length() > 0.01:
 		var d := direction.normalized()
 		SpellFX.hit(self, _mesh.global_position - d * RADIUS, -d, _spell)
@@ -125,11 +154,25 @@ func _process(delta: float) -> void:
 		if not active and _spell != null and is_inside_tree():
 			SpellFX.flash(self, _mesh.global_position, SpellFX.style(_spell).accent, 1.4 if heavy else 1.0)
 	for ring in _rings: SpellFX.spin(ring, delta)
+	# The hex skin builds up from the ground over a third of a second, and falls away the same way.
+	_reveal = move_toward(_reveal, 1.0 if active else 0.0, delta * (3.0 if active else 4.0))
+	for i in range(_hits.size() - 1, -1, -1):
+		var h := _hits[i]
+		h.w += delta / HIT_LIFE
+		if h.w >= 1.0: _hits.remove_at(i)
+		else: _hits[i] = h
 	_apply()
 
 
 func _apply() -> void:
 	_mesh.visible = _intensity > 0.01
+	_hex.visible = _reveal > 0.005 or _intensity > 0.01
+	_hex_material.set_shader_parameter("reveal", _reveal)
+	_hex_material.set_shader_parameter("pulse", _pulse)
+	var packed: Array[Vector4] = []
+	for h in _hits: packed.append(h)
+	packed.resize(8)
+	_hex_material.set_shader_parameter("hits", packed)
 	_light.visible = _mesh.visible
 	_material.set_shader_parameter("intensity", _intensity)
 	_material.set_shader_parameter("pulse", _pulse)
