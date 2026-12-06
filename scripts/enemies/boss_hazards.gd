@@ -2,8 +2,8 @@ class_name BossHazards
 extends Node3D
 ## Telegraphed ground attacks owned by one boss encounter: marked circles
 ## that erupt once, lingering patches, straight lanes and curtains, and
-## sweeping rays. Every hazard shows a clear warning first (a dim outline
-## whose fill grows until it fires), then a bright active look. Damage uses
+## sweeping rays. Every hazard shows a clear warning first, then fires; how
+## they look (one look per meaning, and real blasts and lasers) is HazardLook. Damage uses
 ## explicit hit groups: a player is hit at most once per `tick` seconds by a
 ## group, however many of its pieces overlap them. Positions lock when the
 ## warning appears; nothing follows the player after that.
@@ -17,8 +17,6 @@ extends Node3D
 ## whether it was hit (see Net).
 
 const FLOOR_LIFT := 0.06
-const WARN_ALPHA := 0.22
-const ACTIVE_ALPHA := 0.75
 const SHAKE := 0.18
 
 var director: EnemyDirector
@@ -44,7 +42,7 @@ static func create(p_director: EnemyDirector) -> BossHazards:
 ## A marked circle that erupts once after `warn` seconds.
 ## opts: {patch = {time, tick, damage = Vector2i}} leaves a burning patch;
 ## {magic = true}; {group = "name"} shares a hit cooldown; {spikes = true}
-## shatters into a ring of harmless voxel spikes.
+## throws a harder, higher burst of sparks.
 func circle(pos: Vector3, radius: float, warn: float, damage: Vector2i, color: Color, opts := {}) -> Dictionary:
 	var sent := [pos, radius, warn, damage, color, opts]
 	_net_depth += 1
@@ -52,9 +50,8 @@ func circle(pos: Vector3, radius: float, warn: float, damage: Vector2i, color: C
 	var h := _make("circle", pos, color, warn, 0.05, opts)
 	h.radius = radius
 	h.damage = damage
-	h.node = _disc(radius, color)
-	h.fill = _disc(radius, color)
-	h.node.add_child(h.fill)
+	h.node = HazardLook.circle(radius, color, HazardLook.Style.MARKER if opts.get("visual", false) else HazardLook.Style.BLAST,
+			opts.has("patch"))
 	add_child(h.node)
 	h.node.global_position = pos + Vector3.UP * FLOOR_LIFT
 	_net_depth -= 1
@@ -77,20 +74,10 @@ func lane(center: Vector3, dir: Vector3, length: float, width: float, warn: floa
 	h.width = width
 	h.damage = damage
 	h.tick = tick
-	h.node = Node3D.new()
+	h.node = HazardLook.lane(width, length, color, float(opts.get("height", 0.0)), opts.get("warning_fill", false))
 	add_child(h.node)
 	h.node.global_position = center + Vector3.UP * FLOOR_LIFT
 	h.node.look_at(h.node.global_position + h.dir)
-	h.strip = _box(Vector3(width, 0.04, length), color)
-	h.node.add_child(h.strip)
-	h.fill = _box(Vector3(width, 0.05, length), color)
-	h.node.add_child(h.fill)
-	var height: float = opts.get("height", 0.0)
-	if height > 0.0:
-		h.wall = _box(Vector3(width * 0.5, height, length), color)
-		h.wall.position.y = height * 0.5
-		h.wall.visible = false
-		h.node.add_child(h.wall)
 	_net_depth -= 1
 	_send("lane", sent, h, 6)
 	return h
@@ -205,15 +192,7 @@ func _warn_look(h: Dictionary, k: float, now: float) -> void:
 		if cycle!=_alarm_cycle:
 			_alarm_cycle = cycle
 			GameAudio.play("warning_pulse",boss.global_position,{source_id=boss.get_instance_id(),cooldown=.3,max_distance=90,priority=3,volume_db=-4})
-	match h.kind:
-		"circle":
-			h.fill.scale = Vector3(k, 1.0, k)
-			(h.node as MeshInstance3D).transparency = 1.0 - WARN_ALPHA * (0.7 + 0.3 * pulse)
-		"lane":
-			h.fill.scale = Vector3(1.0, 1.0, 1.0 if h.opts.get("warning_fill", false) else maxf(0.01, k))
-			if h.opts.get("warning_fill", false):
-				h.fill.transparency = 1.0 - (0.28 + 0.22 * pulse)
-			h.strip.transparency = 1.0 - WARN_ALPHA * (0.7 + 0.3 * pulse)
+	(h.node as HazardLook).warn(k)
 
 
 func _activate(h: Dictionary) -> void:
@@ -226,10 +205,7 @@ func _activate(h: Dictionary) -> void:
 			_erupt(h)
 		"lane":
 			_sound("hazard.strike", h.pos)
-			h.strip.transparency = 1.0 - ACTIVE_ALPHA
-			h.fill.visible = false
-			if h.has("wall"):
-				h.wall.visible = true
+			(h.node as HazardLook).fire(h.active)
 			if h.active <= 0.0:
 				h.node.queue_free()
 				_hazards.erase(h)
@@ -242,7 +218,7 @@ func _erupt(h: Dictionary) -> void:
 	for p in _players():
 		if Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length() < h.radius + EnemyBullets.PLAYER_RADIUS * 0.6:
 			_hurt(p, h, Time.get_ticks_msec() / 1000.0, 0.0)
-	_spikes(pos, h.radius, h.color)
+	HazardLook.blast(self, pos, h.radius, h.color, h.opts.get("spikes", false))
 	_sound("hazard.slam", pos)
 	CameraShake.shake_at(pos, SHAKE, 10.0)
 	h.node.queue_free()
@@ -254,8 +230,7 @@ func _erupt(h: Dictionary) -> void:
 	p.radius = h.radius
 	p.damage = patch.get("damage", Vector2i(20, 25))
 	p.tick = patch.get("tick", 0.75)
-	p.node = _disc(h.radius, h.color.darkened(0.2))
-	(p.node as MeshInstance3D).transparency = 1.0 - ACTIVE_ALPHA * 0.8
+	p.node = HazardLook.burning(h.radius, h.color, float(p.active))
 	add_child(p.node)
 	p.node.global_position = pos + Vector3.UP * FLOOR_LIFT
 
@@ -307,62 +282,6 @@ func _players() -> Array:
 	if Net.is_server():
 		return []  # the clients decide who their hazards hit
 	return director.bullets.players.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not p.frozen)
-
-
-## Harmless voxel shards thrown up where a circle erupted.
-func _spikes(pos: Vector3, radius: float, color: Color) -> void:
-	var pts := PackedVector3Array()
-	var cols := PackedColorArray()
-	for k in 40:
-		var r := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius
-		pts.append(pos + Vector3(r.x, randf() * 1.4, r.y))
-		cols.append(color.lightened(randf() * 0.4))
-	Debris.burst_points(director, pts, cols, 0.14, 40, pos, pos.y, 0.35)
-
-
-func _disc(radius: float, color: Color) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = 0.04
-	mesh.radial_segments = 32
-	mesh.rings = 1
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = _material(color)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.transparency = 1.0 - WARN_ALPHA
-	return mi
-
-
-func _box(size: Vector3, color: Color) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = _material(color)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.transparency = 1.0 - WARN_ALPHA
-	return mi
-
-
-static var _materials := {}
-
-
-static func _material(color: Color) -> StandardMaterial3D:
-	if _materials.has(color):
-		return _materials[color]
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 1.4
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.no_depth_test = false
-	_materials[color] = mat
-	return mat
 
 
 # --- Online ------------------------------------------------------------------------
