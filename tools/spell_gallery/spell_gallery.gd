@@ -116,7 +116,7 @@ func _fire_modes() -> void:
 				var arc := sin(clampf(t / flight, 0.0, 1.0) * PI) * 0.8
 				ball.global_position = from.lerp(to, clampf(t / flight, 0.0, 1.0)) + Vector3.UP * arc
 				await get_tree().process_frame
-			ball.queue_free()
+			if is_instance_valid(ball): ball.queue_free()
 			if not live(g): return
 			FireFX.explode(stage, to, 1.4)
 			_hit_dummy(target)
@@ -226,6 +226,7 @@ func _spell_modes() -> void:
 			for b in 6:
 				if not live(g): break
 				await wait(0.45)
+				if not live(g): return
 				_bolt_at(stage, dummies[(k + b) % dummies.size()], shield)
 			shield.active = false
 			await wait(0.6)
@@ -241,6 +242,7 @@ func _spell_modes() -> void:
 			var portal := DungeonPortal.new({id = "gallery_%d" % k, dungeon = id, pos = character.global_position + Vector3(0, 0, -3.5)})
 			stage.add_child(portal)
 			await wait(4.0)
+			if not live(g) or not is_instance_valid(portal): return
 			portal.despawn()
 			await wait(1.4))
 	add_mode("TOWN MAGIC", "Every town now has its magic: a glowing orb over the square, wisps drifting through the streets and fireflies. Its colour comes from the biome.", func(stage: Node3D, g: int) -> void:
@@ -261,7 +263,7 @@ func _spell_modes() -> void:
 			magic.village = v
 			stage.add_child(magic)
 			await wait(4.0)
-			magic.queue_free())
+			if is_instance_valid(magic): magic.queue_free())
 	add_mode("SPELL RINGS", "Double-tap sends a refracting wave with arcs in the equipped seal’s colours.", func(stage: Node3D, g: int) -> void:
 		var ids := ["G5_spell", "D_spell_ofblood", "D_spell_ofiron", "D_spell_ofthedivine", "D_spell_oftheblue"]
 		var k := 0
