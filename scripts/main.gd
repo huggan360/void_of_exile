@@ -634,7 +634,7 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 	player.road = world.is_road
 	xp_orbs.ground_height = world.ground_height
 	fog_of_war.regional = world is IslandWorld
-	if world is SpatialWorld: fog_of_war.setup(32)
+	if world is SpatialWorld or world is CastleWorld: fog_of_war.setup(32)
 	else: fog_of_war.setup(world.half_extent,world.biome_at,world.ground_height,world.get_meta("prepared_fog",{}))
 	world.remove_meta("prepared_fog")
 	if world is IslandWorld: fog_of_war.set_strongholds((world as IslandWorld).generator.strongholds)
@@ -652,10 +652,11 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 		if world.is_walkable(spot):
 			arrive = Vector3(spot.x, maxf(arrive.y, world.ground_height(spot.x, spot.z)), spot.z)
 	# View distance (Options -> Graphics) trims the Surface's terrain; small places keep it all.
-	player.terrain_viewer.view_distance = roundi(128 * GraphicsSettings.view_scale()) if world is IslandWorld else 128
+	player.terrain_viewer.view_distance = roundi(256 * GraphicsSettings.view_scale()) if world is CastleWorld else roundi(128 * GraphicsSettings.view_scale()) if world is IslandWorld else 128
 	_place_player(arrive)
 	player.set_spatial_world(world)
 	player.facing = PI  # face the camera on arrival
+	atmosphere.day_cycle = world is IslandWorld or world is HallWorld or world is PetYardWorld
 	atmosphere.snap_to(world.biome_at(world.spawn_point))
 	hud.set_world(world, fog_of_war)
 	hud.picker.enabled = Net.is_client() and Campaigns.is_tavern(world.realm_id)
@@ -719,6 +720,9 @@ func _on_shot_burst(pos: Vector3, burst: String, weapon: Item, hit_object: bool)
 
 ## A warp ring per pulse (Divine spells can send several, one after another).
 func _on_ring_cast(spell: Item) -> void:
+	if SpellActions.CHAINS.has(spell.id):
+		if not Net.is_client(): SpellChain.cast(player, spell, stats.spell_multiplier(spell))
+		return
 	if spell.id in SpellActions.FAMILIARS:
 		SpellWisp.spawn(world, player, spell, not Net.is_client())
 		return
@@ -808,6 +812,8 @@ func _start_singleplayer() -> void:
 		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://")])
 	else:
 		args.append("--headless")
+	# Parent and child must not write/rotate the same Godot log file.
+	args.append_array(["--log-file", ProjectSettings.globalize_path("user://logs/singleplayer-server.log")])
 	args.append_array(["--", "--dedicated", "--singleplayer", "--key=" + key,
 			"--port=%d" % port, "--parent=%d" % OS.get_process_id(), "--accounts=" + Account.url()])
 	_beat_singleplayer()
@@ -1786,7 +1792,12 @@ func _debug_online() -> void:
 	if _args.has("account"):
 		Account.set_url(_args.account)
 	var login: PackedStringArray = str(_args.get("login", "p2:12345")).split(":", true, 1)
-	var r: Dictionary = await Account.login(login[0], login[1])
+	var r: Dictionary
+	if _args.has("saved-session"):
+		login[0] = Account.username()
+		r = {ok = await Account.refresh(), error = "The saved account session could not be refreshed."}
+	else:
+		r = await Account.login(login[0], login[1])
 	if not r.ok:
 		print("[test] login failed: ", r.error)
 		get_tree().quit(2)
@@ -1816,6 +1827,9 @@ func _debug_online() -> void:
 	print("[test] in %s at %s, level %d, hp %d/%d" % [world.display_name, player.global_position, stats.level, stats.hp, stats.max_hp])
 	print("[test] account level %d (%d xp), playing #%d %s, slots %d/%d" % [Account.progress().level, Account.progress().xp,
 			Account.character_id(), stats.class_id, Account.characters().size(), Account.slots()])
+	if _args.has("castle-review"):
+		client.send_action("camp_test", ["arena", "castle"])
+		return
 	if _args.has("endgame-play"):
 		# Interactive endgame run: into Realm 1, then close it so the castle opens (test servers only).
 		await travel("realm_1")

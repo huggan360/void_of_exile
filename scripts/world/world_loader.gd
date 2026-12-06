@@ -107,12 +107,12 @@ func _prepare(kind: String, record: Dictionary, detached: GameWorld, layout: Dic
 	if result is IslandWorld:
 		result._warm_stream_assets()
 		result.set_meta("assets_prepared",true)
-	if kind=="castle":
+	if kind=="castle" and result.cinematic_stage:
 		for prop in result.get_node("Props").get_children():
 			if prop.has_method("warm_asset"): prop.warm_asset()
 	_set_progress(0.62)
 	if not cancelled():
-		result.set_meta("prepared_fog",{} if result is SpatialWorld else FogOfWar.prepare_maps(result.half_extent,result.biome_at,result.ground_height))
+		result.set_meta("prepared_fog",{} if result is SpatialWorld or result is CastleWorld else FogOfWar.prepare_maps(result.half_extent,result.biome_at,result.ground_height))
 	result.set_meta("asynchronous_load",true)
 	_set_progress(0.82)
 	return result

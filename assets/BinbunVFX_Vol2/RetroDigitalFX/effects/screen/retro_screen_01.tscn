@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://v5va5r1i25m5"]
 
-[ext_resource type="Shader" uid="uid://ielx2flgkxoq" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/screen.gdshader" id="1_orox7"]
-[ext_resource type="Shader" uid="uid://bphlfs0585qyo" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/text_scroll.gdshader" id="2_a5qix"]
-[ext_resource type="Script" uid="uid://bk7wki2375v2d" path="res://assets/BinbunVFX_Vol2/shared/script/VFXAreaLightBB.gd" id="2_i3vkj"]
-[ext_resource type="Texture2D" uid="uid://bpxjp4ac0abg0" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/texture/symbols.png" id="3_gw8tv"]
-[ext_resource type="Script" uid="uid://bmgvkofg1xhao" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/script/VFXRetroScreenBB.gd" id="4_rscrn"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/screen.gdshader" id="1_orox7"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/text_scroll.gdshader" id="2_a5qix"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXAreaLightBB.gd" id="2_i3vkj"]
+[ext_resource type="Texture2D" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/texture/symbols.png" id="3_gw8tv"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/script/VFXRetroScreenBB.gd" id="4_rscrn"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_6xwak"]
 viewport_path = NodePath("SubViewport")

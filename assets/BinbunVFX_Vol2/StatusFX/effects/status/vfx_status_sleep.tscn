@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dpahe8g62ytpa"]
 
-[ext_resource type="Script" uid="uid://bibs4yxcfq6b4" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_gtina"]
-[ext_resource type="Shader" uid="uid://bsbhxscqvtrwj" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/sleep_particle.gdshader" id="2_7836u"]
-[ext_resource type="Shader" uid="uid://mfsasawk6uxn" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_gtina"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_gtina"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/sleep_particle.gdshader" id="2_7836u"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_gtina"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gtina"]
 noise_type = 2

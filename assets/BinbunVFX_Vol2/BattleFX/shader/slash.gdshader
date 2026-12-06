@@ -55,7 +55,7 @@ void fragment() {
 	ALBEDO = color * emission;
 	
 	float alpha = max(value, gradient * 0.2);
-	alpha = clamp(alpha / (1.0 - edge_hardness), 0.0, 1.0);
+	alpha = clamp(alpha / max(1.0 - edge_hardness, 0.0001), 0.0, 1.0);
 	alpha = max(alpha - effect_decay, 0.0);
 	
 	ALPHA = alpha;

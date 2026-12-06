@@ -374,7 +374,7 @@ func _physics_process(delta: float) -> void:
 		var area := AABB(global_position - Vector3(8, 8, 8), Vector3(16, 16, 16))
 		# The Surface's terrain is scaled (0.25 m voxels): ask in its own units.
 		if terrain: area = terrain.global_transform.affine_inverse() * area
-		if terrain and terrain.is_area_meshed(area) and _ground_solid():
+		if terrain and (terrain.get_meta("static_collision_ready",false) or terrain.is_area_meshed(area)) and _ground_solid():
 			frozen = false
 			clear_spawn(null)
 		_update_camera(delta)
@@ -897,8 +897,7 @@ func _ward_zap() -> void:
 	var damage := maxi(15, roundi(float(spell.ring.damage) * 0.12 * stats.spell_multiplier(spell)))
 	target.receive_weapon_hit(aim, from.direction_to(aim), damage, spell, true, self)
 	var color := spell.shield_arcs
-	MagicEffects.beam(get_parent(), from, aim, color, 0.25, 0.16)
-	BinbunFX.burst(get_parent(), aim, color.lerp(Color.WHITE, 0.4), color, ["ElectricFX/effects/zap/vfx_zap_lightning_0%d.tscn", 4], -1, 0.6)
+	BattleFX.bolt(get_parent(), from, aim, color)
 
 
 func _set_shield(up: bool) -> bool:

@@ -43,17 +43,19 @@ func _resin(speed := 6.0) -> Dictionary:
 	return PlanetBosses.shot("resin_blob", "orb", Color("ffb84a"), Vector2i(84, 108), speed, 24.0, 1.3,
 		{effects = [{id = "speed", amount = -6, duration = 2.5}], effect_source = "Aurum's resin"})
 
-## Resin lobbed at everyone; it stops short and splits into honey.
+## Resin bombs arc to locked landing points, then split into honey.
 func _resin_lob() -> void:
 	model.boss_pose("cast", 1.0)
-	var blob := _resin(6.5)
+	var blob := _resin(11.0)
+	blob.lob = {height = 5.0, radius = 2.4}
 	blob.terminal = {delay = 0.3, count = 8, attack = _honey(4.5)}
 	for p in players():
 		var to: Vector3 = p.global_position-global_position
 		to.y = 0.0
 		var b := blob.duplicate(true)
 		b.range = clampf(to.length(), 6.0, 22.0)
-		after(0.6, func() -> void: fire_fan(shot_origin(1.5), to.normalized(), 3, 14.0, b))
+		b.lob_distance = b.range
+		after(0.6, func() -> void: shoot(shot_origin(1.5), to.normalized(), b))
 
 ## Three arms of shards and resin turning round it like a sun.
 func _amber_sun() -> void:

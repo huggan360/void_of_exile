@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cocclu3jusbii"]
 
-[ext_resource type="Shader" uid="uid://c6kp0n1scexpc" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/bubble_particle.gdshader" id="1_ljidl"]
-[ext_resource type="Script" uid="uid://bibs4yxcfq6b4" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_s7xmj"]
-[ext_resource type="Shader" uid="uid://mfsasawk6uxn" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_s7xmj"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/bubble_particle.gdshader" id="1_ljidl"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_s7xmj"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_s7xmj"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_jjowh"]
 seed = 5

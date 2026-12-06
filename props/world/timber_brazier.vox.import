@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ba5u0cgceqdqw"
+path="res://.godot/imported/timber_brazier.vox-ce527c019ad204338d996b8c8084227d.tscn"
+
+[deps]
+
+source_file="res://props/world/timber_brazier.vox"
+dest_files=["res://.godot/imported/timber_brazier.vox-ce527c019ad204338d996b8c8084227d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -20,6 +20,10 @@ uniform float pulse = 0.0;     // flashes when the shield absorbs a hit
 uniform vec3 tint : source_color = vec3(0.65, 0.8, 1.0);
 uniform vec3 arc_color : source_color = vec3(0.85, 0.92, 1.0);
 uniform float rainbow = 0.55;  // how much the arcs shift through rainbow colors
+uniform float surface_amount = 0.0;
+uniform int surface_kind = 0;
+uniform vec3 surface_color : source_color = vec3(1.0, 0.3, 0.1);
+uniform vec3 surface_accent : source_color = vec3(1.0, 0.85, 0.3);
 uniform float darkness = 0.0;  // black-magic spells dim the world they bend
 uniform float brace = 0.0;               // 0..1, how hard a wave is pushing
 uniform vec3 brace_dir = vec3(0.0, 0.0, 1.0);  // which way the wave travels (local space)
@@ -117,6 +121,20 @@ void fragment() {
 	// The face meeting the wave glows hot, with crackling streaks blown back.
 	float streak = 1.0 - smoothstep(0.0, 0.06, abs(noise3(p * vec3(4.0, 4.0, 4.0) + brace_dir * TIME * 9.0) - 0.5));
 	color += (tint * 1.2 + arc_color * streak * 2.5) * facing_wave * (0.6 + rim);
+	if (surface_amount > 0.0) {
+		float angle = atan(local_pos.z, local_pos.x);
+		vec3 flow_pos = vec3(cos(angle) * 5.0, local_pos.y * 3.0 - TIME * 2.0, sin(angle) * 5.0);
+		float flow = noise3(flow_pos + noise3(flow_pos * 0.7) * 2.0);
+		float flame = smoothstep(0.3, 0.8, flow);
+		float veins = 1.0 - smoothstep(0.02, 0.065, abs(flow - 0.5));
+		vec3 skin = mix(surface_color * 0.22, surface_color, flame);
+		skin = mix(skin, surface_accent, pow(flame, 3.0));
+		if (surface_kind == 1) skin += surface_accent * veins * 0.65;
+		if (surface_kind == 2) skin = mix(surface_color * 0.3, surface_accent, floor(flow * 6.0) / 5.0) + surface_accent * rim * 0.45;
+		if (surface_kind == 3) skin = surface_color * 0.08 + surface_accent * veins * 0.7;
+		if (surface_kind == 4) skin += surface_accent * step(0.91, fract(angle * 10.0 + local_pos.y * 4.0)) * 0.7;
+		color = mix(color, skin + surface_accent * rim * 0.35, surface_amount);
+	}
 	float fade = smoothstep(0.02, 0.35, ring_strength);
 	ALBEDO = mix(behind, color, fade);
 	ALPHA = intensity * fade;

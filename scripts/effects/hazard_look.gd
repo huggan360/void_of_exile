@@ -39,6 +39,7 @@ var _life_total := 0.0
 var _width := 1.0
 var _length := 1.0
 var _height := 0.0
+var _volume_beam: MagicBeam
 
 
 static func shows() -> bool:
@@ -127,28 +128,12 @@ func fire(seconds: float, beam := true) -> void:
 		wall.position.y = _height * 0.5
 		wall.basis = Basis(Vector3.UP, PI * 0.5)
 		return
-	# A plasma laser at chest height: two crossed sheets read as a tube from any
-	# angle, with a flaring emitter at the end it fires from.
-	var thick := clampf(_width * 0.8, 0.45, 1.6)
-	var upright := _beam_sheet(Vector2(_length, thick), false)
-	upright.position.y = BEAM_HEIGHT
-	upright.basis = Basis(Vector3.UP, PI * 0.5)
-	var flat := _beam_sheet(Vector2(_length, thick), false)
-	flat.position.y = BEAM_HEIGHT
-	flat.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5)
-	# The magic circle it fires from, standing across the beam.
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * thick * 3.2
-	_flare = ShaderMaterial.new()
-	_flare.shader = SIGIL
-	_flare.set_shader_parameter("tint", color)
-	var flare := MeshInstance3D.new()
-	flare.mesh = quad
-	flare.material_override = _flare
-	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flare.position = Vector3(0, BEAM_HEIGHT, _length * 0.5)
-	add_child(flare)
-	_flash_light(maxf(_width, 2.0) * 2.0, 0.2, 3.0)
+	_volume_beam = MagicBeam.new()
+	_volume_beam.configure(color, clampf(_width * 0.65, 0.55, 1.3))
+	add_child(_volume_beam)
+	var start := to_global(Vector3(0, BEAM_HEIGHT, _length * 0.5))
+	var end := to_global(Vector3(0, BEAM_HEIGHT, -_length * 0.5))
+	_volume_beam.set_endpoints(start, end)
 
 
 func _process(delta: float) -> void:
@@ -159,6 +144,7 @@ func _process(delta: float) -> void:
 		for m in _beams: m.set_shader_parameter("intensity", k)
 		if _flare: _flare.set_shader_parameter("intensity", k * (0.85 + 0.15 * sin(_burn * 40.0)))
 		if _mat: _mat.set_shader_parameter("fade", clampf(k, 0.0, 1.0))
+		if is_instance_valid(_volume_beam): _volume_beam.set_intensity(minf(k, 1.0))
 	if _life >= 0.0:
 		_life -= delta
 		if _mat: _mat.set_shader_parameter("fade", smoothstep(0.0, FADE * 2.0, _life) * smoothstep(0.0, FADE, _life_total - _life))

@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://15haig51mug3"]
 
-[ext_resource type="Script" uid="uid://ri11gtc6ittn" path="res://assets/BinbunVFX_Vol2/ElectricFX/script/VFXImpactLightningBB.gd" id="1_kyg4t"]
-[ext_resource type="Shader" uid="uid://bfrw2rm1huk7l" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/electric_particle.gdshader" id="2_487qj"]
-[ext_resource type="Shader" uid="uid://bt8ikxmlrtvep" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/glow.gdshader" id="3_dyuj3"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="4_wdnkj"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/ElectricFX/script/VFXImpactLightningBB.gd" id="1_kyg4t"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/electric_particle.gdshader" id="2_487qj"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/glow.gdshader" id="3_dyuj3"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="4_wdnkj"]
 
 [sub_resource type="Gradient" id="Gradient_y1vg3"]
 

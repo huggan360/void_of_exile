@@ -58,6 +58,6 @@ void fragment() {
 	
 	ALBEDO = vec3(0.0);
 	
-	float alpha = clamp(value / (1.0 - edge_hardness), 0.0, 1.0);
+	float alpha = clamp(value / max(1.0 - edge_hardness, 0.0001), 0.0, 1.0);
 	ALPHA = alpha;
 }

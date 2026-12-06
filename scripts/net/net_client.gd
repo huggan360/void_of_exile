@@ -522,6 +522,8 @@ func _apply(ev: Array) -> void:
 		"shot": _remote_shot(ev)
 		"beam":
 			if is_instance_valid(world): MagicEffects.beam(world, ev[2], ev[3], ev[4], 0.2)
+		"spell_chain":
+			if is_instance_valid(world): SpellChain.draw(world, ev[2], ev[3])
 		"ring": _remote_ring(ev)
 		"obs":
 			if world is IslandWorld:
@@ -637,6 +639,7 @@ func _remote_ring(ev: Array) -> void:
 	if not is_instance_valid(world) or not Items.exists(str(ev[3])):
 		return
 	var spell := _weapon(str(ev[3]))
+	if SpellActions.CHAINS.has(spell.id): return
 	if spell.id in SpellActions.FAMILIARS:
 		SpellWisp.spawn(world, _remote.get(int(ev[2])), spell, false)
 		return

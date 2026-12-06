@@ -77,9 +77,23 @@ func _ready() -> void:
 ## Takes on the look of a spell: its tint, arc colors and how hard it warps.
 func set_spell(spell: Item) -> void:
 	if spell == null:
+		_spell = null
+		active = false
+		_was_active = false
+		_reveal = 0.0
+		_intensity = 0.0
+		_hits.clear()
+		if is_instance_valid(_battle):
+			_battle.hide()
+			_battle.queue_free()
+		_battle = null
+		_battle_on = false
+		_hex.hide()
+		_light.hide()
 		return
-	if spell != _spell:
-		_spell = spell
+	var changed := _spell == null or spell.id != _spell.id
+	_spell = spell
+	if changed:
 		_style = SpellFX.shield_style(spell)
 		_hex_material.shader = SKINS.get(_style, SKINS.energy)
 		_make_battle(spell)
@@ -131,6 +145,7 @@ func brace(direction: Vector3, strength: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _spell == null: active = false
 	_time += delta
 	_intensity = move_toward(_intensity, 1.0 if active else 0.0, delta * FADE_SPEED)
 	_pulse = maxf(0.0, _pulse - delta * 3.0)
@@ -164,7 +179,9 @@ func _process(delta: float) -> void:
 ## The spell's Battle FX shield, recoloured towards the spell (G-tier seals
 ## take their own colours outright), sized to our bubble.
 func _make_battle(spell: Item) -> void:
-	if is_instance_valid(_battle): _battle.queue_free()
+	if is_instance_valid(_battle):
+		_battle.hide()
+		_battle.queue_free()
 	_battle = null
 	_battle_on = false
 	var path := SpellFX.battle_shield(spell)
@@ -181,16 +198,19 @@ func _make_battle(spell: Item) -> void:
 	if plain: _battle.set("emission", float(_battle.get("emission")) * 0.7)
 	_battle.scale = Vector3.ONE * RADIUS / 2.0
 	_battle.position.y = 1.05
+	_battle.visible = active
 	add_child(_battle)
-	_battle.set("emitting", false)
+	_battle_on = active
+	_battle.set("emitting", active)
 
 
 func _apply() -> void:
-	if not active and _reveal <= 0.005 and not _hex.visible:
-		return
 	# Over a Battle FX shield the skin only shows its hits (shield_hitlayer).
 	_hex.visible = (_reveal > 0.005 or _intensity > 0.01) and (not is_instance_valid(_battle) or not _hits.is_empty())
 	if is_instance_valid(_battle):
+		# Pack meshes can retain pixels after their dissolve animation finishes.
+		# Gate the whole effect, including on the first frame after equipping.
+		_battle.visible = active or _reveal > 0.005 or _intensity > 0.01
 		if active != _battle_on:
 			_battle_on = active
 			_battle.set("emitting", active)

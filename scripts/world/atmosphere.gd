@@ -34,6 +34,9 @@ var fog_of_war: FogOfWar
 var volumetric := VolumetricLight.new()
 ## Debug: force fog of war off (F4).
 var fog_of_war_hidden := false
+## Time of day runs here (the Surface, realms, the Tavern): DayNight's clock
+## dims the sun to dusk and then moonlight, and the sky turns to stars.
+var day_cycle := false
 
 var _current := BiomeDef.new()
 var _settled := false
@@ -48,6 +51,8 @@ var _grade_screen := ColorRect.new()
 var _color_curve := Gradient.new()
 var _color_lut := GradientTexture1D.new()
 var _last_grade := -1.0
+var _world_sky: ShaderMaterial
+var _cycle_left := 0.0
 
 
 func _ready() -> void:
@@ -101,7 +106,11 @@ func _apply_graphics() -> void:
 
 ## How strong the character's torch should be right now (blended).
 func torch_energy() -> float:
-	return _current.torch_energy
+	return _current.torch_energy + (DayNight.night() * 0.9 if _cycling() else 0.0)
+
+
+func _cycling() -> bool:
+	return day_cycle and _target != null and not _target.night_sky
 
 
 ## Jump straight to a biome's look (used when arriving in a world).
@@ -117,7 +126,14 @@ func blend_to(biome: BiomeDef, delta: float) -> void:
 		_set_palette(biome)
 	_target = biome
 	if fog_of_war: fog_of_war.visible = (_target.fog_of_war_enabled or fog_of_war.regional) and not fog_of_war_hidden
-	if _settled: return
+	if _settled:
+		# Settled, but the time of day still moves on.
+		if _cycling():
+			_cycle_left -= delta
+			if _cycle_left <= 0.0:
+				_cycle_left = 0.25
+				_apply()
+		return
 	_blend(1.0 - exp(-BLEND_SPEED * delta * 3.0))
 
 
@@ -162,6 +178,7 @@ func _goal(prop: String) -> Variant:
 
 func _apply() -> void:
 	var c := _current
+	if _cycling(): c = _at_time_of_day(c)
 	_sky_mat.sky_top_color = c.sky_top_color
 	_sky_mat.sky_horizon_color = c.sky_horizon_color
 	_sky_mat.ground_horizon_color = c.sky_horizon_color
@@ -292,8 +309,54 @@ func attach_particles(to: Node3D) -> void:
 		to.add_child(particles)
 
 
-## Night worlds (BiomeDef.night_sky) swap in the starry sky with the moon at the light.
+## The biome's look at this time of day (a copy): the sun lowers and warms
+## toward dusk, then hands over to a pale moon from the other side; ambient
+## light dims and turns blue, fog darkens, the exposure lifts a little so the
+## night stays readable.
+func _at_time_of_day(base: BiomeDef) -> BiomeDef:
+	var c := base.duplicate() as BiomeDef
+	var t := DayNight.time()
+	var n := DayNight.night(t)
+	var gold := DayNight.golden(t)
+	var height := DayNight.sun(t)
+	var day_light := 1.0 - smoothstep(0.3, 0.5, n)
+	var moon_light := smoothstep(0.5, 0.75, n)
+	if n < 0.5:
+		c.sun_pitch = lerpf(6.0, base.sun_pitch, smoothstep(0.0, 0.75, height))
+		c.sun_energy = base.sun_energy * lerpf(1.0, 0.55, gold) * day_light
+		c.sun_color = base.sun_color.lerp(Color(1.0, 0.55, 0.3), gold * 0.7)
+	else:
+		c.sun_pitch = 38.0
+		c.sun_yaw = base.sun_yaw + 140.0
+		c.sun_energy = 0.28 * moon_light
+		c.sun_color = Color(0.6, 0.7, 1.0)
+	c.ambient_energy = base.ambient_energy * lerpf(1.0, 0.5, n)
+	c.ambient_color = base.ambient_color.lerp(Color(1.0, 0.72, 0.55), gold * 0.3).lerp(Color(0.35, 0.45, 0.85), n * 0.6)
+	c.fog_color = base.fog_color.lerp(Color(0.85, 0.5, 0.4), gold * 0.3).lerp(Color(0.04, 0.06, 0.13), n * 0.8)
+	c.exposure = base.exposure * lerpf(1.0, 1.18, n)
+	c.volumetric_fog_density = base.volumetric_fog_density * lerpf(1.0, 0.6, n)
+	return c
+
+
+## Night worlds (BiomeDef.night_sky) swap in the starry sky with the moon at
+## the light; time-of-day worlds use the world sky (world_sky.gdshader).
 func _apply_night_sky(c: BiomeDef) -> void:
+	if _cycling():
+		if _world_sky == null:
+			_world_sky = ShaderMaterial.new()
+			_world_sky.shader = preload("res://shaders/world_sky.gdshader")
+		if _sky and _sky.sky_material != _world_sky: _sky.sky_material = _world_sky
+		var t := DayNight.time()
+		_world_sky.set_shader_parameter("top_color", c.sky_top_color)
+		_world_sky.set_shader_parameter("horizon_color", c.sky_horizon_color)
+		_world_sky.set_shader_parameter("ground_color", c.fog_color.darkened(0.5))
+		_world_sky.set_shader_parameter("night", DayNight.night(t))
+		_world_sky.set_shader_parameter("golden", DayNight.golden(t))
+		_world_sky.set_shader_parameter("sun_color", c.sun_color)
+		# Where the sun meets the horizon: along the sun's own bearing.
+		var yaw := deg_to_rad(_current.sun_yaw)
+		_world_sky.set_shader_parameter("glow_dir", Vector3(sin(yaw), 0.0, cos(yaw)))
+		return
 	var night := _target != null and _target.night_sky
 	if night and _night_mat == null:
 		_night_mat = ShaderMaterial.new()

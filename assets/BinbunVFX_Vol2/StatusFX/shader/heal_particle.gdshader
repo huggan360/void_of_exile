@@ -54,5 +54,5 @@ void fragment() {
 		ALPHA *= clamp(1.0 - smoothstep(proximity_view_pos.z + proximity_fade_distance, proximity_view_pos.z, VERTEX.z), 0.0, 1.0);
 	}
 	
-	ALPHA = clamp((ALPHA - edge_position) / (1.0 - edge_hardness), 0.0, 1.0);
+	ALPHA = clamp((ALPHA - edge_position) / max(1.0 - edge_hardness, 0.0001), 0.0, 1.0);
 }

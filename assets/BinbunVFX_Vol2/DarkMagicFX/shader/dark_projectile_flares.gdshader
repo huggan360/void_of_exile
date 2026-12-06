@@ -58,7 +58,7 @@ void fragment() {
 	float color_value = mix(value, floor(value * 3.0) / 3.0, edge_hardness);
 	vec3 color = mix(secondary_color, primary_color, color_value);
 	
-	float alpha = clamp(value / (1.0 - edge_hardness), 0.0, 1.0);
+	float alpha = clamp(value / max(1.0 - edge_hardness, 0.0001), 0.0, 1.0);
 	
 	ALBEDO = color * emission;
 	

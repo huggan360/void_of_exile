@@ -35,6 +35,10 @@ static func _weapon(socket: Node3D, weapon: Item) -> void:
 	var b: Color = p.get("color2", a.lerp(Color.WHITE, 0.55))
 	var kind := str(weapon.kind)
 	var tip: Vector3 = span.tip
+	if BattleFX.digital_item(weapon):
+		var core := BattleFX.digital_core(root, a, 0.13)
+		if core: core.position = tip
+		return
 	if kind == "Bow":
 		# Along the whole bow: flames for fire bows, a glow and sparkles for the rest.
 		for k in 3:
@@ -79,6 +83,10 @@ static func _armor(rig: Node3D, armor: Item) -> void:
 	rig.add_child(root)
 	var el := MagicOrb.element_of(armor)
 	var tint: Color = armor.aura_color if armor.aura_color.a > 0.0 else Color(0.6, 0.8, 1.0)
+	if BattleFX.digital_item(armor):
+		var core := BattleFX.digital_core(root, tint, 0.25)
+		if core: core.position = Vector3(0, 1.0, 0)
+		return
 	if el == MagicOrb.Element.FIRE:
 		# The wearer smoulders: fire puffs licking up the body and embers.
 		root.add_child(_puffs())

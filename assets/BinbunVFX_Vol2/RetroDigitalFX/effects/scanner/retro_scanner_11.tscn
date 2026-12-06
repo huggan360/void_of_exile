@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cbth7ebeqj32"]
 
-[ext_resource type="Shader" uid="uid://dr3y0rooubp57" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/scanner.gdshader" id="1_mqx6g"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="2_6adu5"]
-[ext_resource type="Script" uid="uid://nrsstyqm33so" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/script/VFXRetroScannerBB.gd" id="3_rscan"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/shader/scanner.gdshader" id="1_mqx6g"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="2_6adu5"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/RetroDigitalFX/script/VFXRetroScannerBB.gd" id="3_rscan"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_mqx6g"]
 noise_type = 2

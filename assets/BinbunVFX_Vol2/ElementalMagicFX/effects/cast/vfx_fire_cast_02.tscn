@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b2indhh6pqe8n"]
 
-[ext_resource type="Script" uid="uid://bxx82xuiejdht" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/script/VFXElementalCastBB.gd" id="1_26njc"]
-[ext_resource type="Shader" uid="uid://bbdlyf51rwx2i" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/cast_flare.gdshader" id="1_o8sa0"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/script/VFXElementalCastBB.gd" id="1_26njc"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/cast_flare.gdshader" id="1_o8sa0"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_26njc"]
 seed = 3

@@ -31,6 +31,7 @@ const TOWER_HEAL := 0.0008  # share of max health per second, per living tower
 const SHARDLING_TOTAL := 8
 const SHARDLING_EVERY := 4.0
 const BEAM_HEIGHT := 3.3
+const RUSH_RADIUS := 2.5
 
 var _towers: Array = []  # 12 sockets (0-5 inner, 6-11 outer): Enemy or null
 var _heal_cap := 0
@@ -51,6 +52,13 @@ var _stream := 0.0  # > 0 while the tempest streams flow
 var _stream_angle := 0.0
 var _stream_sign := 1.0
 var _stream_next := 0.0
+var _rush_left := 0.0
+var _rush_recovery := 0.0
+var _rush_ward: BossRushWard
+var _rush_sphere: SphereShape3D
+var _rush_contacts := {}
+var _rush_passage: Array[PhysicsBody3D] = []
+
 
 
 func _hatch_update(k: float) -> void:
@@ -60,6 +68,7 @@ func _hatch_update(k: float) -> void:
 
 
 func _phase_started(index: int) -> void:
+	_stop_rush()
 	hazards.clear()
 	behavior = "stationary"
 	immune = false
@@ -77,7 +86,7 @@ func _phase_started(index: int) -> void:
 			pulse_glow(2.0, 0.6)
 			after(0.6, func() -> void: spin_rate = 8.0)
 			_stream_sign = 1.0
-			set_cycle(8.4, [[0.0, _tempest_charge], [3.6, _comets], [7.6, _closing_ring]])
+			set_cycle(19.0, [[0.0, _tempest_charge], [3.6, _comets], [7.6, _closing_ring], [9.0, _rush_windup]])
 
 
 func _threshold_reached(next: int) -> void:
@@ -89,6 +98,20 @@ func _threshold_reached(next: int) -> void:
 
 func _combat(delta: float) -> void:
 	if resting: return
+	if _rush_left > 0.0:
+		_rush_left = maxf(0.0, _rush_left - delta)
+		if _rush_left <= 0.0: _rush_expose()
+		return
+	if _rush_recovery > 0.0:
+		steer_to(encounter_center, 3.0)
+		_rush_recovery = maxf(0.0, _rush_recovery - delta)
+		if _rush_recovery <= 0.0:
+			defense = boss_def.phases[phase].get("defense", def.defense)
+			status_text = ""
+			spin_rate = 8.0
+			behavior = "stationary"
+			scripted_move = Vector3.ZERO
+		return
 	match phase:
 		0:
 			_helix(delta)
@@ -306,7 +329,7 @@ func _build_beams() -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(0.12, 0.12, 1.0)
 		mi.mesh = mesh
-		mi.material_override = BossHazards._material(ICE if i % 12 < 6 else Color(0.5, 1.0, 0.85))
+		mi.material_override = _conduit_material(ICE if i % 12 < 6 else Color(0.5, 1.0, 0.85))
 		mi.transparency = 0.45
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		director.add_child(mi)
@@ -406,6 +429,7 @@ func _closing_ring() -> void:
 
 
 func _reset_hook() -> void:
+	_stop_rush()
 	_end_conduit_visuals()
 	_towers.clear()
 	_curtains.clear()
@@ -418,6 +442,7 @@ func _reset_hook() -> void:
 
 
 func _death_started() -> void:
+	_stop_rush()
 	_end_conduit_visuals()
 	_stream = 0.0
 	spin_rate = 0.0
@@ -457,3 +482,123 @@ func mirror_visuals(extra: Array) -> void:
 		mi.scale = Vector3(1, 1, a.distance_to(b))
 	for i in _beams.size():
 		_beams[i].visible = shown.has(i)
+
+
+# --- Refracted Rush -------------------------------------------------------------------
+
+func _rush_windup() -> void:
+	_stream = 0.0
+	immune = true
+	status_text = "Prism guard - dodge the rush!"
+	model.boss_pose("charge_windup", 1.0)
+	_rush_contacts.clear()
+	var dir := aim_dir()
+	hazards.lane(global_position + dir * 9.0, dir, 18.0, 2.8, 1.0, 0.0, Vector2i.ZERO, 0.0, WARN, {charge_fx = "frost"})
+	after(1.0, func() -> void:
+		_rush_left = 5.0
+		status_text = "Prism rolling - dodge!"
+		charge_arena_radius = 22.0
+		spin_rate = 14.0
+		_rush_leg())
+
+
+func _rush_leg() -> void:
+	if _rush_left <= 0.0 or phase != 2 or state != State.ACTIVE: return
+	var dir := aim_dir()
+	# Turn inward at the edge instead of pressing against the arena wall.
+	if Vector2(global_position.x - encounter_center.x, global_position.z - encounter_center.z).length() > 19.0:
+		dir = (encounter_center - global_position).normalized()
+	start_charge(dir, minf(18.0, _rush_left * 18.0), 18.0, Vector2i(85, 110), _rush_leg, RUSH_RADIUS)
+	model.boss_pose("charge", 1.1)
+
+
+func _rush_expose() -> void:
+	_charge.clear()
+	scripted_move = Vector3.ZERO
+	face_override = Vector3.ZERO
+	behavior = "stationary"
+	immune = false
+	spin_rate = 0.0
+	defense = 4
+	_rush_recovery = 3.0
+	status_text = "Guard shattered - strike now!"
+	model.boss_pose("stun", 3.0)
+	pulse_glow(2.0, 0.5)
+
+
+func _stop_rush() -> void:
+	_rush_left = 0.0
+	_rush_recovery = 0.0
+	_rush_contacts.clear()
+	_charge.clear()
+	scripted_move = Vector3.ZERO
+	face_override = Vector3.ZERO
+	immune = false
+	_clear_rush_passage()
+	_rolling_collision(false)
+	if is_instance_valid(_rush_ward): _rush_ward.queue_free()
+	_rush_ward = null
+	if is_instance_valid(model): model.show()
+
+
+func _charge_contact(player, contact: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if now - int(_rush_contacts.get(player, -2000)) < 1000: return
+	_rush_contacts[player] = now
+	super._charge_contact(player, contact)
+	var side: Vector3 = player.global_position - global_position
+	side.y = 0.0
+	if side.length_squared() < 0.01: side = _charge.dir.cross(Vector3.UP)
+	player.knockback(side.normalized() * 7.0)
+
+
+func _clear_rush_passage() -> void:
+	for body in _rush_passage:
+		if is_instance_valid(body): remove_collision_exception_with(body)
+	_rush_passage.clear()
+
+
+func _physics_process(delta: float) -> void:
+	if not mirror and is_charging():
+		for player in players():
+			if player is PhysicsBody3D and player not in _rush_passage:
+				add_collision_exception_with(player)
+				_rush_passage.append(player)
+	super._physics_process(delta)
+	if not mirror and not is_charging(): _clear_rush_passage()
+	# Immune and the status text are already in the boss snapshot: every
+	# client draws the same guard without inventing another network message.
+	var guarded := immune and status_text.begins_with("Prism rolling") and state == State.ACTIVE
+	_rolling_collision(guarded)
+	if guarded and BinbunFX.shows():
+		if not is_instance_valid(_rush_ward):
+			_rush_ward = BossRushWard.make(self, RUSH_RADIUS)
+		model.hide()
+	elif is_instance_valid(_rush_ward):
+		_rush_ward.queue_free()
+		_rush_ward = null
+		model.show()
+
+
+func _conduit_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 1.5
+	return material
+
+
+func _rolling_collision(rolling: bool) -> void:
+	if not is_instance_valid(_collider): return
+	if rolling:
+		if _rush_sphere == null:
+			_rush_sphere = SphereShape3D.new()
+			_rush_sphere.radius = RUSH_RADIUS
+		if _collider.shape != _rush_sphere:
+			_collider.shape = _rush_sphere
+			_collider.position.y = RUSH_RADIUS
+	elif _collider.shape == _rush_sphere and _rush_sphere != null:
+		_collider.shape = _body_shape
+		_collider.position.y = (_body_shape as CapsuleShape3D).height * 0.5

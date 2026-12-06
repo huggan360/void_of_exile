@@ -11,7 +11,7 @@ extends Node3D
 
 const LIFE := 10.0
 const ORBIT := 4.2
-const SCALE := 0.55
+const SCALE := 0.4
 const BREATH_EVERY := 1.3
 const REACH := 11.0
 
@@ -64,9 +64,9 @@ func _ready() -> void:
 	light.omni_range = 7.0
 	light.position.y = 1.0
 	_glide.add_child(light)
-	var trail := GearFX._motes(_glow, 70, 1.6, Vector3(0, 0.2, 0), 0.8, 0.09)
-	trail.position.y = 0.6
-	_glide.add_child(trail)
+	var trail := SpiritWake.new()
+	trail.target = _glide
+	add_child(trail)
 	_glide.scale = Vector3.ONE * 0.01
 
 

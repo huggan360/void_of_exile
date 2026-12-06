@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bmbbrcqe68h5g"]
 
-[ext_resource type="Script" uid="uid://bfqeh4bs51117" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/script/VFXDarkVortexBB.gd" id="1_at22f"]
-[ext_resource type="Shader" uid="uid://wqs6la7qtf8v" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/dark_vortex.gdshader" id="1_vwh8n"]
-[ext_resource type="Shader" uid="uid://cjb1tqvvsl8wx" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/area_dark.gdshader" id="2_o06rl"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="3_o06rl"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/script/VFXDarkVortexBB.gd" id="1_at22f"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/dark_vortex.gdshader" id="1_vwh8n"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/area_dark.gdshader" id="2_o06rl"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="3_o06rl"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_excg5"]
 seed = 3

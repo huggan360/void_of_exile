@@ -19,6 +19,7 @@ var prefab: ObstacleLibrary.Prefab
 var biome: BiomeDef
 var hp := 1
 var indestructible := false
+var torch_post := false
 ## Online: true while applying another player's hit (it isn't sent back).
 var net_remote := false
 
@@ -30,6 +31,7 @@ func setup(p_id: String, p_prefab: ObstacleLibrary.Prefab, p_biome: BiomeDef,
 		p_indestructible := false) -> Obstacle:
 	obstacle_id = p_id
 	prefab = p_prefab
+	torch_post = prefab.prefab_name == "lamppost"
 	biome = p_biome
 	hp = prefab.hp * HP_PER_SIZE
 	indestructible = p_indestructible
@@ -40,7 +42,12 @@ func _ready() -> void:
 	collision_layer = Player.OBSTACLE_LAYER  # so the camera doesn't dodge trees
 	add_child(_visual)
 	# The dedicated server never draws: collision only, no meshes or lights.
-	var drawn := not Net.is_server()
+	var drawn := not Net.is_server() and not torch_post
+	if torch_post and not Net.is_server():
+		var torch := TorchPost.new()
+		torch.palette = TorchPost.for_biome(biome)
+		torch.height = prefab.height
+		_visual.add_child(torch)
 	var meshes: Array = prefab.meshes_for(biome) if drawn else [null, null]
 	for i in 2:
 		if meshes[i] == null:

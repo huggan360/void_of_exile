@@ -77,6 +77,8 @@ var gear := Items.starting_gear()
 var backpack: Array = []
 ## Strapped on a Backpack: the extra rows last until the character dies.
 var has_backpack := false
+## Temporary source-server review inventory. Ordinary characters keep normal capacity.
+var test_backpack_size := 0
 ## Consumables ready to use with F and G.
 var quick: Array = [null, null]
 
@@ -551,7 +553,7 @@ func to_data() -> Dictionary:
 		gear_data[slot] = _item_data(gear[slot])
 	return {
 		version = 1, class_id = class_id, home = home, travel = travel.duplicate(true), level = level, xp = xp, hp = hp, mp = mp,
-		base = base.duplicate(), base_hp = base_hp, base_mp = base_mp, has_backpack = has_backpack,
+		base = base.duplicate(), base_hp = base_hp, base_mp = base_mp, has_backpack = has_backpack, test_backpack_size = test_backpack_size,
 		gear = gear_data, backpack = backpack.map(_item_data), quick = quick.map(_item_data),
 	}
 
@@ -587,7 +589,8 @@ func _load_data(data: Dictionary) -> void:
 	base_hp = clampi(int(data.get("base_hp", base_hp)), 1, stat_max("hp"))
 	base_mp = clampi(int(data.get("base_mp", base_mp)), 0, stat_max("mp"))
 	has_backpack = bool(data.get("has_backpack", false))
-	backpack.resize(BACKPACK_SIZE + (BACKPACK_UPGRADE if has_backpack else 0))
+	test_backpack_size = clampi(int(data.get("test_backpack_size",0)),0,128)
+	backpack.resize(maxi(BACKPACK_SIZE + (BACKPACK_UPGRADE if has_backpack else 0),test_backpack_size))
 	backpack.fill(null)
 	var saved_gear: Dictionary = data.get("gear", {})
 	for slot in GEAR_SLOTS:
@@ -628,6 +631,7 @@ func purge_story_items(include_keys := false) -> Array[Item]:
 
 ## A brand new character of its class: level 1, starting gear, nothing carried.
 func reset() -> void:
+	test_backpack_size = 0
 	buffs.clear()
 	travel = {}
 	var def := PlayerClasses.get_def(class_id)

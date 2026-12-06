@@ -32,6 +32,12 @@ static func make(path: String) -> Node3D:
 	for child in node.get_children():
 		if child is GeometryInstance3D and (child as GeometryInstance3D).material_override:
 			(child as GeometryInstance3D).material_override = (child as GeometryInstance3D).material_override.duplicate()
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh:
+			(child as MeshInstance3D).mesh = (child as MeshInstance3D).mesh.duplicate()
+		if child is GPUParticles3D and (child as GPUParticles3D).process_material:
+			(child as GPUParticles3D).process_material = (child as GPUParticles3D).process_material.duplicate()
+		if child is GPUParticles3D and (child as GPUParticles3D).draw_pass_1:
+			(child as GPUParticles3D).draw_pass_1 = (child as GPUParticles3D).draw_pass_1.duplicate()
 	if "materials" in node: node.set("materials", [] as Array[ShaderMaterial])
 	return node
 

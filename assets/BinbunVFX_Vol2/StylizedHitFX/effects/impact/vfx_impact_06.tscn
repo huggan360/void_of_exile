@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://btfy3vthph187"]
 
-[ext_resource type="Script" uid="uid://cmpof68vvmhk2" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/script/VFXImpactBB.gd" id="1_bif8b"]
-[ext_resource type="Shader" uid="uid://c3vn75lshe3xo" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_slash.gdshader" id="1_j73k7"]
-[ext_resource type="Shader" uid="uid://8mnb5nsi3n2" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_sphere.gdshader" id="2_bif8b"]
-[ext_resource type="Shader" uid="uid://bssccbrmdo0rm" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_core.gdshader" id="3_laku4"]
-[ext_resource type="Shader" uid="uid://ddaykxb1ucbsl" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/glow.gdshader" id="4_wyw1r"]
-[ext_resource type="Shader" uid="uid://cmenxmyastg5h" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/spiral_dust.gdshader" id="5_qqp4u"]
-[ext_resource type="Shader" uid="uid://dkenjalb0a7f6" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/streaks.gdshader" id="6_s0l6a"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="7_4dmv1"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/script/VFXImpactBB.gd" id="1_bif8b"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_slash.gdshader" id="1_j73k7"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_sphere.gdshader" id="2_bif8b"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/impact_core.gdshader" id="3_laku4"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/glow.gdshader" id="4_wyw1r"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/spiral_dust.gdshader" id="5_qqp4u"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/streaks.gdshader" id="6_s0l6a"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="7_4dmv1"]
 
 [sub_resource type="Animation" id="Animation_ip3vt"]
 length = 0.001

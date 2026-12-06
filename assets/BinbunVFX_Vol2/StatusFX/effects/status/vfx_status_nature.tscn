@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://vh7v7skevluo"]
 
-[ext_resource type="Script" uid="uid://bibs4yxcfq6b4" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_ev5ic"]
-[ext_resource type="Shader" uid="uid://mfsasawk6uxn" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_ev5ic"]
-[ext_resource type="Shader" uid="uid://c5674yw0qj5md" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/texture_particle.gdshader" id="2_wuiis"]
-[ext_resource type="Texture2D" uid="uid://dqej31fxuynkd" path="res://assets/BinbunVFX_Vol2/StatusFX/icons/leaf.png" id="3_wuiis"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/StatusFX/script/VFXStatusBB.gd" id="1_ev5ic"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/aura_particle.gdshader" id="2_ev5ic"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StatusFX/shader/texture_particle.gdshader" id="2_wuiis"]
+[ext_resource type="Texture2D" path="res://assets/BinbunVFX_Vol2/StatusFX/icons/leaf.png" id="3_wuiis"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_ev5ic"]
 noise_type = 2

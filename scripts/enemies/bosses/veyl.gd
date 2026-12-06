@@ -449,7 +449,7 @@ func _lightning_tick(delta: float) -> void:
 	_lightning = randf_range(1.6, 2.6) / _tempo
 	var r := room_radius()
 	var at := ring_point(randf() * TAU, sqrt(randf()) * (r - 2.0))
-	hazards.circle(at, 2.0, 0.8, Vector2i(170, 210), SKY)
+	hazards.circle(at, 2.0, 0.8, Vector2i(170, 210), SKY, {fx = "electric"})
 	_lightning_count += 1
 	if phase >= 8 and _lightning_count % 3 == 0:
 		var a := ring_point(randf() * TAU, r - 1.0)

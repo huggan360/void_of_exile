@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://dow3u6lnrqqio"]
 
-[ext_resource type="Script" uid="uid://bwyvxyekjghix" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/script/VFXElementalProjectileBB.gd" id="1_b5lxf"]
-[ext_resource type="Shader" uid="uid://dcd0atk42jpsx" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_core.gdshader" id="2_vq473"]
-[ext_resource type="Shader" uid="uid://kvpd2pe0cx6i" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_tail.gdshader" id="3_85c2g"]
-[ext_resource type="Shader" uid="uid://c5etpnne8apgr" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_streaks.gdshader" id="4_h78p2"]
-[ext_resource type="Shader" uid="uid://pbpcjxgcjbh0" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_particles.gdshader" id="5_plon3"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_7ym16"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/script/VFXElementalProjectileBB.gd" id="1_b5lxf"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_core.gdshader" id="2_vq473"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_tail.gdshader" id="3_85c2g"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_streaks.gdshader" id="4_h78p2"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElementalMagicFX/shader/projectile_particles.gdshader" id="5_plon3"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_7ym16"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_fkh1n"]
 noise_type = 2

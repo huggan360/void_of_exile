@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://doa4a0a7tdj8x"]
 
-[ext_resource type="Script" uid="uid://8osc0nd6m8n7" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_w7yvm"]
-[ext_resource type="Shader" uid="uid://4sali0d7rugj" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="2_gffbe"]
-[ext_resource type="Shader" uid="uid://cieprp7qjo135" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_shell.gdshader" id="3_ahdjt"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_w7yvm"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="2_gffbe"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_shell.gdshader" id="3_ahdjt"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_impk2"]
 noise_type = 2

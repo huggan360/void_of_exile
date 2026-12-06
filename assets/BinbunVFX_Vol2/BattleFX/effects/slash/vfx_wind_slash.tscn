@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://dgn7ems3aj7bi"]
 
-[ext_resource type="Shader" uid="uid://cmtqdmo1ws1kp" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/slash.gdshader" id="1_2gujl"]
-[ext_resource type="Script" uid="uid://skjeqp2xi15j" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleSlash.gd" id="1_ilr8t"]
-[ext_resource type="Shader" uid="uid://4q44chonwcdf" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/attack_particles.gdshader" id="2_ilr8t"]
-[ext_resource type="Texture2D" uid="uid://c1lnpjelt0a21" path="res://assets/BinbunVFX_Vol2/BattleFX/icons/leaf.png" id="3_3sdqi"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/slash.gdshader" id="1_2gujl"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleSlash.gd" id="1_ilr8t"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/attack_particles.gdshader" id="2_ilr8t"]
+[ext_resource type="Texture2D" path="res://assets/BinbunVFX_Vol2/BattleFX/icons/leaf.png" id="3_3sdqi"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_impk2"]
 noise_type = 2

@@ -401,6 +401,13 @@ func _physics_step(delta: float) -> void:
 				hill = not is_nan(ground) and ground>level-0.3
 			to.y = level + (s.start_y - s.shot_y) * drop * drop
 			if s.attack.has("bowl"): to.y += _bowl_floor(s.attack.bowl, to) - _bowl_floor(s.attack.bowl, s.origin)
+		var sanctuary := SpellSanctuary.intercept(self, from, to, s.origin)
+		if not sanctuary.is_empty():
+			s.pos = sanctuary.position
+			s.node.global_position = s.pos
+			s.blocked = true
+			s.travelled = s.range
+			continue
 		var query := PhysicsRayQueryParameters3D.create(from, to, (0 if riding else Player.TERRAIN_LAYER) | Player.OBSTACLE_LAYER)
 		query.exclude = excluded
 		var t_ray := Time.get_ticks_usec() if FrameTrace.enabled else 0
@@ -802,6 +809,14 @@ func _lob_step(s: Dictionary, delta: float) -> void:
 	var start: Vector3 = s.origin
 	var land: Vector3 = s.lob_land
 	var pos: Vector3 = start.lerp(land + Vector3.UP * 0.4, t) + Vector3.UP * 4.0 * float(s.lob_height) * t * (1.0 - t)
+	var sanctuary := SpellSanctuary.intercept(self, s.pos, pos, s.origin)
+	if not sanctuary.is_empty():
+		s.pos = sanctuary.position
+		s.node.global_position = s.pos
+		s.blocked = true
+		s.travelled = s.range
+		if is_instance_valid(s.get("lob_warn")): s.lob_warn.queue_free()
+		return
 	s.pos = pos
 	s.node.global_position = pos
 	s.node.rotate_object_local(Vector3.RIGHT, delta * 8.0)

@@ -54,6 +54,8 @@ func circle(pos: Vector3, radius: float, warn: float, damage: Vector2i, color: C
 			opts.has("patch"))
 	add_child(h.node)
 	h.node.global_position = pos + Vector3.UP * FLOOR_LIFT
+	if not opts.get("visual", false):
+		BattleFX.warning(h.node, radius, color, _effect_style(opts))
 	_net_depth -= 1
 	_send("circle", sent, h, 3)
 	return h
@@ -78,6 +80,8 @@ func lane(center: Vector3, dir: Vector3, length: float, width: float, warn: floa
 	add_child(h.node)
 	h.node.global_position = center + Vector3.UP * FLOOR_LIFT
 	h.node.look_at(h.node.global_position + h.dir)
+	if opts.has("charge_fx"):
+		BattleFX.charge(h.node, center - h.dir * length * 0.5, color, str(opts.charge_fx), 0.8)
 	_net_depth -= 1
 	_send("lane", sent, h, 6)
 	return h
@@ -195,6 +199,10 @@ func _warn_look(h: Dictionary, k: float, now: float) -> void:
 	(h.node as HazardLook).warn(k)
 
 
+func _effect_style(opts: Dictionary) -> String:
+	return str(opts.get("fx", BattleFX.theme(boss.def.id) if is_instance_valid(boss) else ""))
+
+
 func _activate(h: Dictionary) -> void:
 	match h.kind:
 		"circle":
@@ -207,6 +215,9 @@ func _activate(h: Dictionary) -> void:
 			_sound("hazard.strike", h.pos)
 			# Lanes that hurt nobody themselves only mark another attack's path: no laser.
 			(h.node as HazardLook).fire(h.active, h.damage != Vector2i.ZERO)
+			if h.damage != Vector2i.ZERO and _effect_style(h.opts) == "electric":
+				var start: Vector3 = h.pos - h.dir * h.length * 0.5 + Vector3.UP * 1.1
+				BattleFX.bolt(self, start, start + h.dir * h.length, h.color)
 			if h.active <= 0.0:
 				h.node.queue_free()
 				_hazards.erase(h)
@@ -220,6 +231,7 @@ func _erupt(h: Dictionary) -> void:
 		if Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length() < h.radius + EnemyBullets.PLAYER_RADIUS * 0.6:
 			_hurt(p, h, Time.get_ticks_msec() / 1000.0, 0.0)
 	HazardLook.blast(self, pos, h.radius, h.color, h.opts.get("spikes", false))
+	BattleFX.erupt(self, pos, h.radius, h.color, _effect_style(h.opts))
 	_sound("hazard.slam", pos)
 	CameraShake.shake_at(pos, SHAKE, 10.0)
 	h.node.queue_free()
@@ -254,6 +266,8 @@ func _damage_area(h: Dictionary, now: float) -> void:
 
 
 func _hurt(p: Node3D, h: Dictionary, now: float, tick: float) -> void:
+	var source: Vector3 = h.pos - h.dir * h.length * 0.5 + Vector3.UP * 1.1 if h.kind == "lane" else (boss.global_position + Vector3.UP * 1.2 if is_instance_valid(boss) else h.pos)
+	if not SpellSanctuary.intercept(self, source, p.global_position + Vector3.UP * 0.9, source).is_empty(): return
 	if not _last_hit.has(h.group):
 		_last_hit[h.group] = {}
 	var last: float = _last_hit[h.group].get(p, -100.0)

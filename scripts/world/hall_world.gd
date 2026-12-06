@@ -103,7 +103,13 @@ func _ready() -> void:
 	if has_node("StreetFurniture"):
 		for prop in $StreetFurniture.get_children():
 			if str(prop.name).begins_with("Lantern"):
-				_practical_light(prop.position + Vector3(0, 3.3, 0), Color("ffb965"), 1.25, 8.0)
+				# Hide only artwork: retain the lantern's collision footprint.
+				for mesh in prop.find_children("*", "GeometryInstance3D", true, false):
+					(mesh as GeometryInstance3D).hide()
+				var torch := TorchPost.new()
+				torch.height = 3.3
+				torch.palette = "holy" if int(str(prop.name).trim_prefix("Lantern")) % 4 == 0 else "fire"
+				prop.add_child(torch)
 	if has_node("Fountain"):
 		_map_fountain = Vector2($Fountain.position.x, $Fountain.position.z)
 		_practical_light($Fountain.position + Vector3(0, 4.5, 0), Color("65dccc"), 0.95, 10.0)

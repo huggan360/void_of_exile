@@ -22,7 +22,7 @@ const BRIDGEHEAD := Vector3(0, 0, 103)
 const LOOP := [Vector2(-125, -125), Vector2(125, -125), Vector2(125, 112), Vector2(-125, 112)]
 const ROAD_HALF := 2.5
 ## Where players land, dealt round-robin (north, west, east, south).
-const SPAWNS := [Vector3(0, 0, -152), Vector3(-160, 0, -58), Vector3(160, 0, -58), Vector3(0, 0, 134)]
+const SPAWNS := [Vector3(-150, 0, -145), Vector3(150, 0, -145), Vector3(-150, 0, 145), Vector3(150, 0, 145)]
 ## Warband camps: where they muster, the road they march, and how long they wait.
 const BANDS := [
 	{name = "the Northwest Band", at = Vector3(-152, 0, -152), delay = 0.0,
@@ -50,6 +50,10 @@ static func road_distance(x: float, z: float) -> float:
 	for i in LOOP.size():
 		best = minf(best, _segment(p, LOOP[i], LOOP[(i + 1) % LOOP.size()]))
 	best = minf(best, _segment(p, Vector2(0, 112), Vector2(BRIDGEHEAD.x, BRIDGEHEAD.z)))
+	for spawn: Vector3 in SPAWNS:
+		var at := Vector2(spawn.x, spawn.z)
+		var road := Vector2(signf(spawn.x)*125.0, -125.0 if spawn.z<0 else 112.0)
+		best = minf(best, _segment(p,at,road))
 	for band: Dictionary in BANDS:
 		var start := Vector2(band.at.x, band.at.z)
 		var first: Vector3 = band.route[0]
@@ -84,22 +88,8 @@ static func floor_brushes() -> Array[Dictionary]:
 	for r in pieces:
 		out.append({bounds = AABB(Vector3(r.position.x, -16, r.position.y), Vector3(r.size.x, 15, r.size.y)), block = FILL_BLOCK, checker = false})
 		out.append({bounds = AABB(Vector3(r.position.x, -1, r.position.y), Vector3(r.size.x, 1, r.size.y)), block = FLOOR_BLOCK, checker = false, walk = true})
-	# The ring road and the spurs from the warband camps, one metre squares.
-	var road := {}
-	for zi in range(-int(EDGE), int(EDGE)):
-		for xi in range(-int(EDGE), int(EDGE)):
-			if not in_woods(xi + 0.5, zi + 0.5): continue
-			if road_distance(xi + 0.5, zi + 0.5) <= ROAD_HALF: road[Vector2i(xi, zi)] = true
-	# Merge runs along x into strips (fewer brushes for the bake).
-	for zi in range(-int(EDGE), int(EDGE)):
-		var xi := -int(EDGE)
-		while xi < int(EDGE):
-			if not road.has(Vector2i(xi, zi)):
-				xi += 1
-				continue
-			var start := xi
-			while road.has(Vector2i(xi, zi)): xi += 1
-			out.append({bounds = AABB(Vector3(start, -1, zi), Vector3(xi - start, 1, 1)), block = ROAD_BLOCK, checker = false})
+	# Roads are already painted by CastleFineGenerator._surface(). They do
+	# not need a second 384x384 scan or hundreds of navigation brushes.
 	# The ash cliff that closes the woods.
 	for side: Array in [[Vector3(-EDGE, -16, -EDGE), Vector3(CLIFF, 30, EDGE * 2)], [Vector3(EDGE - CLIFF, -16, -EDGE), Vector3(CLIFF, 30, EDGE * 2)],
 			[Vector3(-EDGE, -16, -EDGE), Vector3(EDGE * 2, 30, CLIFF)], [Vector3(-EDGE, -16, EDGE - CLIFF), Vector3(EDGE * 2, 30, CLIFF)]]:

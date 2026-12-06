@@ -22,6 +22,9 @@ func _init() -> void:
 	half_extent = 192
 
 func prepare_load() -> void:
+	if not cinematic_stage:
+		_remake_surfaces()
+		return
 	# The fog heightmap needs the detached scene's walk surfaces before ready.
 	for node in $Architecture.get_children():
 		if node is Brush and node.walk_surface and node.mesh is BoxMesh:
@@ -62,6 +65,9 @@ func _ready() -> void:
 	if global_position.y < -200.0: cinematic_stage = true
 	var fine_brushes: Array = []
 	var playable := not cinematic_stage
+	if playable:
+		_build_playable_remake()
+		return
 	if playable:
 		# The Ashwood is walkable in play (CastleWoods): its floor goes under the scene.
 		for brush: Dictionary in CastleWoods.floor_brushes():
@@ -128,10 +134,10 @@ func _add_fine_terrain(brushes: Array, trees: Array, with_woods: bool) -> void:
 	var r := ceili(196.0 * f / 32.0) * 32
 	# The castle is the same every time: after the first visit its voxels load
 	# from disk (TerrainCache) instead of being generated again.
-	var cache := "" if Net.is_server() else ("castle_play" if with_woods else "castle_stage")
+	var cache := "" if Net.is_server() else ("castle_remake_v2" if with_woods else "castle_stage")
 	_add_terrain(CastleFineGenerator.new(brushes, trees if not Net.is_server() else [], with_woods),
 		AABB(Vector3(-r, -192, -r), Vector3(r * 2, 448, r * 2)), cache,
-		[scene_file_path, "res://scripts/world/castle_woods.gd", "res://scripts/world/castle_world.gd",
+		[scene_file_path, "res://scripts/world/castle_woods.gd", "res://scripts/world/castle_layout.gd", "res://scripts/world/castle_world.gd",
 			"res://scripts/world/surface/surface_blocks.gd", "res://props/castle/castle_prop.gd"], SurfaceBlocks.mesher())
 	terrain.scale = Vector3.ONE / f
 	terrain.mesh_block_size = 32
@@ -241,3 +247,75 @@ func _bind_client() -> void:
 	if Net.is_client() and Net.client.world == self:
 		Net.client.director = enemy_director
 		enemy_director.setup(Net.client.player, Net.client.bullets, [], {})
+
+
+func _remake_surfaces() -> void:
+	_surfaces.clear()
+	_solids.clear()
+	for brush: Dictionary in CastleWoods.floor_brushes() + CastleLayout.brushes():
+		if brush.get("walk", false): _surfaces.append({bounds=brush.bounds,checker=brush.get("checker",false),block=brush.block})
+		elif brush.get("solid", false) or not str(brush.get("name", "")).is_empty(): _solids.append(brush.bounds)
+
+
+func _build_playable_remake() -> void:
+	_remake_surfaces()
+	for prop in $Props.get_children(): prop.queue_free()
+	spawn_point = CastleWoods.SPAWNS[0]
+	_add_fine_terrain(CastleLayout.brushes(), CastleLayout.trees(), true)
+	# Gameplay collision is the same fixed layout as navigation. Streaming
+	# decorative quarter-metre voxels must never open holes under a player.
+	terrain.generate_collisions = false
+	_build_stable_shell()
+	terrain.set_meta("static_collision_ready",true)
+	_dress_woods()
+	# Warm pools of fire mark the playable approach, without hiding its route.
+	for side: float in [-1.0,1.0]:
+		for z in [104.0,74.0,48.0,25.0,3.0,-24.0,-45.0,-70.0]:
+			var torch := TorchPost.new()
+			torch.height = 3.2
+			add_child(torch)
+			torch.position = Vector3(side * (4.8 if z > 45 else 10.0),0,z)
+	enemy_director = EnemyDirector.new()
+	enemy_director.world = self
+	enemy_director.realm_id = realm_id
+	enemy_director.remote = Net.is_client()
+	add_child(enemy_director)
+	encounter = preload("res://scripts/world/castle_encounter.gd").new()
+	encounter.world = self
+	add_child(encounter)
+	_bind_client.call_deferred()
+
+
+func _build_stable_shell() -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Player.TERRAIN_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("343441")
+	stone.roughness = 0.95
+	var ash := StandardMaterial3D.new()
+	ash.albedo_color = Color("302a29")
+	ash.roughness = 1.0
+	var boxes: Array = []
+	for brush: Dictionary in CastleLayout.brushes(): boxes.append(brush.bounds)
+	for brush: Dictionary in CastleWoods.floor_brushes():
+		if brush.get("walk",false) or brush.get("solid",false): boxes.append(brush.bounds)
+	for bounds: AABB in boxes:
+		var shape := CollisionShape3D.new()
+		var solid := BoxShape3D.new()
+		solid.size = bounds.size
+		shape.shape = solid
+		shape.position = bounds.get_center()
+		body.add_child(shape)
+		if Net.is_server(): continue
+		# An inset low-detail shell keeps distant architecture and ground
+		# continuous while the decorative terrain loads around the player.
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = (bounds.size - Vector3.ONE * 0.05).max(Vector3.ONE * 0.02)
+		mesh.mesh = box
+		mesh.position = bounds.get_center()
+		mesh.material_override = ash if absf(bounds.position.x)>90 or bounds.position.z>96 else stone
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)

@@ -70,13 +70,15 @@ func _ready() -> void:
 		config.test_mode = true
 		# --max-character: maxed and invincible; --full-bosses keeps the real boss health.
 		config.test_max_character = args.has("max-character")
+		config.test_combat = args.has("combat-test")
+		if config.test_combat: GameServer.debug_godmode = false
 		if not args.has("full-bosses"):
 			for id in Enemies.all_ids():
 				var def := Enemies.get_def(id)
 				if def is BossDef:
 					def.hp = 3000
 					(def as BossDef).shell_hp = 300
-		print("[server] TEST MODE: godmode, full kits, no saving, %s bosses" % ("full" if args.has("full-bosses") else "weak"))
+		print("[server] TEST MODE: %s, full kits, no saving, %s bosses" % ["real combat" if config.test_combat else "godmode", "full" if args.has("full-bosses") else "weak"])
 	print("[server] config: %s  data: %s" % [config.dir, config.data_dir()])
 	var started := Time.get_ticks_msec()
 	for id in Enemies.all_ids():

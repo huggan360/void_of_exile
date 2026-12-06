@@ -747,14 +747,14 @@ static func shot(style: String, color: Color, damage: Vector2i, speed: float, ra
 ## Charges along `dir` for up to `distance` meters at `speed`, hitting each
 ## player it touches once (knocked aside, not flung far). Stops at walls or
 ## the edge of the stronghold apron. on_done runs when it stops.
-func start_charge(dir: Vector3, distance: float, speed: float, damage: Vector2i, on_done: Callable) -> void:
+func start_charge(dir: Vector3, distance: float, speed: float, damage: Vector2i, on_done: Callable, contact_radius := -1.0) -> void:
 	if director.world is DungeonWorld:
 		var mult: float = director.world.definition.enemy_damage_multiplier
 		damage = Vector2i(roundi(damage.x * mult), roundi(damage.y * mult))
 	dir.y = 0.0
 	dir = dir.normalized()
 	GameAudio.emit_from("boss_impact", self, {source_id = encounter_id, cooldown = 0.25, max_distance = 64.0})
-	_charge = {dir = dir, left = distance, damage = damage, hits = [], done = on_done, stuck = 0.0}
+	_charge = {dir = dir, left = distance, damage = damage, hits = [], done = on_done, stuck = 0.0, contact_radius = contact_radius}
 	behavior = "scripted"
 	move_speed = speed
 	scripted_move = dir
@@ -771,7 +771,8 @@ func _update_charge(before: Vector3, delta: float) -> void:
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_charge.left -= moved
 	_charge.stuck = _charge.stuck + delta if moved < move_speed * delta * 0.3 else 0.0
-	var reach := def.hit_radius * def.model_scale + EnemyBullets.PLAYER_RADIUS + 0.3
+	var body_radius := float(_charge.get("contact_radius", -1.0))
+	var reach := (body_radius if body_radius > 0.0 else def.hit_radius * def.model_scale) + EnemyBullets.PLAYER_RADIUS + 0.3
 	for p in players():
 		if p in _charge.hits:
 			continue

@@ -7,20 +7,24 @@ extends Node3D
 ## defence while they stand in it). Visual here; the ward is the server's.
 
 const RADIUS := 4.5
-const DURATION := 8.0
+const DURATION := 5.6
+const COST := 300
+static var active: Array[SpellSanctuary] = []
 
 var _material: ShaderMaterial
 var _age := 0.0
 
 
 static func raise(parent: Node3D, at: Vector3) -> void:
-	if Net.is_server() or not is_instance_valid(parent) or not parent.is_inside_tree(): return
+	if not is_instance_valid(parent) or not parent.is_inside_tree(): return
 	var dome := SpellSanctuary.new()
 	parent.add_child(dome)
 	dome.global_position = at
 
 
 func _ready() -> void:
+	active.append(self)
+	if Net.is_server(): return
 	var sphere := SphereMesh.new()
 	sphere.radius = RADIUS
 	sphere.height = RADIUS
@@ -60,5 +64,40 @@ func _process(delta: float) -> void:
 	_age += delta
 	var rise := clampf(_age / 0.6, 0.0, 1.0)
 	var fall := clampf((DURATION - _age) / 0.6, 0.0, 1.0)
-	_material.set_shader_parameter("reveal", ease(minf(rise, fall), 0.4) * 1.05)
+	if _material: _material.set_shader_parameter("reveal", ease(minf(rise, fall), 0.4) * 1.05)
 	if _age >= DURATION: queue_free()
+
+
+func _exit_tree() -> void:
+	active.erase(self)
+
+
+## Swept entry into the upper half sphere. Shots created inside are never
+## intercepted, even after leaving it. A projectile that crosses the entire
+## dome in one frame still meets its entry surface.
+static func entry_fraction(from: Vector3, to: Vector3, origin: Vector3, center: Vector3, radius := RADIUS) -> float:
+	if origin.distance_squared_to(center) < radius * radius: return -1.0
+	var delta := to - from
+	var offset := from - center
+	var a := delta.length_squared()
+	if a < 0.000001: return -1.0
+	var b := 2.0 * offset.dot(delta)
+	var c := offset.length_squared() - radius * radius
+	var discriminant := b * b - 4.0 * a * c
+	if discriminant < 0.0: return -1.0
+	var t := (-b - sqrt(discriminant)) / (2.0 * a)
+	if t < 0.0 or t > 1.0 or from.lerp(to, t).y < center.y: return -1.0
+	return t
+
+
+static func intercept(context: Node3D, from: Vector3, to: Vector3, origin: Vector3) -> Dictionary:
+	var hit := {}
+	var best := INF
+	for dome in active:
+		if not is_instance_valid(dome) or not dome.is_inside_tree() or dome._age >= DURATION: continue
+		if dome.get_world_3d() != context.get_world_3d(): continue
+		var t := entry_fraction(from, to, origin, dome.global_position)
+		if t >= 0.0 and t < best:
+			best = t
+			hit = {position = from.lerp(to, t)}
+	return hit

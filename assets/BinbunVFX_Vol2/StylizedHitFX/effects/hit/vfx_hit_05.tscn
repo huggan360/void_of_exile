@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://5yqj8nl3yqkg"]
 
-[ext_resource type="Script" uid="uid://cmpof68vvmhk2" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/script/VFXImpactBB.gd" id="1_17res"]
-[ext_resource type="Shader" uid="uid://ddaykxb1ucbsl" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/glow.gdshader" id="2_idtyw"]
-[ext_resource type="Shader" uid="uid://dkenjalb0a7f6" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/streaks.gdshader" id="3_exwci"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="4_8b8gw"]
-[ext_resource type="Shader" uid="uid://bndvdknhjeps4" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/four_point_star.gdshader" id="5_u8wla"]
-[ext_resource type="Shader" uid="uid://cmenxmyastg5h" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/spiral_dust.gdshader" id="6_4xr76"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/script/VFXImpactBB.gd" id="1_17res"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/glow.gdshader" id="2_idtyw"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/streaks.gdshader" id="3_exwci"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="4_8b8gw"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/four_point_star.gdshader" id="5_u8wla"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/StylizedHitFX/shader/spiral_dust.gdshader" id="6_4xr76"]
 
 [sub_resource type="Animation" id="Animation_67uww"]
 length = 0.001

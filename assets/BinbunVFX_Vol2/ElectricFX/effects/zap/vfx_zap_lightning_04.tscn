@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://bfoe1qntnng7l"]
 
-[ext_resource type="Shader" uid="uid://bmdn80rdevieo" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/zap.gdshader" id="1_r85j3"]
-[ext_resource type="Script" uid="uid://5f8v030u8mue" path="res://assets/BinbunVFX_Vol2/ElectricFX/script/VFXZapBB.gd" id="1_y1vg3"]
-[ext_resource type="Shader" uid="uid://dbtguc2evckg" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/ground_impact.gdshader" id="2_y1vg3"]
-[ext_resource type="Shader" uid="uid://ctd428sue72d1" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/impact_sphere.gdshader" id="3_8u1ir"]
-[ext_resource type="Shader" uid="uid://bt8ikxmlrtvep" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/glow.gdshader" id="4_de5xk"]
-[ext_resource type="Shader" uid="uid://8g4tkfpq3j02" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/ground_streaks.gdshader" id="5_l4ix6"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_q2cgp"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/zap.gdshader" id="1_r85j3"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/ElectricFX/script/VFXZapBB.gd" id="1_y1vg3"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/ground_impact.gdshader" id="2_y1vg3"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/impact_sphere.gdshader" id="3_8u1ir"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/glow.gdshader" id="4_de5xk"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/ground_streaks.gdshader" id="5_l4ix6"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_q2cgp"]
 
 [sub_resource type="Gradient" id="Gradient_y1vg3"]
 

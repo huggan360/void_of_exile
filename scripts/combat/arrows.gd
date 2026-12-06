@@ -119,6 +119,13 @@ func _physics_step(delta: float) -> void:
 		var from: Vector3 = s.node.global_position
 		s.travelled = minf(s.range, s.travelled + s.speed * delta)
 		var to := _position_at(s, s.travelled)
+		var sanctuary := SpellSanctuary.intercept(self, from, to, s.origin)
+		if not sanctuary.is_empty():
+			s.node.global_position = sanctuary.position
+			s.travelled = s.range
+			s.life = 0.0
+			s.stuck = true
+			continue
 		var cone_radius := 0.0
 		if s.cone_deg > 0.0:
 			cone_radius = maxf(0.15, s.travelled * tan(deg_to_rad(s.cone_deg * 0.5)))

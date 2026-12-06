@@ -71,6 +71,13 @@ func _ready() -> void:
 	_mesh.position.y = 0.9
 	add_child(_mesh)
 	_material.set_shader_parameter("darkness", SpellFX.style(spell).darkness)
+	var family: String = SpellFX.ward(spell).family
+	var icon := SpellFX.icon_colors(spell)
+	var coverage: float = {"fire": 0.97, "dark": 0.88, "frost": 0.6, "nature": 0.85, "tech": 0.9, "metal": 0.95, "storm": 0.55, "holy": 0.5}.get(family, 0.0)
+	_material.set_shader_parameter("surface_amount", coverage)
+	_material.set_shader_parameter("surface_kind", {"fire": 1, "frost": 2, "dark": 3, "tech": 4, "metal": 4}.get(family, 0))
+	_material.set_shader_parameter("surface_color", icon[0])
+	_material.set_shader_parameter("surface_accent", icon[1])
 	if spell.id not in SpellActions.WAVES: _sparks = SpellFX.edge_motes(spell)
 	for p in _sparks:
 		p.position.y = 0.6

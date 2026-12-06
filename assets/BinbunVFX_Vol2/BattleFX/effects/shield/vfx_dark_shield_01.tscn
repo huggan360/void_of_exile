@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://doonf7y8srcfu"]
 
-[ext_resource type="Script" uid="uid://8osc0nd6m8n7" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_gb8bl"]
-[ext_resource type="Shader" uid="uid://jc8qo48jsar1" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_surface.gdshader" id="2_hv1ew"]
-[ext_resource type="Shader" uid="uid://cs3pushk8s5es" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_aura.gdshader" id="3_ivbol"]
-[ext_resource type="Shader" uid="uid://4sali0d7rugj" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="4_op44v"]
-[ext_resource type="Shader" uid="uid://bgx3u5wl4xom0" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shards.gdshader" id="5_e5e7k"]
-[ext_resource type="Shader" uid="uid://4q44chonwcdf" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/attack_particles.gdshader" id="6_mf8dh"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_gb8bl"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_surface.gdshader" id="2_hv1ew"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_aura.gdshader" id="3_ivbol"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="4_op44v"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shards.gdshader" id="5_e5e7k"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/attack_particles.gdshader" id="6_mf8dh"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_xpmf4"]
 noise_type = 2

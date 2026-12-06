@@ -351,7 +351,9 @@ func _take_character(p: Dictionary, stats: PlayerStats, claim: Dictionary) -> vo
 		if config.test_max_character:
 			stats.level = PlayerStats.MAX_LEVEL
 			stats.developer_max_stats()
-			stats.buffs.add("invincible", 86400.0, 1, "Test")
+			if not config.test_combat: stats.buffs.add("invincible", 86400.0, 1, "Test")
+		if config.test_combat and str(claim.account.get("username", "")).to_lower() == "p3":
+			_prepare_endgame_review(stats)
 	p.acct_xp = int(claim.account.get("progress", {}).get("xp", 0))
 	p.acct_pending = 0
 	economy.take_account(p, claim.account)
@@ -918,6 +920,13 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			p.ack = maxi(p.ack, int(args[0]))
 			var stats := GameServer.character(pid)
 			if GameServer.request_ring(pid) and stats.gear.spell:
+				if SpellActions.CHAINS.has(stats.gear.spell.id) and realms.has(p.realm):
+					var realm: RealmInstance = realms[p.realm]
+					var caster := realm.proxies.get(pid) as Node3D
+					if is_instance_valid(caster):
+						var points := SpellChain.cast(caster, stats.gear.spell, stats.spell_multiplier(stats.gear.spell))
+						_to_realm(p.realm, p.pos, ["spell_chain", points, stats.gear.spell.shield_arcs])
+					return
 				if stats.gear.spell.id in SpellActions.FAMILIARS and realms.has(p.realm):
 					var realm: RealmInstance = realms[p.realm]
 					SpellWisp.spawn(realm.world, realm.proxies.get(pid), stats.gear.spell, true)
@@ -1114,8 +1123,13 @@ func _on_player_died(player_id: int, lost: int) -> void:
 	print("[server] %s's character #%d died (level %d, killed by %s)" % [p.name, p.character_id, stats.level, killed_by])
 	await pets.save_account(p)
 	var data := stats.to_data()
-	var r := await api.call_api("POST", "/server/die", {character_id = p.character_id, data = data,
-			killed_by = killed_by, realm = realm_id, account_xp = p.acct_pending if not config.test_mode else 0})
+	var r := {ok = true, data = {}}
+	if config.test_mode:
+		# Practice combat can be mortal without burying the real account character.
+		await api.call_api("POST", "/server/release", {character_id = p.character_id})
+	else:
+		r = await api.call_api("POST", "/server/die", {character_id = p.character_id, data = data,
+				killed_by = killed_by, realm = realm_id, account_xp = p.acct_pending})
 	if not r.ok:
 		push_error("Couldn't record the death of #%d: %s" % [p.character_id, r.error])
 	else:
@@ -1703,3 +1717,27 @@ func _status_hit(p: Dictionary, token: int) -> void:
 	hits.append(Net.now())
 	shot.hits[p.player_id] = hits
 	GameServer.apply_effects(p.player_id,shot.effects,shot.source)
+
+
+## Isolated --test --combat-test review: never written back to the account service.
+func _prepare_endgame_review(stats: PlayerStats) -> void:
+	stats.class_id = "wizard"
+	stats.reset()
+	stats.developer_set_level(PlayerStats.MAX_LEVEL)
+	stats.developer_max_stats()
+	stats.add_backpack()
+	var spells: Array = Items.all().filter(func(item: Item) -> bool: return item.slot == "spell")
+	stats.test_backpack_size = ceili(float(spells.size() + 8) / 8.0) * 8
+	stats.backpack.resize(stats.test_backpack_size)
+	stats.give(spells)
+	stats.gear.weapon = Items.make("L_wand_thewandofash")
+	stats.gear.armor = Items.make("D_robe_ofstorm")
+	stats.gear.spell = Items.make("L_spell_stormfilament")
+	stats.gear.bonus = Items.make("D_bonus_talisman_ofstorm")
+	stats.give([Items.make("G8_wand"),Items.make("D_wand_ofthestormeye"),Items.make("D_robe_ofthedivine")])
+	for i in 2:
+		stats.quick[i] = Items.make("elixir_hp" if i == 0 else "elixir_mp")
+		stats.quick[i].count = 8
+	stats.hp = stats.max_hp
+	stats.mp = stats.max_mp
+	print("[endgame-review] p3 level %d, maxed, %d spells in %d backpack slots; real damage, no account saves" % [stats.level,spells.size(),stats.backpack.size()])

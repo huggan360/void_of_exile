@@ -346,7 +346,7 @@ func request_ring(player_id: int) -> bool:
 		return false
 	var stats: PlayerStats = p.stats
 	var spell: Item = stats.gear.spell
-	if spell == null or spell.ring.is_empty() or Time.get_ticks_msec() < p.ring_ready or stats.mp < spell.ring.cost:
+	if stats.hp <= 0 or stats.buffs.has_effect("quiet") or spell == null or spell.ring.is_empty() or Time.get_ticks_msec() < p.ring_ready or stats.mp < spell.ring.cost:
 		return false
 	if spell.id in SpellActions.MEND:
 		# Healing magic mends at once (+50) and for 4 seconds more, the caster and allies near them.
@@ -359,6 +359,9 @@ func request_ring(player_id: int) -> bool:
 	elif spell.id in SpellActions.SANCTUARIES:
 		# A dome of runes where they stand: allies inside are warded (see _tick_vitals).
 		_domes.append({realm = p.realm, pos = p.pos, until = Time.get_ticks_msec() + int(SpellSanctuary.DURATION * 1000.0)})
+		if Net.is_server():
+			var world := environment(str(p.realm))
+			if world: SpellSanctuary.raise(world, p.pos)
 	elif spell.id == "D_spell_ofjade":
 		stats.buffs.add("speed", 4.0, 5, spell.id)
 	stats.mp -= spell.ring.cost
@@ -672,6 +675,10 @@ func enemy_killed(realm_id: String, def: EnemyDef, pos: Vector3, damage_by: Dict
 			var p: Dictionary = _players[id]
 			if p.realm == realm_id and _flat_distance(p.pos, pos) <= (def as BossDef).bar_radius:
 				(p.stats as PlayerStats).add_xp(roundi(def.xp * xp_multiplier))
+				if def.id == "hollow_king" and (p.stats as PlayerStats).hp > 0:
+					var supplies: Array = []
+					for n in 8: supplies.append(Items.make("elixir_hp"))
+					spawn_bag(realm_id, supplies, pos, id, "blue")
 	else:
 		drop_xp(realm_id, pos + Vector3.UP * 0.6, roundi(def.xp * xp_multiplier))
 

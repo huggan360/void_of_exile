@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://bnk88txk4fpl7"]
 
-[ext_resource type="Script" uid="uid://fhc6w7hebqe0" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/script/VFXDarkBallBB.gd" id="1_gnlsk"]
-[ext_resource type="Shader" uid="uid://4psmw6y8clvk" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_particles.gdshader" id="2_lbeg0"]
-[ext_resource type="Shader" uid="uid://dpvlabsj8scdf" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_aura.gdshader" id="3_ptmww"]
-[ext_resource type="Shader" uid="uid://c2pru63227n55" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_ball.gdshader" id="4_xncxb"]
-[ext_resource type="Shader" uid="uid://cepdpbw285jdn" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_core.gdshader" id="5_yyeuh"]
-[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_sd2c7"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/script/VFXDarkBallBB.gd" id="1_gnlsk"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_particles.gdshader" id="2_lbeg0"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_aura.gdshader" id="3_ptmww"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_ball.gdshader" id="4_xncxb"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/DarkMagicFX/shader/void_core.gdshader" id="5_yyeuh"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="6_sd2c7"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gnlsk"]
 noise_type = 2

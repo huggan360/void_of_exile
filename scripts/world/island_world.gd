@@ -817,6 +817,7 @@ func _build_lamps(root: Node3D, c: Vector2i) -> void:
 		if biome.obstacle_colors.is_empty():
 			biome = Biomes.get_biome(Biomes.WOODS)
 		var lamp := Obstacle.new().setup("", prefab, biome, true)
+		lamp.torch_post = true
 		lamp.position = site.pos
 		lamp.rotation.y = site.yaw
 		root.add_child(lamp)

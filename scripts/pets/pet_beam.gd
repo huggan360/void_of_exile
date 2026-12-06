@@ -18,6 +18,11 @@ var _rejagged := false
 static func spawn(parent: Node3D, start: Vector3, end: Vector3, ability: String) -> PetBeam:
 	var beam := PetBeam.new()
 	parent.add_child(beam)
+	if ability == "chain" and BinbunFX.shows():
+		BattleFX.bolt(parent, start, end, PetDefs.ABILITIES.chain.color)
+		beam.set_process(false)
+		beam.get_tree().create_timer(1.2).timeout.connect(beam.queue_free)
+		return beam
 	beam.global_position = start
 	beam._build(end - start, PetDefs.ABILITIES.get(ability, PetDefs.ABILITIES.regen).color,
 		ability in ["regen", "mana", "ward", "swift"])

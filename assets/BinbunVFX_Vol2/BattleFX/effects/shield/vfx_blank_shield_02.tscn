@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://b4awoefw00ur7"]
 
-[ext_resource type="Script" uid="uid://8osc0nd6m8n7" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_ahdn7"]
-[ext_resource type="Shader" uid="uid://4sali0d7rugj" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="2_oht6p"]
-[ext_resource type="Shader" uid="uid://cieprp7qjo135" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_shell.gdshader" id="3_8o2my"]
+[ext_resource type="Script" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_ahdn7"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="2_oht6p"]
+[ext_resource type="Shader" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_shell.gdshader" id="3_8o2my"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_epw6m"]
 fractal_octaves = 3

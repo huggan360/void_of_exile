@@ -20,12 +20,16 @@ var _text: Label
 var character: Node3D
 var dummies: Array[Node3D] = []
 var class_id := "wizard"
+var _reviewing := false
+var _gallery_environment: WorldEnvironment
+var _gallery_sun: DirectionalLight3D
 
 
 func _ready() -> void:
 	_build_world()
 	_fire_modes()
 	_spell_modes()
+	_battle_modes()
 	var start := 0
 	var shots := ""
 	var shot_modes: Array = []
@@ -41,6 +45,7 @@ func _ready() -> void:
 ## Review stills: for each mode, pictures at a few moments, then quit.
 ## --shots=<dir> [--shot-modes=6,13,...] [--shot-times=0.8,2.0,3.5]
 func _shoot(dir: String, modes: Array) -> void:
+	_reviewing = true
 	DirAccess.make_dir_recursive_absolute(dir)
 	var times := [0.8, 2.0, 3.4]
 	for arg in OS.get_cmdline_user_args():
@@ -55,6 +60,9 @@ func _shoot(dir: String, modes: Array) -> void:
 			waited = float(times[k])
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/mode%02d_%d.png" % [dir, int(m), k])
+	_generation += 1
+	_stage.queue_free()
+	await get_tree().create_timer(0.3).timeout
 	get_tree().quit()
 
 
@@ -354,7 +362,8 @@ func _spell_modes() -> void:
 		while live(g):
 			var dir := character.global_position.direction_to(dummies[index].global_position)
 			_cast_pose(dummies[index].global_position)
-			var wave := MagicRing.cast(stage, character.global_position, Items.make("D_spell_ofsaltmourn"), 0.0, 1.0, dir)
+			var ids := ["D_spell_ofsaltmourn", "D_spell_offrost", "D_spell_ofthebarrow"]
+			var wave := MagicRing.cast(stage, character.global_position, Items.make(ids[index % ids.size()]), 0.0, 1.0, dir)
 			wave.visual_only = true
 			index = (index + 1) % dummies.size()
 			await wait(2.0))
@@ -408,7 +417,9 @@ func _bolt_at(stage: Node3D, from_dummy: Node3D, shield: MagicShield) -> void:
 func _show(index: int) -> void:
 	_generation += 1
 	_index = wrapi(index, 0, _modes.size())
-	if is_instance_valid(_stage): _stage.queue_free()
+	if is_instance_valid(_stage):
+		remove_child(_stage)
+		_stage.queue_free()
 	_stage = Node3D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
@@ -465,8 +476,10 @@ func _build_world() -> void:
 	env.fog_density = 0.004
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
+	_gallery_environment = world_env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
+	_gallery_sun = sun
 	sun.rotation = Vector3(-0.95, 0.6, 0.0)
 	sun.light_energy = 0.7
 	sun.shadow_enabled = true
@@ -559,6 +572,7 @@ func _label(font_size: int) -> Label:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _reviewing: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
 		if key in [KEY_RIGHT, KEY_D]: _show(_index + 1)
@@ -582,3 +596,163 @@ func _process(delta: float) -> void:
 	var focus := Vector3(0, 1.0, 0)
 	_camera.global_position = focus + Vector3(sin(_yaw) * cos(_pitch), -sin(_pitch), cos(_yaw) * cos(_pitch)) * _distance
 	_camera.look_at(focus)
+
+
+# --- The finishing pass ---------------------------------------------------------------
+
+func _battle_modes() -> void:
+	add_mode("STORM CHAINS", "Double-tap Space: Parchment Moon 1 target, Folded Sky 2, Storm 3, Stormeye and Eye of the Filament 4. Each hop chooses the nearest visible unhit enemy within 6 m.", func(stage: Node3D, g: int) -> void:
+		var ids := ["G3_spell", "G4_spell", "D_spell_ofstorm", "D_spell_ofthestormeye"]
+		var k := 0
+		while live(g):
+			var spell := Items.make(ids[k % ids.size()])
+			var count := int(SpellActions.CHAINS[spell.id])
+			_text.text = "%s: %d targets, %d base damage each, %d MP" % [ids[k % ids.size()], count, spell.ring.damage, spell.ring.cost]
+			var points: Array = [character.global_position + Vector3.UP * 1.2]
+			for i in count: points.append(dummies[i].global_position + Vector3.UP * 1.0)
+			SpellChain.draw(stage, points, spell.shield_arcs)
+			k += 1
+			await wait(1.3))
+	add_mode("BOSS DARK WARNINGS", "Original rune warning and charge timing, with a quiet Dark Magic ink bed beneath. It disappears when the attack fires.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			var warning := HazardLook.circle(3.0, Color("b975ff"))
+			stage.add_child(warning)
+			warning.position = Vector3(0, 0.06, -4.5)
+			BattleFX.warning(warning, 3.0, Color("b975ff"), "dark")
+			var t := 0.0
+			while t < 1.8 and live(g):
+				warning.warn(t / 1.8)
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			if not live(g): return
+			warning.queue_free()
+			HazardLook.blast(stage, Vector3(0, 0.06, -4.5), 3.0, Color("b975ff"))
+			await wait(1.2))
+	add_mode("BOSS PLASMA LANES", "The existing lane warnings fire improved beams: the downloaded Godot beam, with a noise mantle, pulsing core and flared emitters.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			var lane := HazardLook.lane(1.8, 15.0, Color("7eabff"))
+			stage.add_child(lane)
+			lane.position = Vector3(0, 0.06, -3.0)
+			lane.rotation.y = PI * 0.5
+			var t := 0.0
+			while t < 1.2 and live(g):
+				lane.warn(t / 1.2)
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			if not live(g): return
+			lane.fire(2.0)
+			await wait(2.0)
+			if not live(g): return
+			lane.queue_free()
+			await wait(0.5))
+	add_mode("BOSS EXPLOSIONS", "Explosion pack blasts fire with the original danger circles. Used on fire bosses and Amber Colossus slams.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			var warning := HazardLook.circle(2.8, Color("ff964c"))
+			stage.add_child(warning)
+			warning.position = Vector3(0, 0.06, -4.0)
+			var t := 0.0
+			while t < 1.1 and live(g):
+				warning.warn(t / 1.1)
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			if not live(g): return
+			warning.queue_free()
+			BattleFX.erupt(stage, Vector3(0, 0.1, -4.0), 2.8, Color("ff964c"), "explosion")
+			await wait(2.0))
+	add_mode("RETRO PRISM MAGIC", "Retro Digital: stepped cyan scanlines for Rimeheart Prism; pixel cores on Prism and Goldslinger gear. No full-screen glitch filter.", func(stage: Node3D, g: int) -> void:
+		var core := BattleFX.digital_core(stage, Color("78e1ff"), 0.65)
+		if core: core.position = Vector3(-3.5, 1.2, -3.0)
+		while live(g):
+			var warning := HazardLook.circle(2.8, Color("78e1ff"))
+			stage.add_child(warning)
+			warning.position = Vector3(2.5, 0.06, -3.5)
+			BattleFX.warning(warning, 2.8, Color("78e1ff"), "digital")
+			var t := 0.0
+			while t < 1.5 and live(g):
+				warning.warn(t / 1.5)
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			if not live(g): return
+			warning.queue_free()
+			BattleFX.erupt(stage, Vector3(2.5, 0, -3.5), 2.8, Color("78e1ff"), "digital")
+			await wait(1.2))
+	add_mode("SHIELDED PRISM RUSH", "Rimeheart's new final-phase move: 1 s windup, 5 s spinning blue-ball rush, then 3 s exposed at defence 4. Preview movement only; the boss uses swept contact damage and knockback.", _rush_preview)
+	add_mode("DAY NIGHT AND TORCHES", "Real Atmosphere and street torches: a 30-minute day in combat. This preview advances through noon, dusk, stars and dawn in 24 seconds.", _day_preview)
+	add_mode("VOXEL TORCH BRAZIERS", "Carved timber, forged collars, iron fire baskets and a rune-cut stone variant. Actual voxel assets, with our existing FireFX flames.", func(stage: Node3D, _g: int) -> void:
+		var saved := _distance
+		_distance = 10.0
+		stage.tree_exiting.connect(func() -> void: _distance = saved)
+		for i in 2:
+			var torch := TorchPost.new()
+			torch.palette = "fire" if i == 0 else "frost"
+			stage.add_child(torch)
+			torch.position = Vector3(-2.2 + i * 4.4, 0, -2.0))
+	add_mode("DARK WARP RING", "Battle FX dark cast feeding the existing refracting ring. Keeps the ring's wave, collision and colours.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			var ring := MagicRing.cast(stage, character.global_position, Items.make("D_spell_oftheblue"))
+			ring.visual_only = true
+			await wait(2.5))
+
+
+func _rush_preview(stage: Node3D, g: int) -> void:
+	var saved_distance := _distance
+	_distance = 21.0
+	stage.tree_exiting.connect(func() -> void: _distance = saved_distance)
+	var enemy := CreatureModel.new("rimeheart_prism")
+	enemy.scale = Vector3.ONE * 0.72
+	stage.add_child(enemy)
+	enemy.position = Vector3(0, 0, -5.0)
+	while live(g):
+		await wait(1.0)
+		if not live(g): return
+		var rolling := Node3D.new()
+		stage.add_child(rolling)
+		rolling.position = enemy.position
+		BossRushWard.make(rolling, 2.5)
+		enemy.hide()
+		var t := 0.0
+		while t < 5.0 and live(g):
+			t += get_process_delta_time()
+			rolling.position = Vector3(sin(t * 3.5) * 7.0, 0, -4.0 + sin(t * 7.0) * 3.0)
+			enemy.position = rolling.position
+			enemy.rotation.y += get_process_delta_time() * 14.0
+			enemy.animate(1.0, get_process_delta_time())
+			await get_tree().process_frame
+		if not live(g): return
+		rolling.queue_free()
+		enemy.show()
+		enemy.boss_pose("stun", 3.0)
+		await wait(3.0)
+
+
+func _day_preview(stage: Node3D, g: int) -> void:
+	var saved_env := _gallery_environment.environment
+	var saved_pitch := _pitch
+	var saved_distance := _distance
+	var saved_forced := DayNight.forced
+	_gallery_environment.environment = null
+	_gallery_sun.hide()
+	_pitch = -0.18
+	_distance = 15.0
+	var atmosphere := Atmosphere.new()
+	stage.add_child(atmosphere)
+	atmosphere.day_cycle = true
+	atmosphere.snap_to(Biomes.get_biome(Biomes.HALL))
+	stage.tree_exiting.connect(func() -> void:
+		_gallery_environment.environment = saved_env
+		_gallery_sun.show()
+		_pitch = saved_pitch
+		_distance = saved_distance
+		DayNight.forced = saved_forced)
+	var palettes := ["fire", "holy", "frost", "ghost"]
+	for i in palettes.size():
+		var torch := TorchPost.new()
+		torch.palette = palettes[i]
+		stage.add_child(torch)
+		torch.position = Vector3(-6.0 + i * 4.0, 0, -4.0)
+	var clock := 0.5
+	while live(g):
+		DayNight.forced = fposmod(clock, 1.0)
+		atmosphere.blend_to(Biomes.get_biome(Biomes.HALL), 0.25)
+		clock += 0.25 / 24.0
+		await wait(0.25)

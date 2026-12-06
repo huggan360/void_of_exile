@@ -346,6 +346,8 @@ static func cast(parent: Node, pos: Vector3, spell: Item) -> void:
 	var s := style(spell)
 	flash(parent, pos + Vector3.UP * 0.9, s.accent, 1.6 if s.heavy else 1.1)
 	_ring_puff(parent, Transform3D(Basis(), pos + Vector3.UP * 0.9), 0.6, s, 0.5, 6.0)
+	if spell.is_special():
+		BattleFX.charge(parent, pos + Vector3.UP * 0.6, spell.shield_arcs, str(ward(spell).family), 0.65)
 
 
 ## A ring that reached its edge bursts: its motes scatter outward and up from

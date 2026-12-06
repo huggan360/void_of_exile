@@ -171,6 +171,9 @@ func _ready() -> void:
 		_stand.add_child(model)
 	else:
 		add_child(model)
+	if def.id in ["rimeheart_prism", "runic_archivist"] and BinbunFX.shows():
+		var core := BattleFX.digital_core(model, Color("79dfff"), 0.32)
+		if core: core.position.y = height() * 0.5 / maxf(def.model_scale, 0.1)
 	if Net.is_server():
 		model.recorder = func(method: StringName, args: Array) -> void: Net.server.model_call(self, method, args)
 	var shape := CollisionShape3D.new()

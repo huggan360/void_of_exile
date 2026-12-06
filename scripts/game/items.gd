@@ -265,6 +265,15 @@ static func all() -> Array[Item]:
 		if item.id in SpellActions.MEND:
 			item.ring.heal = maxi(20, item.ring.get("heal", 0))
 			item.ring.cooldown = maxf(4.0, item.ring.get("cooldown", 0.0))
+		if item.id in SpellActions.SANCTUARIES:
+			item.ring.cost = SpellSanctuary.COST
+			item.ring.cooldown = SpellSanctuary.DURATION
+			item.abilities = PackedStringArray(["5.6 s rune dome blocks incoming shots and magic from outside", "Attacks born inside pass freely", "300 MP per cast"])
+		if SpellActions.CHAINS.has(item.id):
+			var count := int(SpellActions.CHAINS[item.id])
+			item.ring = {damage = [65, 110, 185, 240][count - 1], range = 10.0, speed = 16.0, cost = [18, 28, 42, 55][count - 1], cooldown = 1.4}
+			if item.id == "L_spell_stormfilament": item.ring.damage = 285
+			item.abilities = PackedStringArray(["Double-tap Space: chain lightning, up to %d targets" % count, "Each jump reaches 6 m; no enemy is hit twice"])
 		item.abilities.append(SpellFX.ward_text(item))
 	return out
 

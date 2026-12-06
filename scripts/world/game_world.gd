@@ -29,7 +29,8 @@ func is_presentation_ready() -> bool:
 func _process(_delta: float) -> void:
 	var deadline := Time.get_ticks_usec()+2000
 	while not _load_steps.is_empty() and Time.get_ticks_usec()<deadline:
-		_load_steps.pop_front().call()
+		var step: Callable = _load_steps.pop_front()
+		if step.is_valid(): step.call()  # its owner may be freed since (props cleared)
 
 
 ## The biome at a world position (drives atmosphere and fog of war).
