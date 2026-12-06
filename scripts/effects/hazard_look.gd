@@ -110,11 +110,16 @@ func warn(k: float) -> void:
 	if _mat: _mat.set_shader_parameter("progress", clampf(k, 0.0, 1.0))
 
 
-## A lane fires: the beam burns for `seconds`.
-func fire(seconds: float) -> void:
+## A lane fires: the beam burns for `seconds`. beam = false (a lane that only
+## marks where something else strikes, like Morgrave's bolt volleys): it keeps
+## pulsing as a danger floor instead, with no laser.
+func fire(seconds: float, beam := true) -> void:
 	_burn = 0.0
 	_burn_total = maxf(seconds, 0.05)
 	if not _mat: return
+	if not beam:
+		_mat.set_shader_parameter("progress", 1.0)
+		return
 	_mat.set_shader_parameter("fired", 1.0)  # the floor under it glows scorched
 	if _height > 0.0:
 		# A curtain: a wall of light standing on the lane.

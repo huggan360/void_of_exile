@@ -26,7 +26,7 @@ func _ready() -> void:
 	_add("beam", "LASER BEAM", "Damage. Runes line the lane, the arrows show which way it fires; the laser burns from a magic circle above the floor.", Color(1.0, 0.8, 0.3))
 	_add("curtain", "CURTAIN", "Damage. A wall of light rises along the line. Don't stand on it, don't walk through it.", Color(0.9, 0.3, 1.0))
 	_add("ray", "SWEEPING RAY", "Damage. The beam turns as it burns: stay out of the path it sweeps.", Color(0.45, 0.55, 1.0))
-	_add("alarm", "ALARM LANE", "Damage. The whole lane pulses red: get out of it now.", Color(1.0, 0.15, 0.12))
+	_add("alarm", "ALARM LANE", "Danger floor. It pulses red while another attack (Morgrave's bolts) sweeps across it: get out.", Color(1.0, 0.15, 0.12))
 	_add("marker", "MARKER", "Information only, no damage: the boss lands or appears here.", Color(0.6, 0.9, 1.0))
 	for s in _stations: _loop(s)
 	_show_station()
@@ -149,7 +149,7 @@ func _loop(s: Dictionary) -> void:
 				look.rotation.y = PI * 0.5  # fires towards -X
 				await _warn(look, 2.0 if s.kind == "alarm" else 1.5)
 				var burn := 1.8 if s.kind == "curtain" else 1.2
-				look.fire(burn)
+				look.fire(burn, s.kind != "alarm")
 				await _wait(burn)
 				look.queue_free()
 				await _wait(0.8)

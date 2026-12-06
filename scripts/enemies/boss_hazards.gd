@@ -205,7 +205,8 @@ func _activate(h: Dictionary) -> void:
 			_erupt(h)
 		"lane":
 			_sound("hazard.strike", h.pos)
-			(h.node as HazardLook).fire(h.active)
+			# Lanes that hurt nobody themselves only mark another attack's path: no laser.
+			(h.node as HazardLook).fire(h.active, h.damage != Vector2i.ZERO)
 			if h.active <= 0.0:
 				h.node.queue_free()
 				_hazards.erase(h)
