@@ -88,28 +88,30 @@ var beam_end_particles : GPUParticles3D
 @export var beam_radius : float = 0.2:
 	set(v):
 		beam_radius = v
-		if beam_core and beam_outer and beam_end and beam_particles:
+		if beam_core and beam_outer and beam_particles:
 			beam_core.mesh.top_radius = beam_radius
 			beam_core.mesh.bottom_radius = beam_radius
 			beam_outer.mesh.top_radius = beam_radius + 0.05
 			beam_outer.mesh.bottom_radius = beam_radius + 0.05
 			
-			beam_end.mesh.radius = beam_radius + 0.2
-			beam_end.mesh.height = (beam_radius + 0.2) * 2.0
+			if beam_end:  # optional: a beam may have no end ball
+				beam_end.mesh.radius = beam_radius + 0.2
+				beam_end.mesh.height = (beam_radius + 0.2) * 2.0
 			
 			beam_particles.process_material.emission_sphere_radius = beam_radius + 0.1
 
 @export var start_radius : float = 0.3:
 	set(v):
 		start_radius = v
-		if beam_flare1 and beam_flare2 and beam_start:
+		if beam_flare1 and beam_flare2:
 			
 			beam_flare1.mesh.top_radius = start_radius
 			
 			beam_flare2.mesh.top_radius = start_radius
 			
-			beam_start.mesh.radius = start_radius
-			beam_start.mesh.height = start_radius * 2.0
+			if beam_start:  # optional: a beam may have no start ball
+				beam_start.mesh.radius = start_radius
+				beam_start.mesh.height = start_radius * 2.0
 			
 			start_flare = start_flare
 
@@ -317,6 +319,7 @@ func _set_open_amount() -> void:
 			enable_end = false
 
 func _set_buildup_amount() -> void:
+	if !beam_start: return
 	if open_amount == 0.0:
 		beam_start.hide()
 	else:
@@ -342,8 +345,8 @@ func _setup_effect() -> void:
 		beam_outer = $BeamPivot/BeamScalor/BeamOuter
 		materials.append(beam_outer.material_override)
 	if !beam_start:
-		beam_start = $BeamStart
-		materials.append(beam_start.material_override)
+		beam_start = get_node_or_null("BeamStart")
+		if beam_start: materials.append(beam_start.material_override)
 	if !beam_flare1:
 		beam_flare1 = $BeamPivot/BeamFlare1
 		materials.append(beam_flare1.material_override)
@@ -354,8 +357,8 @@ func _setup_effect() -> void:
 		beam_particles = $BeamPivot/BeamParticles
 		materials.append(beam_particles.material_override)
 	if !beam_end:
-		beam_end = $BeamEndPivot/BeamEnd
-		materials.append(beam_end.material_override)
+		beam_end = get_node_or_null("BeamEndPivot/BeamEnd")
+		if beam_end: materials.append(beam_end.material_override)
 	if !beam_end_particles:
 		beam_end_particles = $BeamEndPivot/BeamEndParticles
 		materials.append(beam_end_particles.material_override)
