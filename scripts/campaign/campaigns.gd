@@ -418,9 +418,9 @@ const LIST := {
 			{id = "home", kind = "set_home", village = "Snowbell", world = "campaign", text = "Make Snowbell your home at the steward's book"},
 			{id = "halvard", kind = "talk", npc = "halvard", world = "campaign", shared = true, gather = true,
 				text = "Find Halvard's cabin at the foot of the mountain",
-				say = "Tobias sent you? Then you've seen the crown.|There is a power on the [place]summit[/place], older than the realm. Things guard it.|Climb, take what lies at the top, and come back to me."},
-			{id = "summit", kind = "chest", world = "campaign", text = "Fight your way to the mountain top and open the chest",
-				at = {summit = "Snowbell"}, items = ["story_ice_card", "key_crown_of_the_rime"], until = "story_ice_card",
+				say = "Tobias sent you? Then you've seen the crown.|Something older than the realm came down from the [place]summit[/place]. It sleeps in an ice shrine out on the tundra past my cabin, and things guard it.|Fight through them, take what it holds, and come back to me."},
+			{id = "summit", kind = "chest", world = "campaign", text = "Fight through the guardians at the ice shrine past Halvard's cabin and open the chest",
+				at = {cabin = "Snowbell", away = 45.0}, items = ["story_ice_card", "key_crown_of_the_rime"], until = "story_ice_card",
 				guards = {pack = "mountain_guard", count = 5}},
 			{id = "stronghold", kind = "kill", world = "campaign", text = "Unlock the Crown of the Rime and defeat what waits inside", count = 1,
 				enemies = ["rimeheart_prism"], gather = true, gather_range = 45.0, at = {stronghold = "Fosen"}},
@@ -725,7 +725,8 @@ static func unlocked(id: String, book: Dictionary) -> bool:
 
 
 ## Where an anchor lands in `world`: {village, offset}, {cabin: village}
-## (a flat spot at the foot of the mountain nearest it), {summit: village}
+## (a flat spot at the foot of the mountain nearest it; `away` metres moves it
+## further out from the mountain, onto open ground), {summit: village}
 ## (that mountain's top), {stronghold: biome name}, {glade: village} (the
 ## middle of the woodland clearing nearest that town; `along` 0..1 picks a
 ## point on the way there from the town instead), or a fixed Vector3
@@ -761,6 +762,9 @@ static func _resolve(at: Variant, world: GameWorld) -> Vector3:
 	elif at.has("cabin") or at.has("summit"):
 		var spots := _mountain(island, str(at.get("cabin", at.get("summit", ""))))
 		want = spots[0] if at.has("cabin") else spots[1]
+		if at.has("cabin") and at.has("away") and spots[0] != Vector3.INF and spots[1] != Vector3.INF:
+			var out := Vector3(spots[0].x - spots[1].x, 0, spots[0].z - spots[1].z)
+			if out.length() > 0.1: want += out.normalized() * float(at.away)
 
 	elif at.has("stronghold"):
 		for fort in island.generator.strongholds:
