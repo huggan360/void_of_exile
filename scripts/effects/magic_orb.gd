@@ -30,6 +30,17 @@ var size := 0.3
 var _tail_mat: ShaderMaterial
 var _tail: MeshInstance3D
 var _flight: Node3D  # turned so its +Y points back along the flight
+var _pack: Node3D    # a Binbun projectile scene (faces +X along the flight)
+
+## Elements drawn with Binbun's projectile scenes: [scene, impact family].
+const PACK_SHOTS := {
+	Element.STORM: ["ElementalMagicFX/effects/projectile/vfx_electric_projectile_0%d.tscn", ["ElectricFX/effects/impact/vfx_impact_lightning_0%d.tscn", 4]],
+	Element.NATURE: ["ElementalMagicFX/effects/projectile/vfx_nature_projectile_0%d.tscn", ["StylizedHitFX/effects/impact/vfx_impact_0%d.tscn", 8]],
+	Element.VENOM: ["ElementalMagicFX/effects/projectile/vfx_nature_projectile_0%d.tscn", ["StylizedHitFX/effects/impact/vfx_impact_0%d.tscn", 8]],
+	Element.FROST: ["ElementalMagicFX/effects/projectile/vfx_water_projectile_0%d.tscn", ["StylizedHitFX/effects/impact/vfx_impact_0%d.tscn", 8]],
+	Element.VOID: ["DarkMagicFX/effects/projectile/vfx_void_projectile_0%d.tscn", ["StylizedHitFX/effects/big_impact/vfx_big_impact_0%d.tscn", 8]],
+	Element.BLOOD: ["DarkMagicFX/effects/projectile/vfx_evil_projectile_0%d.tscn", ["StylizedHitFX/effects/big_impact/vfx_big_impact_0%d.tscn", 8]],
+}
 var _flare: MeshInstance3D
 var _last := Vector3.INF
 var _speed := 0.0
@@ -73,8 +84,24 @@ static func make(a: Color, b: Color, p_element: int, p_size := 0.3, lit := false
 	orb.color_b = b.lerp(Color.WHITE, 0.2)
 	orb.element = p_element
 	orb.size = p_size
-	if shows(): orb._build(lit)
+	if not shows(): return orb
+	if PACK_SHOTS.has(p_element) and orb._build_pack(): return orb
+	orb._build(lit)
 	return orb
+
+
+## A Binbun projectile in this element, tinted towards the shot's colours.
+func _build_pack() -> bool:
+	var scene: String = str(PACK_SHOTS[element][0]) % randi_range(1, 2)
+	_pack = BinbunFX.make(scene)
+	if _pack == null: return false
+	var base_a: Color = _pack.get("primary_color") if _pack.get("primary_color") != null else color_a
+	var base_b: Color = _pack.get("secondary_color") if _pack.get("secondary_color") != null else color_b
+	BinbunFX.tint(_pack, base_a.lerp(color_b.lerp(Color.WHITE, 0.3), 0.5), base_b.lerp(color_a, 0.55))
+	_pack.scale = Vector3.ONE * size * 1.6
+	add_child(_pack)
+	_pack.set("emitting", true)
+	return true
 
 
 func _build(lit: bool) -> void:
@@ -192,6 +219,16 @@ func _sparkles(amount: int, life: float, s: float) -> GPUParticles3D:
 
 func _process(delta: float) -> void:
 	if _flare: _flare.rotate_object_local(Vector3.FORWARD, delta * 3.0)
+	if is_instance_valid(_pack):
+		# Binbun's projectiles fly along +X: turn it to the flight.
+		var here := global_position
+		if _last.is_finite() and here.distance_to(_last) > 0.0001:
+			var fwd := (here - _last).normalized()
+			var up := Vector3.UP if absf(fwd.y) < 0.95 else Vector3.RIGHT
+			var side := fwd.cross(up).normalized()
+			_pack.global_basis = Basis(fwd, side.cross(fwd).normalized(), side).orthonormalized().scaled(Vector3.ONE * size * 1.6)
+		_last = here
+		return
 	if _flight == null: return
 	var here := global_position
 	if _last.is_finite() and delta > 0.0:
@@ -252,6 +289,9 @@ static func burst(parent: Node, pos: Vector3, a: Color, b: Color, p_element: int
 	if p_element == Element.FIRE:
 		FireFX.explode(parent, pos, maxf(0.6, p_size * 3.0))
 		return
+	# A Binbun impact on top: lightning for storm, heavy for dark, a hit for the rest.
+	var family: Array = PACK_SHOTS[p_element][1] if PACK_SHOTS.has(p_element) else BinbunFX.HITS
+	BinbunFX.burst(parent, pos, a.lerp(Color.WHITE, 0.4), a, family, -1, clampf(p_size * 2.2, 0.4, 1.2))
 	var fx := MagicOrb.new()
 	fx.color_a = a
 	fx.color_b = b
