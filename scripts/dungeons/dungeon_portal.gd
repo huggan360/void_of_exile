@@ -25,6 +25,8 @@ var _style: Dictionary
 var _suction: MultiMeshInstance3D
 var _motes: Array[Vector3] = []  # per mote: start angle, start radius, progress 0..1
 var _dressing: DungeonPortalStyles
+var _vortices: Array[Node3D] = []  # dark-magic swirls: in the hole, or filling the gate's opening both ways (Binbun Dark Magic)
+var _vortex_size := 1.0
 
 func _init(p_data: Dictionary = {}) -> void:
 	data = p_data
@@ -52,6 +54,7 @@ func _ready() -> void:
 	else:
 		_build_hole()
 		_build_suction()
+	_build_vortex(definition)
 	target = InteractionTarget.new()
 	target.title = "Return to the Realm" if data.get("exit", false) else definition.name
 	target.description = "Return to the realm this cave opened from." if data.get("exit", false) else ""
@@ -62,6 +65,39 @@ func _ready() -> void:
 	target.activated.connect(_enter)
 	add_child(target)
 	_process(0.0)
+
+## A swirl of dark magic in the portal's own colour: void purple for most,
+## evil red for fire and blood places, black for the deep and the dead.
+## A hole has it lying in the pit; a gate has it standing in its opening,
+## one facing each way (the swirl only draws from its front).
+func _build_vortex(definition: Dictionary) -> void:
+	if not BinbunFX.shows(): return
+	var glow: Color = _style.get("glow", (definition.get("portal_colors", [Color(0.6, 0.3, 1.0)]) as Array)[0])
+	var kind := "void"
+	if glow.s > 0.35 and (glow.h < 0.09 or glow.h > 0.93): kind = "evil"
+	elif glow.v < 0.35 or glow.s < 0.15: kind = "black"
+	var frames: Array[Transform3D] = []
+	if not _upright:
+		_vortex_size = float(_style.get("radius", 1.4)) * 2.0 / 3.2  # the plane is 3.2 m
+		frames.append(Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0)))
+	else:
+		var open: Dictionary = _dressing._open if _dressing else {}
+		if open.is_empty(): return
+		_vortex_size = float(open.w) * 2.0 * 1.1 / 3.2
+		var mid := Vector3(0, float(open.base) + float(open.h) * 0.5, 0)
+		frames.append(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), mid + Vector3(0, 0, 0.04)))
+		frames.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), mid - Vector3(0, 0, 0.04)))
+	for frame in frames:
+		var vortex := BinbunFX.make("DarkMagicFX/effects/vortex/vfx_%s_vortex.tscn" % kind)
+		if vortex == null: return
+		BinbunFX.tint(vortex, glow.lerp(Color.WHITE, 0.25), glow.darkened(0.55))
+		if "light_energy" in vortex: vortex.set("light_energy", 2.0 / frames.size())
+		for audio in vortex.find_children("*", "AudioStreamPlayer3D", true, false): audio.queue_free()
+		vortex.transform = frame.scaled_local(Vector3.ONE * 0.001)
+		vortex.set_meta("frame", frame)
+		add_child(vortex)
+		_vortices.append(vortex)
+
 
 ## Every gate and hole is entered through its interaction (Enter); stepping into
 ## a gate never sends you through by itself.
@@ -208,6 +244,8 @@ func _process(delta: float) -> void:
 			hide()
 			queue_free()
 			return
+	for vortex in _vortices:
+		vortex.transform = (vortex.get_meta("frame") as Transform3D).scaled_local(Vector3.ONE * maxf(0.001, _vortex_size * opening))
 	if _upright:
 		var fade := lerpf(0.3, 1.0, smoothstep(0.0, 4.0, remaining)) if remaining >= 0.0 else 1.0
 		if data.get("exit", false): fade *= 0.8

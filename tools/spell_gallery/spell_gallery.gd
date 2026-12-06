@@ -230,6 +230,19 @@ func _spell_modes() -> void:
 			shield.active = false
 			await wait(0.6)
 			shield.queue_free())
+	add_mode("PORTALS", "Every dungeon portal now swirls with dark magic in its own colour: holes and gates alike.", func(stage: Node3D, g: int) -> void:
+		var ids := ["goblins_cave", "cinder_depths", "azure_grotto", "sunken_court", "theory_of_everything", "drowned_spire"]
+		var k := 0
+		while live(g):
+			var id: String = ids[k % ids.size()]
+			k += 1
+			if Dungeons.definition(id).is_empty(): continue
+			_text.text = str(Dungeons.definition(id).name)
+			var portal := DungeonPortal.new({id = "gallery_%d" % k, dungeon = id, pos = character.global_position + Vector3(0, 0, -3.5)})
+			stage.add_child(portal)
+			await wait(4.0)
+			portal.despawn()
+			await wait(1.4))
 	add_mode("TOWN MAGIC", "Every town now has its magic: a glowing orb over the square, wisps drifting through the streets and fireflies. Its colour comes from the biome.", func(stage: Node3D, g: int) -> void:
 		var towns := [[Biomes.WOODS, false, "Woods: warm gold"], [Biomes.FOSEN, false, "Fosen: icy blue"], [Biomes.DESERT, false, "Desert: amber"],
 			[Biomes.BLUELAY, false, "Bluelay: blue"], [Biomes.DEEP_DARK, true, "Deep Dark hamlet: haunted green"]]
