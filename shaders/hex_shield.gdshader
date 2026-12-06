@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The hex shield (MagicShield style "hex", tech spells), over the warp bubble: a lattice
 // of hexagons (projected from three sides so it never seams, even from above)
 // with a bright rim where you look across it, energy flickering through the
@@ -93,7 +93,7 @@ void fragment() {
 	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	view.xyz /= view.w;
 	float seam = 1.0 - smoothstep(0.0, 0.25, abs(VERTEX.z - view.z));
-	col += edge_color * seam * 2.0;
-	float side = FRONT_FACING ? 1.0 : 0.35;
+	col += edge_color * seam * 0.6;
+	float side = 1.0;
 	ALBEDO = col * intensity * shown * side;
 }

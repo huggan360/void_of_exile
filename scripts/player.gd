@@ -791,7 +791,9 @@ func take_damage(amount: float, armor_piercing := false, magic := false) -> bool
 		if Net.is_client(): Net.client.send_action("shield_contact", [])
 	if GameServer.intro_protected(player_id) or stats.buffs.has_effect("invincible"): return false
 	if shield.active and magic:
-		return false
+		# A hex shield is built against shots, not spells: half of magic still gets through.
+		if SpellFX.shield_style(stats.gear.spell) != "hex": return false
+		amount *= 0.5
 	armor_piercing = armor_piercing or magic
 	var before := stats.hp
 	var result := GameServer.hit_player(player_id, amount, armor_piercing, shield.active,last_hit_by)

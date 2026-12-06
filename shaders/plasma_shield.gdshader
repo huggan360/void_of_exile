@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The plasma shield (MagicShield style "plasma": blood, hellfire, dragonfire,
 // madness): a churning ball of plasma. Red-hot streaks crawl and fork over the
 // surface and arc in from a glowing core, flickering like a plasma globe; the
@@ -62,11 +62,11 @@ void fragment() {
 			+ cell_color * big * (1.4 + pulse * 2.0) + hot * forks * 1.8
 			+ cell_color * tendrils * 0.9 + hot * core * 0.5
 			+ edge_color * rim * (1.3 + boil * 0.8)
-			+ hot * hit_glow + vec3(1.0, 0.8, 0.7) * front * 2.4;
+			+ hot * hit_glow + vec3(1.0) * front * 0.8;
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	view.xyz /= view.w;
-	col += edge_color * (1.0 - smoothstep(0.0, 0.25, abs(VERTEX.z - view.z))) * 2.2;
-	float side = FRONT_FACING ? 1.0 : 0.4;
+	col += edge_color * (1.0 - smoothstep(0.0, 0.5, abs(VERTEX.z - view.z))) * 0.6;
+	float side = 1.0;
 	ALBEDO = col * intensity * shown * side;
 }

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The energy shield's skin (MagicShield), over the warp bubble: a clear,
 // smooth bubble of light. A bright rim where you look across it, thin veins
 // of energy flowing up and around the surface, a soft inner glow, and a
@@ -71,12 +71,12 @@ void fragment() {
 			+ edge_color * v * (0.35 + 0.35 * body + pulse * 1.2)
 			+ edge_color * rim * 1.5
 			+ mix(edge_color, vec3(1.0), 0.5) * hit_glow
-			+ vec3(1.0) * front * 2.2;
+			+ vec3(1.0) * front * 0.8;
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	view.xyz /= view.w;
 	float seam = 1.0 - smoothstep(0.0, 0.25, abs(VERTEX.z - view.z));
-	col += edge_color * seam * 2.0;
-	float side = FRONT_FACING ? 1.0 : 0.35;
+	col += edge_color * seam * 0.6;
+	float side = 1.0;
 	ALBEDO = col * intensity * shown * side;
 }

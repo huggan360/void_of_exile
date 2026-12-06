@@ -288,6 +288,8 @@ func hit_player(player_id: int, amount: float, armor_piercing := false, shielded
 	if debug_godmode or intro_protected(player_id) or stats.buffs.has_effect("invincible"):
 		amount = 0.0
 	var after_shield := amount * stats.shield_damage_multiplier() if shielded and p.shield else amount
+	# A hex shield stops more of a projectile (magic is halved on the client instead).
+	if shielded and p.shield and not armor_piercing and SpellFX.shield_style(stats.gear.spell) == "hex": after_shield *= 0.6
 	var soaked := amount-after_shield
 	var landed := stats.mitigate(after_shield, armor_piercing) if after_shield>0.0 else 0.0
 	if landed>0.0: p.damage_source = cause

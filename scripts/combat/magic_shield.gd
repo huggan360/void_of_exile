@@ -191,7 +191,7 @@ func _process(delta: float) -> void:
 
 
 func _apply() -> void:
-	_mesh.visible = _intensity > 0.01
+	_mesh.visible = false  # each shield is its own complete shader now (the skin); no second bubble
 	_hex.visible = _reveal > 0.005 or _intensity > 0.01
 	_hex_material.set_shader_parameter("reveal", _reveal)
 	_hex_material.set_shader_parameter("pulse", _pulse)
