@@ -131,12 +131,13 @@ func _friends() -> void:
 			status = str(f.server) + ("  -  %s %d" % [PlayerClasses.display_name(str(f.get("class", "archer"))), int(f.get("level", 0))]
 					if str(f.get("class", "")) != "" else "")
 		var line := _row(player_name, status, f.online)
-		if f.online and f.get("same_server", false):
+		if _on_this_server(f):
 			line.add_child(_button("Tell", func() -> void: chat.open("/t %s " % player_name)))
+			line.add_child(_button("Go", func() -> void: social.teleport(player_name)))
 		if social.is_leader():
 			line.add_child(_button("Invite", func() -> void: social.party_op("invite", player_name)))
 		# Join is for a friend on another server ("Go" in the party list teleports on this one).
-		if f.online and str(f.server) != "Singleplayer" and f.get("joinable", false) and not f.get("same_server", false):
+		if f.online and str(f.server) != "Singleplayer" and f.get("joinable", false) and not _on_this_server(f):
 			line.add_child(_button("Join", func() -> void: social.join_friend(player_name)))
 		line.add_child(_button("×", func() -> void: Account.remove_friend(player_name)))
 		_body.add_child(line)
@@ -194,6 +195,22 @@ func _party() -> void:
 			_body.add_child(UIStyle.label(Campaigns.objective_text(step, int(camp.count)), UIStyle.SIZE_SMALL))
 			if leading:
 				_body.add_child(_button("Pause campaign (progress is kept)", func() -> void: social.campaign(["pause"])))
+	# Friends playing on this server, ready to invite.
+	if social.is_leader():
+		var members: Array = party.get("members", []).map(func(m: Dictionary) -> String: return str(m.name).to_lower())
+		var here: Array = Account.friend_list.filter(func(f: Dictionary) -> bool:
+			return _on_this_server(f) and not str(f.username).to_lower() in members)
+		_body.add_child(HSeparator.new())
+		_body.add_child(UIStyle.label("Friends on this server", UIStyle.SIZE_SMALL, UIStyle.GOLD))
+		if here.is_empty():
+			_body.add_child(UIStyle.label("None of your friends are playing here right now.", UIStyle.SIZE_SMALL, UIStyle.TEXT_DIM))
+		for f: Dictionary in here:
+			var friend_name := str(f.username)
+			var info := PlayerClasses.display_name(str(f.get("class", "archer"))) + " %d" % int(f.get("level", 0)) if str(f.get("class", "")) != "" else "online"
+			var line := _row(friend_name, info, true)
+			line.add_child(_button("Invite", func() -> void: social.party_op("invite", friend_name)))
+			line.add_child(_button("Go", func() -> void: social.teleport(friend_name)))
+			_body.add_child(line)
 	_body.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	_search.placeholder_text = "Invite a player by name"
@@ -203,6 +220,16 @@ func _party() -> void:
 	_body.add_child(row)
 	if not party.is_empty():
 		_body.add_child(_button("Leave party" if not social.is_leader() else "Break up the party", func() -> void: social.party_op("leave")))
+
+
+## A friend playing on this same server (the account service says so, or
+## they're on this server's player list).
+func _on_this_server(f: Dictionary) -> bool:
+	if not f.get("online", false): return false
+	if f.get("same_server", false): return true
+	if not Net.is_client() or Net.client == null: return false
+	var wanted := str(f.username).to_lower()
+	return Net.client.roster.any(func(e: Array) -> bool: return str(e[1]).to_lower() == wanted)
 
 
 func _invite_name() -> void:

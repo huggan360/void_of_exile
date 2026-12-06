@@ -520,12 +520,22 @@ func teleport(p: Dictionary, to_name: String) -> bool:
 		system(p.player_id, "%s is in their Chambers." % o.name)
 	elif p.realm != o.realm and o.realm != "hall" and (Campaigns.is_campaign_realm(o.realm) or Campaigns.is_tavern(o.realm) or Campaigns.is_castle(o.realm)) and not server.campaigns.may_enter(p, o.realm):
 		system(p.player_id, "%s is in a private campaign." % o.name)
-	elif p.realm != o.realm and Dungeons.is_dungeon(o.realm) and (str(server.dungeons.grants.get(p.player_id, "")) != o.realm or not server.realms.has(o.realm)):
-		system(p.player_id, "%s is in a dungeon you can't enter yet." % o.name)
+	elif p.realm != o.realm and Dungeons.is_dungeon(o.realm) and not server.realms.has(o.realm):
+		system(p.player_id, "%s's dungeon is closing." % o.name)
+	elif p.realm != o.realm and SpaceWorld.is_space(o.realm) and not server._astral_unlocked(p):
+		system(p.player_id, "%s is in Space. It opens for you once the Theory of Everything is told." % o.name)
+	elif p.realm != o.realm and SpaceWorld.is_space(o.realm) and o.realm != SpaceWorld.REALM \
+			and not server.campaigns.may_enter(p, PortServer.surface_for(o.realm)):
+		system(p.player_id, "%s is in another party's Space." % o.name)
 	elif not p.dead:
 		if p.realm == o.realm:
 			warp(p.player_id, o.realm, o.pos)
 		else:
+			if Dungeons.is_dungeon(o.realm):
+				# Into a friend's dungeon as if through its portal: its exit brings you back here.
+				if not p.has("dungeon_returns"): p.dungeon_returns = {}
+				p.dungeon_returns[o.realm] = {realm = p.realm, pos = p.pos}
+				server.dungeons.grants[p.player_id] = o.realm
 			send(p.player_id, ["goto", o.realm, o.pos])
 		return true
 	return false
