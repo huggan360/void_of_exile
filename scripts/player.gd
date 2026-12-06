@@ -394,7 +394,8 @@ func _physics_process(delta: float) -> void:
 		_knock = Vector3.ZERO
 		_hop = 0.0
 	var dir := drunk_sway(Basis(Vector3.UP, camera_yaw) * Vector3(input.x, 0, input.y), Vector3.UP)
-	var speed := BASE_SPEED * stats.move_speed_multiplier() * (SHIELD_MOVE_SPEED if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
+	var shield_pace := 1.0 if SpellFX.ward(stats.gear.spell).free else SHIELD_MOVE_SPEED  # spirit wards don't slow you
+	var speed := BASE_SPEED * stats.move_speed_multiplier() * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
 	if road.is_valid() and is_on_floor() and road.call(global_position):
 		speed *= ROAD_SPEED
 	velocity.x = dir.x * speed + _knock.x
@@ -790,13 +791,15 @@ func _update_burst(delta: float) -> void:
 func take_damage(amount: float, armor_piercing := false, magic := false) -> bool:
 	if shield.active:
 		shield.flash()
+		if SpellFX.ward(stats.gear.spell).zap: _ward_zap()
 		GameAudio.play("magic_shield_hit", global_position + Vector3.UP * 0.9, {source_id = get_instance_id(), cooldown = 0.08})
 		if Net.is_client(): Net.client.send_action("shield_contact", [])
 	if GameServer.intro_protected(player_id) or stats.buffs.has_effect("invincible"): return false
 	if shield.active and magic:
-		# A hex shield is built against shots, not spells: half of magic still gets through.
-		if not SpellFX.hex_armour(stats.gear.spell): return false
-		amount *= 0.5
+		# Some wards let a share of magic through (hex armour half, metal a quarter).
+		var passes := float(SpellFX.ward(stats.gear.spell).magic)
+		if passes <= 0.0: return false
+		amount *= passes
 	armor_piercing = armor_piercing or magic
 	var before := stats.hp
 	var result := GameServer.hit_player(player_id, amount, armor_piercing, shield.active,last_hit_by)
@@ -865,6 +868,37 @@ func _channel_beam() -> void:
 	_beam_visual.configure(stats.gear.spell.shield_arcs)
 	_beam_visual.set_endpoints(origin, hit.position)
 	_aim_hold = AIM_HOLD
+
+
+## A storm ward strikes back: the nearest enemy close by takes a bolt of lightning.
+var _zap_ready := 0
+func _ward_zap() -> void:
+	var spell: Item = stats.gear.spell
+	if spell == null or spell.ring.is_empty() or Time.get_ticks_msec() < _zap_ready or not is_inside_tree(): return
+	_zap_ready = Time.get_ticks_msec() + 350
+	var sphere := SphereShape3D.new()
+	sphere.radius = 9.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform.origin = global_position
+	query.collision_mask = ENEMY_LAYER
+	var target: Enemy
+	var nearest := INF
+	for entry in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var enemy := entry.collider as Enemy
+		if enemy == null or enemy.hp <= 0: continue
+		var d := global_position.distance_to(enemy.global_position)
+		if d < nearest:
+			nearest = d
+			target = enemy
+	if target == null: return
+	var aim := target.global_position + Vector3.UP * target.height() * 0.5
+	var from := global_position + Vector3.UP * 1.2
+	var damage := maxi(15, roundi(float(spell.ring.damage) * 0.12 * stats.spell_multiplier(spell)))
+	target.receive_weapon_hit(aim, from.direction_to(aim), damage, spell, true, self)
+	var color := spell.shield_arcs
+	MagicEffects.beam(get_parent(), from, aim, color, 0.25, 0.16)
+	BinbunFX.burst(get_parent(), aim, color.lerp(Color.WHITE, 0.4), color, ["ElectricFX/effects/zap/vfx_zap_lightning_0%d.tscn", 4], -1, 0.6)
 
 
 func _set_shield(up: bool) -> bool:

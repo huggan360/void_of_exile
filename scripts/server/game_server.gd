@@ -293,7 +293,7 @@ func hit_player(player_id: int, amount: float, armor_piercing := false, shielded
 		amount = 0.0
 	var after_shield := amount * stats.shield_damage_multiplier() if shielded and p.shield else amount
 	# A hex shield stops more of a projectile (magic is halved on the client instead).
-	if shielded and p.shield and not armor_piercing and SpellFX.hex_armour(stats.gear.spell): after_shield *= 0.6
+	if shielded and p.shield and not armor_piercing: after_shield *= float(SpellFX.ward(stats.gear.spell).shots)
 	var soaked := amount-after_shield
 	var landed := stats.mitigate(after_shield, armor_piercing) if after_shield>0.0 else 0.0
 	if landed>0.0: p.damage_source = cause
@@ -408,8 +408,13 @@ func _tick_vitals(p: Dictionary, delta: float) -> void:
 	var in_combat: bool = p.since_hurt <= HP_REGEN_DELAY and not (stats.buffs.has_effect("regeneration") and stats.buffs.multiplier("regeneration")>=1.0)
 	stats.hp = minf(stats.max_hp, stats.hp + stats.hp_regen_per_second(HP_REGEN, in_combat, HP_REGEN_COMBAT_SHARE) * delta)
 	if p.shield:
-		stats.mp = maxf(0.0, stats.mp - SHIELD_DRAIN * stats.effect("shield_drain", 1.0) * delta)
-		stats.hp = minf(stats.max_hp, stats.hp + stats.effect("shield_heal") * delta)
+		var ward := SpellFX.ward(stats.gear.spell)
+		stats.mp = maxf(0.0, stats.mp - SHIELD_DRAIN * stats.effect("shield_drain", 1.0) * float(ward.drain) * delta)
+		stats.hp = minf(stats.max_hp, stats.hp + (stats.effect("shield_heal") + float(ward.heal)) * delta)
+		for status: String in ward.cleanse:
+			if status == "slow":
+				if stats.buffs.additive("speed", 0.0) < 0.0: stats.buffs.remove("speed")
+			elif stats.buffs.has_effect(status): stats.buffs.remove(status)
 		p.since_magic = 0.0
 		if stats.mp <= 0.0:
 			p.shield = false

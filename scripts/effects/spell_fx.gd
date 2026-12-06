@@ -85,7 +85,73 @@ static func shield_style(spell: Item) -> String:
 ## Hex armour (gameplay, whatever the look): 40% less projectile damage than
 ## a ward, but half of magic passes through.
 static func hex_armour(spell: Item) -> bool:
-	return spell != null and (shield_style(spell) == "hex" or spell.id in ["D_spell_ofthestormeye", "D_spell_ofprism", "D_spell_ofgoldslinger"])
+	return ward(spell).family == "tech"
+
+
+## How a spell's shield protects (gameplay), by its family:
+##   shots    share of a shot's damage that still lands (on top of Magic's reduction)
+##   magic    share of magic damage that gets through (0: blocked)
+##   heal     HP per second while raised;  cleanse  statuses it shakes off while raised
+##   drain    MP drain multiplier;  free  no slowdown while shielded
+##   zap      every blocked shot zaps the nearest enemy with lightning
+static func ward(spell: Item) -> Dictionary:
+	var w := {family = "air", shots = 1.0, magic = 0.0, heal = 0.0, cleanse = [], drain = 1.0, free = false, zap = false}
+	if spell == null: return w
+	var family := "air"
+	var preset: String = str(BATTLE_SHIELDS.get(spell.id, [""])[0])
+	var style := shield_style(spell)
+	if spell.id in ["D_spell_ofspirit", "D_spell_ofrequiem", "D_spell_oftheafterlife"]: family = "spirit"
+	elif spell.id in ["D_spell_ofthestormeye", "D_spell_ofprism", "D_spell_ofgoldslinger", "D_spell_ofiron", "G6_spell"]: family = "tech"
+	elif preset.begins_with("ice") or style == "crystal": family = "frost"
+	elif preset.begins_with("fire") or style in ["inferno", "plasma"]: family = "fire"
+	elif preset.begins_with("plasma") or style == "storm": family = "storm"
+	elif preset.begins_with("nature") or style in ["nature", "venom"]: family = "nature"
+	elif preset.begins_with("dark") or style == "void": family = "dark"
+	elif style == "holy": family = "holy"
+	elif style == "metal": family = "metal"
+	elif style == "tide": family = "tide"
+	w.family = family
+	match family:
+		"air": w.drain = 0.85
+		"tech":
+			w.shots = 0.6
+			w.magic = 0.5
+		"frost":
+			w.shots = 0.9
+			w.cleanse = ["static", "slow"]
+		"fire":
+			w.shots = 0.9
+			w.cleanse = ["burning"]
+		"storm": w.zap = true
+		"nature": w.heal = 4.0
+		"holy":
+			w.heal = 6.0
+			w.cleanse = ["quiet"]
+		"dark":
+			w.shots = 0.8
+			w.drain = 1.15
+		"metal":
+			w.shots = 0.7
+			w.magic = 0.25
+		"tide": w.cleanse = ["burning", "static"]
+		"spirit": w.free = true
+	return w
+
+
+## The ward's line on the spell's tooltip.
+static func ward_text(spell: Item) -> String:
+	var w := ward(spell)
+	var parts: PackedStringArray = []
+	if float(w.shots) < 1.0: parts.append("shots %d%% weaker" % roundi((1.0 - float(w.shots)) * 100.0))
+	parts.append("magic blocked" if float(w.magic) <= 0.0 else "%d%% of magic passes" % roundi(float(w.magic) * 100.0))
+	if float(w.heal) > 0.0: parts.append("heals %d HP/s" % roundi(float(w.heal)))
+	if not (w.cleanse as Array).is_empty(): parts.append("shakes off " + ", ".join((w.cleanse as Array).map(func(c: String) -> String: return c.capitalize())))
+	if float(w.drain) < 1.0: parts.append("costs %d%% less MP" % roundi((1.0 - float(w.drain)) * 100.0))
+	elif float(w.drain) > 1.0: parts.append("costs %d%% more MP" % roundi((float(w.drain) - 1.0) * 100.0))
+	if w.free: parts.append("no slowdown")
+	if w.zap: parts.append("blocked shots zap the nearest enemy")
+	var title: String = {"air": "Light ward", "tech": "Hex armour"}.get(str(w.family), str(w.family).capitalize() + " ward")
+	return "%s: %s" % [title, ", ".join(parts)]
 
 
 ## A per-spell twist on its shield's look (0..1): G-tier bubbles differ by tier.

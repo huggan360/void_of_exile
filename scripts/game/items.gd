@@ -265,6 +265,7 @@ static func all() -> Array[Item]:
 		if item.id in SpellActions.MEND:
 			item.ring.heal = maxi(20, item.ring.get("heal", 0))
 			item.ring.cooldown = maxf(4.0, item.ring.get("cooldown", 0.0))
+		item.abilities.append(SpellFX.ward_text(item))
 	return out
 
 
