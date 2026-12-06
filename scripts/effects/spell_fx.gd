@@ -59,7 +59,7 @@ const SHIELDS := {
 ## SHIELDS (our shaders: holy runes, liquid metal, tide, glass hex armour).
 const BATTLE_SHIELDS := {
 	G1_spell = ["blank_shield_01"], G2_spell = ["blank_shield_02"], G3_spell = ["wind_shield_01"],
-	G4_spell = ["wind_shield_02"], G5_spell = ["data_shield_01"], G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
+	G4_spell = ["wind_shield_02"], G5_spell = ["blank_shield_02"], G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
 	L_spell_stormfilament = ["plasma_shield_02"], L_spell_wyrmcall = ["ice_shield_01"],
 	D_spell_ofstorm = ["plasma_shield_02"], D_spell_ofthestormeye = ["data_shield_02"], D_spell_ofprism = ["ice_shield_02"],
 	D_spell_offrost = ["ice_shield_01"], D_spell_ofthebarrow = ["ice_shield_02"], D_spell_ofjade = ["nature_shield_02"],

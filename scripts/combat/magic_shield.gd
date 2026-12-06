@@ -173,9 +173,10 @@ func _make_battle(spell: Item) -> void:
 	_hex_material.shader = preload("res://shaders/shield_hitlayer.gdshader")
 	var arcs := spell.shield_arcs
 	var plain := spell.tier <= 5 and not spell.is_special()
-	var a: Color = arcs.lerp(Color.WHITE, 0.35) if plain else (_battle.get("primary_color") as Color).lerp(arcs.lerp(Color.WHITE, 0.3), 0.45)
-	var b: Color = spell.shield_tint if plain else (_battle.get("secondary_color") as Color).lerp(arcs, 0.4)
+	var a: Color = arcs.lerp(spell.shield_tint, 0.3) if plain else (_battle.get("primary_color") as Color).lerp(arcs.lerp(Color.WHITE, 0.3), 0.45)
+	var b: Color = spell.shield_tint.darkened(0.25) if plain else (_battle.get("secondary_color") as Color).lerp(arcs, 0.4)
 	BinbunFX.tint(_battle, a, b)
+	if plain: _battle.set("emission", float(_battle.get("emission")) * 0.7)
 	_battle.scale = Vector3.ONE * RADIUS / 2.0
 	_battle.position.y = 1.05
 	add_child(_battle)

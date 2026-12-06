@@ -823,7 +823,7 @@ func _lob_explode(s: Dictionary) -> void:
 	GameAudio.play("magic_explosion" if s.magic else "fireball", land, {source_id = s.owner, cooldown = 0.1, max_distance = 60.0})
 	CameraShake.shake_at(land, 0.3, 16.0)
 	var c: Color = s.color
-	BinbunFX.burst(self, land, c.lerp(Color(1.0, 0.95, 0.8), 0.5), c, BOOMS, -1, radius / 2.5)
+	BinbunFX.burst(self, land, c.lerp(Color.WHITE, 0.3), c, BOOMS, -1, radius / 2.5)
 	if s.attack.get("style", "") == "fireball": FireFX.explode(self, land + Vector3.UP * 0.4, radius * 0.6)
 
 

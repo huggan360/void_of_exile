@@ -27,9 +27,35 @@ func _ready() -> void:
 	_fire_modes()
 	_spell_modes()
 	var start := 0
+	var shots := ""
+	var shot_modes: Array = []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--mode="): start = int(arg.trim_prefix("--mode=")) - 1
+		if arg.begins_with("--shots="): shots = arg.trim_prefix("--shots=")
+		if arg.begins_with("--shot-modes="):
+			for m in arg.trim_prefix("--shot-modes=").split(","): shot_modes.append(int(m))
 	_show(start)
+	if shots != "": _shoot(shots, shot_modes)
+
+
+## Review stills: for each mode, pictures at a few moments, then quit.
+## --shots=<dir> [--shot-modes=6,13,...] [--shot-times=0.8,2.0,3.5]
+func _shoot(dir: String, modes: Array) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var times := [0.8, 2.0, 3.4]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot-times="):
+			times = Array(arg.trim_prefix("--shot-times=").split(",")).map(func(v: String) -> float: return float(v))
+	if modes.is_empty(): modes = range(1, _modes.size() + 1)
+	for m in modes:
+		_show(int(m) - 1)
+		var waited := 0.0
+		for k in times.size():
+			await wait(float(times[k]) - waited)
+			waited = float(times[k])
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/mode%02d_%d.png" % [dir, int(m), k])
+	get_tree().quit()
 
 
 # --- Modes ---------------------------------------------------------------------------
@@ -195,6 +221,7 @@ func _spell_modes() -> void:
 			var shield := MagicShield.new()
 			shield.set_spell(Items.make(str(entry[0])))
 			character.add_child(shield)
+			stage.tree_exiting.connect(shield.queue_free)
 			shield.active = true
 			for b in 6:
 				if not live(g): break

@@ -412,13 +412,15 @@ static func _build() -> void:
 	# circle charges there, then explode, hurting everyone inside it.
 	_add_bomb("furnace_maw", {style = "fireball", color = Color("#ff7a2a"), lob = {height = 4.5, radius = 2.6},
 		damage_min = 230, damage_max = 260, speed = 11.0, range = 15.0, size = 1.4, cooldown = 5.5, windup = 0.9,
-		root = true, recover = 0.7, from_hand = true})
-	_add_bomb("basalt_bulwark", {style = "orb", color = Color("#ff5a1f"), lob = {height = 5.0, radius = 2.8},
-		damage_min = 220, damage_max = 250, speed = 10.0, range = 15.0, size = 1.5, cooldown = 6.0, windup = 1.0,
-		root = true, recover = 0.8, from_hand = true})
-	_add_bomb("azure_medusa", {style = "orb", magic = true, color = Color("#5ab0ff"), lob = {height = 5.5, radius = 3.0},
-		damage_min = 160, damage_max = 180, speed = 10.0, range = 16.0, size = 1.3, cooldown = 6.5, windup = 1.0,
-		root = true, recover = 0.6})
+		root = true, recover = 0.7, from_hand = true, light_energy = 2.0, light_range = 5.0})
+	_add_bomb("basalt_bulwark", {style = "fireball", color = Color("#ff5a1f"), lob = {height = 5.0, radius = 2.8},
+		damage_min = 220, damage_max = 250, speed = 10.0, range = 15.0, size = 1.6, cooldown = 6.0, windup = 1.0,
+		root = true, recover = 0.8, from_hand = true, light_energy = 2.0, light_range = 5.0})
+	# Bluelay glitters with shining blue bombs.
+	for blue: Array in [["azure_medusa", 1.3, 160], ["genie_blue", 1.1, 120], ["blue_genie", 1.1, 120], ["runic_archivist", 1.0, 110], ["tide_snail", 0.9, 60]]:
+		_add_bomb(str(blue[0]), {style = "orb", magic = true, color = Color("#5ab0ff"), lob = {height = 5.5, radius = 2.4 + float(blue[1]) * 0.5},
+			damage_min = int(blue[2]), damage_max = int(blue[2]) + 20, speed = 10.0, range = 16.0, size = float(blue[1]),
+			cooldown = 6.5, windup = 1.0, root = true, recover = 0.6, light_energy = 2.0, light_range = 5.0})
 
 
 ## Crabs on the shore, green dragons in the jungle.
