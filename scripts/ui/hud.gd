@@ -596,6 +596,7 @@ func _profile_process(_delta: float) -> void:
 		social_panel.global_position = Vector2(chat.button_row.global_position.x,
 				chat.button_row.global_position.y - social_panel.size.y - 4.0)
 	player.ui_blocked = tab or interaction.opened or account_bar.is_open()
+	player.map_open = minimap.expanded
 	_boss_bar.track(Boss.nearest_active(player.global_position))
 	quest_banner.boss_visible = _boss_bar.visible
 	event_banner.offset_top = (_boss_bar.position.y + _boss_bar.size.y + 8.0) if _boss_bar.visible else MARGIN + AccountBar.HEADER_HEIGHT + 8
@@ -637,6 +638,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if chat and not player.frozen and not player.input_locked and not player.cinematic_locked and chat.handle_input(event):
 		get_viewport().set_input_as_handled()
+		return
+	# The big map is modal: a cursor for beacons and players, no character control.
+	if minimap.expanded:
+		if event.is_action_pressed("map") or event.is_action_pressed("menu") or event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			toggle_map()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("minimap_zoom_in"):
+			minimap.zoom(-1)
+		elif event.is_action_pressed("minimap_zoom_out"):
+			minimap.zoom(1)
 		return
 	if player.controls_locked() or player.frozen: return
 	if player.spatial_controller is SpaceTraversal and (player.spatial_controller as SpaceTraversal).consumes_event(event): return

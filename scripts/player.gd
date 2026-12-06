@@ -154,7 +154,9 @@ func interacting() -> bool:
 
 ## Writing in the chat: keys type, the mouse doesn't aim.
 var typing := false
-func controls_locked() -> bool: return input_locked or cinematic_locked or typing
+## The big map is open: the mouse points at the map, the character stands still.
+var map_open := false
+func controls_locked() -> bool: return input_locked or cinematic_locked or typing or map_open
 ## What hit us last (an enemy's name), for the death screen.
 var last_hit_by := ""
 
