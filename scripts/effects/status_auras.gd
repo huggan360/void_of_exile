@@ -2,8 +2,9 @@ class_name StatusAuras
 extends Node3D
 ## Buffs and debuffs on a character, drawn with Binbun's Stylized Status FX
 ## (BinbunFX): each status raises its own aura round the body, and the
-## strongest one also tints the body with its overlay material (frozen, dark,
-## poisoned, divine...). Up to MAX_SHOWN auras at once. Clients only.
+## strongest one also gives the body a glowing rim in its colour
+## (status_rim.gdshader; the pack's own overlays blotch voxel bodies). Up to
+## MAX_SHOWN auras at once. Clients only.
 ##   effects  the character's StatusEffects;  height  the character's height
 ##   body     the model whose meshes get the overlay (found from the parent's
 ##            `model` when not set)
@@ -21,6 +22,17 @@ const ALWAYS_BAD := ["static", "quiet", "armour_broken", "drunk"]
 ## Which look wins the body overlay (earlier wins).
 const PRIORITY := ["ice", "dark", "divine", "shatter", "poison", "void", "rot", "water", "sleep", "heal", "gem", "purple",
 	"magic", "nature", "green", "glow"]
+
+## look -> [colour, fill, band speed]: how the body glows under it.
+const RIMS := {
+	"ice": [Color(0.6, 0.9, 1.0), 0.32, 0.2], "dark": [Color(0.25, 0.08, 0.4), 0.3, -0.5], "divine": [Color(1.0, 0.88, 0.45), 0.08, 1.0],
+	"shatter": [Color(1.0, 0.45, 0.3), 0.05, -0.6], "poison": [Color(0.55, 1.0, 0.2), 0.12, -0.4], "void": [Color(0.6, 0.3, 1.0), 0.1, -0.5],
+	"rot": [Color(0.55, 0.5, 0.2), 0.12, -0.4], "water": [Color(0.3, 0.6, 1.0), 0.1, -0.5], "sleep": [Color(0.75, 0.65, 1.0), 0.08, -0.3],
+	"heal": [Color(0.45, 1.0, 0.55), 0.0, 0.9], "gem": [Color(0.5, 0.85, 1.0), 0.0, 0.6], "purple": [Color(0.85, 0.45, 1.0), 0.0, 0.8],
+	"magic": [Color(0.5, 0.6, 1.0), 0.0, 0.8], "nature": [Color(0.5, 1.0, 0.5), 0.0, 1.1], "green": [Color(0.6, 1.0, 0.4), 0.0, 0.8],
+	"glow": [Color(1.0, 0.95, 0.75), 0.0, 0.8],
+}
+const RIM := preload("res://shaders/status_rim.gdshader")
 
 var effects: StatusEffects
 var height := 1.8
@@ -67,8 +79,15 @@ func _set_overlay(look: String) -> void:
 	_overlay = look
 	if body == null and get_parent() and "model" in get_parent(): body = get_parent().get("model")
 	if not is_instance_valid(body): return
-	var path := "res://assets/BinbunVFX_Vol2/StatusFX/effects/overlay/%s_overlay.tres" % look
-	var material: Material = load(path) if look != "" and ResourceLoader.exists(path) else null
+	var material: ShaderMaterial
+	if RIMS.has(look):
+		var spec: Array = RIMS[look]
+		material = ShaderMaterial.new()
+		material.shader = RIM
+		material.set_shader_parameter("tint", spec[0])
+		material.set_shader_parameter("fill", spec[1])
+		material.set_shader_parameter("band_speed", spec[2])
 	for part in body.find_children("*", "GeometryInstance3D", true, false):
-		if part is GPUParticles3D: continue
+		# Not our own aura effects (they live under the body too) nor other effects.
+		if part is GPUParticles3D or is_ancestor_of(part) or part.get_parent() is MagicShield: continue
 		(part as GeometryInstance3D).material_overlay = material
