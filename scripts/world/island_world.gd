@@ -39,6 +39,7 @@ var _town_navigation := {}
 var _town_jobs := {}
 var _village_plans := {}
 var _services_by_chunk := {}
+var _town_magic_by_chunk := {}  # chunk of a town's centre -> [VillageFeature] (TownMagic)
 var _npcs_by_chunk := {}
 var service_sites: Array[Dictionary] = []
 var _lamps_by_chunk := {}  # Vector2i -> Array[Dictionary]
@@ -88,6 +89,9 @@ func _init(record: Dictionary, prepared_layout := {}) -> void:
 			_keep_clear.append(astral_anchor(key))
 	for village in generator.villages:
 		_village_plans[village.display_name] = village
+		var centre_chunk := _chunk_of(Vector3(village.center.x, 0, village.center.y))
+		if not _town_magic_by_chunk.has(centre_chunk): _town_magic_by_chunk[centre_chunk] = []
+		_town_magic_by_chunk[centre_chunk].append(village)
 		for building: Dictionary in village.houses + village.props:
 			var chunk := _chunk_of(building.pos)
 			if not _buildings_by_chunk.has(chunk):
@@ -738,6 +742,8 @@ func _start_chunk(c: Vector2i) -> void:
 			_build_steps.append(_build_service.bind(root, service))
 		for resident: Dictionary in _npcs_by_chunk.get(c, []):
 			_build_steps.append(_build_resident.bind(root, resident))
+		for village: VillageFeature in _town_magic_by_chunk.get(c, []):
+			_build_steps.append(_build_town_magic.bind(root, village))
 	_build_steps.append(_build_pack_sites.bind(c, area))
 
 
@@ -766,6 +772,13 @@ func _build_service(root: Node3D, service: Dictionary) -> void:
 	sign.position = service.door+Vector3(cos(yaw), 0, -sin(yaw))*1.6+Vector3.DOWN*1.0
 	sign.rotation.y = yaw
 	root.add_child(sign)
+
+
+func _build_town_magic(root: Node3D, village: VillageFeature) -> void:
+	var magic := TownMagic.new()
+	magic.village = village
+	magic.ground = ground_height
+	root.add_child(magic)
 
 
 func _build_resident(root: Node3D, resident: Dictionary) -> void:

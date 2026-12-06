@@ -230,6 +230,25 @@ func _spell_modes() -> void:
 			shield.active = false
 			await wait(0.6)
 			shield.queue_free())
+	add_mode("TOWN MAGIC", "Every town now has its magic: a glowing orb over the square, wisps drifting through the streets and fireflies. Its colour comes from the biome.", func(stage: Node3D, g: int) -> void:
+		var towns := [[Biomes.WOODS, false, "Woods: warm gold"], [Biomes.FOSEN, false, "Fosen: icy blue"], [Biomes.DESERT, false, "Desert: amber"],
+			[Biomes.BLUELAY, false, "Bluelay: blue"], [Biomes.DEEP_DARK, true, "Deep Dark hamlet: haunted green"]]
+		var k := 0
+		while live(g):
+			var entry: Array = towns[k % towns.size()]
+			k += 1
+			var v := VillageFeature.new()
+			v.biome_id = entry[0]
+			v.haunted = entry[1]
+			v.village_seed = k * 7919
+			v.radius = 14.0
+			v.center = Vector2i(0, 0)
+			_text.text = str(entry[2])
+			var magic := TownMagic.new()
+			magic.village = v
+			stage.add_child(magic)
+			await wait(4.0)
+			magic.queue_free())
 	add_mode("SPELL RINGS", "Double-tap sends a refracting wave with arcs in the equipped seal’s colours.", func(stage: Node3D, g: int) -> void:
 		var ids := ["G5_spell", "D_spell_ofblood", "D_spell_ofiron", "D_spell_ofthedivine", "D_spell_oftheblue"]
 		var k := 0
