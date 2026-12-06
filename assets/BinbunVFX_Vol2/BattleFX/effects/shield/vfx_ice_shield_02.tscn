@@ -1,0 +1,211 @@
+[gd_scene format=3 uid="uid://dc5tgwcm5wcjv"]
+
+[ext_resource type="Script" uid="uid://8osc0nd6m8n7" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleShieldBB.gd" id="1_62dvb"]
+[ext_resource type="Shader" uid="uid://4sali0d7rugj" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_orbit.gdshader" id="1_na5km"]
+[ext_resource type="Shader" uid="uid://cieprp7qjo135" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/shield_shell.gdshader" id="2_qydql"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_06fer"]
+noise_type = 2
+fractal_octaves = 2
+fractal_gain = 3.0
+fractal_weighted_strength = 1.0
+cellular_distance_function = 1
+cellular_return_type = 6
+domain_warp_enabled = true
+domain_warp_type = 1
+domain_warp_amplitude = 20.0
+domain_warp_frequency = 0.01
+domain_warp_fractal_octaves = 1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_4ib6p"]
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_06fer")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_62dvb"]
+render_priority = 0
+shader = ExtResource("1_na5km")
+shader_parameter/effect_decay = 0.0
+shader_parameter/primary_color = Color(0.6431373, 1, 1, 1)
+shader_parameter/secondary_color = Color(0, 0.5568628, 0.972549, 1)
+shader_parameter/tertiary_color = Color(0.3882353, 0.21176471, 1, 1)
+shader_parameter/emission = 2.0
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_4ib6p")
+shader_parameter/noise_scale = Vector2(1, 1)
+shader_parameter/noise_scroll = Vector2(-0.4, 0.4)
+shader_parameter/noise_twist = 1.0
+shader_parameter/noise_shape = 1.0
+shader_parameter/edge_position = 0.2
+shader_parameter/edge_hardness = 0.8
+shader_parameter/proximity_fade_distance = 3.999999910592
+shader_parameter/rotation_frequency = 0.999999977648
+shader_parameter/rotation_amount = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_qydql"]
+radius = 2.0
+height = 4.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_njk4d"]
+radius = 2.0
+height = 4.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_njk4d"]
+render_priority = 0
+shader = ExtResource("2_qydql")
+shader_parameter/effect_decay = 0.0
+shader_parameter/primary_color = Color(0.6431373, 1, 1, 1)
+shader_parameter/secondary_color = Color(0, 0.5568628, 0.972549, 1)
+shader_parameter/emission = 2.0
+shader_parameter/edge_position = 0.2
+shader_parameter/edge_hardness = 0.8
+shader_parameter/proximity_fade_distance = 2.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_na5km"]
+radius = 1.9
+height = 3.8
+
+[sub_resource type="Animation" id="Animation_witvp"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Orbit1:material_override:shader_parameter/effect_decay")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Shell:material_override:shader_parameter/effect_decay")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_62dvb"]
+resource_name = "close"
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:volume_animation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 0.5),
+"update": 0,
+"values": [0.0, 0.999999977648]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Orbit1:material_override:shader_parameter/effect_decay")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 0.5),
+"update": 0,
+"values": [0.0, 0.999999977648]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Shell:material_override:shader_parameter/effect_decay")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(0.7, 0.5),
+"update": 0,
+"values": [0.0, 0.999999977648]
+}
+
+[sub_resource type="Animation" id="Animation_y2erv"]
+resource_name = "open"
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:volume_animation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.8),
+"transitions": PackedFloat32Array(0.5, 1),
+"update": 0,
+"values": [0.999999977648, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Orbit1:material_override:shader_parameter/effect_decay")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.8),
+"transitions": PackedFloat32Array(0.5, 1),
+"update": 0,
+"values": [0.999999977648, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Shell:material_override:shader_parameter/effect_decay")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.4),
+"transitions": PackedFloat32Array(0.5, 1),
+"update": 0,
+"values": [0.999999977648, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_qydql"]
+_data = {
+&"RESET": SubResource("Animation_witvp"),
+&"close": SubResource("Animation_62dvb"),
+&"open": SubResource("Animation_y2erv")
+}
+
+[node name="VFXIceShield_02" type="Node3D" unique_id=20012177]
+script = ExtResource("1_62dvb")
+primary_color = Color(0.6431373, 1, 1, 1)
+secondary_color = Color(0, 0.5568628, 0.972549, 1)
+tertiary_color = Color(0.3882353, 0.21176471, 1, 1)
+emission = 2.0
+noise_texture = SubResource("NoiseTexture2D_4ib6p")
+noise_scroll = Vector2(-0.4, 0.4)
+orbital_rotation = 1.0
+edge_position = 0.2
+edge_hardness = 0.8
+
+[node name="Orbit1" type="MeshInstance3D" parent="." unique_id=502416039]
+material_override = SubResource("ShaderMaterial_62dvb")
+mesh = SubResource("SphereMesh_qydql")
+
+[node name="Orbit2" type="MeshInstance3D" parent="." unique_id=26574417]
+transform = Transform3D(-4.371139e-08, 1, 3.821371e-15, -4.371139e-08, 1.9106855e-15, -1, -1, -4.371139e-08, 4.371139e-08, 0, 0, 0)
+material_override = SubResource("ShaderMaterial_62dvb")
+mesh = SubResource("SphereMesh_njk4d")
+
+[node name="Shell" type="MeshInstance3D" parent="." unique_id=2061528124]
+material_override = SubResource("ShaderMaterial_njk4d")
+mesh = SubResource("SphereMesh_na5km")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=233998703]
+volume_db = -24.0
+max_distance = 3.0
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=45106134]
+libraries/ = SubResource("AnimationLibrary_qydql")

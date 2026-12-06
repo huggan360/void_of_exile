@@ -1,0 +1,425 @@
+[gd_scene format=3 uid="uid://dtdhacpj3is57"]
+
+[ext_resource type="Shader" uid="uid://bfrw2rm1huk7l" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/electric_particle.gdshader" id="1_ddofx"]
+[ext_resource type="Script" uid="uid://btbiwoqj8k0vl" path="res://assets/BinbunVFX_Vol2/ElectricFX/script/VFXElectricBallBB.gd" id="1_feuob"]
+[ext_resource type="Shader" uid="uid://bt8ikxmlrtvep" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/glow.gdshader" id="2_feuob"]
+[ext_resource type="Shader" uid="uid://o6pjxd7s6ixs" path="res://assets/BinbunVFX_Vol2/ElectricFX/shader/four_point_star.gdshader" id="3_615s7"]
+[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="4_ptlkw"]
+
+[sub_resource type="Gradient" id="Gradient_cpeec"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_6p36p"]
+noise_type = 2
+seed = 1
+frequency = 0.02
+fractal_type = 0
+fractal_octaves = 1
+cellular_distance_function = 2
+cellular_return_type = 3
+domain_warp_amplitude = 50.0
+domain_warp_frequency = 0.01
+domain_warp_fractal_octaves = 1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dmfqr"]
+noise = SubResource("FastNoiseLite_6p36p")
+color_ramp = SubResource("Gradient_cpeec")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x00vq"]
+render_priority = 0
+shader = ExtResource("1_ddofx")
+shader_parameter/primary_color = Color(1, 1, 1, 1)
+shader_parameter/secondary_color = Color(0.85490197, 0.26666668, 0, 1)
+shader_parameter/emission = 2.0
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_dmfqr")
+shader_parameter/noise_scale = Vector2(1, 1)
+shader_parameter/frequency = 0.5
+shader_parameter/amplitude = 0.4
+shader_parameter/edge_hardness = 1.0
+shader_parameter/edge_position = 0.0
+
+[sub_resource type="Curve" id="Curve_q120k"]
+_data = [Vector2(0.2, 1), 0.0, -4.360039, 0, 0, Vector2(1, 0), -0.13151586, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_a7p6y"]
+curve = SubResource("Curve_q120k")
+
+[sub_resource type="Gradient" id="Gradient_7ylff"]
+offsets = PackedFloat32Array(0, 0.995283)
+colors = PackedColorArray(1, 1, 1, 1, 0, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_a7p6y"]
+gradient = SubResource("Gradient_7ylff")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_r6l47"]
+particle_flag_align_y = true
+emission_shape = 2
+emission_sphere_radius = 0.3
+spread = 180.0
+radial_velocity_min = 0.09997764
+radial_velocity_max = 0.09997764
+gravity = Vector3(0, -0.02, 0)
+scale_min = 0.39999998
+scale_max = 1.4
+color_initial_ramp = SubResource("GradientTexture1D_a7p6y")
+alpha_curve = SubResource("CurveTexture_a7p6y")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3q10d"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.6
+radial_segments = 8
+rings = 32
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Curve" id="Curve_615rm"]
+_data = [Vector2(0, 0.3554623), 0.0, 0.23053075, 0, 0, Vector2(1, 0), -0.13151586, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_3sm8h"]
+curve = SubResource("Curve_615rm")
+
+[sub_resource type="Gradient" id="Gradient_1lava"]
+offsets = PackedFloat32Array(0, 0.995283)
+colors = PackedColorArray(1, 1, 1, 1, 0, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_mjwcd"]
+gradient = SubResource("Gradient_1lava")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_o0pi6"]
+particle_flag_align_y = true
+emission_shape = 2
+emission_sphere_radius = 0.4
+spread = 180.0
+radial_velocity_min = 0.09997764
+radial_velocity_max = 0.09997764
+gravity = Vector3(0, -0.02, 0)
+scale_min = 0.39999998
+scale_max = 1.4
+color_initial_ramp = SubResource("GradientTexture1D_mjwcd")
+alpha_curve = SubResource("CurveTexture_3sm8h")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_g2uyu"]
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.8
+radial_segments = 8
+rings = 32
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2pja1"]
+render_priority = 0
+shader = ExtResource("2_feuob")
+shader_parameter/primary_color = Color(1, 1, 1, 1)
+shader_parameter/secondary_color = Color(0.85490197, 0.26666668, 0, 1)
+shader_parameter/emission = 2.0
+shader_parameter/exponent = 16.0
+
+[sub_resource type="Curve" id="Curve_4ym8f"]
+_data = [Vector2(0, 0.43193287), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_mjwcd"]
+curve = SubResource("Curve_4ym8f")
+
+[sub_resource type="Curve" id="Curve_7a782"]
+_data = [Vector2(0, 0), 0.0, 5.142611, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -5.3483105, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_fgfa5"]
+curve = SubResource("Curve_7a782")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_72ned"]
+gravity = Vector3(0, 0, 0)
+scale_min = 0.7
+scale_max = 1.3
+scale_curve = SubResource("CurveTexture_fgfa5")
+alpha_curve = SubResource("CurveTexture_mjwcd")
+
+[sub_resource type="SphereMesh" id="SphereMesh_mu2g7"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tcgdq"]
+render_priority = 0
+shader = ExtResource("3_615s7")
+shader_parameter/primary_color = Color(1, 1, 1, 1)
+shader_parameter/secondary_color = Color(0.85490197, 0.26666668, 0, 1)
+shader_parameter/emission = 2.0
+shader_parameter/emission_mult = 1.0
+shader_parameter/star_shape = 0.41999999433748
+shader_parameter/star_smoothness = 0.10000000149012
+shader_parameter/proximity_fade = false
+shader_parameter/proximity_fade_distance = 0.5
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_w3hwo"]
+angle_min = -720.0
+angle_max = 720.0
+spread = 180.0
+initial_velocity_min = -0.01
+initial_velocity_max = 0.01
+radial_velocity_min = -0.020022351
+radial_velocity_max = 0.19997764
+gravity = Vector3(0, 0, 0)
+scale_min = 2.0
+scale_max = 4.0
+
+[sub_resource type="QuadMesh" id="QuadMesh_xxpir"]
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Animation" id="Animation_3trir"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Zaps:emitting")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("ZapsExtra:emitting")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Glow:emitting")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Star:emitting")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("VFXOmniLightBB:light_mult")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_0o5c3"]
+resource_name = "close"
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Zaps:emitting")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("ZapsExtra:emitting")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Glow:emitting")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Star:emitting")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("VFXOmniLightBB:light_mult")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.3, 1),
+"update": 0,
+"values": [1.0, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_npcf3"]
+resource_name = "open"
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Zaps:emitting")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("ZapsExtra:emitting")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Glow:emitting")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Star:emitting")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("VFXOmniLightBB:light_mult")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.4),
+"transitions": PackedFloat32Array(0.3, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_3iivm"]
+_data = {
+&"RESET": SubResource("Animation_3trir"),
+&"close": SubResource("Animation_0o5c3"),
+&"open": SubResource("Animation_npcf3")
+}
+
+[node name="VFXBallPlasma_01" type="Node3D" unique_id=1857545964]
+script = ExtResource("1_feuob")
+primary_color = Color(1, 1, 1, 1)
+secondary_color = Color(0.85490197, 0.26666668, 0, 1)
+light_color = Color(0.85490197, 0.26666668, 0, 1)
+noise_texture = SubResource("NoiseTexture2D_dmfqr")
+frequency = 0.5
+amplitude = 0.4
+
+[node name="Zaps" type="GPUParticles3D" parent="." unique_id=849474887]
+material_override = SubResource("ShaderMaterial_x00vq")
+cast_shadow = 0
+emitting = false
+amount = 32
+lifetime = 0.8
+fixed_fps = 60
+process_material = SubResource("ParticleProcessMaterial_r6l47")
+draw_pass_1 = SubResource("CylinderMesh_3q10d")
+
+[node name="ZapsExtra" type="GPUParticles3D" parent="." unique_id=25844409]
+material_override = SubResource("ShaderMaterial_x00vq")
+cast_shadow = 0
+emitting = false
+amount = 32
+lifetime = 0.4
+explosiveness = 0.5
+fixed_fps = 60
+process_material = SubResource("ParticleProcessMaterial_o0pi6")
+draw_pass_1 = SubResource("CylinderMesh_g2uyu")
+
+[node name="Glow" type="GPUParticles3D" parent="." unique_id=596289769]
+material_override = SubResource("ShaderMaterial_2pja1")
+cast_shadow = 0
+emitting = false
+lifetime = 0.4
+process_material = SubResource("ParticleProcessMaterial_72ned")
+draw_pass_1 = SubResource("SphereMesh_mu2g7")
+
+[node name="Star" type="GPUParticles3D" parent="." unique_id=756358838]
+material_override = SubResource("ShaderMaterial_tcgdq")
+emitting = false
+amount = 4
+lifetime = 0.1
+transform_align = 3
+process_material = SubResource("ParticleProcessMaterial_w3hwo")
+draw_pass_1 = SubResource("QuadMesh_xxpir")
+
+[node name="VFXOmniLightBB" type="OmniLight3D" parent="." unique_id=1672158768]
+light_color = Color(0.85490197, 0.26666668, 0, 1)
+light_energy = 0.0
+script = ExtResource("4_ptlkw")
+light_mult = 0.0
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=525930166]
+libraries/ = SubResource("AnimationLibrary_3iivm")

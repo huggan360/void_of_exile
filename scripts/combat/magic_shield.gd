@@ -44,6 +44,10 @@ const SKINS := {
 	"metal": preload("res://shaders/metal_shield.gdshader"),
 }
 var _style := "energy"
+## A Battle FX shield (BinbunFX) when the spell has one: it replaces the skin.
+var _battle: Node3D
+var _battle_on := false
+var _punch := 0.0
 var _scale := 0.6      # the bubble's springy size
 var _scale_speed := 0.0
 
@@ -77,6 +81,7 @@ func set_spell(spell: Item) -> void:
 		_spell = spell
 		_style = SpellFX.shield_style(spell)
 		_hex_material.shader = SKINS.get(_style, SKINS.energy)
+		_make_battle(spell)
 	_hex_material.set_shader_parameter("cell_color", spell.shield_tint)
 	_hex_material.set_shader_parameter("edge_color", spell.shield_arcs.lerp(Color.WHITE, 0.25))
 	_hex_material.set_shader_parameter("variant", SpellFX.shield_variant(spell))
@@ -98,6 +103,9 @@ func impact(direction: Vector3, contact := Vector3.INF) -> void:
 	if is_inside_tree() and direction.length() > 0.01 and not Net.is_server():
 		var point := contact if contact.is_finite() else _hex.global_position - direction.normalized() * RADIUS * _hex.scale.x
 		_spark_burst(point, (point - _hex.global_position).normalized())
+		if is_instance_valid(_battle):
+			BinbunFX.hit(get_parent(), point, _spell.shield_arcs if _spell else Color(0.7, 0.9, 1.0), -1, 0.6)
+			_punch = 1.0
 	if direction.length() > 0.01:
 		var local := -direction.normalized()
 		if is_inside_tree():
@@ -124,6 +132,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_intensity = move_toward(_intensity, 1.0 if active else 0.0, delta * FADE_SPEED)
 	_pulse = maxf(0.0, _pulse - delta * 3.0)
+	_punch = maxf(0.0, _punch - delta * 6.0)
 	_brace_hold -= delta
 	if not active or _brace_hold <= 0.0:
 		_brace_target = 0.0  # waves have to keep pushing to keep it bent
@@ -150,10 +159,40 @@ func _process(delta: float) -> void:
 	_apply()
 
 
+## The spell's Battle FX shield, recoloured towards the spell (G-tier seals
+## take their own colours outright), sized to our bubble.
+func _make_battle(spell: Item) -> void:
+	if is_instance_valid(_battle): _battle.queue_free()
+	_battle = null
+	_battle_on = false
+	var path := SpellFX.battle_shield(spell)
+	if path == "": return
+	_battle = BinbunFX.make(path)
+	if _battle == null: return
+	_hex_material.shader = preload("res://shaders/shield_hitlayer.gdshader")
+	var arcs := spell.shield_arcs
+	var plain := spell.tier <= 5 and not spell.is_special()
+	var a: Color = arcs.lerp(Color.WHITE, 0.35) if plain else (_battle.get("primary_color") as Color).lerp(arcs.lerp(Color.WHITE, 0.3), 0.45)
+	var b: Color = spell.shield_tint if plain else (_battle.get("secondary_color") as Color).lerp(arcs, 0.4)
+	BinbunFX.tint(_battle, a, b)
+	_battle.scale = Vector3.ONE * RADIUS / 2.0
+	_battle.position.y = 1.05
+	add_child(_battle)
+	_battle.set("emitting", false)
+
+
 func _apply() -> void:
 	if not active and _reveal <= 0.005 and not _hex.visible:
 		return
-	_hex.visible = _reveal > 0.005 or _intensity > 0.01
+	# Over a Battle FX shield the skin only shows its hits (shield_hitlayer).
+	_hex.visible = (_reveal > 0.005 or _intensity > 0.01) and (not is_instance_valid(_battle) or not _hits.is_empty())
+	if is_instance_valid(_battle):
+		if active != _battle_on:
+			_battle_on = active
+			_battle.set("emitting", active)
+		# A hit knocks the shield: it squashes in along the shot and springs back.
+		var squash := _punch * sin(_punch * 14.0) * 0.12
+		_battle.scale = Vector3.ONE * RADIUS / 2.0 * _scale * (1.0 - squash)
 	_hex_material.set_shader_parameter("reveal", _reveal)
 	_hex_material.set_shader_parameter("pulse", _pulse)
 	var packed: Array[Vector4] = []

@@ -1,0 +1,155 @@
+[gd_scene format=3 uid="uid://cudcfo30owuyy"]
+
+[ext_resource type="Script" uid="uid://suk3mt3k1k4o" path="res://assets/BinbunVFX_Vol2/BattleFX/script/VFXBattleSwingBB.gd" id="1_ukg24"]
+[ext_resource type="Shader" uid="uid://byjvx1ou3adqr" path="res://assets/BinbunVFX_Vol2/BattleFX/shader/swing.gdshader" id="2_5hj2w"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_f3rfa"]
+noise_type = 0
+frequency = 0.008
+fractal_type = 2
+fractal_octaves = 2
+fractal_gain = 3.0
+fractal_weighted_strength = 1.0
+cellular_distance_function = 1
+cellular_return_type = 6
+domain_warp_enabled = true
+domain_warp_type = 1
+domain_warp_amplitude = 20.0
+domain_warp_frequency = 0.01
+domain_warp_fractal_octaves = 1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ukg24"]
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_f3rfa")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_82jg6"]
+render_priority = 0
+shader = ExtResource("2_5hj2w")
+shader_parameter/primary_color = Color(1, 0.8235294, 0.4392157, 1)
+shader_parameter/secondary_color = Color(0.96862745, 0, 0, 1)
+shader_parameter/tertiary_color = Color(0.57410663, 0.17230606, 0, 1)
+shader_parameter/emission = 3.0
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ukg24")
+shader_parameter/noise_scale = Vector2(1, 2)
+shader_parameter/noise_scroll = Vector2(0.5, 0)
+shader_parameter/noise_shape = 1.0
+shader_parameter/swing_center = 0.9
+shader_parameter/edge_position = 0.05
+shader_parameter/edge_hardness = 0.0
+shader_parameter/swing_factor = 0.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_vfji1"]
+size = Vector2(3, 3)
+
+[sub_resource type="Animation" id="Animation_nc3hy"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MeshInstance3D:material_override:shader_parameter/swing_factor")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("AudioStreamPlayer3D:playing")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_2yv60"]
+resource_name = "main"
+length = 0.5
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MeshInstance3D:material_override:shader_parameter/swing_factor")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.5, 1),
+"update": 0,
+"values": [0.0, 0.999999977648]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("AudioStreamPlayer3D:playing")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_ukg24"]
+resource_name = "stop"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MeshInstance3D:material_override:shader_parameter/swing_factor")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("AudioStreamPlayer3D:playing")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_s3dnm"]
+_data = {
+&"RESET": SubResource("Animation_nc3hy"),
+&"main": SubResource("Animation_2yv60"),
+&"stop": SubResource("Animation_ukg24")
+}
+
+[node name="VFXFireSwing" type="Node3D" unique_id=735719924]
+script = ExtResource("1_ukg24")
+primary_color = Color(1, 0.8235294, 0.4392157, 1)
+secondary_color = Color(0.96862745, 0, 0, 1)
+tertiary_color = Color(0.57410663, 0.17230606, 0, 1)
+emission = 3.0
+noise_texture = SubResource("NoiseTexture2D_ukg24")
+noise_scale = Vector2(1, 2)
+noise_scroll = Vector2(0.5, 0)
+autoplay = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1219806680]
+material_override = SubResource("ShaderMaterial_82jg6")
+mesh = SubResource("PlaneMesh_vfji1")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1466380367]
+libraries/ = SubResource("AnimationLibrary_s3dnm")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=518097584]
+max_distance = 3.0

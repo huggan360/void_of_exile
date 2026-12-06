@@ -54,6 +54,29 @@ const SHIELDS := {
 }
 
 
+## Shields from Binbun's Battle FX (BinbunFX), per spell: [preset, primary,
+## secondary, tertiary] (colours null: the spell's own). Spells not listed use
+## SHIELDS (our shaders: holy runes, liquid metal, tide, glass hex armour).
+const BATTLE_SHIELDS := {
+	G1_spell = ["blank_shield_01"], G2_spell = ["blank_shield_02"], G3_spell = ["wind_shield_01"],
+	G4_spell = ["wind_shield_02"], G5_spell = ["data_shield_01"], G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
+	L_spell_stormfilament = ["plasma_shield_02"], L_spell_wyrmcall = ["ice_shield_01"],
+	D_spell_ofstorm = ["plasma_shield_02"], D_spell_ofthestormeye = ["data_shield_02"], D_spell_ofprism = ["ice_shield_02"],
+	D_spell_offrost = ["ice_shield_01"], D_spell_ofthebarrow = ["ice_shield_02"], D_spell_ofjade = ["nature_shield_02"],
+	D_spell_ofdragonfire = ["fire_shield_01"], D_spell_ofsatan = ["fire_shield_02"], D_spell_ofblood = ["fire_shield_02"],
+	D_spell_ofmadness = ["plasma_shield_02"], D_spell_offallenwood = ["nature_shield_01"], D_spell_ofmycelium = ["nature_shield_02"],
+	D_spell_ofcindrella = ["nature_shield_01"], D_spell_ofvenom = ["nature_shield_02"],
+	D_spell_oftheblue = ["dark_shield_01"], D_spell_ofeclipse = ["dark_shield_01"], D_spell_ofthevoid = ["dark_shield_01"],
+	D_spell_ofrequiem = ["dark_shield_01"], D_spell_ofspirit = ["wind_shield_02"], D_spell_oftheafterlife = ["wind_shield_01"],
+}
+
+
+## The Battle FX shield scene for a spell ("" if it uses one of our shaders).
+static func battle_shield(spell: Item) -> String:
+	if spell == null or not BATTLE_SHIELDS.has(spell.id): return ""
+	return "BattleFX/effects/shield/vfx_%s.tscn" % str(BATTLE_SHIELDS[spell.id][0])
+
+
 static func shield_style(spell: Item) -> String:
 	if spell == null: return "energy"
 	return str(SHIELDS.get(spell.id, ["energy", 0.0])[0])
