@@ -111,10 +111,7 @@ func _process(delta: float) -> void:
 		_pulse = 0.5
 		for fighter: Boss in fighters:
 			if fighter.state != Enemy.State.ACTIVE: continue
-			fighter.take_hit(fighter.global_position + Vector3.UP, Vector3.ZERO, ceili(fighter.max_hp / (25.0 if _fast else 180.0)) + fighter.defense, player)
-			for role in fighter._support.keys():
-				for helper: Enemy in fighter.support(role).duplicate():
-					helper.take_hit(helper.global_position + Vector3.UP, Vector3.ZERO, ceili(helper.max_hp / (5.0 if _fast else 30.0)) + helper.defense, player)
+			preload("res://tools/boss_watch/watch_damage.gd").strike(fighter, player, 12.5 if _fast else 90.0, 3.0 if _fast else 18.0)
 	_label.text = "%s - phase %d - %d HP\nP pause - D auto damage %s - R replay - Escape close" % [lead.def.enemy_name, lead.phase + 1, lead.hp, "ON" if _auto else "OFF"]
 
 

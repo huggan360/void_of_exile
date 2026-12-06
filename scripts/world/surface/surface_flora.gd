@@ -123,7 +123,7 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 			var mx := floori(x)
 			var mz := floori(z)
 			var flags := map.cell_flags(mx, mz)
-			if flags & SurfaceMap.BRIDGE:
+			if flags & SurfaceMap.BRIDGE or gen.near_den(x, z, 0.5):
 				continue
 			var water := map.cell_water(mx, mz)
 			if water > 0:
@@ -229,7 +229,7 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 			var mz := floori(z)
 			if map.cell_flags(mx, mz) & IslandGenerator.KEEP_OPEN or map.cell_water(mx, mz) > 0:
 				continue
-			if _kept_clear(world, x, z): continue
+			if _kept_clear(world, x, z) or gen.near_den(x, z, 2.0): continue
 			var b := map.cell_biome(mx, mz)
 			var forest := map.cell_flora(mx, mz)
 			var chance := 0.03 + forest * 0.11

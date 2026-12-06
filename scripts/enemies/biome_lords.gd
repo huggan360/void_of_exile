@@ -1,6 +1,7 @@
 class_name BiomeLords
 ## The biome lords (docs/ENDGAME.md section 5): one big boss per biome per
-## realm, in a stone circle (its den), no fortress. The five stronghold
+## realm, in its ring (a flat den patterned in its colours, RealmFeature
+## lord_den; it always stands in the middle), no fortress. The five stronghold
 ## biomes' lords drop that fortress's key (the only way to open it); the five
 ## outer biomes' lords will open the outer dungeons. Each den's pack never
 ## respawns, so a lord comes back only when the realm closes and starts over.
@@ -47,7 +48,7 @@ const LORDS := {
 static func den_feature(biome_id: int) -> Dictionary:
 	for id: String in LORDS:
 		if int(LORDS[id].biome) == biome_id:
-			return {type = "stone_circle", required = 1, packs = [{pack = id + "_den", chance = 1.0}]}
+			return {type = "lord_den", required = 1, packs = [{pack = id + "_den", chance = 1.0}]}
 	return {}
 
 

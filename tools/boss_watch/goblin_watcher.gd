@@ -63,9 +63,9 @@ func _process(delta: float) -> void:
 		game.player.global_position = _center + Vector3(sin(angle) * 8, 0, cos(angle) * 8)
 		game.player.model.animate(0.4, delta)
 		pulse -= delta
-		if auto_damage and pulse <= 0.0 and boss.state == Enemy.State.ACTIVE:
+		if auto_damage and pulse <= 0.0 and (boss.state == Enemy.State.ACTIVE or boss.is_sealed()):
 			pulse = 0.5
-			boss.take_hit(boss.global_position + Vector3.UP, Vector3.ZERO, ceili(boss.max_hp / 180.0) + boss.defense, game.player)
+			preload("res://tools/boss_watch/watch_damage.gd").strike(boss, game.player, 90.0, 18.0)
 		_label.text = "%s - Phase %d - %ds\nP: pause - D: auto damage %s - R: replay - Esc: close" % [boss.def.enemy_name, boss.phase + 1, int(clock), "ON" if auto_damage else "OFF"]
 	else:
 		_label.text = "Defeated - R: replay - Esc: close"

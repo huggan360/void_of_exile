@@ -116,6 +116,8 @@ func _init(p_seed: int, _layout := {}) -> void:
 		Biomes.PALE_RUINS: SurfaceBlocks.STRATA_MARBLE}
 	_plan_from_map()
 	_plan_features()
+	for f in features:
+		if f.type == "lord_den": _dens.append(f)
 	_plan_lamps()
 	_find_mountain()
 
@@ -173,6 +175,25 @@ func top_of(x: int, z: int) -> Vector2i:
 
 
 ## The feature covering this column, or null. Structures win over regions.
+## The biome lords' rings (read-only after planning, so workers may ask).
+var _dens: Array[RealmFeature] = []
+
+
+## Within `margin` metres of a biome lord's ring: trees, rocks, bushes and
+## grass keep off it, so the ring stays clear.
+func near_den(x: float, z: float, margin: float) -> bool:
+	for f in _dens:
+		var dx := x - f.center.x - 0.5
+		var dz := z - f.center.y - 0.5
+		var reach := f.radius + margin
+		if dx * dx + dz * dz < reach * reach: return true
+	return false
+
+
+func _near_den(pos: Vector3, margin: float) -> bool:
+	return near_den(pos.x, pos.z, margin)
+
+
 func feature_at(x: int, z: int) -> RealmFeature:
 	var fs: Variant = _feature_grid.get(Vector2i(x >> FEATURE_CELL_SHIFT, z >> FEATURE_CELL_SHIFT))
 	if fs != null:
@@ -521,6 +542,9 @@ func _place_feature(type: String, biome_id: int, required: bool, rng: RandomNumb
 	for strict in ([true, false] if required else [true]):
 		if _try_place_feature(type, biome_id, required, rng, strict):
 			features[-1].packs = packs
+			if type == "lord_den" and not packs.is_empty():
+				var lord := str(packs[0].pack).trim_suffix("_den")
+				if BiomeLords.LORDS.has(lord): features[-1].display_name = "%s's Ring" % BiomeLords.LORDS[lord].name
 			return
 	if required:
 		push_warning("Could not place required feature '%s'" % type)
@@ -695,7 +719,7 @@ func _obstacle_in_cell(cx: int, cz: int) -> Dictionary:
 	for offset in [Vector2i.ZERO, Vector2i(-half, -half), Vector2i(half, -half), Vector2i(-half, half), Vector2i(half, half)]:
 		var ox: int = x + offset.x
 		var oz: int = z + offset.y
-		if map.cell_flags(ox, oz) & BUSY or map.cell_water(ox, oz) > 0 or feature_at(ox, oz) != null:
+		if map.cell_flags(ox, oz) & BUSY or map.cell_water(ox, oz) > 0 or feature_at(ox, oz) != null or _near_den(Vector3(ox, 0, oz), 2.0):
 			return {}
 		var h := map.cell_height(ox, oz) / float(FINE)
 		lowest = minf(lowest, h)
@@ -772,7 +796,7 @@ func tree_sites(area: Rect2i, keep_clear: Array[Vector3], keep_clear_radius: flo
 			var blocked := false
 			for p in keep_clear:
 				blocked = blocked or Vector2(p.x - pos.x, p.z - pos.z).length() < keep_clear_radius
-			if blocked or feature_at(x, z) != null or _near_lamp(pos, 2.0) or _near_obstacle(pos, rocks):
+			if blocked or feature_at(x, z) != null or _near_den(pos, 5.0) or _near_lamp(pos, 2.0) or _near_obstacle(pos, rocks):
 				continue
 			sites.append({prefab = prefab, pos = pos, yaw = _hash(cx, cz, 65) * TAU,
 				scale = 0.8 + _hash(cx, cz, 66) * 0.45, biome = b})

@@ -20,6 +20,7 @@ const TYPES := {
 	frost_tower = ["Frost Tower", 7, Color(0.6, 0.8, 1.0)],
 	crystal_spire = ["Crystal Spire", 8, Color(0.3, 0.85, 1.0)],
 	stone_circle = ["Stone Circle", 8, Color.BLACK],
+	lord_den = ["Lord's Ring", 13, Color.BLACK],
 	sunken_temple = ["Sunken Temple", 9, Color.BLACK],
 	ziggurat = ["Overgrown Ziggurat", 10, Color(1.0, 0.7, 0.35)],
 	ruins = ["Ruins", 0, Color.BLACK],
@@ -126,6 +127,35 @@ func shapes_terrain() -> bool:
 ## Road points (for placing lampposts along them).
 func path() -> PackedVector2Array:
 	return _path
+
+
+## A lord's ring colours: [floor, accent, glow, trim] by the lord whose den it is.
+const DEN_COLORS := {
+	azuryth = [Blocks.BLUE_ROCK, SurfaceBlocks.HEART_GLASS, Blocks.BLUE_GLOW, SurfaceBlocks.KEEP_TRIM],
+	hrimgard = [SurfaceBlocks.FROST_FLAG, SurfaceBlocks.ICE_FINE, SurfaceBlocks.RUNE_ICE, SurfaceBlocks.SNOW_FINE],
+	morthax = [SurfaceBlocks.BASALT_TILE, SurfaceBlocks.CINDER_SOIL, Blocks.EMBER, SurfaceBlocks.ASH_ROCK],
+	sekhara = [SurfaceBlocks.ROAD_SAND, SurfaceBlocks.CARPET_SAFFRON, SurfaceBlocks.GOLD_GLYPH, Blocks.SANDSTONE],
+	noctra = [SurfaceBlocks.VOID_TILE, SurfaceBlocks.CARPET_VIOLET, SurfaceBlocks.CRYSTAL_FINE, SurfaceBlocks.GHOST_STONE],
+	howlmother = [SurfaceBlocks.SLATE_FINE, SurfaceBlocks.MOON_DUST, SurfaceBlocks.RUNE_ICE, SurfaceBlocks.STRATA_SLATE],
+	wickerfell = [SurfaceBlocks.COBBLE, SurfaceBlocks.CARPET_SAFFRON, Blocks.EMBER, SurfaceBlocks.CARPET_CRIMSON],
+	kaldrith = [SurfaceBlocks.SLATE_FINE, SurfaceBlocks.CARPET_VIOLET, SurfaceBlocks.CRYSTAL_FINE, SurfaceBlocks.STRATA_SLATE],
+	asharu = [SurfaceBlocks.ROAD_SAND, SurfaceBlocks.CARPET_SAFFRON, SurfaceBlocks.GOLD_GLYPH, SurfaceBlocks.RED_EARTH_FINE],
+	aldamar = [SurfaceBlocks.MARBLE_FINE, SurfaceBlocks.CARPET_VIOLET, SurfaceBlocks.GOLD_GLYPH, SurfaceBlocks.STRATA_MARBLE],
+}
+
+
+func _den_block(p: Vector2, c: Vector2, d: float) -> int:
+	var lord := str(packs[0].pack).trim_suffix("_den") if not packs.is_empty() else ""
+	var colors: Array = DEN_COLORS.get(lord, [SurfaceBlocks.PLAZA_STONE, SurfaceBlocks.CARPET_CRIMSON, Blocks.RUNE_FIRE, SurfaceBlocks.KEEP_TRIM])
+	if d > radius - 1.0: return colors[3]
+	if d > radius - 2.6 and d < radius - 1.5: return colors[2]
+	if d < 1.6: return colors[2]
+	if d < 2.6: return colors[3]
+	if d > 4.4 and d < 5.4: return colors[1]
+	var a := atan2(p.y - c.y, p.x - c.x)
+	var spoke := absf(fposmod(a / TAU * 8.0, 1.0) - 0.5) * TAU / 8.0 * d
+	if spoke < 0.6 and d > 2.6 and d < radius - 2.6: return colors[1] if d < 8.0 else colors[2]
+	return colors[0]
 
 
 ## Reshapes one terrain column. col = [height, top block (-1 = biome default),
@@ -274,6 +304,15 @@ func shape(x: int, z: int, col: Array) -> bool:
 				var size := 1.0 + _hash(k, 3, 6) * 0.8
 				if dr < size:
 					col.append_array([h + 1, h + 2 + int((size - dr) * 2.5), Blocks.STONE])
+		"lord_den":
+			# A biome lord's ring (BiomeLords): flat, so the fight has room and
+			# the lord stands right in the middle, with a pattern in the lord's
+			# colours: a border, a glowing outer ring, eight spokes, an inner
+			# ring and a glowing sigil at the centre.
+			if d > radius:
+				return false
+			col[0] = h
+			col[1] = _den_block(p, c, d)
 		"stone_circle":
 			if d > radius:
 				return false

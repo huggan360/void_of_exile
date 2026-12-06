@@ -92,6 +92,10 @@ func _process(delta: float) -> void:
 				# Vaelith's arms take its share of the damage (only while down).
 				var share := ceili(boss.max_hp*0.5/90.0/4.0) if helper.def.id=="vaelith_arm" else ceili(helper.max_hp*0.5/18.0)
 				helper.take_hit(helper.global_position+Vector3.UP, Vector3.ZERO, share+helper.defense, game.player)
+		# Summons and pack members outside the support roles, too.
+		for helper: Enemy in preload("res://tools/boss_watch/watch_damage.gd").helpers(boss):
+			if helper.def.id == "vaelith_arm" or boss._support.values().any(func(list: Array) -> bool: return helper in list): continue
+			helper.take_hit(helper.global_position+Vector3.UP, Vector3.ZERO, ceili(helper.max_hp*0.5/18.0)+helper.defense, game.player)
 	var stage := "Waiting" if boss.phase<0 else "Phase %d of %d" % [boss.phase+1, boss.boss_def.phases.size()]
 	_label.text = "%s - %s - %s - %ds\nP: pause - D: auto damage %s - R: replay - Esc: close" % [key, boss_name(), stage, int(clock),
 		"ON" if auto_damage else "OFF"]

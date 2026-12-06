@@ -57,6 +57,11 @@ func _start() -> void:
 	_camera()
 	boss.died.connect(func(_actor: Enemy) -> void: finished = true)
 	await get_tree().create_timer(3).timeout
+	if game._args.has("shot"):  # -- --shot=<png>: a still of the arena, then quit
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(str(game._args["shot"]))
+		get_tree().quit()
+		return
 	pulse = 0
 
 func _process(delta: float) -> void:
@@ -90,13 +95,7 @@ func _damage_encounter() -> void:
 	if boss.state!=Enemy.State.ACTIVE: return
 	# Roughly 90 seconds of vulnerable boss HP, plus objective/guard interludes.
 	# Apply through normal damage handling: immunity, floors and phase caps stay real.
-	var amount := maxi(1,ceili(boss.max_hp*.5/90.0)+boss.defense)
-	boss.take_hit(boss.global_position+Vector3.UP,Vector3.ZERO,amount,game.player)
-	for role in boss._support.keys():
-		for helper: Enemy in boss.support(str(role)).duplicate():
-			if not is_instance_valid(helper) or not helper.is_alive(): continue
-			var hit := maxi(1,ceili(helper.max_hp*.5/18.0)+helper.defense)
-			helper.take_hit(helper.global_position+Vector3.UP,Vector3.ZERO,hit,game.player)
+	preload("res://tools/boss_watch/watch_damage.gd").strike(boss, game.player, 90.0, 18.0)
 
 func _camera() -> void:
 	if not is_instance_valid(game.player.camera): return

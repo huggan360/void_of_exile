@@ -73,11 +73,7 @@ func _process(delta: float) -> void:
 	pulse -= delta
 	if auto_damage and pulse <= 0.0 and boss.state == Enemy.State.ACTIVE:
 		pulse = 0.5
-		boss.take_hit(boss.global_position + Vector3.UP, Vector3.ZERO, ceili(boss.max_hp * 0.5 / 90.0) + boss.defense, game.player)
-		for role in boss._support.keys():
-			for helper: Enemy in boss.support(str(role)).duplicate():
-				if is_instance_valid(helper) and helper.is_alive():
-					helper.take_hit(helper.global_position + Vector3.UP, Vector3.ZERO, ceili(helper.max_hp * 0.5 / 18.0) + helper.defense, game.player)
+		preload("res://tools/boss_watch/watch_damage.gd").strike(boss, game.player, 90.0, 18.0)
 	if boss.phase != _last_phase:
 		_last_phase = boss.phase
 		if game._args.has("shots") and boss.phase >= 0: _shot("phase_%d" % (boss.phase + 1), 4.5)
