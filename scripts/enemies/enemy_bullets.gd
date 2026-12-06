@@ -84,6 +84,9 @@ func fire(origin: Vector3, direction: Vector3, attack: Dictionary, source: Node 
 		if not bowl.is_empty():
 			attack = attack.duplicate()
 			attack.bowl = bowl
+	if attack.has("lob") and not attack.has("lob_distance"):
+		attack = attack.duplicate()
+		attack.lob_distance = _lob_distance(origin, float(attack.get("range", 12.0)))
 	if Net.is_server():
 		Net.server.enemy_shot(self, origin, direction, attack, source, shot_y)
 		return
@@ -164,6 +167,7 @@ func fire(origin: Vector3, direction: Vector3, attack: Dictionary, source: Node 
 		returns = attack.get("returns", 0.0), turn = attack.get("turn", 0.0), returned = false, hit_at = {}, contract = -1.0,
 		blocked = false, hit_object = false, clashed_waves = [], slope = _slope(origin, direction, attack, shot_y),
 	})
+	if attack.has("lob"): _begin_lob(_shots[-1])
 
 
 ## How many shots in flight have a halo (x) and a trail (y).
@@ -375,6 +379,9 @@ func _physics_step(delta: float) -> void:
 			var delay: float = s.attack.terminal.get("delay", 0.4)
 			s.node.scale = Vector3.ONE * maxf(0.2, 1.0 - s.contract / delay * 0.8)
 			continue
+		if s.has("lob_land"):
+			_lob_step(s, delta)
+			continue
 		var from: Vector3 = s.pos
 		s.hit_object = false
 		if s.turn != 0.0:
@@ -487,7 +494,7 @@ func _physics_step(delta: float) -> void:
 			var t_free := Time.get_ticks_usec() if FrameTrace.enabled else 0
 			if s.trail:
 				_burn_out(s)
-			_fx_land(s)
+			if not s.has("lob_land"): _fx_land(s)
 			s.node.queue_free()
 			_shots.remove_at(i)
 			if FrameTrace.enabled: FrameTrace.record("bullets/remove", t_free)
@@ -749,6 +756,75 @@ func _burn_out(s: Dictionary) -> void:
 	# A timer, not `finished`: a one-shot that never draws (off screen, a
 	# headless client) never finishes, and the bursts piled up by the hundred.
 	get_tree().create_timer(burst.lifetime + 0.3).timeout.connect(burst.queue_free)
+
+
+# --- Lobbed bombs --------------------------------------------------------------------
+# An attack with lob = {height, radius} arcs to where the nearest player
+# stood when it was thrown (lob_distance, chosen once by the authority),
+# while a warning circle charges there; it explodes on landing, hurting every
+# player inside the circle (shields take it), with an Explosion FX boom.
+
+const BOOMS := ["ExplosionFX/effects/ground/vfx_ground_explosion_0%d.tscn", 4]
+
+
+func _lob_distance(origin: Vector3, reach: float) -> float:
+	var best := reach * 0.7
+	var nearest := INF
+	for p in players:
+		if not is_instance_valid(p): continue
+		var d := Vector2(p.global_position.x - origin.x, p.global_position.z - origin.z).length()
+		if d < nearest:
+			nearest = d
+			best = d
+	return clampf(best, 3.0, reach)
+
+
+func _begin_lob(s: Dictionary) -> void:
+	var lob: Dictionary = s.attack.lob
+	s.range = float(s.attack.get("lob_distance", s.range))
+	var land: Vector3 = s.origin + s.dir * s.range
+	land.y = s.shot_y - Player.SHOT_HEIGHT
+	if ground_follow.is_valid():
+		var ground: float = ground_follow.call(land.x, land.z)
+		if not is_nan(ground): land.y = ground
+	s.lob_land = land
+	s.lob_height = float(lob.get("height", 4.0))
+	if HazardLook.shows():
+		var warn := HazardLook.circle(float(lob.get("radius", 2.5)), s.color, HazardLook.Style.BLAST, s.attack.get("style", "") == "fireball")
+		add_child(warn)
+		warn.global_position = land + Vector3.UP * 0.06
+		s.lob_warn = warn
+
+
+func _lob_step(s: Dictionary, delta: float) -> void:
+	s.travelled = minf(s.range, s.travelled + s.speed * delta)
+	var t: float = s.travelled / maxf(0.01, s.range)
+	var start: Vector3 = s.origin
+	var land: Vector3 = s.lob_land
+	var pos: Vector3 = start.lerp(land + Vector3.UP * 0.4, t) + Vector3.UP * 4.0 * float(s.lob_height) * t * (1.0 - t)
+	s.pos = pos
+	s.node.global_position = pos
+	s.node.rotate_object_local(Vector3.RIGHT, delta * 8.0)
+	if is_instance_valid(s.get("lob_warn")): (s.lob_warn as HazardLook).warn(t)
+	if t >= 1.0: _lob_explode(s)
+
+
+func _lob_explode(s: Dictionary) -> void:
+	var land: Vector3 = s.lob_land
+	var radius: float = float(s.attack.lob.get("radius", 2.5))
+	for p in players:
+		if not is_instance_valid(p) or p.frozen or p in s.hit: continue
+		if Vector2(p.global_position.x - land.x, p.global_position.z - land.z).length() > radius + 0.3: continue
+		if p.shield.active: p.shield.impact((p.global_position - land).normalized())
+		p.last_hit_by = s.attack.get("by", "")
+		if p.take_damage(float(s.damage), s.armor_piercing, s.magic): p.receive_attack_effects(s.attack)
+		s.hit.append(p)
+	if is_instance_valid(s.get("lob_warn")): (s.lob_warn as Node).queue_free()
+	GameAudio.play("magic_explosion" if s.magic else "fireball", land, {source_id = s.owner, cooldown = 0.1, max_distance = 60.0})
+	CameraShake.shake_at(land, 0.3, 16.0)
+	var c: Color = s.color
+	BinbunFX.burst(self, land, c.lerp(Color(1.0, 0.95, 0.8), 0.5), c, BOOMS, -1, radius / 2.5)
+	if s.attack.get("style", "") == "fireball": FireFX.explode(self, land + Vector3.UP * 0.4, radius * 0.6)
 
 
 ## Where a dressed shot ends: a magic burst or a fire explosion.

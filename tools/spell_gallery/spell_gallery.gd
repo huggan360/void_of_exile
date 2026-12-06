@@ -162,6 +162,23 @@ func _spell_modes() -> void:
 			effects.add(str(entry[0]), 2.6, entry[1])
 			_text.text = str(entry[2])
 			await wait(3.0))
+	add_mode("THROWN BOMBS", "Some Doom and Bluelay enemies now throw bombs: a warning circle charges where it will land, then it explodes and hurts everyone inside.", func(stage: Node3D, g: int) -> void:
+		var bullets := EnemyBullets.new()
+		stage.add_child(bullets)
+		var bombs := [["furnace_maw", "Furnace Maw: magma bomb"], ["basalt_bulwark", "Basalt Bulwark: lava boulder"], ["azure_medusa", "Azure Medusa: tidal orb"]]
+		var k := 0
+		while live(g):
+			var entry: Array = bombs[k % bombs.size()]
+			var def := Enemies.get_def(str(entry[0]))
+			_text.text = str(entry[1])
+			var attack: Dictionary = def.attacks[-1].duplicate()
+			var from := dummies[k % dummies.size()].global_position + Vector3.UP * 1.6
+			var aim := character.global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+			attack.lob_distance = Vector2(aim.x - from.x, aim.z - from.z).length()
+			var dir := Vector3(aim.x - from.x, 0, aim.z - from.z).normalized()
+			bullets.fire(from, dir, attack, null, 1.2)
+			k += 1
+			await wait(1.4))
 	add_mode("EVERY SHIELD", "Each spell raises its own shield. Cycles through all of them; the name shows which.", func(stage: Node3D, g: int) -> void:
 		var shields := [["G3_spell", "Energy bubble (G-tier)"], ["D_spell_ofstorm", "Storm"], ["D_spell_offrost", "Crystal: frost"],
 			["D_spell_ofprism", "Crystal: prism"], ["D_spell_ofthedivine", "Holy runes"], ["D_spell_oftheblue", "Void"],

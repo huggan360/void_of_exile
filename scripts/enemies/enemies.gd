@@ -408,6 +408,17 @@ static func _build() -> void:
 	_defs["sun_jackal"].portal_drop = {dungeon = "sunken_court", chance = 0.3}
 	_balance_gods()
 	_defs["furnace_maw"].portal_drop = {dungeon = "cinder_depths", chance = 0.3}
+	# Thrown bombs (EnemyBullets lob): they arc to where you stand while a warning
+	# circle charges there, then explode, hurting everyone inside it.
+	_add_bomb("furnace_maw", {style = "fireball", color = Color("#ff7a2a"), lob = {height = 4.5, radius = 2.6},
+		damage_min = 230, damage_max = 260, speed = 11.0, range = 15.0, size = 1.4, cooldown = 5.5, windup = 0.9,
+		root = true, recover = 0.7, from_hand = true})
+	_add_bomb("basalt_bulwark", {style = "orb", color = Color("#ff5a1f"), lob = {height = 5.0, radius = 2.8},
+		damage_min = 220, damage_max = 250, speed = 10.0, range = 15.0, size = 1.5, cooldown = 6.0, windup = 1.0,
+		root = true, recover = 0.8, from_hand = true})
+	_add_bomb("azure_medusa", {style = "orb", magic = true, color = Color("#5ab0ff"), lob = {height = 5.5, radius = 3.0},
+		damage_min = 160, damage_max = 180, speed = 10.0, range = 16.0, size = 1.3, cooldown = 6.5, windup = 1.0,
+		root = true, recover = 0.6})
 
 
 ## Crabs on the shore, green dragons in the jungle.
@@ -827,6 +838,15 @@ static func _build_common_batch() -> void:
 	}])
 	watcher.loot.assign(_god_loot())
 	_defs[watcher.id] = watcher
+
+
+## Gives an enemy a thrown bomb as an extra attack (its own cooldown).
+static func _add_bomb(id: String, attack: Dictionary) -> void:
+	if not _defs.has(id): return
+	var list: Array = _defs[id].attacks.duplicate()
+	attack.by = _defs[id].enemy_name
+	list.append(attack)
+	_defs[id].attacks.assign(list)
 
 
 static func _build_god_batch_02() -> void:
