@@ -4669,6 +4669,73 @@
         "cost": 48,
         "cooldown": 1.6
       }
+    },
+    {
+      "id": "L_spell_sanctuary",
+      "name": "Sanctuary of the Last Chapel",
+      "boss": "hollow_king",
+      "kind": "Spell",
+      "slot": "spell",
+      "colors": [
+        "e8b44a",
+        "fff0b8"
+      ],
+      "bonuses": {
+        "magic": 34,
+        "mp": 120,
+        "defense": 6
+      },
+      "effects": {},
+      "lore": "The last chapel of the hollow realm folded itself into a prayer you can carry.",
+      "rarity": "L",
+      "chance": 0.0175,
+      "primary_effects": [],
+      "secondary_effects": [
+        {
+          "id": "armour_broken",
+          "duration": 2.0
+        }
+      ],
+      "ring": {
+        "damage": 180,
+        "range": 9.0,
+        "speed": 13.0,
+        "cost": 70,
+        "cooldown": 10.0
+      }
+    },
+    {
+      "id": "L_spell_wyrmcall",
+      "name": "Wyrmcall",
+      "boss": "blue_dragon",
+      "kind": "Spell",
+      "slot": "spell",
+      "colors": [
+        "3f8fe8",
+        "c8f0ff"
+      ],
+      "bonuses": {
+        "magic": 40,
+        "mp": 100
+      },
+      "effects": {},
+      "lore": "A scale of the Azure Crucible's dragon. Sing to it and something answers from the cold.",
+      "rarity": "L",
+      "chance": 0.015,
+      "primary_effects": [],
+      "secondary_effects": [
+        {
+          "id": "static",
+          "duration": 1.0
+        }
+      ],
+      "ring": {
+        "damage": 320,
+        "range": 10.0,
+        "speed": 14.0,
+        "cost": 75,
+        "cooldown": 11.0
+      }
     }
   ]
 }

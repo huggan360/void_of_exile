@@ -640,6 +640,12 @@ func _remote_ring(ev: Array) -> void:
 	if spell.id in SpellActions.FAMILIARS:
 		SpellWisp.spawn(world, _remote.get(int(ev[2])), spell, false)
 		return
+	if spell.id in SpellActions.DRAGONS:
+		SpellDragon.spawn(world, _remote.get(int(ev[2])), spell, false)
+		return
+	if spell.id in SpellActions.SANCTUARIES:
+		SpellSanctuary.raise(world, ev[4])
+		return
 	if spell.id in SpellActions.MEND: MagicEffects.heal(world, ev[4], spell.shield_arcs)
 	GameAudio.play("magic_ring",ev[4],{ally=true})
 	for i in spell.ring.get("pulses", 1):

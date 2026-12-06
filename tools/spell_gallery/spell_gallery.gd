@@ -225,6 +225,24 @@ func _spell_modes() -> void:
 			SpellWisp.spawn(stage, character, Items.make(ids[k % ids.size()]), false)
 			k += 1
 			await wait(3.6))
+	add_mode("WYRMCALL", "Legendary (Blue Dragon): double-tap to call a translucent spirit dragon for 10 s; it circles you and breathes on the nearest enemy.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			var spell := Items.make("L_spell_wyrmcall")
+			SpellDragon.spawn(stage, character, spell, false)
+			var dragon: Node = null
+			for child in stage.get_children():
+				if child is SpellDragon: dragon = child
+			for k in 8:
+				await wait(1.3)
+				if not live(g): return
+				if is_instance_valid(dragon) and dragon is SpellDragon:
+					(dragon as SpellDragon).breath_fx(dummies[k % dummies.size()].global_position + Vector3.UP * 1.2)
+					_hit_dummy(dummies[k % dummies.size()])
+			await wait(1.6))
+	add_mode("SANCTUARY", "Legendary (Morgrave): double-tap to raise a dome of golden runes for 8 s. Allies inside gain +20 defence.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			SpellSanctuary.raise(stage, character.global_position)
+			await wait(9.0))
 	add_mode("BOSS RIPPLES", "Boss ripples bend the arena as they travel.", func(stage: Node3D, g: int) -> void:
 		var colors := [Color(0.3, 0.6, 1.0), Color(1.0, 0.25, 0.15), Color(0.7, 0.3, 1.0), Color(1.0, 0.8, 0.3)]
 		var k := 0

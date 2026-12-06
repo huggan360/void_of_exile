@@ -54,6 +54,8 @@ var MP_REGEN_DELAY := 0.8
 var SHIELD_DRAIN := 16.0  # MP per second while the shield is up
 const HEAL_BURST := 50.0  # healing magic's instant heal
 const HEAL_RADIUS := 6.0  # allies this close share it
+const DOME_DEFENCE := 20  # Sanctuary: defence while standing in its dome
+var _domes: Array[Dictionary] = []  # {realm, pos, until msec}
 var SHIELD_MIN_MP := 5.0  # needed to raise it
 var RING_COOLDOWN := 0.6
 const BAG_REACH := 2.0  # includes room for a 20 Hz position update to trail the bag UI
@@ -354,6 +356,9 @@ func request_ring(player_id: int) -> bool:
 			if friend.hp <= 0.0: continue
 			friend.hp = minf(friend.max_hp, friend.hp + HEAL_BURST)
 			friend.buffs.add("regeneration", 4.0, 1, spell.id)
+	elif spell.id in SpellActions.SANCTUARIES:
+		# A dome of runes where they stand: allies inside are warded (see _tick_vitals).
+		_domes.append({realm = p.realm, pos = p.pos, until = Time.get_ticks_msec() + int(SpellSanctuary.DURATION * 1000.0)})
 	elif spell.id == "D_spell_ofjade":
 		stats.buffs.add("speed", 4.0, 5, spell.id)
 	stats.mp -= spell.ring.cost
@@ -379,6 +384,13 @@ func report_hit_landed(player_id: int) -> void:
 func _tick_vitals(p: Dictionary, delta: float) -> void:
 	var stats: PlayerStats = p.stats
 	if stats.hp<=0.0: return
+	if not _domes.is_empty():
+		var now := Time.get_ticks_msec()
+		_domes = _domes.filter(func(d: Dictionary) -> bool: return int(d.until) > now)
+		for dome: Dictionary in _domes:
+			if dome.realm == p.realm and (dome.pos as Vector3).distance_to(p.pos) <= SpellSanctuary.RADIUS:
+				stats.buffs.add("defense", 0.6, DOME_DEFENCE, "sanctuary")
+				break
 	p.environment_timer = float(p.get("environment_timer",0.0))-delta
 	if p.environment_timer<=0.0:
 		p.environment_timer = 0.15

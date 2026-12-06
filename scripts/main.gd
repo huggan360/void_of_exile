@@ -722,6 +722,12 @@ func _on_ring_cast(spell: Item) -> void:
 	if spell.id in SpellActions.FAMILIARS:
 		SpellWisp.spawn(world, player, spell, not Net.is_client())
 		return
+	if spell.id in SpellActions.DRAGONS:
+		SpellDragon.spawn(world, player, spell, not Net.is_client())
+		return
+	if spell.id in SpellActions.SANCTUARIES:
+		SpellSanctuary.raise(world, player.global_position)
+		return
 	if spell.id in SpellActions.MEND or spell.ring.get("heal", 0) > 0:
 		MagicEffects.heal(world, player.global_position, spell.shield_arcs)
 	for i in spell.ring.get("pulses", 1):

@@ -42,7 +42,7 @@ const SHIELDS := {
 	D_spell_offrost = ["crystal", 0.0], D_spell_ofthebarrow = ["crystal", 0.2], D_spell_ofprism = ["crystal", 1.0],
 	D_spell_ofjade = ["crystal", 0.5],
 	D_spell_ofstorm = ["storm", 0.3], D_spell_ofthestormeye = ["storm", 0.8], G7_spell = ["storm", 0.5],
-	L_spell_stormfilament = ["storm", 1.0],
+	L_spell_stormfilament = ["storm", 1.0], L_spell_sanctuary = ["holy", 0.3], L_spell_wyrmcall = ["crystal", 0.1],
 	D_spell_ofiron = ["hex", 0.0], G6_spell = ["hex", 0.5],
 	D_spell_ofblood = ["plasma", 0.0], D_spell_ofmadness = ["plasma", 1.0],
 	D_spell_ofdragonfire = ["inferno", 0.0], D_spell_ofsatan = ["inferno", 1.0],

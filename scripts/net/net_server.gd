@@ -921,6 +921,9 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 				if stats.gear.spell.id in SpellActions.FAMILIARS and realms.has(p.realm):
 					var realm: RealmInstance = realms[p.realm]
 					SpellWisp.spawn(realm.world, realm.proxies.get(pid), stats.gear.spell, true)
+				elif stats.gear.spell.id in SpellActions.DRAGONS and realms.has(p.realm):
+					var realm: RealmInstance = realms[p.realm]
+					SpellDragon.spawn(realm.world, realm.proxies.get(pid), stats.gear.spell, true)
 				_to_realm(p.realm, p.pos, ["ring", pid, stats.gear.spell.id, p.pos, stats.spell_multiplier(stats.gear.spell), args[1] if args.size() > 1 and args[1] is Vector3 and args[1].is_finite() else Vector3.FORWARD], 0, peer_id)
 		"shield":
 			GameServer.set_shield(pid, bool(args[0]))
