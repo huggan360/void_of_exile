@@ -108,6 +108,30 @@ func _spell_modes() -> void:
 			["HEX WARD", "D_spell_ofiron", "Tech spells raise a hex shield: a lattice whose cells light round each hit."],
 			["PLASMA WARD", "D_spell_ofblood", "Blood, hellfire and dragonfire spells raise a plasma shield: red-hot streaks crawling and forking."]]:
 		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
+	add_mode("EVERY SHIELD", "Each spell raises its own shield. Cycles through all of them; the name shows which.", func(stage: Node3D, g: int) -> void:
+		var shields := [["G3_spell", "Energy bubble (G-tier)"], ["D_spell_ofstorm", "Storm"], ["D_spell_offrost", "Crystal: frost"],
+			["D_spell_ofprism", "Crystal: prism"], ["D_spell_ofthedivine", "Holy runes"], ["D_spell_oftheblue", "Void"],
+			["D_spell_ofeclipse", "Void: eclipse"], ["D_spell_ofsaltmourn", "Tide"], ["D_spell_offallenwood", "Nature"],
+			["D_spell_ofcindrella", "Nature: blossom"], ["D_spell_ofvenom", "Venom"], ["D_spell_ofdragonfire", "Inferno"],
+			["D_spell_ofsatan", "Inferno: hellfire"], ["D_spell_ofspirit", "Spectral"], ["D_spell_ofgoldslinger", "Metal: gold"],
+			["D_spell_ofsilver", "Metal: silver"], ["D_spell_ofblood", "Plasma"], ["D_spell_ofiron", "Hex armour"]]
+		var k := 0
+		while live(g):
+			var entry: Array = shields[k % shields.size()]
+			k += 1
+			if not Items.exists(str(entry[0])): continue
+			_text.text = "%s  (%s)" % [str(entry[1]), Items.make(str(entry[0])).item_name]
+			var shield := MagicShield.new()
+			shield.set_spell(Items.make(str(entry[0])))
+			character.add_child(shield)
+			shield.active = true
+			for b in 6:
+				if not live(g): break
+				await wait(0.45)
+				_bolt_at(stage, dummies[(k + b) % dummies.size()], shield)
+			shield.active = false
+			await wait(0.6)
+			shield.queue_free())
 	add_mode("SPELL RINGS", "Double-tap sends a refracting wave with arcs in the equipped seal’s colours.", func(stage: Node3D, g: int) -> void:
 		var ids := ["G5_spell", "D_spell_ofblood", "D_spell_ofiron", "D_spell_ofthedivine", "D_spell_oftheblue"]
 		var k := 0

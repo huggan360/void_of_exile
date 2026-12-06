@@ -32,21 +32,50 @@ const RING_DRIFT := 0.5
 static var _quads := {}  # "shape/energy/dark" -> QuadMesh
 
 
-## Which shield a spell raises (MagicShield): "plasma" (red-hot streaks),
-## "hex" (a tech lattice) or "energy" (a clear bubble of flowing veins). Its
-## rings (round the shield and the ones it fires) follow the same style.
+## Which shield a spell raises (MagicShield), each its own shader: "energy"
+## (iridescent soap bubble), "plasma", "hex" (glass armour, tech spells),
+## "storm", "crystal", "holy", "void", "tide", "nature", "venom", "inferno",
+## "spectral" or "metal". Rings it fires follow the energy/hex/plasma family.
+const SHIELDS := {
+	D_spell_oftheblue = ["void", 0.0], D_spell_ofeclipse = ["void", 1.0], D_spell_ofthevoid = ["void", 0.4],
+	D_spell_ofthedivine = ["holy", 0.0], D_spell_oftheunmade = ["holy", 0.6],
+	D_spell_offrost = ["crystal", 0.0], D_spell_ofthebarrow = ["crystal", 0.2], D_spell_ofprism = ["crystal", 1.0],
+	D_spell_ofjade = ["crystal", 0.5],
+	D_spell_ofstorm = ["storm", 0.3], D_spell_ofthestormeye = ["storm", 0.8], G7_spell = ["storm", 0.5],
+	L_spell_stormfilament = ["storm", 1.0],
+	D_spell_ofiron = ["hex", 0.0], G6_spell = ["hex", 0.5],
+	D_spell_ofblood = ["plasma", 0.0], D_spell_ofmadness = ["plasma", 1.0],
+	D_spell_ofdragonfire = ["inferno", 0.0], D_spell_ofsatan = ["inferno", 1.0],
+	D_spell_ofsaltmourn = ["tide", 0.0],
+	D_spell_offallenwood = ["nature", 0.0], D_spell_ofmycelium = ["nature", 0.5], D_spell_ofcindrella = ["nature", 1.0],
+	D_spell_ofvenom = ["venom", 0.0],
+	D_spell_ofspirit = ["spectral", 0.0], D_spell_ofrequiem = ["spectral", 0.5], D_spell_oftheafterlife = ["spectral", 1.0],
+	D_spell_ofgoldslinger = ["metal", 0.0], D_spell_ofsilver = ["metal", 1.0],
+}
+
+
 static func shield_style(spell: Item) -> String:
 	if spell == null: return "energy"
-	for key in ["blood", "satan", "dragonfire", "madness", "cindrella"]:
-		if key in spell.id: return "plasma"
-	for key in ["iron", "stormeye", "prism", "goldslinger"]:
-		if key in spell.id: return "hex"
-	if spell.tier == 6: return "hex"
-	return "energy"
+	return str(SHIELDS.get(spell.id, ["energy", 0.0])[0])
+
+
+## Hex armour (gameplay, whatever the look): 40% less projectile damage than
+## a ward, but half of magic passes through.
+static func hex_armour(spell: Item) -> bool:
+	return spell != null and (shield_style(spell) == "hex" or spell.id in ["D_spell_ofthestormeye", "D_spell_ofprism", "D_spell_ofgoldslinger"])
+
+
+## A per-spell twist on its shield's look (0..1): G-tier bubbles differ by tier.
+static func shield_variant(spell: Item) -> float:
+	if spell == null: return 0.0
+	if SHIELDS.has(spell.id): return float(SHIELDS[spell.id][1])
+	return clampf(spell.tier / 8.0, 0.0, 1.0)
 
 
 static func style_index(style_name: String) -> int:
-	return {"energy": 0, "hex": 1, "plasma": 2}.get(style_name, 0)
+	if style_name in ["hex", "metal", "crystal"]: return 1
+	if style_name in ["plasma", "inferno", "storm"]: return 2
+	return 0
 
 
 ## How a spell's magic looks. Keys: shape, motes (per ring), size, heavy,

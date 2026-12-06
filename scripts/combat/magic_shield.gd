@@ -32,6 +32,16 @@ const SKINS := {
 	"energy": preload("res://shaders/energy_shield.gdshader"),
 	"hex": preload("res://shaders/hex_shield.gdshader"),
 	"plasma": preload("res://shaders/plasma_shield.gdshader"),
+	"storm": preload("res://shaders/storm_shield.gdshader"),
+	"crystal": preload("res://shaders/crystal_shield.gdshader"),
+	"holy": preload("res://shaders/holy_shield.gdshader"),
+	"void": preload("res://shaders/void_shield.gdshader"),
+	"tide": preload("res://shaders/tide_shield.gdshader"),
+	"nature": preload("res://shaders/nature_shield.gdshader"),
+	"venom": preload("res://shaders/venom_shield.gdshader"),
+	"inferno": preload("res://shaders/inferno_shield.gdshader"),
+	"spectral": preload("res://shaders/spectral_shield.gdshader"),
+	"metal": preload("res://shaders/metal_shield.gdshader"),
 }
 var _style := "energy"
 var _scale := 0.6      # the bubble's springy size
@@ -69,6 +79,7 @@ func set_spell(spell: Item) -> void:
 		_hex_material.shader = SKINS.get(_style, SKINS.energy)
 	_hex_material.set_shader_parameter("cell_color", spell.shield_tint)
 	_hex_material.set_shader_parameter("edge_color", spell.shield_arcs.lerp(Color.WHITE, 0.25))
+	_hex_material.set_shader_parameter("variant", SpellFX.shield_variant(spell))
 	# Finer, livelier veins for the stronger spells.
 	_hex_material.set_shader_parameter("vein_scale", 2.2 + (1.0 if spell.is_special() else spell.tier * 0.15))
 	_hex_material.set_shader_parameter("flicker", 1.6 if spell.is_special() else 0.6 + spell.tier * 0.12)

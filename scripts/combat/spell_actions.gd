@@ -18,7 +18,7 @@ static func description(item: Item) -> String:
 	if item.id in WAVES: return "Hold for a ward. Double-tap for a 90 degree wave toward the cursor."
 	if item.id in MEND: return "Hold for a ward. Double-tap for a mending ring and 4 seconds of regeneration."
 	if item.id == "D_spell_ofjade": return "Double-tap for a ring and +5 speed for 4 seconds."
-	if SpellFX.shield_style(item) == "hex": return "Hold for hex armour. Takes 40% less projectile damage than a ward. Half of magic passes through."
+	if SpellFX.hex_armour(item): return "Hold for hex armour. Takes 40% less projectile damage than a ward. Half of magic passes through."
 	return "Hold Space for a ward." if item.ring.is_empty() else "Hold for a ward. Double-tap for a shockwave."
 
 static func trace(caster: Node3D, origin: Vector3, direction: Vector3) -> Dictionary:
