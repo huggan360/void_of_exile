@@ -53,6 +53,7 @@ func spawn(origin: Vector3, direction: Vector3, damage: int, weapon: Item, phase
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	node.scale = Vector3.ONE * p.get("size", 1.0) * mods.get("size", 1.0)
+	_magic_look(weapon, str(p.get("style", "arrow")), node)
 	add_child(node)
 	node.global_transform = Transform3D(_flight_basis(direction), origin).scaled_local(node.scale)
 	if p.get("glow",false): GameAudio.projectile_flight(node,bool(mods.get("visual",false)))
@@ -220,7 +221,25 @@ func _cone_hits(s: Dictionary, from: Vector3, to: Vector3, radius: float) -> voi
 		hit.emit(target, s.damage, s.weapon)
 
 
+## Wand and spell shots are pure magic (MagicOrb, or a fireball for fire
+## items); special bows and tridents (G7 and up, Legendary, Divine) carry a
+## magic or fire touch on the shot. The server builds none of it.
+func _magic_look(weapon: Item, style: String, node: Node3D) -> void:
+	if not MagicOrb.shows(): return
+	var wandish := str(weapon.kind) in ["Wand", "Spell"]
+	if wandish and not style.begins_with("legend_") and not weapon.is_artifact():
+		for child in node.get_children():
+			if child is MeshInstance3D: (child as MeshInstance3D).visible = false
+		node.add_child(MagicOrb.for_item(weapon, 0.24 + minf(weapon.tier, 7) * 0.012, weapon.is_special()))
+	elif wandish or weapon.is_special() or weapon.tier >= 7:
+		node.add_child(MagicOrb.for_item(weapon, 0.13, false))
+
+
 func _splash(s: Dictionary) -> void:
+	var p: Dictionary = s.weapon.projectile
+	var a: Color = p.get("color", Color(0.5, 0.75, 1.0))
+	MagicOrb.burst(self, s.node.global_position, a, p.get("color2", a.lerp(Color.WHITE, 0.55)), MagicOrb.element_of(s.weapon),
+			0.22 + (0.08 if s.weapon.is_special() else 0.0))
 	if s.hit_object:
 		GameAudio.play("magic_explosion", s.node.global_position, {source_id = get_instance_id(), cooldown = 0.1})
 	var points := PackedVector3Array()

@@ -108,6 +108,26 @@ func _spell_modes() -> void:
 			["HEX WARD", "D_spell_ofiron", "Tech spells raise a hex shield: a lattice whose cells light round each hit."],
 			["PLASMA WARD", "D_spell_ofblood", "Blood, hellfire and dragonfire spells raise a plasma shield: red-hot streaks crawling and forking."]]:
 		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
+	add_mode("MAGIC SHOTS", "Wand shots are pure magic now (energy balls in their element); special bows and tridents carry a magic or fire touch. Each lands in a burst.", func(stage: Node3D, g: int) -> void:
+		var arrows := Arrows.new()
+		stage.add_child(arrows)
+		var ids := ["G2_wand", "G5_wand", "D_wand_offrost", "D_wand_thewandofdarkness", "D_wand_thewandofthedivine", "D_wand_ofvenom",
+			"D_wand_ofstorm", "D_wand_ofmycelium", "D_bow_dragon", "D_bow_ofstorm", "D_bow_ofsatan", "D_trident_ofthedivine", "D_trident_ofblood", "G7_bow"]
+		var k := 0
+		while live(g):
+			var id: String = ids[k % ids.size()]
+			k += 1
+			if not Items.exists(id): continue
+			var weapon := Items.make(id)
+			_text.text = weapon.item_name
+			for shot in 5:
+				if not live(g): return
+				var target := dummies[(k + shot) % dummies.size()]
+				_cast_pose(target.global_position)
+				var from := character.global_position + Vector3.UP * 1.2
+				arrows.spawn(from, (target.global_position + Vector3.UP * 1.2 - from).normalized(), 0, weapon)
+				await wait(0.32)
+			await wait(0.4))
 	add_mode("EVERY SHIELD", "Each spell raises its own shield. Cycles through all of them; the name shows which.", func(stage: Node3D, g: int) -> void:
 		var shields := [["G3_spell", "Energy bubble (G-tier)"], ["D_spell_ofstorm", "Storm"], ["D_spell_offrost", "Crystal: frost"],
 			["D_spell_ofprism", "Crystal: prism"], ["D_spell_ofthedivine", "Holy runes"], ["D_spell_oftheblue", "Void"],
