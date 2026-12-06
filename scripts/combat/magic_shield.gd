@@ -2,7 +2,7 @@ class_name MagicShield
 extends Node3D
 ## A single animated shield surface, with local impact waves and directional deformation.
 
-const RADIUS := 1.35
+const RADIUS := 1.8  # big enough that the held weapon stays inside
 const FADE_SPEED := 7.0
 const BRACE_RISE := 14.0  # how fast it gives way to a wave
 const BRACE_FALL := 4.0   # and springs back after
