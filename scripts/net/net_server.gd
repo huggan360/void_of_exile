@@ -709,6 +709,7 @@ func close_realm(realm_id: String) -> void:
 	var realm: RealmInstance = realms.get(realm_id)
 	if realm == null:
 		return
+	if is_instance_valid(campaigns): campaigns.realm_closing(realm_id)
 	for p: Dictionary in peers.values():
 		if p.realm == realm_id:
 			_leave_realm(p)
@@ -735,6 +736,7 @@ func _unload_empty_realms(_delta: float) -> void:
 		# Kept worlds stay (asleep) unless memory runs short; others go when empty long enough.
 		var due := realm.empty_for > (2.0 if squeezed else after)
 		if due and (not id in kept or squeezed):
+			if is_instance_valid(campaigns): campaigns.realm_closing(str(id))
 			Leisure.tables.erase(str(id))
 			realms.erase(id)
 			realm.queue_free()

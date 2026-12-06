@@ -169,7 +169,7 @@ func _objective_location(party: Dictionary, run: Dictionary, step: Dictionary) -
 
 
 func _site_objective(site: Dictionary) -> Dictionary:
-	return {} if site.is_empty() else {world = site.realm, pos = site.pos}
+	return {} if not site.has("realm") else {world = site.realm, pos = site.pos}
 
 
 func _world_links(party: Dictionary, run: Dictionary) -> Array:
@@ -730,9 +730,8 @@ func _chest_site(party: Dictionary, run: Dictionary, step: Dictionary) -> Dictio
 	if step.world == "castle":
 		where = str(party.campaign.get("castle", ""))
 	if not server.realms.has(where) or Dungeons.is_dungeon(where) and not _dungeon_belongs(where, str(party.campaign.realm)):
-		# A closed dungeon cannot hold loot. Recover it at its realm entrance.
-		where = str(party.campaign.realm)
-		pos = _v(run.get("dungeon_origin", []))
+		# A closed dungeon cannot hold loot: its story items go to the party leader.
+		return {left_behind = true}
 	if not server.realms.has(where):
 		return {}
 	var world: GameWorld = server.realms[where].world
@@ -758,6 +757,13 @@ func _ensure_chest(party: Dictionary) -> void:
 	var step := _step(run)
 	var site := _chest_site(party, run, step)
 	if site.is_empty(): return
+	if site.get("left_behind", false):
+		var items: Array[Item] = []
+		for id: String in step.items: items.append(Items.make(id))
+		_give_story(party, int(party.leader), items, "left behind in the dungeon")
+		run.chest_taken = true
+		_advance(party, {})
+		return
 	var record := GameServer.bag(int(run.get("chest", 0)))
 	if not record.is_empty() and record.realm == site.realm and record.items.any(func(item: Variant) -> bool: return item != null and item.id == step.until):
 		return
@@ -772,7 +778,7 @@ func _ensure_chest(party: Dictionary) -> void:
 
 func _spawn_chest(party: Dictionary, run: Dictionary, step: Dictionary, realm: RealmInstance) -> void:
 	var site := _chest_site(party, run, step)
-	if site.is_empty(): return
+	if site.is_empty() or site.get("left_behind", false): return
 	var items := []
 	for id: String in step.items:
 		items.append(Items.make(id))
@@ -914,6 +920,82 @@ func on_death(player_id: int) -> void:
 			dropped.append(stats.take({kind = "pack", key = i}))
 	if not dropped.is_empty():
 		GameServer.spawn_bag(p.realm, dropped, p.pos, GameServer.PUBLIC, "story")
+
+
+## A member leaves the game mid-tale: what they carried for the story (story
+## items, fortress keys) goes to the leader, or to whoever else is still here.
+func hand_over_story_items(party: Dictionary, leaving: int) -> void:
+	var run := _run_of(party)
+	if run.is_empty() or run.status != "active": return
+	var stats := GameServer.character(leaving)
+	if stats == null: return
+	var receiver := int(party.leader)
+	if receiver == leaving:
+		receiver = 0
+		for pid: int in party.members:
+			if pid != leaving and receiver == 0:
+				receiver = pid
+	if receiver == 0: return
+	# Map pieces travel with every teller, so only things the receiver lacks move.
+	var has := GameServer.character(receiver)
+	var items: Array[Item] = []
+	for i in stats.backpack.size():
+		var item: Item = stats.backpack[i]
+		if item and (item.is_story() or item.is_key()) and (has == null or has.find_item(item.id).is_empty()):
+			items.append(stats.take({kind = "pack", key = i}))
+	_give_story(party, receiver, items, "from %s" % server.social.record(leaving).get("name", "?"))
+
+
+## Gives story things to a member; what doesn't fit waits in a story chest at their feet.
+func _give_story(party: Dictionary, pid: int, items: Array[Item], why: String) -> void:
+	var given: Array[Item] = []
+	for item: Item in items:
+		if item != null: given.append(item)
+	if given.is_empty(): return
+	var stats := GameServer.character(pid)
+	if stats == null:
+		for other: int in party.members:
+			if stats == null and GameServer.character(other) != null:
+				pid = other
+				stats = GameServer.character(other)
+	if stats == null: return
+	var p := server.social.record(pid)
+	var names := []
+	var left := []
+	for item: Item in given:
+		names.append(item.item_name if item.count <= 1 else "%s x%d" % [item.item_name, item.count])
+		if stats.give([item]) == 0: left.append(item)
+	if not left.is_empty() and server.realms.has(str(p.get("realm", ""))):
+		GameServer.spawn_bag(str(p.realm), left, p.pos, GameServer.PUBLIC, "story")
+	for member: int in party.members:
+		server.social.system(member, "[b]%s[/b] now carries %s (%s)." % [p.get("name", "?"), ", ".join(names), why])
+	_keep_items(party)
+
+
+## A dungeon closes: story chests and fallen carriers' story bags still in it
+## go to the party leader, and a story chest the tale waited on counts as taken.
+func realm_closing(realm_id: String) -> void:
+	if not Dungeons.is_dungeon(realm_id): return
+	for party: Dictionary in server.social.parties.values():
+		var run := _run_of(party)
+		if run.is_empty() or run.status != "active" or party.members.is_empty(): continue
+		if realm_id not in [str(run.get("dungeon", "")), str(run.get("encore", ""))]: continue
+		var step := _step(run)
+		var chest_done := false
+		var items: Array[Item] = []
+		for record: Dictionary in GameServer.bags_in(realm_id, int(party.leader)):
+			if str(record.type) != "story": continue
+			var story: Array = record.items.filter(func(item: Variant) -> bool: return item != null and ((item as Item).is_story() or (item as Item).is_key()))
+			if story.is_empty(): continue
+			if int(record.id) == int(run.get("chest", 0)) and step.get("kind", "") == "chest" \
+					and story.any(func(item: Item) -> bool: return item.id == str(step.until)):
+				chest_done = true
+			for item: Item in story: items.append(item)
+			GameServer.remove_bag(int(record.id))
+		_give_story(party, int(party.leader), items, "left behind in the dungeon")
+		if chest_done:
+			run.chest_taken = true
+			_advance(party, {})
 
 
 func on_left(p: Dictionary) -> void:

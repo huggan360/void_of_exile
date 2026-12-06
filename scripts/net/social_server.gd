@@ -451,6 +451,7 @@ func on_left(p: Dictionary) -> void:
 			disband(party, "")
 			return
 		_hand_over_lead(party, p.player_id)
+	server.campaigns.hand_over_story_items(party, p.player_id)
 	server.campaigns._keep_items(party)
 	_remove(party, p.player_id)
 	server.campaigns.member_left(party, p.player_id)

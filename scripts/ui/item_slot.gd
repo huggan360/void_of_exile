@@ -140,6 +140,8 @@ func _draw() -> void:
 	draw_style_box(_frame_style(accepting), Rect2(Vector2.ZERO, size))
 	if unusable():
 		draw_rect(Rect2(Vector2.ONE * 4, size - Vector2.ONE * 8), Color(0.95, 0.12, 0.1, 0.22))
+	elif item != null and item.is_story():  # story items read yellow, like the story chests
+		draw_rect(Rect2(Vector2.ONE * 4, size - Vector2.ONE * 8), Color(1.0, 0.82, 0.16, 0.26))
 	if accepting:
 		draw_rect(Rect2(Vector2.ONE * 6, size - Vector2.ONE * 12), Color(UIStyle.GOOD, 0.25))
 	var icon_size := Vector2(Item.ICON_SIZE, Item.ICON_SIZE) * ICON_SCALE
