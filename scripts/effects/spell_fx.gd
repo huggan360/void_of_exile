@@ -58,8 +58,7 @@ const SHIELDS := {
 ## secondary, tertiary] (colours null: the spell's own). Spells not listed use
 ## SHIELDS (our shaders: holy runes, liquid metal, tide, glass hex armour).
 const BATTLE_SHIELDS := {
-	G1_spell = ["blank_shield_01"], G2_spell = ["blank_shield_02"], G3_spell = ["wind_shield_01"],
-	G4_spell = ["wind_shield_02"], G5_spell = ["blank_shield_02"], G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
+	G6_spell = ["data_shield_02"], G7_spell = ["plasma_shield_02"],
 	L_spell_stormfilament = ["plasma_shield_02"], L_spell_wyrmcall = ["ice_shield_01"],
 	D_spell_ofstorm = ["plasma_shield_02"], D_spell_ofthestormeye = ["data_shield_02"], D_spell_ofprism = ["ice_shield_02"],
 	D_spell_offrost = ["ice_shield_01"], D_spell_ofthebarrow = ["ice_shield_02"], D_spell_ofjade = ["nature_shield_02"],
@@ -136,6 +135,34 @@ static func ward(spell: Item) -> Dictionary:
 		"tide": w.cleanse = ["burning", "static"]
 		"spirit": w.free = true
 	return w
+
+
+static var _icon_colors := {}
+
+
+## A spell's colours read from its 8x8 icon: [bright, main, deep]. The shield
+## takes its look from these, so it always matches the item. Falls back to
+## the spell's shield colours when there's no icon.
+static func icon_colors(spell: Item) -> Array:
+	if spell == null: return [Color.WHITE, Color(0.5, 0.7, 1.0), Color(0.1, 0.15, 0.3)]
+	if _icon_colors.has(spell.id): return _icon_colors[spell.id]
+	var out: Array = [spell.shield_arcs.lerp(Color.WHITE, 0.3), spell.shield_arcs, spell.shield_tint.darkened(0.4)]
+	var tex := spell.icon()
+	var image: Image = tex.get_image() if tex else null
+	if image:
+		if image.is_compressed(): image.decompress()
+		var picks: Array[Color] = []
+		for y in image.get_height():
+			for x in image.get_width():
+				var c := image.get_pixel(x, y)
+				if c.a > 0.5 and c.s > 0.15: picks.append(c)
+		if not picks.is_empty():
+			# Most saturated-and-bright, the commonest, and the darkest of the coloured pixels.
+			picks.sort_custom(func(a: Color, b: Color) -> bool: return a.v * (0.4 + a.s) > b.v * (0.4 + b.s))
+			var main := picks[picks.size() / 3]
+			out = [picks[0].lerp(Color.WHITE, 0.15), main, picks[-1].darkened(0.2)]
+	_icon_colors[spell.id] = out
+	return out
 
 
 ## The ward's line on the spell's tooltip.

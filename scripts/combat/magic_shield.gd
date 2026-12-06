@@ -83,8 +83,9 @@ func set_spell(spell: Item) -> void:
 		_style = SpellFX.shield_style(spell)
 		_hex_material.shader = SKINS.get(_style, SKINS.energy)
 		_make_battle(spell)
-	_hex_material.set_shader_parameter("cell_color", spell.shield_tint)
-	_hex_material.set_shader_parameter("edge_color", spell.shield_arcs.lerp(Color.WHITE, 0.25))
+	var icon := SpellFX.icon_colors(spell)
+	_hex_material.set_shader_parameter("cell_color", (icon[1] as Color))
+	_hex_material.set_shader_parameter("edge_color", (icon[0] as Color).lerp(Color.WHITE, 0.25))
 	_hex_material.set_shader_parameter("variant", SpellFX.shield_variant(spell))
 	# Finer, livelier veins for the stronger spells.
 	_hex_material.set_shader_parameter("vein_scale", 2.2 + (1.0 if spell.is_special() else spell.tier * 0.15))
@@ -171,11 +172,12 @@ func _make_battle(spell: Item) -> void:
 	_battle = BinbunFX.make(path)
 	if _battle == null: return
 	_hex_material.shader = preload("res://shaders/shield_hitlayer.gdshader")
-	var arcs := spell.shield_arcs
+	# Its look comes from the spell's own 8x8 icon.
+	var icon := SpellFX.icon_colors(spell)
 	var plain := spell.tier <= 5 and not spell.is_special()
-	var a: Color = arcs.lerp(spell.shield_tint, 0.3) if plain else (_battle.get("primary_color") as Color).lerp(arcs.lerp(Color.WHITE, 0.3), 0.45)
-	var b: Color = spell.shield_tint.darkened(0.25) if plain else (_battle.get("secondary_color") as Color).lerp(arcs, 0.4)
-	BinbunFX.tint(_battle, a, b)
+	var a: Color = (icon[0] as Color) if plain else (_battle.get("primary_color") as Color).lerp(icon[0], 0.55)
+	var b: Color = (icon[1] as Color) if plain else (_battle.get("secondary_color") as Color).lerp(icon[1], 0.55)
+	BinbunFX.tint(_battle, a, b, (icon[2] as Color))
 	if plain: _battle.set("emission", float(_battle.get("emission")) * 0.7)
 	_battle.scale = Vector3.ONE * RADIUS / 2.0
 	_battle.position.y = 1.05
