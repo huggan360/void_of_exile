@@ -17,24 +17,45 @@ static func spawn(parent: Node3D, source: Node3D, item: Item, combat: bool) -> v
 	wisp.global_position = source.global_position
 	if not Net.is_server(): MagicEffects.summon(parent, source.global_position, item.shield_arcs)
 
+## A spirit of ghost-fire: a churning core whose flame tail streams after it as
+## it circles (FireFX), two bright eyes looking where it flies, mist motes, and
+## a soft light. Its palette follows the spell (Unquiet ghost-green, Hymn of
+## Silence void, Last Crossing pale frost).
 func _ready() -> void:
 	if Net.is_server(): return
-	var orb := SphereMesh.new()
-	orb.radius = 0.28
-	orb.height = 0.9
-	mesh = orb
-	var skin := ShaderMaterial.new()
-	skin.shader = preload("res://shaders/spirit_wisp.gdshader")
-	skin.set_shader_parameter("tint", spell.shield_arcs)
-	material_override = skin
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var palette := {"D_spell_ofrequiem": "void", "D_spell_oftheafterlife": "frost"}.get(spell.id, "ghost") as String
+	var body := FireFX.fireball(0.32, palette)
+	add_child(body)
+	var eye_tint := Color(1.0, 1.0, 1.0)
+	for side in [-1.0, 1.0]:
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * 0.13
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/hazard_spark.gdshader")
+		m.set_shader_parameter("tint", eye_tint)
+		m.set_shader_parameter("hot", 4.0)
+		var eye := MeshInstance3D.new()
+		eye.mesh = quad
+		eye.material_override = m
+		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		eye.position = Vector3(side * 0.1, 0.06, -0.24)
+		add_child(eye)
+	var light := OmniLight3D.new()
+	light.light_color = FireFX.colors(palette)[1]
+	light.light_energy = 1.2
+	light.omni_range = 3.5
+	add_child(light)
+
 
 func _physics_process(delta: float) -> void:
 	age += delta
 	if age >= 10.0 or not is_instance_valid(caster):
 		queue_free()
 		return
+	var before := global_position
 	global_position = caster.global_position + caster.global_basis * Vector3(cos(age * 1.8)*1.5, 1.5 + sin(age*3.0)*0.25, sin(age*1.8)*1.5)
+	var heading := global_position - before
+	if heading.length() > 0.001 and absf(heading.normalized().y) < 0.98: look_at(global_position + heading, Vector3.UP)
 	scale = Vector3.ONE * clampf(minf(age*4.0, (10.0-age)*3.0), 0.02, 1.0)
 	cooldown -= delta
 	if cooldown > 0.0: return

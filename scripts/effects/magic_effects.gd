@@ -95,9 +95,103 @@ static func petals(parent: Node3D, at: Vector3, color: Color) -> void:
 	animation.tween_method(func(t: float) -> void: skin.set_shader_parameter("phase", t), 0.0, 1.0, 2.0)
 	animation.tween_callback(flower.queue_free)
 
-static func heal(parent: Node3D, at: Vector3, color := Color(0.35, 1.0, 0.62)) -> void:
-	sigil(parent, at, color, 2.0, 1.8, 0.0)
-	petals(parent, at, color)
+## Healing magic: a rune circle turns on the ground, a glassy lotus of light
+## blooms open round the healed, two spirals of light climb round them, motes
+## rise, the light swells, and the heal floats up as a number.
+static func heal(parent: Node3D, at: Vector3, color := Color(0.35, 1.0, 0.62), amount := 50) -> void:
+	if Net.is_server() or not is_instance_valid(parent) or not parent.is_inside_tree(): return
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.global_position = at
+	var gold := Color(1.0, 0.9, 0.55)
+	# The rune circle on the ground.
+	var circle_mat := ShaderMaterial.new()
+	circle_mat.shader = preload("res://shaders/hazard_sigil.gdshader")
+	circle_mat.set_shader_parameter("tint", color)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 3.6
+	var circle := MeshInstance3D.new()
+	circle.mesh = plane
+	circle.material_override = circle_mat
+	circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	circle.position.y = 0.06
+	root.add_child(circle)
+	# The lotus and the climbing spirals.
+	var lotus_mat := ShaderMaterial.new()
+	lotus_mat.shader = preload("res://shaders/heal_lotus.gdshader")
+	lotus_mat.set_shader_parameter("tint", color)
+	lotus_mat.set_shader_parameter("heart", gold)
+	var lotus := MeshInstance3D.new()
+	lotus.mesh = _lotus_mesh()
+	lotus.material_override = lotus_mat
+	lotus.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lotus.custom_aabb = AABB(Vector3(-2, -0.2, -2), Vector3(4, 3, 4))
+	root.add_child(lotus)
+	var helix_mat := ShaderMaterial.new()
+	helix_mat.shader = preload("res://shaders/heal_helix.gdshader")
+	helix_mat.set_shader_parameter("tint", color.lerp(gold, 0.3))
+	var helix := MeshInstance3D.new()
+	helix.mesh = _ribbon_mesh()
+	helix.material_override = helix_mat
+	helix.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	helix.custom_aabb = AABB(Vector3(-1.5, -0.2, -1.5), Vector3(3, 3.5, 3))
+	root.add_child(helix)
+	rising(root, at, color.lerp(gold, 0.4), 1.2, 0.9)
+	var light := OmniLight3D.new()
+	light.light_color = color.lerp(Color.WHITE, 0.3)
+	light.omni_range = 5.0
+	light.position.y = 1.0
+	root.add_child(light)
+	var tween := root.create_tween().set_parallel()
+	tween.tween_method(func(v: float) -> void: lotus_mat.set_shader_parameter("phase", v), 0.0, 1.0, 1.9)
+	tween.tween_method(func(v: float) -> void: helix_mat.set_shader_parameter("phase", v), 0.0, 1.0, 1.3).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(v: float) -> void: circle_mat.set_shader_parameter("intensity", v), 1.4, 0.0, 1.9).set_ease(Tween.EASE_IN)
+	tween.tween_property(light, "light_energy", 0.0, 1.6).from(3.0)
+	if amount > 0:
+		FloatingText.spawn(parent, at + Vector3.UP * 2.3, "+%d" % amount, Color(0.55, 1.0, 0.6), true)
+	root.get_tree().create_timer(2.4).timeout.connect(root.queue_free)
+
+
+static var _lotus: ArrayMesh
+static var _ribbon: ArrayMesh
+
+
+## Two rings of eight petals, each a strip the lotus shader bends into shape.
+static func _lotus_mesh() -> ArrayMesh:
+	if _lotus: return _lotus
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in 2:
+		for k in 8:
+			var c := Color(float(k) / 8.0, float(ring), 0.0, 1.0)
+			for j in 8:
+				var v0 := float(j) / 8.0
+				var v1 := float(j + 1) / 8.0
+				for uv: Vector2 in [Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v0), Vector2(1, v1), Vector2(0, v1)]:
+					st.set_color(c)
+					st.set_uv(uv)
+					st.add_vertex(Vector3.ZERO)
+	_lotus = st.commit()
+	return _lotus
+
+
+## Two long strips the helix shader winds round the healed.
+static func _ribbon_mesh() -> ArrayMesh:
+	if _ribbon: return _ribbon
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for strand in 2:
+		var c := Color(float(strand), 0, 0, 1)
+		for j in 64:
+			var v0 := float(j) / 64.0
+			var v1 := float(j + 1) / 64.0
+			for uv: Vector2 in [Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v0), Vector2(1, v1), Vector2(0, v1)]:
+				st.set_color(c)
+				st.set_uv(uv)
+				st.add_vertex(Vector3.ZERO)
+	_ribbon = st.commit()
+	return _ribbon
+
 
 static func summon(parent: Node3D, at: Vector3, color := Color(0.62, 0.35, 1.0)) -> void:
 	sigil(parent, at, color, 2.4, 2.0, 1.0)

@@ -52,6 +52,8 @@ var HP_REGEN_COMBAT_SHARE := 0.5  # share of the regen rate kept while in combat
 var MP_REGEN := 7.0
 var MP_REGEN_DELAY := 0.8
 var SHIELD_DRAIN := 16.0  # MP per second while the shield is up
+const HEAL_BURST := 50.0  # healing magic's instant heal
+const HEAL_RADIUS := 6.0  # allies this close share it
 var SHIELD_MIN_MP := 5.0  # needed to raise it
 var RING_COOLDOWN := 0.6
 const BAG_REACH := 2.0  # includes room for a 20 Hz position update to trail the bag UI
@@ -345,7 +347,13 @@ func request_ring(player_id: int) -> bool:
 	if spell == null or spell.ring.is_empty() or Time.get_ticks_msec() < p.ring_ready or stats.mp < spell.ring.cost:
 		return false
 	if spell.id in SpellActions.MEND:
-		stats.buffs.add("regeneration", 4.0, 1, spell.id)
+		# Healing magic mends at once (+50) and for 4 seconds more, the caster and allies near them.
+		for other: Dictionary in _players.values():
+			if other.realm != p.realm or (other.pos as Vector3).distance_to(p.pos) > HEAL_RADIUS: continue
+			var friend: PlayerStats = other.stats
+			if friend.hp <= 0.0: continue
+			friend.hp = minf(friend.max_hp, friend.hp + HEAL_BURST)
+			friend.buffs.add("regeneration", 4.0, 1, spell.id)
 	elif spell.id == "D_spell_ofjade":
 		stats.buffs.add("speed", 4.0, 5, spell.id)
 	stats.mp -= spell.ring.cost

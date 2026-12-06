@@ -211,14 +211,20 @@ func _spell_modes() -> void:
 					_hit_dummy(target)
 					SpellFX.flash(stage, target.global_position + Vector3.UP * 1.2, Color(0.4, 0.85, 1.0), 0.4)
 			await get_tree().process_frame)
-	add_mode("HEALING MAGIC", "A healing sigil forms beneath the character as light rises around them.", func(stage: Node3D, g: int) -> void:
+	add_mode("HEALING MAGIC", "Double-tap a healing seal: +50 HP at once for you and allies within 6 m, then 4 s of regeneration. A rune circle, a blooming lotus of light, spirals climbing.", func(stage: Node3D, g: int) -> void:
+		var tints := [Color(0.35, 1.0, 0.62), Color(1.0, 0.85, 0.4), Color(0.6, 0.85, 1.0), Color(1.0, 0.55, 0.85)]
+		var k := 0
 		while live(g):
-			MagicEffects.heal(stage, character.global_position)
+			MagicEffects.heal(stage, character.global_position, tints[k % tints.size()])
+			k += 1
 			await wait(2.8))
-	add_mode("SUMMONING MAGIC", "A summoning circle and ascending sparks mark where a companion appears.", func(stage: Node3D, g: int) -> void:
+	add_mode("SUMMONING MAGIC", "Double-tap a spirit seal: a ghost-fire spirit circles you for 10 s and strikes nearby enemies. Unquiet, Hymn of Silence and Last Crossing each have their own.", func(stage: Node3D, g: int) -> void:
+		var ids := ["D_spell_ofspirit", "D_spell_ofrequiem", "D_spell_oftheafterlife"]
+		var k := 0
 		while live(g):
-			SpellWisp.spawn(stage, character, Items.make("D_spell_ofspirit"), false)
-			await wait(10.8))
+			SpellWisp.spawn(stage, character, Items.make(ids[k % ids.size()]), false)
+			k += 1
+			await wait(3.6))
 	add_mode("BOSS RIPPLES", "Boss ripples bend the arena as they travel.", func(stage: Node3D, g: int) -> void:
 		var colors := [Color(0.3, 0.6, 1.0), Color(1.0, 0.25, 0.15), Color(0.7, 0.3, 1.0), Color(1.0, 0.8, 0.3)]
 		var k := 0
