@@ -469,6 +469,9 @@ func on_enter(peer_id: int, destination: String) -> void:
 	var realm: RealmInstance = null
 	var dungeon_return := Dungeons.is_dungeon(p.realm) and str(dungeons.grants.get(p.player_id, "")) == destination
 	var arrival: Dictionary = p.get("dungeon_arrival", {}) if dungeon_return else {}
+	# A teleport to a friend in another world lands exactly beside them (SocialServer.teleport).
+	if arrival.is_empty() and str(p.get("teleport_arrival", {}).get("realm", "")) == destination: arrival = p.teleport_arrival
+	p.erase("teleport_arrival")
 	# A dungeon return preserves the actual source Tavern as well.
 	if not dungeon_return and destination == "hall" and campaigns.home_for(p) != "":
 		destination = campaigns.home_for(p)

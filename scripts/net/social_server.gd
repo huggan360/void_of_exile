@@ -536,6 +536,9 @@ func teleport(p: Dictionary, to_name: String) -> bool:
 				if not p.has("dungeon_returns"): p.dungeon_returns = {}
 				p.dungeon_returns[o.realm] = {realm = p.realm, pos = p.pos}
 				server.dungeons.grants[p.player_id] = o.realm
+			# Arrive exactly where they stand: inside their ship's room if they are
+			# aboard, or beside them out in Space (never snapped to some ground).
+			p.teleport_arrival = {realm = o.realm, pos = o.pos}
 			send(p.player_id, ["goto", o.realm, o.pos])
 		return true
 	return false
