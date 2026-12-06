@@ -69,7 +69,12 @@ func show_item(item: Item) -> void:
 			if style == "legendary": count = int(charge.get("count", item.shots))
 			if style == "refract": count = 1 + int(charge.get("count", 10))
 			numbers.append(TextMarkup.key_value("Charged shots", "%d%s" % [count, " - equal shares" if style in ["stream", "burst", "helix", "serpent_fan", "nova", "beam"] else ""], UIStyle.PROJECTILE))
-	if not item.ring.is_empty():
+	if item.slot == "spell": numbers.append(SpellActions.description(item))
+	if item.id in SpellActions.FAMILIARS:
+		numbers.append(TextMarkup.key_value("Wisp", "%d damage each second / %d MP" % [roundi(item.ring.damage * 0.22), item.ring.cost]))
+	if item.ring.has("heal"):
+		numbers.append(TextMarkup.key_value("Restore", "%d HP per cast" % item.ring.heal, UIStyle.GOOD))
+	if not item.ring.is_empty() and item.id not in SpellActions.FAMILIARS:
 		var peak := roundi(item.ring.damage * (stats.spell_multiplier(item) if stats else 1.0))
 		numbers.append(TextMarkup.key_value("Warp ring", "%d–%d damage / pulse" % [roundi(peak * MagicRing.MIN_DAMAGE_SHARE), peak]))
 		numbers.append(TextMarkup.key_value("Cost / range", "%d MP / %s m" % [item.ring.cost, item.ring.range], UIStyle.MP))
@@ -91,7 +96,12 @@ func show_item(item: Item) -> void:
 	var abilities := PackedStringArray()
 	abilities.append_array(_effect_lines(item.primary_effects, "On hit"))
 	abilities.append_array(_effect_lines(item.secondary_effects, "Charged" if item.is_weapon() else "Warp ring"))
-	if not item.ring.is_empty():
+	if item.slot == "spell": numbers.append(SpellActions.description(item))
+	if item.id in SpellActions.FAMILIARS:
+		numbers.append(TextMarkup.key_value("Wisp", "%d damage each second / %d MP" % [roundi(item.ring.damage * 0.22), item.ring.cost]))
+	if item.ring.has("heal"):
+		numbers.append(TextMarkup.key_value("Restore", "%d HP per cast" % item.ring.heal, UIStyle.GOOD))
+	if not item.ring.is_empty() and item.id not in SpellActions.FAMILIARS:
 		abilities.append("- Double-tap Space: cast ring; scales with MAG")
 	for ability: String in item.abilities:
 		if ability.begins_with("Hold right click:") or ability.begins_with("Double-tap Space:"):

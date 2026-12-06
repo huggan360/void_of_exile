@@ -73,7 +73,7 @@ func _catalog() -> void:
 		check(ids.filter(func(id: String) -> bool: return Items.make(id).slot == "bonus").size() == 1, "One signature relic: " + set_name)
 	check(all.filter(func(i: Item) -> bool: return i.is_divine()).size() == divine_count, "Every Divine item belongs to a set")
 	var legendary := all.filter(func(i: Item) -> bool: return i.is_legendary())
-	check(legendary.size() == 42 and legendary.any(func(i: Item) -> bool: return i.id == "L_wand_thewandofash"), "All Legendary signatures are registered")
+	check(legendary.size() == 43 and legendary.any(func(i: Item) -> bool: return i.id == "L_wand_thewandofash"), "All Legendary signatures are registered")
 	check(not Items.DIVINE_SETS.has("Ash") and Items.divine_ids_for("mad_farmer").is_empty(), "Ash is outside Divine sets")
 	var ash := Items.make("L_wand_thewandofash")
 	check(ash.badge() == "L" and ash.grade_name() == "Legendary" and not ash.is_divine(), "Legendary name and badge")
@@ -186,7 +186,7 @@ func _spells() -> void:
 		if spell.slot != "spell": continue
 		target.hits.clear()
 		shield.set_spell(spell)
-		var ring := MagicRing.cast(stage, Vector3.ZERO, spell)
+		var ring := MagicRing.cast(stage, Vector3.ZERO, spell, 0.0, 1.0, Vector3.RIGHT)
 		ring.set_physics_process(false)
 		ring._physics_process(0.3)
 		ring._physics_process(0.1)

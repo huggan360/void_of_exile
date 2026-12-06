@@ -13,12 +13,14 @@ uniform float reveal = 1.0;
 uniform float flicker = 1.0;
 uniform float pulse = 0.0;
 uniform vec4 hits[8];
+#include "res://shaders/ward_contact.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 
 varying vec3 local_n;
 
 void vertex() {
 	local_n = normalize(VERTEX);
+	VERTEX += ward_displacement(local_n);
 }
 
 float streaks(vec3 p, float t, float width) {
@@ -33,9 +35,9 @@ void fragment() {
 	float facing = abs(dot(NORMAL, VIEW));
 	float rim = pow(1.0 - facing, 1.8);
 	// Fat slow streaks, thin fast forks, and a flicker that makes them jump.
-	float jump = floor(t * 9.0);
+	float jump = sin(t * 1.7);
 	float big = streaks(n * 1.6, t * 0.6, 0.05);
-	float forks = streaks(n * 3.4 + vec3(jump * 0.13), t, 0.03) * step(0.35, fx_hash3(vec3(jump, 1.0, 2.0)) + 0.4);
+	float forks = streaks(n * 3.4 + vec3(jump * 0.13), t, 0.03);
 	// Arcs reaching in from the core: brightest where you look into the middle.
 	float core = pow(facing, 6.0);
 	float tendrils = streaks(n * 2.0 + vec3(t * 0.4), t * 1.3, 0.08) * facing;
@@ -53,7 +55,7 @@ void fragment() {
 		if (h.w <= 0.0 || h.w >= 1.0) continue;
 		float d = acos(clamp(dot(n, normalize(h.xyz)), -1.0, 1.0));
 		float age = h.w;
-		hit_glow += exp(-pow((d - age * 2.4) / 0.1, 2.0)) * (1.0 - age) * 1.5
+		hit_glow += exp(-pow(abs(d - age * 2.4) / 0.1, 2.0)) * (1.0 - age) * 1.5
 				+ (1.0 - smoothstep(0.0, 0.6, d)) * pow(1.0 - age, 2.0) * (2.0 + forks * 3.0);
 	}
 
@@ -63,10 +65,5 @@ void fragment() {
 			+ cell_color * tendrils * 0.9 + hot * core * 0.5
 			+ edge_color * rim * (1.3 + boil * 0.8)
 			+ hot * hit_glow + vec3(1.0) * front * 0.8;
-	float depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	view.xyz /= view.w;
-	col += edge_color * (1.0 - smoothstep(0.0, 0.5, abs(VERTEX.z - view.z))) * 0.6;
-	float side = 1.0;
-	ALBEDO = col * intensity * shown * side;
+	ALBEDO = col * intensity * shown;
 }

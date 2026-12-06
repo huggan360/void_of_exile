@@ -520,6 +520,8 @@ func _apply(ev: Array) -> void:
 			_remote.erase(int(ev[2]))
 			_player_snaps.erase(int(ev[2]))
 		"shot": _remote_shot(ev)
+		"beam":
+			if is_instance_valid(world): MagicEffects.beam(world, ev[2], ev[3], ev[4], 0.2)
 		"ring": _remote_ring(ev)
 		"obs":
 			if world is IslandWorld:
@@ -635,9 +637,13 @@ func _remote_ring(ev: Array) -> void:
 	if not is_instance_valid(world) or not Items.exists(str(ev[3])):
 		return
 	var spell := _weapon(str(ev[3]))
+	if spell.id in SpellActions.FAMILIARS:
+		SpellWisp.spawn(world, _remote.get(int(ev[2])), spell, false)
+		return
+	if spell.id in SpellActions.MEND: MagicEffects.heal(world, ev[4], spell.shield_arcs)
 	GameAudio.play("magic_ring",ev[4],{ally=true})
 	for i in spell.ring.get("pulses", 1):
-		var ring := MagicRing.cast(world, ev[4], spell, i * 0.18, float(ev[5]))
+		var ring := MagicRing.cast(world, ev[4], spell, i * 0.18, float(ev[5]), ev[6] if ev.size() > 6 else Vector3.FORWARD)
 		ring.visual_only = true
 
 
@@ -670,12 +676,18 @@ func report_self_hit(amount: float, armor_piercing: bool, shielded: bool, landed
 	Net.s_action.rpc_id(1, "hurt", [_seq, amount, armor_piercing, shielded, player.last_hit_by if player else ""])
 
 
+func send_beam(dir: Vector3) -> void:
+	if not connected: return
+	_seq += 1
+	_pending.append({seq = _seq, hp = 0.0, mp = -SpellActions.COST})
+	Net.s_action.rpc_id(1, "beam", [_seq, dir])
+
 func send_ring(cost: float) -> void:
 	if not connected:
 		return
 	_seq += 1
 	_pending.append({seq = _seq, hp = 0.0, mp = -cost})
-	Net.s_action.rpc_id(1, "ring", [_seq])
+	Net.s_action.rpc_id(1, "ring", [_seq, player._aim_origin_and_direction()[1] if player else Vector3.FORWARD])
 
 
 func send_action(kind: String, args: Array) -> void:

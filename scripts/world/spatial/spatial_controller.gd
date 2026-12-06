@@ -7,7 +7,7 @@ var first_person := 0.0
 var look_pitch := 0.0
 var cinematic := false
 var _fp_shield: MeshInstance3D
-var _fp_shield_material: ShaderMaterial
+
 var _focus: CameraAttributesPractical
 var _focus_camera: Camera3D
 var _focus_distance := -1.0
@@ -38,15 +38,12 @@ func _build_first_person_shield() -> void:
 	_fp_shield = MeshInstance3D.new()
 	_fp_shield.name = "FirstPersonShield"
 	_fp_shield.set_meta("portal_ignore",true)
-	var shield_shape := player.shield._mesh.mesh.duplicate() as SphereMesh
+	var shield_shape := player.shield._hex.mesh.duplicate() as SphereMesh
 	shield_shape.flip_faces = true
 	_fp_shield.mesh = shield_shape
-	_fp_shield_material = ShaderMaterial.new()
-	_fp_shield_material.shader = preload("res://shaders/warp_shield.gdshader")
-	_fp_shield.material_override = _fp_shield_material
 	_fp_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_shield.hide()
-	player.shield._mesh.add_child(_fp_shield)
+	player.shield._hex.add_child(_fp_shield)
 
 func _update_first_person_shield() -> void:
 	if not is_instance_valid(_fp_shield): return
@@ -54,13 +51,7 @@ func _update_first_person_shield() -> void:
 	var intensity := shield._intensity*smoothstep(0.75,1.0,first_person)
 	_fp_shield.visible = intensity>0.01 and player.stats.hp>0.0 and not player.input_locked and not cinematic and not player.frozen
 	if not _fp_shield.visible: return
-	for parameter: String in ["tint","arc_color","rainbow","warp"]:
-		var value: Variant = shield._material.get_shader_parameter(parameter)
-		if value!=null: _fp_shield_material.set_shader_parameter(parameter,value)
-	_fp_shield_material.set_shader_parameter("intensity",intensity)
-	_fp_shield_material.set_shader_parameter("pulse",shield._pulse)
-	_fp_shield_material.set_shader_parameter("brace",shield._brace*intensity)
-	_fp_shield_material.set_shader_parameter("brace_dir",(_fp_shield.global_basis.inverse()*shield._brace_dir).normalized())
+	_fp_shield.material_override = shield._hex_material
 
 ## Depth of field (Graphics setting) for the ground cameras: the character is
 ## in focus; the distance, and whatever stands between the camera and them

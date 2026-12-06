@@ -415,8 +415,7 @@ func _physics_step(delta: float) -> void:
 				var contact := _shot_shield_contact(p,from,to,s) if p.shield.active else -1.0
 				if contact>=0.0:
 					var impact := from.lerp(to,contact)
-					p.shield.impact(s.dir)
-					_scatter_projectile(s,impact,p.global_position.y)
+					p.shield.impact(s.dir, impact)
 					p.last_hit_by = s.attack.get("by", "")
 					if p.take_damage(float(s.damage),s.armor_piercing,s.magic):
 						p.receive_attack_effects(s.attack)

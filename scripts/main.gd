@@ -719,8 +719,13 @@ func _on_shot_burst(pos: Vector3, burst: String, weapon: Item, hit_object: bool)
 
 ## A warp ring per pulse (Divine spells can send several, one after another).
 func _on_ring_cast(spell: Item) -> void:
+	if spell.id in SpellActions.FAMILIARS:
+		SpellWisp.spawn(world, player, spell, not Net.is_client())
+		return
+	if spell.id in SpellActions.MEND or spell.ring.get("heal", 0) > 0:
+		MagicEffects.heal(world, player.global_position, spell.shield_arcs)
 	for i in spell.ring.get("pulses", 1):
-		var ring := MagicRing.cast(world, player.global_position, spell, i * 0.18, stats.spell_multiplier(spell))
+		var ring := MagicRing.cast(world, player.global_position, spell, i * 0.18, stats.spell_multiplier(spell), player._aim_origin_and_direction()[1])
 		ring.hit.connect(func(_t: Node, _d: int) -> void: _heal_from_hit())
 
 

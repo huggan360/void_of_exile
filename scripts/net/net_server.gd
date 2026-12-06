@@ -187,6 +187,20 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	for peer in peers.values():
+		if not peer.has("beam_direction"): continue
+		var dir: Vector3 = peer.beam_direction
+		peer.erase("beam_direction")
+		var realm: RealmInstance = realms.get(peer.realm)
+		if peer.dead or peer.switching or not realm: continue
+		var caster: NetPlayerProxy = realm.proxies.get(peer.player_id)
+		if not is_instance_valid(caster) or caster.frozen or not GameServer.pay_beam_tick(peer.player_id): continue
+		var stats := GameServer.character(peer.player_id)
+		var up: Vector3 = realm.world.surface_frame(caster.global_position).basis.y if realm.world is SpatialWorld else Vector3.UP
+		var origin: Vector3 = caster.global_position + up * Player.SHOT_HEIGHT
+		var hit := SpellActions.trace(caster, origin, dir)
+		SpellActions.strike(caster, hit, dir, stats.gear.spell, stats)
+		_to_realm(peer.realm, origin, ["beam", origin, hit.position, stats.gear.spell.shield_arcs], 0, peer.peer_id)
 	_tick_timer -= delta
 	if _tick_timer > 0.0:
 		return
@@ -896,11 +910,18 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			p.ack = maxi(p.ack, int(args[0]))
 			p.last_hit_by = str(args[4])
 			GameServer.hit_player(pid, clampf(float(args[1]), 0.0, 5000.0), bool(args[2]), bool(args[3]),p.last_hit_by)
+		"beam":
+			if args.size() == 2 and args[0] is int and args[1] is Vector3 and args[1].is_finite() and args[1].length_squared() > 0.01:
+				p.ack = maxi(p.ack, args[0])
+				p.beam_direction = args[1].normalized()
 		"ring":  # [seq]
 			p.ack = maxi(p.ack, int(args[0]))
 			var stats := GameServer.character(pid)
 			if GameServer.request_ring(pid) and stats.gear.spell:
-				_to_realm(p.realm, p.pos, ["ring", pid, stats.gear.spell.id, p.pos, stats.spell_multiplier(stats.gear.spell)], 0, peer_id)
+				if stats.gear.spell.id in SpellActions.FAMILIARS and realms.has(p.realm):
+					var realm: RealmInstance = realms[p.realm]
+					SpellWisp.spawn(realm.world, realm.proxies.get(pid), stats.gear.spell, true)
+				_to_realm(p.realm, p.pos, ["ring", pid, stats.gear.spell.id, p.pos, stats.spell_multiplier(stats.gear.spell), args[1] if args.size() > 1 and args[1] is Vector3 and args[1].is_finite() else Vector3.FORWARD], 0, peer_id)
 		"shield":
 			GameServer.set_shield(pid, bool(args[0]))
 		"unstuck":  # [pos]: the game menu's Unstuck, a short hop to a free spot

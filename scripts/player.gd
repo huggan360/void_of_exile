@@ -122,6 +122,8 @@ var class_id := "archer"
 var camera: Camera3D
 var spatial_controller: SpatialController
 var ground_view: GroundView
+var _beam_visual: MagicBeam
+var _beam_until := 0
 var shield := MagicShield.new()
 var aura := GearAura.new()
 var charge_effect := ChargeEffect.new()
@@ -307,6 +309,7 @@ func add_trauma(amount: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_beam_visual) and Time.get_ticks_msec() >= _beam_until: _beam_visual.hide()
 	if interacting():
 		_interaction_refresh -= delta
 		if _interaction_refresh <= 0.0:
@@ -379,7 +382,7 @@ func _physics_process(delta: float) -> void:
 
 	# Resolve magic before movement and weapon updates, including the first frame.
 	_update_magic(delta)
-	if shield.active or stats.buffs.has_effect("quiet") or controls_locked() or interacting(): _cancel_weapon_actions()
+	if shield.active or Time.get_ticks_msec() < _beam_until or stats.buffs.has_effect("quiet") or controls_locked() or interacting(): _cancel_weapon_actions()
 	if not controls_locked():
 		camera_yaw += Input.get_axis("orbit_right", "orbit_left") * ORBIT_SPEED * delta
 
@@ -528,7 +531,7 @@ func _update_combat(delta: float,dir: Vector3,speed: float) -> void:
 	if Leisure.hands_busy(player_id): _cancel_weapon_actions()
 	_aim_point = debug_aim if debug_aim != Vector3.ZERO else spatial_controller.mouse_point() if is_instance_valid(spatial_controller) else _mouse_point()
 	# Clicks on the UI (buttons, slots) don't shoot.
-	var free_hands := not Leisure.hands_busy(player_id) and not interacting() and not stats.buffs.has_effect("quiet") and not shield.active and not ui_blocked and not controls_locked() and get_viewport().gui_get_hovered_control() == null
+	var free_hands := not Leisure.hands_busy(player_id) and not interacting() and not stats.buffs.has_effect("quiet") and not shield.active and Time.get_ticks_msec() >= _beam_until and not ui_blocked and not controls_locked() and get_viewport().gui_get_hovered_control() == null
 	_update_charge(delta, free_hands)
 	var shooting := Input.is_action_pressed("shoot") and free_hands and not _charging and _burst_left == 0
 	_aim_hold = AIM_HOLD if shooting or _charging or _winding > 0.0 else _aim_hold - delta
@@ -821,6 +824,7 @@ func knockback(push: Vector3) -> void:
 
 
 func _update_magic(delta: float) -> void:
+	if is_instance_valid(_beam_visual): _beam_visual.hide()
 	if Leisure.hands_busy(player_id):
 		_set_shield(false)
 		return
@@ -835,10 +839,32 @@ func _update_magic(delta: float) -> void:
 	# No spell, no magic. The server drains magic while it's up (and may
 	# refuse to raise it).
 	var want := Input.is_action_pressed("magic") and not controls_locked() and not interacting() and stats.gear.spell != null
+	if want and SpellActions.beam(stats.gear.spell):
+		if shield.active: _set_shield(false)
+		if not stats.buffs.has_effect("quiet"): _channel_beam()
+		return
 	if want and not shield.active:
 		_set_shield(true)
 	elif shield.active and (not want or stats.mp <= 0.0):
 		_set_shield(false)
+
+
+func _channel_beam() -> void:
+	var aim := _aim_origin_and_direction()
+	var dir: Vector3 = aim[1]
+	var origin := global_position + up_direction * SHOT_HEIGHT
+	var hit := SpellActions.trace(self, origin, dir)
+	if GameServer.pay_beam_tick(player_id):
+		_beam_until = Time.get_ticks_msec() + 225
+		if Net.is_client(): Net.client.send_beam(dir)
+		else: SpellActions.strike(self, hit, dir, stats.gear.spell, stats)
+	if Time.get_ticks_msec() >= _beam_until: return
+	if not is_instance_valid(_beam_visual):
+		_beam_visual = MagicBeam.new()
+		add_child(_beam_visual)
+	_beam_visual.configure(stats.gear.spell.shield_arcs)
+	_beam_visual.set_endpoints(origin, hit.position)
+	_aim_hold = AIM_HOLD
 
 
 func _set_shield(up: bool) -> bool:

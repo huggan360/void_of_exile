@@ -13,7 +13,7 @@ var _generation := 0
 var _stage: Node3D
 var _yaw := 0.5
 var _pitch := -0.75
-var _distance := 15.0
+var _distance := 11.5
 var _camera: Camera3D
 var _title: Label
 var _text: Label
@@ -108,7 +108,7 @@ func _spell_modes() -> void:
 			["HEX WARD", "D_spell_ofiron", "Tech spells raise a hex shield: a lattice whose cells light round each hit."],
 			["PLASMA WARD", "D_spell_ofblood", "Blood, hellfire and dragonfire spells raise a plasma shield: red-hot streaks crawling and forking."]]:
 		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
-	add_mode("SPELL RINGS", "Double-tap: the ring you fire, in the style of your shield (energy, plasma, hex, divine).", func(stage: Node3D, g: int) -> void:
+	add_mode("SPELL RINGS", "Double-tap sends a refracting wave with arcs in the equipped seal’s colours.", func(stage: Node3D, g: int) -> void:
 		var ids := ["G5_spell", "D_spell_ofblood", "D_spell_ofiron", "D_spell_ofthedivine", "D_spell_oftheblue"]
 		var k := 0
 		while live(g):
@@ -119,7 +119,48 @@ func _spell_modes() -> void:
 				var ring := MagicRing.cast(stage, character.global_position, spell, i * 0.18)
 				ring.visual_only = true
 			await wait(2.2))
-	add_mode("BOSS RIPPLES", "Rings bosses send out: the same energy look in their colour; fiery bosses crackle as plasma.", func(stage: Node3D, g: int) -> void:
+	add_mode("PLASMA BEAM", "Move the mouse to steer. Arc Spindle: 9 m reach, 3 MP per tick in combat. Dummies show the impact cadence.", func(stage: Node3D, g: int) -> void:
+		var beam := MagicBeam.new()
+		stage.add_child(beam)
+		beam.configure(Color(0.12, 0.65, 1.0), 0.65)
+		var timer := 0.0
+		while live(g):
+			var origin := character.global_position + Vector3.UP * 1.2
+			var mouse := get_viewport().get_mouse_position()
+			var ray_origin := _camera.project_ray_origin(mouse)
+			var ray_dir := _camera.project_ray_normal(mouse)
+			var intersection: Variant = Plane(Vector3.UP, 0.0).intersects_ray(ray_origin, ray_dir)
+			var aim: Vector3 = intersection if intersection != null else character.global_position + Vector3.FORWARD * 9.0
+			var direction := aim - character.global_position
+			direction.y = 0.0
+			if direction.length_squared() < 0.01: direction = Vector3.FORWARD
+			direction = direction.normalized()
+			var distance := 9.0
+			var target: Node3D = null
+			for dummy in dummies:
+				var relative := dummy.global_position - character.global_position
+				var along := relative.dot(direction)
+				if along > 0.0 and along <= distance + 0.001 and (relative - direction * along).length() < 0.6:
+					distance = along
+					target = dummy
+			beam.set_endpoints(origin, origin + direction * distance)
+			character.rotation.y = atan2(-direction.x, -direction.z)
+			timer -= get_process_delta_time()
+			if timer <= 0.0:
+				timer = 0.2
+				if target != null:
+					_hit_dummy(target)
+					SpellFX.flash(stage, target.global_position + Vector3.UP * 1.2, Color(0.4, 0.85, 1.0), 0.4)
+			await get_tree().process_frame)
+	add_mode("HEALING MAGIC", "A healing sigil forms beneath the character as light rises around them.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			MagicEffects.heal(stage, character.global_position)
+			await wait(2.8))
+	add_mode("SUMMONING MAGIC", "A summoning circle and ascending sparks mark where a companion appears.", func(stage: Node3D, g: int) -> void:
+		while live(g):
+			SpellWisp.spawn(stage, character, Items.make("D_spell_ofspirit"), false)
+			await wait(10.8))
+	add_mode("BOSS RIPPLES", "Boss ripples bend the arena as they travel.", func(stage: Node3D, g: int) -> void:
 		var colors := [Color(0.3, 0.6, 1.0), Color(1.0, 0.25, 0.15), Color(0.7, 0.3, 1.0), Color(1.0, 0.8, 0.3)]
 		var k := 0
 		while live(g):
@@ -127,6 +168,16 @@ func _spell_modes() -> void:
 			EnemyRipple.spawn(stage, at, {radius = 11.0, speed = 6.0, damage_min = 1, damage_max = 2}, colors[k % colors.size()], [], [], false)
 			k += 1
 			await wait(1.6))
+
+	add_mode("RIPTIDE", "The Saltmourn seal sends a quarter-circle wave toward the target.", func(stage: Node3D, g: int) -> void:
+		var index := 0
+		while live(g):
+			var dir := character.global_position.direction_to(dummies[index].global_position)
+			_cast_pose(dummies[index].global_position)
+			var wave := MagicRing.cast(stage, character.global_position, Items.make("D_spell_ofsaltmourn"), 0.0, 1.0, dir)
+			wave.visual_only = true
+			index = (index + 1) % dummies.size()
+			await wait(2.0))
 
 
 func _ward_mode(stage: Node3D, g: int, spell_id: String) -> void:

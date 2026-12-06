@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The energy shield's skin (MagicShield), over the warp bubble: a clear,
 // smooth bubble of light. A bright rim where you look across it, thin veins
 // of energy flowing up and around the surface, a soft inner glow, and a
@@ -19,30 +19,25 @@ uniform float vein_scale = 2.6;
 uniform float flicker = 1.0;      // how lively the veins run
 uniform float pulse = 0.0;        // the whole skin flashes when hit
 uniform vec4 hits[8];
-uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
+#include "res://shaders/ward_contact.gdshaderinc"
+uniform sampler2D scene_color : hint_screen_texture, repeat_disable, filter_linear;
 
 varying vec3 local_n;
 
 void vertex() {
 	local_n = normalize(VERTEX);
-}
-
-// Thin bright lines where flowing noise crosses its middle value.
-float veins(vec3 p, float t) {
-	vec3 warp = vec3(fx_fbm3(p + vec3(0.0, -t * 0.35, 0.0)), fx_fbm3(p + vec3(4.1, 1.7, t * 0.3)), 0.0) - 0.5;
-	float n = fx_fbm3(p * 1.3 + warp * 1.6 + vec3(t * 0.2, -t * 0.5, 0.0));
-	float line = 1.0 - smoothstep(0.0, 0.045, abs(n - 0.5));
-	float fine = 1.0 - smoothstep(0.0, 0.03, abs(fx_noise3(p * 3.1 + warp * 2.0 - vec3(0.0, t * 0.8, 0.0)) - 0.5));
-	return line + fine * 0.35;
+	VERTEX += ward_displacement(local_n);
 }
 
 void fragment() {
-	vec3 n = local_n;
+	vec3 n = normalize(local_n);
 	float t = TIME * (0.6 + 0.6 * flicker);
 	float facing = abs(dot(NORMAL, VIEW));
 	float rim = pow(1.0 - facing, 2.2);
-	float v = veins(n * vein_scale, t);
-	float body = fx_fbm3(n * 2.0 + vec3(0.0, t * 0.25, 0.0));
+	float body = fx_noise3(n * vein_scale + vec3(0.0, t * 0.25, 0.0));
+	float latitude = n.y + n.x * 0.32 + (body - 0.5) * 0.34;
+	float ribbon = sin(latitude * 8.0 + n.z * 1.4 - t * 0.8);
+	float v = exp(-abs(ribbon) * 9.0) * (0.25 + 0.75 * rim);
 
 	// The curtain of light rising from the ground, with a wavering front.
 	float height = n.y * 0.5 + 0.5;
@@ -61,7 +56,7 @@ void fragment() {
 		float ripples = 0.0;
 		for (int k = 0; k < 2; k++) {
 			float at = age * 2.2 - float(k) * 0.25;
-			ripples += exp(-pow((d - at) / 0.07, 2.0)) * (1.0 - age) * (k == 0 ? 1.0 : 0.5);
+			ripples += exp(-pow(abs(d - at) / 0.07, 2.0)) * (1.0 - age) * (k == 0 ? 1.0 : 0.5);
 		}
 		float flare = (1.0 - smoothstep(0.0, 0.45, d)) * pow(1.0 - age, 3.0);
 		hit_glow += ripples * 1.8 + flare * 2.5 + v * (1.0 - smoothstep(0.0, 0.8, d)) * (1.0 - age) * 1.5;
@@ -72,11 +67,8 @@ void fragment() {
 			+ edge_color * rim * 1.5
 			+ mix(edge_color, vec3(1.0), 0.5) * hit_glow
 			+ vec3(1.0) * front * 0.8;
-	float depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	view.xyz /= view.w;
-	float seam = 1.0 - smoothstep(0.0, 0.25, abs(VERTEX.z - view.z));
-	col += edge_color * seam * 0.6;
-	float side = 1.0;
-	ALBEDO = col * intensity * shown * side;
+	vec2 bend = NORMAL.xy * (0.0015 + rim * 0.008 + min(hit_glow, 2.0) * 0.003);
+	vec3 behind = textureLod(scene_color, clamp(SCREEN_UV - bend, vec2(0.001), vec2(0.999)), 0.0).rgb;
+	ALBEDO = behind + col * intensity;
+	ALPHA = shown;
 }

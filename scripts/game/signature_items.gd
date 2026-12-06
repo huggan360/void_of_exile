@@ -56,5 +56,10 @@ static func build(rarity: String) -> Array[Item]:
 			item.charge = row.charge.duplicate(true)
 			item.primary_effects.assign(row.primary_effects)
 			item.secondary_effects.assign(row.secondary_effects)
+		if row.slot == "spell":
+			item.shield_tint = color
+			item.shield_arcs = accent
+			item.ring = row.ring.duplicate(true)
+			item.secondary_effects.assign(row.secondary_effects)
 		out.append(ItemBalance.apply(item))
 	return out

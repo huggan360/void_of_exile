@@ -312,12 +312,26 @@ func set_shield(player_id: int, up: bool) -> bool:
 	if p.is_empty():
 		return false
 	var stats: PlayerStats = p.stats
+	if up and SpellActions.beam(stats.gear.spell): return false
 	if up and not p.shield and (stats.gear.spell == null or stats.mp < SHIELD_MIN_MP):
 		return false
 	if Net.is_client() and p.shield != up:
 		Net.client.send_shield(up)
 	p.shield = up
 	return up
+
+
+func pay_beam_tick(player_id: int) -> bool:
+	var p: Dictionary = _players.get(player_id, {})
+	if p.is_empty() or intro_locked(player_id) or interacting(player_id) or Leisure.hands_busy(player_id): return false
+	var stats: PlayerStats = p.stats
+	var now := Time.get_ticks_msec()
+	if not SpellActions.beam(stats.gear.spell) or stats.hp <= 0 or stats.buffs.has_effect("quiet") or p.shield: return false
+	if stats.mp < SpellActions.COST or now < int(p.get("beam_ready", 0)): return false
+	stats.mp -= SpellActions.COST
+	p.since_magic = 0.0
+	p.beam_ready = now + roundi(SpellActions.PERIOD * 1000)
+	return true
 
 
 ## Double-tapped Space: pays for the spell's warp ring. Returns whether it goes.
@@ -330,6 +344,10 @@ func request_ring(player_id: int) -> bool:
 	var spell: Item = stats.gear.spell
 	if spell == null or spell.ring.is_empty() or Time.get_ticks_msec() < p.ring_ready or stats.mp < spell.ring.cost:
 		return false
+	if spell.id in SpellActions.MEND:
+		stats.buffs.add("regeneration", 4.0, 1, spell.id)
+	elif spell.id == "D_spell_ofjade":
+		stats.buffs.add("speed", 4.0, 5, spell.id)
 	stats.mp -= spell.ring.cost
 	stats.hp = minf(stats.max_hp, stats.hp + spell.ring.get("heal", 0))
 	if Net.is_client():

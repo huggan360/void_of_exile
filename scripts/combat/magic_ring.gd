@@ -28,13 +28,20 @@ var _sparks: Array[GPUParticles3D] = []
 var _bursting := -1.0  # counts up while bursting
 
 
-static func cast(parent: Node3D, origin: Vector3, p_spell: Item, delay := 0.0, multiplier := 1.0) -> MagicRing:
+static func cast(parent: Node3D, origin: Vector3, p_spell: Item, delay := 0.0, multiplier := 1.0, aim := Vector3.FORWARD) -> MagicRing:
 	var ring := MagicRing.new()
 	ring.spell = p_spell
 	ring.damage_multiplier = multiplier
 	parent.add_child(ring)
 	ring.global_position = origin
 	if parent is SpatialWorld: ring.global_basis = parent.surface_frame(origin).basis
+	if p_spell.id in SpellActions.WAVES:
+		var local := ring.global_basis.inverse() * aim
+		var forward := Vector2(local.x, local.z).normalized()
+		for i in ring.SEGMENTS:
+			var angle := TAU * (i + 0.5) / ring.SEGMENTS
+			ring.segments[i] = smoothstep(0.707, 0.77, forward.dot(Vector2.from_angle(angle)))
+		ring._material.set_shader_parameter("arc_strength", ring.segments)
 	if delay > 0.0:
 		ring.visible = false
 		ring.set_physics_process(false)
@@ -54,7 +61,6 @@ func _ready() -> void:
 	_torus.rings = 64
 	_torus.ring_segments = 10
 	_material.shader = preload("res://shaders/warp_shield.gdshader")
-	_material.set_shader_parameter("lens_only", 1.0)  # the energy layer is the look
 	_material.set_shader_parameter("tint", spell.shield_tint)
 	_material.set_shader_parameter("arc_color", spell.shield_arcs)
 	_material.set_shader_parameter("rainbow", spell.shield_rainbow)
@@ -65,9 +71,7 @@ func _ready() -> void:
 	_mesh.position.y = 0.9
 	add_child(_mesh)
 	_material.set_shader_parameter("darkness", SpellFX.style(spell).darkness)
-	_add_energy(_mesh, spell.shield_tint.lerp(spell.shield_arcs, 0.4), spell.shield_arcs.lerp(Color.WHITE, 0.3),
-			SpellFX.style_index(SpellFX.shield_style(spell)))
-	_sparks = SpellFX.edge_motes(spell)
+	if spell.id not in SpellActions.WAVES: _sparks = SpellFX.edge_motes(spell)
 	for p in _sparks:
 		p.position.y = 0.6
 		add_child(p)
@@ -101,7 +105,7 @@ func _physics_process(delta: float) -> void:
 func _burst() -> void:
 	_bursting = 0.0
 	for p in _sparks: p.emitting = false
-	SpellFX.ring_burst(get_parent(), global_transform, radius, spell)
+	if spell.id not in SpellActions.WAVES: SpellFX.ring_burst(get_parent(), global_transform, radius, spell)
 	if spell.is_special():
 		CameraShake.shake_at(global_position, SHAKE_STRENGTH * 0.6, SHAKE_RADIUS)
 
@@ -119,7 +123,6 @@ func _burst_step(delta: float) -> void:
 	_material.set_shader_parameter("intensity", (1.0 - t) * (1.0 - t))
 	_material.set_shader_parameter("pulse", 1.0 - t)
 	_material.set_shader_parameter("ring_radius", radius)
-	_sync_energy(_mesh)
 
 
 func _apply() -> void:
@@ -132,7 +135,6 @@ func _apply() -> void:
 	_mesh.scale = Vector3(1.0, 0.6, 1.0)  # a little flatter than round
 	_material.set_shader_parameter("intensity", 1.0 - t * 0.3)  # holds until it bursts
 	_material.set_shader_parameter("ring_radius", radius)
-	_sync_energy(_mesh)
 	for p in _sparks:
 		(p.process_material as ParticleProcessMaterial).emission_ring_radius = radius
 		(p.process_material as ParticleProcessMaterial).emission_ring_inner_radius = maxf(0.0, radius - 0.3)

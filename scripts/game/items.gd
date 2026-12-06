@@ -43,12 +43,12 @@ const CLOAK_LORE := [
 	"Too bright to look at directly. Too warm to take off.",
 ]
 
-const SPELL_NAMES := ["Hollow Seal", "Seal of Dust", "Parchment Moon", "Lens of the Folded Sky", "Jade Gyre"]
+const SPELL_NAMES := ["Hollow Seal", "Seal of Dust", "Parchment Moon", "Lens of the Folded Sky", "Jade Gyre", "Bastion Matrix", "Arc Spindle"]
 ## [shield tint, arc color] per spell grade.
 const SPELL_COLORS := [
 	[Color("#c49a52"), Color("#ffd98a")], [Color("#a8946a"), Color("#f0dfae")],
 	[Color("#e8dcb8"), Color("#fffbe8")], [Color("#a2bcff"), Color("#8c71ff")],
-	[Color("#a2ffa8"), Color("#2bc4b0")],
+	[Color("#a2ffa8"), Color("#2bc4b0")], [Color("#196899"), Color("#77efff")], [Color("#372080"), Color("#ca9aff")],
 ]
 const SPELL_LORE := [
 	"A wax seal with nothing inside. Somehow that's the point.",
@@ -56,6 +56,7 @@ const SPELL_LORE := [
 	"Hold it to the light and you can read the moon.",
 	"The sky folds like paper around whoever carries it.",
 	"Spins on its own when nobody is watching.",
+	"Six interlocking plates fold into a wall of light.", "A captive arc follows the hand that unwinds it.",
 ]
 
 
@@ -229,7 +230,7 @@ static func all() -> Array[Item]:
 		out.append(bow(t))
 	for t in range(1, 9):
 		out.append(cloak(t))
-	for t in range(1, 6):
+	for t in range(1, 8):
 		out.append(spell(t))
 	for t in range(1, 9):
 		out.append(wand(t))
@@ -250,6 +251,20 @@ static func all() -> Array[Item]:
 		out.append(gate_key(id))
 	for id in STORY_ITEMS:
 		out.append(story_item(id))
+	for item in out:
+		if item.slot != "spell": continue
+		if item.id in SpellActions.FAMILIARS:
+			item.ring.cooldown = 10.0
+			item.ring.cost = 48
+			item.abilities = PackedStringArray(["Double-tap to summon an attacking wisp for 10 seconds"])
+		if SpellActions.beam(item):
+			item.abilities = PackedStringArray(["Hold Space to channel plasma", "Double-tap Space for a shockwave"])
+		if item.id in SpellActions.WAVES:
+			item.ring.damage = roundi(item.ring.damage * 1.35)
+			item.abilities.append("Directional wave")
+		if item.id in SpellActions.MEND:
+			item.ring.heal = maxi(20, item.ring.get("heal", 0))
+			item.ring.cooldown = maxf(4.0, item.ring.get("cooldown", 0.0))
 	return out
 
 
@@ -269,8 +284,7 @@ static func exists(id: String) -> bool:
 	return _catalog.has(canonical_id(id))
 
 
-## Spells only go up to G5, so they have their own scale: a pool's spell is
-## the one that matches its gear in strength (G5 spells only from G8 pools).
+## Ordinary grades per loot pool. Endgame pools can roll a rare G6/G7 upgrade.
 const SPELL_TIER := [1, 1, 2, 3, 3, 4, 4, 5]
 
 
@@ -280,6 +294,8 @@ static func from_pool(pool: Dictionary, rng: RandomNumberGenerator) -> Item:
 	if _catalog.is_empty():
 		make("G1_bow")
 	var spell_tier: int = SPELL_TIER[clampi(int(pool.tier), 1, 8) - 1]
+	if int(pool.tier) >= 7 and rng.randf() < (0.06 if int(pool.tier) == 7 else 0.10):
+		spell_tier = 7 if int(pool.tier) == 8 and rng.randf() < 0.3 else 6
 	var matches: Array = _catalog.values().filter(func(i: Item) -> bool:
 		if i.is_consumable() or i.is_special() or not i.slot in slots: return false
 		return i.tier == (spell_tier if i.slot == "spell" else int(pool.tier)))

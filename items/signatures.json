@@ -4636,6 +4636,39 @@
       },
       "primary_effects": [],
       "secondary_effects": []
+    },
+    {
+      "id": "L_spell_stormfilament",
+      "name": "Eye of the Filament",
+      "boss": "drowned_cantor",
+      "kind": "Spell",
+      "slot": "spell",
+      "colors": [
+        "5e5ad5",
+        "96ebff"
+      ],
+      "bonuses": {
+        "magic": 36,
+        "mp": 110
+      },
+      "effects": {},
+      "lore": "The last note of a drowned hymn still arcs between its contacts.",
+      "rarity": "L",
+      "chance": 0.0175,
+      "primary_effects": [],
+      "secondary_effects": [
+        {
+          "id": "static",
+          "duration": 1.2
+        }
+      ],
+      "ring": {
+        "damage": 310,
+        "range": 11.0,
+        "speed": 15.0,
+        "cost": 48,
+        "cooldown": 1.6
+      }
     }
   ]
 }

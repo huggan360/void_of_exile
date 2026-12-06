@@ -41,7 +41,7 @@ static func shield_style(spell: Item) -> String:
 		if key in spell.id: return "plasma"
 	for key in ["iron", "stormeye", "prism", "goldslinger"]:
 		if key in spell.id: return "hex"
-	if spell.tier >= 6 and spell.tier <= 8: return "hex"
+	if spell.tier == 6: return "hex"
 	return "energy"
 
 
