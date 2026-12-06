@@ -21,8 +21,6 @@ var _seal_burst := false
 var _close_opening := 1.0
 var _close_growth := 1.0
 var _upright := false
-var _walk_armed := false
-var _entry_requested := false
 var _style: Dictionary
 var _suction: MultiMeshInstance3D
 var _motes: Array[Vector3] = []  # per mote: start angle, start radius, progress 0..1
@@ -65,33 +63,13 @@ func _ready() -> void:
 	add_child(target)
 	_process(0.0)
 
-## Both the nearby interaction and walking into the opening use the same action.
+## Every gate and hole is entered through its interaction (Enter); stepping into
+## a gate never sends you through by itself.
 func _enter(_player: Node3D) -> void:
-	if _closing or (_upright and _entry_requested): return
-	_entry_requested = _upright
+	if _closing: return
 	if Net.is_client(): Net.client.send_action("dungeon", [str(data.id)])
 	else: get_parent().portal_entered.emit(str(data.get("destination", "hall")))
 
-
-func _update_walk_in() -> void:
-	if Net.is_server() or _closing: return
-	var player := get_tree().get_first_node_in_group("local_player") as Player
-	if not is_instance_valid(player): return
-	if not is_instance_valid(player.ground_view) or player.ground_view.world != get_parent(): return
-	var at := to_local(player.global_position)
-	# Medium gates are about 1.2 m wide inside; the endgame gates are much wider.
-	var half := 1.3 if str(_style.get("shape", "")) in DungeonPortalStyles.LARGE else 0.75
-	var inside := absf(at.x) <= half and Vector2(at.x, at.z).length() <= 1.6 and absf(at.y) <= 1.5
-	if not inside:
-		_walk_armed = true
-		_entry_requested = false
-		return
-	# Don't immediately send arrivals back through their source gate. They can
-	# still use Enter while inside, or step outside once to arm walk-in travel.
-	if not _walk_armed or _age < 1.5 or player.frozen or player.controls_locked() or player.ui_blocked: return
-	if player.stats == null or player.stats.hp <= 0: return
-	_walk_armed = false
-	target.activate(player)
 
 
 ## Small black voxels that rain down from above the hole and are pulled into
@@ -234,7 +212,6 @@ func _process(delta: float) -> void:
 		var fade := lerpf(0.3, 1.0, smoothstep(0.0, 4.0, remaining)) if remaining >= 0.0 else 1.0
 		if data.get("exit", false): fade *= 0.8
 		if _dressing: _dressing.update(delta, opening, growth, fade)
-		_update_walk_in()
 		return
 	_update_suction(delta, opening)
 	_surface.set_shader_parameter("opening", opening)

@@ -150,6 +150,12 @@ func _objective_location(party: Dictionary, run: Dictionary, step: Dictionary) -
 		return {world = bag.realm, pos = bag.pos} if not bag.is_empty() else _site_objective(_chest_site(party, run, step))
 	if step.kind == "kill" and step.has("pack") and server.realms.has(where):
 		return {world = where, pos = Campaigns.encounter_position(step.at, server.realms[where].world)}
+	if step.kind == "encore":
+		if server.realms.has(str(run.get("encore", ""))):
+			var inside: RealmInstance = server.realms[str(run.encore)]
+			if inside.world is DungeonWorld: return {world = str(run.encore), pos = inside.world.layout.boss}
+		var door: Dictionary = server.dungeons.portals.get(str(run.get("encore_portal", "")), {})
+		return {} if door.is_empty() else {world = str(door.realm), pos = door.pos}
 	if step.kind == "dungeon":
 		var portal: Dictionary = server.dungeons.portals.get(str(run.get("encore_portal", run.get("portal", ""))), {})
 		if not portal.is_empty():
@@ -235,6 +241,18 @@ func _fresh_run(id: String) -> Dictionary:
 		elapsed = 0.0, deaths = 0, wipes = 0, stars_best = 0, revealed = [], revision = int(Campaigns.get_def(id).get("revision", 1))}
 
 
+## Step ids before steps were inserted (by the run's old revision): a saved
+## index keeps meaning the same step. `moved` maps an old id to its new home.
+const OLD_STEPS := {
+	sunken_court = {revision = 1, moved = {piece = "court_key"},
+		ids = ["gate", "zahra", "raiders", "seal_chest", "seal", "ask", "nadim", "court", "piece", "home"]},
+	ember_oath = {revision = 1, moved = {piece = "bastion_key"},
+		ids = ["gate", "kael", "braziers", "cult", "depths", "piece", "oath", "sworn", "refused", "farewell"]},
+	drowned_choir = {revision = 2, moved = {piece = "crucible_key"},
+		ids = ["gate", "mirela", "heralds", "grotto", "pearl", "seal", "bells", "keeper", "spire", "piece", "song", "silent", "sang", "farewell"]},
+}
+
+
 ## Preserve saved progress when authored steps are inserted in the first tale.
 func _migrate_run(run: Dictionary) -> void:
 	var revision := int(Campaigns.get_def(run.id).get("revision", 1))
@@ -293,6 +311,13 @@ func _migrate_run(run: Dictionary) -> void:
 		run.erase("reach_step")
 		run.erase("tutorial_ship")
 		run.erase("tutorial_foe")
+	var renamed: Dictionary = OLD_STEPS.get(run.id, {})
+	if not renamed.is_empty() and int(run.get("revision", 1)) == int(renamed.revision) and str(run.get("status", "")) != "done":
+		var index := int(run.get("step", 0))
+		if index >= 0 and index < renamed.ids.size():
+			var id: String = renamed.ids[index]
+			run.step = Campaigns.step_index(run.id, str(renamed.moved.get(id, id)))
+			if run.has("pending_talk"): run.pending_talk.step = run.step
 	if run.id == "lily_thief":
 		var old := ["gerald", "gate", "bloom", "bloom_chest", "lily", "ask", "maribel", "thief", "cave", "necklace", "vote", "forge", "lie", "give", "farewell"]
 		var index := int(run.get("step", 0))
@@ -621,6 +646,9 @@ func on_entered(p: Dictionary) -> void:
 			var origin: Vector3 = server.realms[p.realm].record.get("origin_pos", Vector3.INF)
 			if not encore and origin != Vector3.INF: run.dungeon_origin = [origin.x, origin.y, origin.z]
 			run["encore" if encore else "dungeon"] = p.realm
+	elif Dungeons.is_dungeon(p.realm) and str(run.get("encore_portal", "")) != "":
+		var encore_portal: Dictionary = server.dungeons.portals.get(str(run.encore_portal), {})
+		if encore_portal.get("instance", "") == p.realm: run.encore = p.realm
 	if step.get("world", "") == "castle" and step.get("kind", "") == "enter" and p.realm == party.campaign.get("castle", ""):
 		_advance(party, p)
 		return
@@ -655,6 +683,8 @@ func _activate(party: Dictionary) -> void:
 		realm.world.enemy_director.enemy_killed.connect(callback)
 	match str(step.get("kind", "")):
 		"kill":
+			if not step.has("pack") and step.get("at", null) is Dictionary and step.at.has("stronghold"):
+				_revive_lair(realm, str(step.at.stronghold))
 			if step.has("pack"):
 				var at := Campaigns.encounter_position(step.at, realm.world)
 				if at != Vector3.INF:
@@ -670,6 +700,21 @@ func _activate(party: Dictionary) -> void:
 				if pos == Vector3.INF: return
 				var portal := server.dungeons.spawn(party.campaign.realm, pos, step.dungeon, false, true)
 				run.portal = portal.get("id", "")
+
+
+## A stronghold boss the story needs is brought back if it already fell in
+## this world (outside the story, or in an earlier run).
+func _revive_lair(realm: RealmInstance, biome_name: String) -> void:
+	for fort in realm.world.generator.strongholds:
+		if Biomes.get_biome(fort.biome_id).biome_name.to_lower() != biome_name.to_lower(): continue
+		var id := "feature_%d_%d" % [fort.center.x, fort.center.y]  # the lair (IslandGenerator._feature_pack_sites)
+		var cleared: Array = realm.record.get("cleared_packs", [])
+		var survivors: Dictionary = realm.record.get("pack_survivors", {})
+		if not (id in cleared or (survivors.has(id) and (survivors[id] as Array).is_empty())): return
+		cleared.erase(id)
+		survivors.erase(id)
+		realm.world.enemy_director.revive_site(id)
+		return
 
 
 ## Resolve the owning instance before spawning, even while the realm is unloaded.
@@ -810,14 +855,22 @@ func story_dungeon(realm_id: String) -> bool:
 func dungeon_cleared(realm_id: String, pos: Vector3) -> void:
 	for party: Dictionary in server.social.parties.values():
 		var run := _run_of(party)
-		var step := _step(run) if not run.is_empty() else {}
+		if run.is_empty() or run.status != "active": continue
+		var side := Campaigns.step_def(run.id, int(run.side_step), true)
+		if not run.side_done and side.get("kind", "") == "encore" and realm_id != "" and realm_id == run.get("encore", ""):
+			_advance(party, {}, true)
+			continue
+		var step := _step(run)
 		if step.get("kind", "") != "dungeon":
 			continue
 		if step.has("encore") and realm_id == run.get("dungeon", "") and str(run.get("encore_portal", "")) == "":
 			run.encore_portal = server.dungeons.spawn(realm_id, pos + Vector3(4, 0, 0), step.encore, false, true).get("id", "")
 			for pid: int in party.members:
-				server.social.system(pid, "The ground splits: a second portal burns open. The [place]%s[/place] awaits." %
-						Dungeons.definition(step.encore).name)
+				server.social.system(pid, ("A second portal burns open: the [place]%s[/place] waits, if you dare." if step.get("encore_side", false)
+						else "The ground splits: a second portal burns open. The [place]%s[/place] awaits.") % Dungeons.definition(step.encore).name)
+			if step.get("encore_side", false):
+				run.last_death = {realm = realm_id, pos = [pos.x, pos.y, pos.z]}
+				_advance(party, {})
 			continue
 		if realm_id == run.get("encore" if step.has("encore") else "dungeon", ""):
 			run.last_death = {realm = realm_id, pos = [pos.x, pos.y, pos.z]}
@@ -1056,7 +1109,8 @@ func _advance(party: Dictionary, p: Dictionary, side := false) -> void:
 		run.erase("chest_taken")
 		run.erase("chest_site")
 		if step.get("kind", "") == "chest" and step.world == "dungeon":
-			for field in ["portal", "encore_portal"]:
+			var side_encore: bool = not run.side_done and Campaigns.step_def(run.id, int(run.side_step), true).get("kind", "") == "encore"
+			for field in ["portal"] if side_encore else ["portal", "encore_portal"]:
 				server.dungeons.despawn(str(run.get(field, "")))
 				run.erase(field)
 		run.step = Campaigns.step_index(run.id, step.next) if step.has("next") else int(run.step) + 1

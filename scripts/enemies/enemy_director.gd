@@ -57,6 +57,12 @@ func setup(p_player: Player, p_bullets: EnemyBullets, cleared: Array, saved_surv
 		_memory[id] = {survivors = [], back_at = -1}
 
 
+## A story needs this finite pack again (a stronghold boss that already fell):
+## forget that it was wiped out, so it spawns on the next visit.
+func revive_site(id: String) -> void:
+	if not _awake.has(id): _memory.erase(id)
+
+
 func add_sites(chunk: Vector2i, sites: Array[Dictionary]) -> void:
 	_sites_by_chunk[chunk] = []
 	for site in sites:

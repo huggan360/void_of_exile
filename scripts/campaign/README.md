@@ -28,7 +28,8 @@ Stars: `complete`, `time` (seconds), `no_deaths`, `no_wipes`, `side`.
 | chest | a story chest (yellow, never expires) with `items`; done when `until` is taken. `at = "death"` = where the last kill fell; `guards = {pack, count}` ring it with enemies | items, until, at |
 | ask_around | villagers of `village` wear "?"; asking rolls `chance`; `flee` = the rest run off; success reveals `reveal` (an npc with `from`) | village, chance, yes, no, flee, reveal |
 | set_home | sign the steward's book in `village` | village |
-| dungeon | a story dungeon portal (never expires until its boss falls) at `at` ("death" = where the last kill fell); whole party enters. With `encore` the first boss opens the follow-up portal and the step ends when the encore's boss falls (both portals stay until then) | dungeon, encore, at |
+| dungeon | a story dungeon portal (never expires until its boss falls) at `at` ("death" = where the last kill fell); whole party enters. With `encore` the first boss opens the follow-up portal and the step ends when the encore's boss falls (both portals stay until then); with `encore_side = true` the first boss ends the step and the encore is an optional side quest (its portal stays open until that side is done) | dungeon, encore, at |
+| encore (side only) | done when the boss of the step's optional encore falls (`dungeon` = the encore's id); pairs with `encore_side` on the main dungeon step | dungeon |
 | vote | when the carrier of `item` returns, the party watches them and votes; `branches` maps the winning option to a step id (tie = first) | item, thought, options, branches |
 
 Rewards: `reward` "dexterity" or "t<N>" (a grade-N item each).
@@ -56,6 +57,8 @@ chest. Ambient goblins are held back in a pack world until The Lily Thief is don
 ## More options (campaigns 5-7)
 - kill steps can supply `formation` (a pack definition) for guaranteed story counts. Combat anchors
   use `encounter_position` to stay beyond town perimeters; members stay within 20 m of the marker.
+- kill steps at a `{stronghold}` without a `pack` fight that fortress's boss; if it already fell in the pack world, it is brought back when the step starts.
+- Inserting steps: bump the campaign's `revision` and list the old step ids in `CampaignServer.OLD_STEPS` so saved runs keep their place.
 - kill steps: `any = true` counts every authored pack member (mixed ambush packs).
   Pack identity is checked on the server, so chasing enemies away from the marker cannot strand a quest.
 - `cutscene` (a film id, `Cutscenes`; see scripts/cinematic/README.md): played for the whole party when the step ends.

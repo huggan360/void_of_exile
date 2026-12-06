@@ -133,7 +133,7 @@ bridges and stairs rebuilt so they sit right on walls and slopes. Each biome get
 
 ## 6. Portals stand up (after the endgame art)
 
-Every dungeon portal is an upright, animated 3D gate you walk into (DungeonPortalStyles). Each one is a
+Every dungeon portal is an upright, animated 3D gate you enter with its Enter prompt (DungeonPortalStyles). Each one is a
 pixel-art swirl (shaders/dungeon_gate_swirl.gdshader: three colours turning round a dark eye, a one-pixel
 rim, sparkles) cut to one opening shape (arch, pointed, rect, oval, diamond, keyhole, rift), with a voxel
 frame grown round that same shape (`_frame`) and a few themed details. Most are medium, about 2.4 m (a
