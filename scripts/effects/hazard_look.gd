@@ -2,10 +2,11 @@ class_name HazardLook
 extends Node3D
 ## How a boss's ground attack looks; BossHazards decides what it does and when.
 ## Every hazard speaks one language (shaders/hazard_ground.gdshader):
-##   blast circle   - a rim with inward ticks; a charge ring sweeps out to the
-##                    rim and it goes off when it gets there. Embers flicker
-##                    inside when it will leave burning ground.
-##   beam lane      - glowing edges; arrows and a fill run the way it fires.
+##   blast circle   - a magic circle (runes, a hexagram); a charge sweeps out
+##                    and ignites it, and it goes off when it reaches the rim.
+##                    Embers flicker inside when it will leave burning ground.
+##   beam lane      - rune bands on its edges; arrows and a fill run the way it
+##                    fires, from a standing magic circle at its emitter.
 ##   burning ground - churning glow and rising embers: stay out.
 ##   marker         - a dashed turning ring: harmless, only shows a place.
 ## Firing is a real effect: a light pillar, a shockwave and sparks for a
@@ -19,6 +20,7 @@ const BEAM := preload("res://shaders/hazard_beam.gdshader")
 const PILLAR := preload("res://shaders/hazard_pillar.gdshader")
 const SHOCKWAVE := preload("res://shaders/hazard_shockwave.gdshader")
 const SPARK := preload("res://shaders/hazard_spark.gdshader")
+const SIGIL := preload("res://shaders/hazard_sigil.gdshader")
 const LIGHTS_MAX := 4  # flash lights alive at once (a field of blasts shares them)
 const BEAM_FLASH := 0.15
 const BEAM_HEIGHT := 1.1  # a laser burns at chest height, above the floor
@@ -53,6 +55,7 @@ static func circle(radius: float, p_color: Color, style := Style.BLAST, lingers 
 	look._decal(plane, 0, style)
 	look._mat.set_shader_parameter("radius", radius)
 	look._mat.set_shader_parameter("lingers", 1.0 if lingers else 0.0)
+	look._mat.set_shader_parameter("spin", 1.0 if randf() < 0.5 else -1.0)
 	return look
 
 
@@ -128,10 +131,11 @@ func fire(seconds: float) -> void:
 	var flat := _beam_sheet(Vector2(_length, thick), false)
 	flat.position.y = BEAM_HEIGHT
 	flat.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5)
+	# The magic circle it fires from, standing across the beam.
 	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * thick * 2.4
+	quad.size = Vector2.ONE * thick * 3.2
 	_flare = ShaderMaterial.new()
-	_flare.shader = SPARK
+	_flare.shader = SIGIL
 	_flare.set_shader_parameter("tint", color)
 	var flare := MeshInstance3D.new()
 	flare.mesh = quad
@@ -148,7 +152,7 @@ func _process(delta: float) -> void:
 		var k := 1.0 + 1.4 * (1.0 - smoothstep(0.0, BEAM_FLASH, _burn))
 		k *= 1.0 - smoothstep(_burn_total - FADE, _burn_total, _burn)
 		for m in _beams: m.set_shader_parameter("intensity", k)
-		if _flare: _flare.set_shader_parameter("hot", 2.5 * k * (0.85 + 0.15 * sin(_burn * 40.0)))
+		if _flare: _flare.set_shader_parameter("intensity", k * (0.85 + 0.15 * sin(_burn * 40.0)))
 		if _mat: _mat.set_shader_parameter("fade", clampf(k, 0.0, 1.0))
 	if _life >= 0.0:
 		_life -= delta
@@ -188,6 +192,16 @@ func _beam_sheet(size: Vector2, curtain: bool) -> MeshInstance3D:
 
 
 func _blast(radius: float, shards: bool) -> void:
+	# The magic circle flares white-hot and swells as it goes off.
+	var sigil := HazardLook.circle(radius, color)
+	add_child(sigil)
+	sigil.position.y = 0.02
+	sigil.warn(1.0)
+	var sigil_mat := sigil._mat
+	var swell := create_tween().set_parallel()
+	swell.tween_method(func(v: float) -> void: sigil_mat.set_shader_parameter("flash", v), 1.0, 0.0, 0.4)
+	swell.tween_method(func(v: float) -> void: sigil_mat.set_shader_parameter("fade", v), 1.0, 0.0, 0.5).set_ease(Tween.EASE_IN)
+	swell.tween_property(sigil, "scale", Vector3(1.22, 1.0, 1.22), 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	# The column of light.
 	var tall := clampf(radius * 2.2, 4.0, 10.0)
 	var tube := CylinderMesh.new()

@@ -20,10 +20,10 @@ var _text: Label
 
 func _ready() -> void:
 	_build_world()
-	_add("blast", "BLAST", "Damage. Leave before the bright ring reaches the edge: then it explodes.", Color(1.0, 0.25, 0.2))
+	_add("blast", "BLAST", "Damage. A magic circle charges up: when the light reaches the rim and every rune is lit, it explodes.", Color(1.0, 0.25, 0.2))
 	_add("burning", "BLAST + BURNING GROUND", "Damage. Embers flicker inside the warning: after the blast the ground keeps burning. Stay out.", Color(1.0, 0.5, 0.12))
 	_add("shards", "HEAVY BLAST", "Damage. Same warning, a harder blast that throws sparks high.", Color(0.5, 0.85, 1.0))
-	_add("beam", "LASER BEAM", "Damage. The arrows show which way it fires; the laser burns above the floor along the whole line.", Color(1.0, 0.8, 0.3))
+	_add("beam", "LASER BEAM", "Damage. Runes line the lane, the arrows show which way it fires; the laser burns from a magic circle above the floor.", Color(1.0, 0.8, 0.3))
 	_add("curtain", "CURTAIN", "Damage. A wall of light rises along the line. Don't stand on it, don't walk through it.", Color(0.9, 0.3, 1.0))
 	_add("ray", "SWEEPING RAY", "Damage. The beam turns as it burns: stay out of the path it sweeps.", Color(0.45, 0.55, 1.0))
 	_add("alarm", "ALARM LANE", "Damage. The whole lane pulses red: get out of it now.", Color(1.0, 0.15, 0.12))
