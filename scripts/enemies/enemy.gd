@@ -145,6 +145,11 @@ func _ready() -> void:
 		burning.character_height = height()
 		burning.show_icon = true
 		add_child(burning)
+		var auras := StatusAuras.new()
+		auras.effects = buffs
+		auras.height = height()
+		auras.body = model
+		add_child(auras)
 	add_to_group("realm_creatures")
 	var target_flag := TargetFlag.new()
 	target_flag.name = "TurretTarget"

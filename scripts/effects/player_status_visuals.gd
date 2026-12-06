@@ -14,6 +14,7 @@ var _ice_blend := 0.0
 var _quiet_blend := 0.0
 var _spark_material := StandardMaterial3D.new()
 var _burning := BurningVisuals.new()
+var _auras := StatusAuras.new()  # Status FX auras and body overlays (replaces the voxel ice and silence)
 
 func _ready() -> void:
 	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -28,6 +29,7 @@ func _ready() -> void:
 	add_child(_quiet)
 	add_child(_sparks)
 	add_child(_burning)
+	add_child(_auras)
 	var ice_mat := _material(Color(.38,.79,1,.72),true)
 	var frost_mat := _material(Color(.76,.95,1,.9),true)
 	for layer in 4:
@@ -63,11 +65,13 @@ func _process(delta: float) -> void:
 	# Authority resolves periodic damage before retiring expired effects.
 	if Net.is_client(): effects.tick()
 	_burning.effects = effects
+	_auras.effects = effects
+	if _auras.body == null and get_parent() and "model" in get_parent(): _auras.body = get_parent().get("model")
 	_clock += delta
 	_ice_blend = move_toward(_ice_blend,1.0 if effects.has_effect("static") else 0.0,delta*5.0)
 	_quiet_blend = move_toward(_quiet_blend,1.0 if effects.has_effect("quiet") else 0.0,delta*6.0)
-	_ice.visible = _ice_blend>.001
-	_quiet.visible = _quiet_blend>.001
+	_ice.visible = false  # Status FX draws ice and silence now (StatusAuras)
+	_quiet.visible = false
 	_ice.scale = Vector3.ONE*maxf(.001,_ice_blend)
 	_quiet.scale = Vector3.ONE*maxf(.001,_quiet_blend)
 	_quiet.rotation.y = _clock*.65

@@ -58,7 +58,8 @@ func _ready() -> void:
 	skin.height = RADIUS * 2.01
 	skin.radial_segments = 64
 	skin.rings = 32
-	_hex_material.shader = SKINS.get(_style, SKINS.energy)
+	# Over a Battle FX shield the skin is only the hit layer (never a second shield).
+	_hex_material.shader = preload("res://shaders/shield_hitlayer.gdshader") if is_instance_valid(_battle) else SKINS.get(_style, SKINS.energy)
 	_hex.mesh = skin
 	_hex.material_override = _hex_material
 	_hex.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -143,6 +143,25 @@ func _spell_modes() -> void:
 			if character.has_method("set_equipment"): character.set_equipment(weapon, armor)
 			_text.text = "%s  +  %s" % [weapon.item_name if weapon else "-", armor.item_name if armor else "-"]
 			await wait(5.0))
+	add_mode("BUFFS AND DEBUFFS", "Status effects on a character (Status FX): an aura round the body and the strongest one tinting it.", func(stage: Node3D, g: int) -> void:
+		var effects := StatusEffects.new()
+		var auras := StatusAuras.new()
+		auras.effects = effects
+		auras.body = character
+		character.add_child(auras)
+		stage.tree_exiting.connect(auras.queue_free)
+		var list := [["regeneration", 1, "Regeneration"], ["defense", 10, "Defence up"], ["attack", 10, "Attack up"],
+			["speed", 5, "Speed up"], ["speed", -5, "Slowed"], ["static", 1, "Static (frozen)"], ["quiet", 1, "Quiet (silenced)"],
+			["armour_broken", 1, "Armour broken"], ["dexterity", -5, "Weakened"], ["invincible", 1, "Invincible"],
+			["mana_regeneration", 2, "Mana regeneration"], ["drunk", 1, "Drunk"]]
+		var k := 0
+		while live(g):
+			var entry: Array = list[k % list.size()]
+			k += 1
+			effects.clear()
+			effects.add(str(entry[0]), 2.6, entry[1])
+			_text.text = str(entry[2])
+			await wait(3.0))
 	add_mode("EVERY SHIELD", "Each spell raises its own shield. Cycles through all of them; the name shows which.", func(stage: Node3D, g: int) -> void:
 		var shields := [["G3_spell", "Energy bubble (G-tier)"], ["D_spell_ofstorm", "Storm"], ["D_spell_offrost", "Crystal: frost"],
 			["D_spell_ofprism", "Crystal: prism"], ["D_spell_ofthedivine", "Holy runes"], ["D_spell_oftheblue", "Void"],
