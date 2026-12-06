@@ -128,6 +128,21 @@ func _spell_modes() -> void:
 				arrows.spawn(from, (target.global_position + Vector3.UP * 1.2 - from).normalized(), 0, weapon)
 				await wait(0.32)
 			await wait(0.4))
+	add_mode("MAGIC GEAR", "Special gear (Divine, Legendary, grade 7+) carries its magic: wand tips, burning bows and tridents, robes and cloaks wrapping you in their element.", func(_stage: Node3D, g: int) -> void:
+		var sets := [["wizard", "D_wand_offrost", "D_robe_ofsatan"], ["archer", "D_bow_dragon", "D_cloak_ofcindrella"],
+			["merrow", "D_trident_ofthedivine", "D_cloak_offrost"], ["wizard", "D_wand_thewandofdarkness", "D_robe_ofrequiem"],
+			["archer", "D_bow_ofstorm", "D_cloak_ofeclipse"], ["wizard", "D_wand_ofmycelium", "D_robe_ofmycelium"],
+			["merrow", "D_trident_ofsatan", "D_cloak_goldslinger"], ["wizard", "G7_wand", "D_robe_ofthedivine"]]
+		var k := 0
+		while live(g):
+			var entry: Array = sets[k % sets.size()]
+			k += 1
+			_swap_class(str(entry[0]))
+			var weapon: Item = Items.make(str(entry[1])) if Items.exists(str(entry[1])) else null
+			var armor: Item = Items.make(str(entry[2])) if Items.exists(str(entry[2])) else null
+			if character.has_method("set_equipment"): character.set_equipment(weapon, armor)
+			_text.text = "%s  +  %s" % [weapon.item_name if weapon else "-", armor.item_name if armor else "-"]
+			await wait(5.0))
 	add_mode("EVERY SHIELD", "Each spell raises its own shield. Cycles through all of them; the name shows which.", func(stage: Node3D, g: int) -> void:
 		var shields := [["G3_spell", "Energy bubble (G-tier)"], ["D_spell_ofstorm", "Storm"], ["D_spell_offrost", "Crystal: frost"],
 			["D_spell_ofprism", "Crystal: prism"], ["D_spell_ofthedivine", "Holy runes"], ["D_spell_oftheblue", "Void"],
@@ -282,6 +297,16 @@ func _show(index: int) -> void:
 	(mode.run as Callable).call(_stage, _generation)
 
 
+func _swap_class(id: String) -> void:
+	if id == class_id and is_instance_valid(character): return
+	class_id = id
+	var at := character.transform
+	character.queue_free()
+	character = PlayerClasses.make_model(class_id)
+	character.transform = at
+	add_child(character)
+
+
 func _cast_pose(at: Vector3) -> void:
 	var to := at - character.global_position
 	character.rotation.y = atan2(-to.x, -to.z)
@@ -420,12 +445,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif key >= KEY_1 and key <= KEY_9: _show(key - KEY_1)
 		elif key == KEY_C:
 			var classes := ["wizard", "archer", "priest", "alchemist", "merrow"]
-			class_id = classes[(classes.find(class_id) + 1) % classes.size()]
-			var at := character.transform
-			character.queue_free()
-			character = PlayerClasses.make_model(class_id)
-			character.transform = at
-			add_child(character)
+			_swap_class(classes[(classes.find(class_id) + 1) % classes.size()])
 			_show(_index)
 		elif key == KEY_ESCAPE: get_tree().quit()
 	elif event is InputEventMouseButton and event.pressed:
