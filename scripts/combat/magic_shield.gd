@@ -65,14 +65,15 @@ func _ready() -> void:
 	sphere.radial_segments = 48
 	sphere.rings = 24
 	_material.shader = preload("res://shaders/warp_shield.gdshader")
+	_material.set_shader_parameter("lens_only", 1.0)  # one shield: the skin is the look, this only bends the light
 	_mesh.mesh = sphere
 	_mesh.material_override = _material
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.position.y = 0.95
 	add_child(_mesh)
 	var skin := SphereMesh.new()
-	skin.radius = RADIUS * 1.03
-	skin.height = RADIUS * 2.06
+	skin.radius = RADIUS * 1.005
+	skin.height = RADIUS * 2.01
 	skin.radial_segments = 64
 	skin.rings = 32
 	_hex_material.shader = SKINS.get(_style, SKINS.energy)

@@ -27,6 +27,9 @@ uniform vec4 obstacle = vec4(0.0);       // xyz world center, w radius (0 = none
 uniform bool use_arcs = false;
 uniform float ring_radius = 1.0;         // radius of the tube's center line
 uniform float arc_strength[64];
+// 1: only bend the world behind it (no rim, no arcs): the shield's or ring's
+// own glowing skin is drawn over it (energy_shield, spell_ring...).
+uniform float lens_only = 0.0;
 
 varying vec3 local_pos;
 varying float ring_strength;
@@ -118,6 +121,7 @@ void fragment() {
 	float streak = 1.0 - smoothstep(0.0, 0.06, abs(noise3(p * vec3(4.0, 4.0, 4.0) + brace_dir * TIME * 9.0) - 0.5));
 	color += (tint * 1.2 + arc_color * streak * 2.5) * facing_wave * (0.6 + rim);
 	float fade = smoothstep(0.02, 0.35, ring_strength);
+	color = mix(color, behind * (1.0 - darkness * (0.5 + rim * 0.4)), lens_only);
 	ALBEDO = mix(behind, color, fade);
 	ALPHA = intensity * fade;
 }

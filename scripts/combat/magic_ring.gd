@@ -54,6 +54,7 @@ func _ready() -> void:
 	_torus.rings = 64
 	_torus.ring_segments = 10
 	_material.shader = preload("res://shaders/warp_shield.gdshader")
+	_material.set_shader_parameter("lens_only", 1.0)  # the energy layer is the look
 	_material.set_shader_parameter("tint", spell.shield_tint)
 	_material.set_shader_parameter("arc_color", spell.shield_arcs)
 	_material.set_shader_parameter("rainbow", spell.shield_rainbow)

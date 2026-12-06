@@ -51,6 +51,7 @@ static func spawn(parent: Node, pos: Vector3, ripple: Dictionary, color: Color, 
 	r._material = warp_material(color, 0.1)
 	r._material.set_shader_parameter("use_arcs", true)
 	r._material.set_shader_parameter("arc_strength", r.segments)
+	r._material.set_shader_parameter("lens_only", 1.0)  # the energy layer is the look
 	parent.add_child(r)
 	r.global_position = pos
 	CameraShake.shake_at(pos, SHAKE_STRENGTH, SHAKE_RADIUS)
