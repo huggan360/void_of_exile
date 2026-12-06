@@ -103,15 +103,29 @@ func fire(origin: Vector3, direction: Vector3, attack: Dictionary, source: Node 
 	if attack.get("magic",false) or attack.get("style","")=="fireball": GameAudio.projectile_flight(mi)
 	mi.look_at(origin + direction, Vector3.FORWARD if absf(direction.y) > 0.99 else Vector3.UP)
 	var magic: bool = attack.get("magic", false)
-	# In a crowded volley only so many shots get their own warp halo and voxel
-	# trail: each is a particle system or a screen-reading pass of its own.
+	var fireball: bool = attack.get("style", "") == "fireball"
+	# In a crowded volley only so many shots get their own magic or fire
+	# dressing and trail: each is a particle system or a pass of its own.
 	var dressed := _dressed_shots()
-	if magic and dressed.x < MAX_HALOS:
+	var dressed_fx := false
+	if (magic or fireball) and dressed.x < MAX_HALOS and MagicOrb.shows():
+		# Magic shots are energy balls in their element, fireballs real fire (MagicOrb, FireFX).
+		var size_fx: float = attack.get("size", 1.0)
+		var tint: Color = attack.get("color", Color.WHITE)
+		var fx: Node3D = FireFX.fireball(0.22 * size_fx) if fireball else MagicOrb.make(tint, tint.lerp(Color.WHITE, 0.55), _element_for(attack), 0.2 * size_fx)
+		mi.add_child(fx)
+		mi.set_meta("halo", true)
+		mi.set_meta("fx", "fire" if fireball else "magic")
+		dressed_fx = true
+		if magic and not attack.has("voxel_model") and str(attack.get("style", "orb")) in ["orb", "bolt", "pellet", "comet"]:
+			mi.mesh = null  # pure magic, no voxel chunk inside
+	elif magic and dressed.x < MAX_HALOS:
 		mi.add_child(_halo(attack.get("size", 1.0), attack.get("color", Color.WHITE)))
 		mi.set_meta("halo", true)
-	var fireball: bool = attack.get("style", "") == "fireball"
 	var trail: GPUParticles3D = null
-	if attack.get("pixel_projectile",false) and dressed.y >= MAX_TRAILS:
+	if dressed_fx and fireball:
+		pass  # the fireball carries its own flames and embers
+	elif attack.get("pixel_projectile",false) and dressed.y >= MAX_TRAILS:
 		pass
 	elif attack.get("pixel_projectile",false):
 		trail = _pixel_trail(attack)
@@ -473,6 +487,7 @@ func _physics_step(delta: float) -> void:
 			var t_free := Time.get_ticks_usec() if FrameTrace.enabled else 0
 			if s.trail:
 				_burn_out(s)
+			_fx_land(s)
 			s.node.queue_free()
 			_shots.remove_at(i)
 			if FrameTrace.enabled: FrameTrace.record("bullets/remove", t_free)
@@ -734,6 +749,34 @@ func _burn_out(s: Dictionary) -> void:
 	# A timer, not `finished`: a one-shot that never draws (off screen, a
 	# headless client) never finishes, and the bursts piled up by the hundred.
 	get_tree().create_timer(burst.lifetime + 0.3).timeout.connect(burst.queue_free)
+
+
+## Where a dressed shot ends: a magic burst or a fire explosion.
+func _fx_land(s: Dictionary) -> void:
+	if not is_instance_valid(s.node) or not s.node.has_meta("fx"): return
+	var size: float = s.attack.get("size", 1.0)
+	if s.node.get_meta("fx") == "fire":
+		FireFX.explode(self, s.node.global_position, 0.7 * size)
+	else:
+		var tint: Color = s.color
+		MagicOrb.burst(self, s.node.global_position, tint, tint.lerp(Color.WHITE, 0.55), _element_for(s.attack), 0.2 * size)
+
+
+## An enemy shot's element: a boss's theme, or its colour.
+func _element_for(attack: Dictionary) -> int:
+	var model := str(attack.get("voxel_model", ""))
+	for pair: Array in [["ice", MagicOrb.Element.FROST], ["void", MagicOrb.Element.VOID], ["gold", MagicOrb.Element.HOLY],
+			["fire", MagicOrb.Element.FIRE], ["blue", MagicOrb.Element.ARCANE]]:
+		if model.contains("/" + str(pair[0]) + "_"): return int(pair[1])
+	var c: Color = attack.get("color", Color.WHITE)
+	if c.s < 0.25: return MagicOrb.Element.ARCANE
+	var h := c.h * 360.0
+	if h < 20.0 or h >= 340.0: return MagicOrb.Element.BLOOD
+	if h < 70.0: return MagicOrb.Element.HOLY
+	if h < 160.0: return MagicOrb.Element.VENOM
+	if h < 200.0: return MagicOrb.Element.FROST
+	if h < 260.0: return MagicOrb.Element.ARCANE
+	return MagicOrb.Element.VOID
 
 
 ## A small ball of warped space around a magic shot (the same look as the warp shield).
