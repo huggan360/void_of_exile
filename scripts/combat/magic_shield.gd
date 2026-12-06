@@ -1,6 +1,10 @@
 class_name MagicShield
 extends Node3D
-## A single animated shield surface, with local impact waves and directional deformation.
+## The shield round the character: one surface in the spell's style
+## (SpellFX.shield_style), a magic soap bubble (energy), a ball of plasma or
+## glass hex armour, each its own shader on a shared body (shield_body.gdshaderinc)
+## that wobbles, dents where shots land and ripples. It pops up on a spring and
+## dissolves in and out; every hit throws sparks off the surface and flashes.
 
 const RADIUS := 1.8  # big enough that the held weapon stays inside
 const FADE_SPEED := 7.0
@@ -44,7 +48,7 @@ func _ready() -> void:
 	_hex.mesh = skin
 	_hex.material_override = _hex_material
 	_hex.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_hex.position.y = 0.95
+	_hex.position.y = 1.05
 	add_child(_hex)
 	# Shield skins stand on their own; no orbiting geometry obscures them.
 	_light.light_color = Color(0.6, 0.75, 1.0)
@@ -80,6 +84,9 @@ func flash() -> void:
 ## Every projectile dents the bubble in its incoming direction, like a warp wave.
 func impact(direction: Vector3, contact := Vector3.INF) -> void:
 	flash()
+	if is_inside_tree() and direction.length() > 0.01 and not Net.is_server():
+		var point := contact if contact.is_finite() else _hex.global_position - direction.normalized() * RADIUS * _hex.scale.x
+		_spark_burst(point, (point - _hex.global_position).normalized())
 	if direction.length() > 0.01:
 		var local := -direction.normalized()
 		if is_inside_tree():
@@ -149,3 +156,51 @@ func _apply() -> void:
 	_hex.scale = Vector3.ONE * maxf(0.3, _scale + _pulse * 0.04)
 	_hex_material.set_shader_parameter("pressure", _brace)
 	_hex_material.set_shader_parameter("pressure_axis", (_hex.global_basis.inverse() * _brace_dir).normalized())
+
+
+## Sparks spraying off the surface where a shot struck, and a quick flash.
+func _spark_burst(point: Vector3, outward: Vector3) -> void:
+	var color: Color = _spell.shield_arcs if _spell else Color(0.75, 0.9, 1.0)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/hazard_spark.gdshader")
+	m.set_shader_parameter("tint", color)
+	m.set_shader_parameter("hot", 3.5)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.11
+	quad.material = m
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = outward
+	pm.spread = 55.0
+	pm.initial_velocity_min = 3.0
+	pm.initial_velocity_max = 8.0
+	pm.gravity = Vector3(0, -6.0, 0)
+	pm.damping_min = 2.0
+	pm.damping_max = 5.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.4
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	var p := GPUParticles3D.new()
+	p.process_material = pm
+	p.draw_pass_1 = quad
+	p.amount = 22
+	p.lifetime = 0.5
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(p)
+	p.global_position = point
+	p.emitting = true
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.omni_range = 3.5
+	light.light_energy = 2.5
+	p.add_child(light)
+	var tween := p.create_tween()
+	tween.tween_property(light, "light_energy", 0.0, 0.25)
+	p.get_tree().create_timer(0.8).timeout.connect(p.queue_free)

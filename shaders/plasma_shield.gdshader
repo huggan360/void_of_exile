@@ -1,69 +1,53 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
-// The plasma shield (MagicShield style "plasma": blood, hellfire, dragonfire,
-// madness): a churning ball of plasma. Red-hot streaks crawl and fork over the
-// surface and arc in from a glowing core, flickering like a plasma globe; the
-// rim burns. Same reveal, hits and pulse as the energy shield.
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+// The plasma shield (MagicShield "plasma": blood, hellfire, dragonfire,
+// madness): a ball of red-hot plasma. The world behind it shimmers and
+// churns as through scorching air and is stained deep red; fat streaks and
+// thin forks of plasma crawl and jump over it, arcs reach in from a glowing
+// heart, and the rim burns. Hits dent it, spit light and ripple.
 #include "res://shaders/fire_common.gdshaderinc"
+#include "res://shaders/shield_body.gdshaderinc"
 
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform vec3 cell_color : source_color = vec3(1.0, 0.15, 0.1);
 uniform vec3 edge_color : source_color = vec3(1.0, 0.55, 0.35);
 uniform float intensity = 1.0;
-uniform float reveal = 1.0;
 uniform float flicker = 1.0;
 uniform float pulse = 0.0;
-uniform vec4 hits[8];
-#include "res://shaders/ward_contact.gdshaderinc"
-uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
-
-varying vec3 local_n;
 
 void vertex() {
 	local_n = normalize(VERTEX);
-	VERTEX += ward_displacement(local_n);
+	VERTEX = shield_deform(VERTEX, local_n, TIME * 1.6);
 }
 
 float streaks(vec3 p, float t, float width) {
 	vec3 warp = vec3(fx_fbm3(p * 0.8 + vec3(0.0, t * 0.9, 0.0)), fx_fbm3(p * 0.8 + vec3(3.3, -t * 0.7, 1.1)), fx_fbm3(p * 0.8 + vec3(-t * 0.6, 2.2, 5.5))) - 0.5;
-	float n = fx_noise3(p * 2.2 + warp * 3.0);
-	return 1.0 - smoothstep(0.0, width, abs(n - 0.5));
+	return 1.0 - smoothstep(0.0, width, abs(fx_noise3(p * 2.2 + warp * 3.0) - 0.5));
 }
 
 void fragment() {
 	vec3 n = local_n;
 	float t = TIME * (1.0 + 0.8 * flicker);
-	float facing = abs(dot(NORMAL, VIEW));
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(1.0 - facing, 1.8);
-	// Fat slow streaks, thin fast forks, and a flicker that makes them jump.
-	float jump = sin(t * 1.7);
+	float boil = fx_fbm3(n * 2.4 + vec3(0.0, -t * 0.6, t * 0.35));
+	// Scorching air: the world behind churns and is stained red.
+	vec2 heat = vec2(fx_fbm3(n * 3.0 + vec3(t)), fx_fbm3(n * 3.0 + vec3(4.0, -t, 2.0))) - 0.5;
+	vec2 off = (NORMAL.xy * (0.3 + rim * 1.4) + heat * 1.6) * 0.045 * intensity;
+	vec3 behind = textureLod(screen_tex, SCREEN_UV - off, 1.0 + rim).rgb;
+	behind = mix(behind, behind * cell_color * 1.6, 0.55);
+	float jump = floor(t * 9.0);
 	float big = streaks(n * 1.6, t * 0.6, 0.05);
-	float forks = streaks(n * 3.4 + vec3(jump * 0.13), t, 0.03);
-	// Arcs reaching in from the core: brightest where you look into the middle.
-	float core = pow(facing, 6.0);
+	float forks = streaks(n * 3.4 + vec3(jump * 0.13), t, 0.03) * step(0.35, fx_hash3(vec3(jump, 1.0, 2.0)) + 0.4);
 	float tendrils = streaks(n * 2.0 + vec3(t * 0.4), t * 1.3, 0.08) * facing;
-	float boil = fx_fbm3(n * 2.5 + vec3(0.0, -t * 0.5, t * 0.3));
-
-	float height = n.y * 0.5 + 0.5;
-	float waver = (fx_noise3(n * 5.0 + vec3(t * 2.0)) - 0.5) * 0.18;
-	float level = reveal * 1.12 - 0.06;
-	float shown = 1.0 - smoothstep(level - 0.02, level + 0.02, height + waver);
-	float front = (1.0 - smoothstep(0.0, 0.05, abs(height + waver - level))) * step(0.01, reveal) * (1.0 - step(0.999, reveal));
-
-	float hit_glow = 0.0;
-	for (int i = 0; i < 8; i++) {
-		vec4 h = hits[i];
-		if (h.w <= 0.0 || h.w >= 1.0) continue;
-		float d = acos(clamp(dot(n, normalize(h.xyz)), -1.0, 1.0));
-		float age = h.w;
-		hit_glow += exp(-pow(abs(d - age * 2.4) / 0.1, 2.0)) * (1.0 - age) * 1.5
-				+ (1.0 - smoothstep(0.0, 0.6, d)) * pow(1.0 - age, 2.0) * (2.0 + forks * 3.0);
-	}
-
 	vec3 hot = mix(cell_color, vec3(1.0, 0.9, 0.8), 0.55);
-	vec3 col = cell_color * (0.07 + boil * 0.1 + pulse * 0.5)
-			+ cell_color * big * (1.4 + pulse * 2.0) + hot * forks * 1.8
-			+ cell_color * tendrils * 0.9 + hot * core * 0.5
-			+ edge_color * rim * (1.3 + boil * 0.8)
-			+ hot * hit_glow + vec3(1.0) * front * 0.8;
-	ALBEDO = col * intensity * shown;
+	vec3 col = behind
+			+ cell_color * (boil * 0.35 + pulse * 0.6) * (0.4 + rim)
+			+ cell_color * big * 1.8 + hot * forks * 2.2 + cell_color * tendrils * 1.1
+			+ hot * pow(facing, 6.0) * 0.6
+			+ edge_color * rim * (1.4 + boil)
+			+ hot * shield_hits(n) * 1.3
+			+ hot * shield_front(n, TIME) * 2.4;
+	ALBEDO = col;
+	ALPHA = intensity * shield_shown(n, TIME);
 }
