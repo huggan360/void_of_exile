@@ -55,12 +55,25 @@ void fragment() {
 			light = calm * (rim * dash * 1.5 + arrow * 1.2 + dot_ * 0.9);
 			shade = 0.0;
 		} else if (style == 2) {
-			float n = hz_fbm(local * 0.8 + vec2(t * 0.35, -t * 0.25));
-			float n2 = hz_fbm(local * 2.1 - vec2(t * 0.6, t * 0.45));
-			float heat = smoothstep(0.38, 0.78, n * 0.55 + n2 * 0.55);
-			float body = 1.0 - smoothstep(0.75, 1.0, r);
-			light = c * (0.35 * body + heat * body * 1.9 + rim * 1.4) + vec3(1.0, 0.9, 0.7) * pow(heat, 5.0) * body * 1.2;
-			shade = 0.45 * inside;
+			// A swirling pool of fire: warped noise flows, the edge licks outwards.
+			vec2 p = local / max(radius, 0.5) * 2.2;
+			float swirl = t * 0.25;
+			p = mat2(vec2(cos(swirl), -sin(swirl)), vec2(sin(swirl), cos(swirl))) * p;
+			vec2 q = vec2(hz_fbm(p + vec2(0.0, t * 0.4)), hz_fbm(p + vec2(5.2, 1.3) - vec2(t * 0.3, 0.0)));
+			float n = hz_fbm(p + 2.2 * q + vec2(t * 0.15, -t * 0.2));
+			float heat = smoothstep(0.25, 0.85, n);
+			float tongue = 0.86 + 0.1 * hz_fbm(vec2(ang * 2.2 + t * 0.8, t * 1.3));
+			float body = 1.0 - smoothstep(tongue - 0.18, tongue, r);
+			float flame_edge = hz_band(r, tongue - 0.1, tongue, 0.08);
+			vec3 deep = c * 0.35;
+			vec3 hot = mix(c * 1.8, vec3(1.0, 0.92, 0.75) * 2.2, smoothstep(0.65, 1.0, heat));
+			// Round embers drifting over it.
+			vec2 cell = floor(local * 1.6 + vec2(0.0, t * 0.6));
+			vec2 off = vec2(hz_hash(cell), hz_hash(cell + 9.1)) * 0.6 + 0.2;
+			float ember = (1.0 - smoothstep(0.03, 0.09, length(fract(local * 1.6 + vec2(0.0, t * 0.6)) - off)))
+					* step(0.75, hz_hash(cell + 3.7)) * body;
+			light = (mix(deep, hot, heat) * body + c * flame_edge * 1.6) + vec3(1.0, 0.85, 0.6) * ember * 2.0;
+			shade = 0.5 * body;
 		} else {
 			float urgency = smoothstep(0.6, 1.0, progress);
 			float pulse = 0.5 + 0.5 * sin(t * (7.0 + 20.0 * urgency));
@@ -68,7 +81,11 @@ void fragment() {
 			float sigil = hz_sigil(r, ang, t * 0.3 * spin, px);
 			float charged = (1.0 - smoothstep(progress - 0.02, progress + 0.02, r)) * step(0.01, progress);
 			float front = hz_band(r, progress - 0.04, progress, 0.03) * step(0.01, progress);
-			float embers = lingers * step(0.965, hz_hash(floor(local * 2.5) + floor(t * 4.0))) * inside;
+			// Round embers blinking inside when the ground will keep burning.
+			vec2 ecell = floor(local * 1.8);
+			vec2 eoff = vec2(hz_hash(ecell), hz_hash(ecell + 9.1)) * 0.6 + 0.2;
+			float blink = step(0.7, hz_hash(ecell + floor(t * 3.0 + hz_hash(ecell) * 3.0)));
+			float embers = lingers * blink * (1.0 - smoothstep(0.04, 0.1, length(fract(local * 1.8) - eoff))) * inside;
 			float lit = 0.55 + 2.4 * charged + 1.0 * urgency * pulse + 3.0 * flash;
 			light = c * (sigil * lit + inside * (0.05 + charged * (0.12 + 0.2 * urgency * pulse)) + front * 2.2
 					+ rim * (1.6 + 1.2 * urgency * pulse + 2.0 * flash) + embers * 1.6)

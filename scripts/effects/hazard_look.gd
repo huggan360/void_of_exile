@@ -227,7 +227,7 @@ func _blast(radius: float, shards: bool) -> void:
 	ring_mat.shader = SHOCKWAVE
 	ring_mat.set_shader_parameter("tint", color)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * radius * 3.4
+	plane.size = Vector2.ONE * radius * 3.0  # the wave stops at 0.85 of it: about 1.3 x the blast
 	var ring := MeshInstance3D.new()
 	ring.mesh = plane
 	ring.material_override = ring_mat
@@ -241,7 +241,8 @@ func _blast(radius: float, shards: bool) -> void:
 	var tween := create_tween().set_parallel()
 	tween.tween_method(func(v: float) -> void: pillar_mat.set_shader_parameter("intensity", v), 2.6, 0.0, 0.5).set_ease(Tween.EASE_OUT)
 	tween.tween_property(pillar, "scale", Vector3(1.15, 1.0, 1.15), 0.5).from(Vector3(0.55, 0.6, 0.55)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_method(func(v: float) -> void: ring_mat.set_shader_parameter("wave", v), 0.3, 1.0, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	ring_mat.set_shader_parameter("thickness", 0.05)
+	tween.tween_method(func(v: float) -> void: ring_mat.set_shader_parameter("wave", v), 0.35, 0.85, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_method(func(v: float) -> void: ring_mat.set_shader_parameter("intensity", v), 1.4, 0.0, 0.45)
 	get_tree().create_timer(1.2).timeout.connect(queue_free)
 

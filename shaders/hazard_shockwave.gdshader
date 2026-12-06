@@ -10,7 +10,9 @@ uniform float thickness = 0.08;
 
 void fragment() {
 	float r = length(UV - vec2(0.5)) * 2.0;
+	// Everything fades well inside the quad, so its square edge never shows.
+	float keep = 1.0 - smoothstep(0.8, 0.95, r);
 	float ring = exp(-pow((r - wave) / thickness, 2.0));
-	float inner = (1.0 - smoothstep(0.0, wave, r)) * 0.25;
-	ALBEDO = (tint.rgb * (ring * 2.4 + inner) + vec3(1.0) * ring * 0.8) * intensity;
+	float inner = (1.0 - smoothstep(0.0, wave, r)) * 0.2;
+	ALBEDO = (tint.rgb * (ring * 2.4 + inner) + vec3(1.0) * ring * 0.8) * intensity * keep;
 }
