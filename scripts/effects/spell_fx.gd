@@ -32,6 +32,23 @@ const RING_DRIFT := 0.5
 static var _quads := {}  # "shape/energy/dark" -> QuadMesh
 
 
+## Which shield a spell raises (MagicShield): "plasma" (red-hot streaks),
+## "hex" (a tech lattice) or "energy" (a clear bubble of flowing veins). Its
+## rings (round the shield and the ones it fires) follow the same style.
+static func shield_style(spell: Item) -> String:
+	if spell == null: return "energy"
+	for key in ["blood", "satan", "dragonfire", "madness", "cindrella"]:
+		if key in spell.id: return "plasma"
+	for key in ["iron", "stormeye", "prism", "goldslinger"]:
+		if key in spell.id: return "hex"
+	if spell.tier >= 6 and spell.tier <= 8: return "hex"
+	return "energy"
+
+
+static func style_index(style_name: String) -> int:
+	return {"energy": 0, "hex": 1, "plasma": 2}.get(style_name, 0)
+
+
 ## How a spell's magic looks. Keys: shape, motes (per ring), size, heavy,
 ## main, main_dark, accent, accent_share, edge (rim of dark motes) and
 ## darkness (how much the warp bubble and ring darken the world).

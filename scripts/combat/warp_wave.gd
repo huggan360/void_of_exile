@@ -28,6 +28,9 @@ var color := Color(0.8, 0.9, 1.0)  # for clash sparks
 var segments := PackedFloat32Array()
 var _material: ShaderMaterial
 var _spark_timer := 0.0
+## The glowing energy layer over the warp torus (spell_ring.gdshader).
+var _energy: ShaderMaterial
+var _energy_mesh: MeshInstance3D
 
 
 func _init() -> void:
@@ -71,6 +74,35 @@ func _clash(delta: float) -> void:
 			_clash_with(other)
 	if _material:
 		_material.set_shader_parameter("arc_strength", segments)
+	if _energy:
+		_energy.set_shader_parameter("arc_strength", segments)
+
+
+## Lays the glowing energy layer over `mesh` (the warp torus), in a shield
+## style (0 energy, 1 hex, 2 plasma), so rings match the shields round us.
+func _add_energy(mesh: MeshInstance3D, ring_color: Color, edge: Color, style: int) -> void:
+	_energy = ShaderMaterial.new()
+	_energy.shader = preload("res://shaders/spell_ring.gdshader")
+	_energy.set_shader_parameter("ring_color", ring_color)
+	_energy.set_shader_parameter("edge_color", edge)
+	_energy.set_shader_parameter("style", style)
+	_energy.set_shader_parameter("use_arcs", true)
+	_energy.set_shader_parameter("arc_strength", segments)
+	_energy_mesh = MeshInstance3D.new()
+	_energy_mesh.mesh = mesh.mesh
+	_energy_mesh.material_override = _energy
+	_energy_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_energy_mesh)
+	_sync_energy(mesh)
+
+
+## Keeps the energy layer in step with the warp torus (size, fade).
+func _sync_energy(mesh: MeshInstance3D) -> void:
+	if _energy == null or _material == null: return
+	_energy_mesh.transform = mesh.transform
+	_energy.set_shader_parameter("ring_radius", _material.get_shader_parameter("ring_radius"))
+	var fade: Variant = _material.get_shader_parameter("intensity")
+	_energy.set_shader_parameter("intensity", float(fade) if fade != null else 1.0)
 
 
 func _clash_with(other: WarpWave) -> void:

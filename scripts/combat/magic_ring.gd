@@ -64,6 +64,8 @@ func _ready() -> void:
 	_mesh.position.y = 0.9
 	add_child(_mesh)
 	_material.set_shader_parameter("darkness", SpellFX.style(spell).darkness)
+	_add_energy(_mesh, spell.shield_tint.lerp(spell.shield_arcs, 0.4), spell.shield_arcs.lerp(Color.WHITE, 0.3),
+			SpellFX.style_index(SpellFX.shield_style(spell)))
 	_sparks = SpellFX.edge_motes(spell)
 	for p in _sparks:
 		p.position.y = 0.6
@@ -116,6 +118,7 @@ func _burst_step(delta: float) -> void:
 	_material.set_shader_parameter("intensity", (1.0 - t) * (1.0 - t))
 	_material.set_shader_parameter("pulse", 1.0 - t)
 	_material.set_shader_parameter("ring_radius", radius)
+	_sync_energy(_mesh)
 
 
 func _apply() -> void:
@@ -128,6 +131,7 @@ func _apply() -> void:
 	_mesh.scale = Vector3(1.0, 0.6, 1.0)  # a little flatter than round
 	_material.set_shader_parameter("intensity", 1.0 - t * 0.3)  # holds until it bursts
 	_material.set_shader_parameter("ring_radius", radius)
+	_sync_energy(_mesh)
 	for p in _sparks:
 		(p.process_material as ParticleProcessMaterial).emission_ring_radius = radius
 		(p.process_material as ParticleProcessMaterial).emission_ring_inner_radius = maxf(0.0, radius - 0.3)

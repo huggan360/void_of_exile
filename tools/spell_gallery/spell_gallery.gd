@@ -104,8 +104,29 @@ func _fire_modes() -> void:
 func _spell_modes() -> void:
 	for spec: Array in [["WARD", "G5_spell", "Hold Space: the energy shield. A curtain of light climbs from the ground; every hit flares where it lands and ripples across."],
 			["DIVINE WARD", "D_spell_ofthedivine", "A Divine spell's ward: finer, livelier veins in its own colours."],
-			["BLACK MAGIC WARD", "D_spell_oftheblue", "Spell of the Blue: dark warp with blue sparks."]]:
+			["BLACK MAGIC WARD", "D_spell_oftheblue", "Spell of the Blue: dark warp with blue sparks."],
+			["HEX WARD", "D_spell_ofiron", "Tech spells raise a hex shield: a lattice whose cells light round each hit."],
+			["PLASMA WARD", "D_spell_ofblood", "Blood, hellfire and dragonfire spells raise a plasma shield: red-hot streaks crawling and forking."]]:
 		add_mode(spec[0], spec[2], _ward_mode.bind(str(spec[1])))
+	add_mode("SPELL RINGS", "Double-tap: the ring you fire, in the style of your shield (energy, plasma, hex, divine).", func(stage: Node3D, g: int) -> void:
+		var ids := ["G5_spell", "D_spell_ofblood", "D_spell_ofiron", "D_spell_ofthedivine", "D_spell_oftheblue"]
+		var k := 0
+		while live(g):
+			var spell := Items.make(ids[k % ids.size()])
+			k += 1
+			_cast_pose(character.global_position + Vector3.FORWARD)
+			for i in spell.ring.get("pulses", 1):
+				var ring := MagicRing.cast(stage, character.global_position, spell, i * 0.18)
+				ring.visual_only = true
+			await wait(2.2))
+	add_mode("BOSS RIPPLES", "Rings bosses send out: the same energy look in their colour; fiery bosses crackle as plasma.", func(stage: Node3D, g: int) -> void:
+		var colors := [Color(0.3, 0.6, 1.0), Color(1.0, 0.25, 0.15), Color(0.7, 0.3, 1.0), Color(1.0, 0.8, 0.3)]
+		var k := 0
+		while live(g):
+			var at := dummies[k % dummies.size()].global_position
+			EnemyRipple.spawn(stage, at, {radius = 11.0, speed = 6.0, damage_min = 1, damage_max = 2}, colors[k % colors.size()], [], [], false)
+			k += 1
+			await wait(1.6))
 
 
 func _ward_mode(stage: Node3D, g: int, spell_id: String) -> void:

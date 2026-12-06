@@ -77,6 +77,9 @@ func _ready() -> void:
 	_mesh.position.y = HEIGHT
 	_mesh.scale = Vector3(1.0, 0.6, 1.0)
 	add_child(_mesh)
+	# Fiery reds crackle as plasma; every other boss colour streams as energy.
+	var fiery := color.r > 0.75 and color.g < 0.5 and color.b < 0.45
+	_add_energy(_mesh, color * 1.4, color.lightened(0.6), 2 if fiery else 0)
 	_apply()
 
 
@@ -120,3 +123,4 @@ func _apply() -> void:
 	_torus.outer_radius = radius + band * 0.5
 	_material.set_shader_parameter("intensity", 1.0 - t * t)
 	_material.set_shader_parameter("ring_radius", radius)
+	_sync_energy(_mesh)
