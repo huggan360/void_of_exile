@@ -1188,6 +1188,7 @@ func _add_part(parent: Node3D, data: Dictionary, part: String) -> void:
 		mi.mesh = data.meshes[part][1 if glow else 0]
 		mi.visible = mi.mesh != null
 		mi.material_override = _part_material(data,glow)
+		mi.set_instance_shader_parameter("actor", 1.0)  # never cut by the see-through window
 		mi.set_meta("part", part)
 		mi.set_meta("glow", glow)
 		holder.add_child(mi)

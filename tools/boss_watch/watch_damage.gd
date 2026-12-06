@@ -21,10 +21,13 @@ static func strike(boss: Boss, by: Node3D, boss_share := 90.0, helper_share := 1
 static func helpers(boss: Boss) -> Array[Enemy]:
 	var found: Array[Enemy] = []
 	var add := func(e: Variant) -> void:
-		if e is Enemy and is_instance_valid(e) and e != boss and (e as Enemy).is_alive() and not e in found: found.append(e)
+		if not is_instance_valid(e) or not e is Enemy: return
+		var enemy := e as Enemy
+		if enemy != boss and enemy.is_alive() and not enemy in found: found.append(enemy)
 	for role in boss._support.keys():
 		for e in boss.support(str(role)): add.call(e)
-	for pip: Dictionary in boss._pips: add.call(pip.get("enemy"))
+	for pip: Dictionary in boss._pips:
+		if is_instance_valid(pip.get("enemy")): add.call(pip.get("enemy"))
 	if is_instance_valid(boss.director):
 		for e: Enemy in boss.director.enemies():
 			if e.encounter_id == boss.encounter_id or (boss.pack != null and e.pack == boss.pack): add.call(e)

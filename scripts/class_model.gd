@@ -49,6 +49,7 @@ func _ready() -> void:
 	_leg_l = _rig.get_node_or_null("LegL")
 	_leg_r = _rig.get_node_or_null("LegR")
 	EquipmentAppearance.fit_hands(self)
+	VoxModel.mark_actor(self)
 	_pose(0.0)
 
 

@@ -48,6 +48,7 @@ static func apply(model: Node3D, weapon: Item, armor: Item) -> void:
 				part.position = Vector3(profile.offset[0], profile.offset[1], profile.offset[2]) * UNIT
 				socket.add_child(part)
 	GearFX.apply(model, rig, socket, weapon, armor)
+	VoxModel.mark_actor(model)  # the wand and gear stay whole in the see-through window
 	var armor_id := armor.id if armor else ""
 	var advanced := armor != null and armor.tier != 1 and profiles().has(armor_id)
 	var garment := model.get_meta("garment_mesh", null) as MeshInstance3D

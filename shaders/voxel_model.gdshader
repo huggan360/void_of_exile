@@ -50,6 +50,9 @@ void vertex() {
 global uniform vec4 see_through;
 // Off for projectiles: a shot must never vanish in the window.
 uniform bool see_through_cut = true;
+// 1 on characters, creatures, pets and held gear (VoxModel.mark_actor): the
+// window clears the world and its objects in front of you, never the living.
+instance uniform float actor = 0.0;
 
 // Interleaved gradient noise: a fine, even per-pixel dither.
 float dither(vec2 p) {
@@ -71,7 +74,7 @@ void cut_see_through(vec2 frag, float view_depth) {
 }
 
 void fragment() {
-	if (!IN_SHADOW_PASS && see_through_cut) cut_see_through(FRAGCOORD.xy, -VERTEX.z);
+	if (!IN_SHADOW_PASS && see_through_cut && actor < 0.5) cut_see_through(FRAGCOORD.xy, -VERTEX.z);
 	// Models are built in voxel units, so flooring gives the voxel this pixel belongs to.
 	vec3 voxel = floor(local_pos - local_normal * 0.5);
 	float h = hash3(voxel) - 0.5;

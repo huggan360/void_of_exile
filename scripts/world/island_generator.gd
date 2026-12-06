@@ -919,7 +919,7 @@ func enemy_spawn_clear(pos: Vector3, radius: float, height: float, allow_towns :
 	for z in range(floori(pos.z - reach), floori(pos.z + reach) + 1):
 		for x in range(floori(pos.x - reach), floori(pos.x + reach) + 1):
 			var feature := feature_at(x, z)
-			if feature != null and feature.is_structure() and feature.type != "stronghold" and not (allow_towns and feature is VillageFeature):
+			if feature != null and feature.is_structure() and feature.type not in ["stronghold", "lord_den"] and not (allow_towns and feature is VillageFeature):
 				return false
 			if not walkable(x + 0.5, z + 0.5):
 				return false

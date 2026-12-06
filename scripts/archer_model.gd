@@ -55,6 +55,7 @@ func _ready() -> void:
 	_string_top = _bow.get_node("StringTop")
 	_string_bottom = _bow.get_node("StringBottom")
 	EquipmentAppearance.fit_hands(self)
+	VoxModel.mark_actor(self)
 	_pose(0.0, 0.0)
 
 

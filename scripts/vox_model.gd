@@ -81,6 +81,14 @@ static func material() -> ShaderMaterial:
 	return _material
 
 
+## Characters, creatures, pets and held gear are never cut by the overhead
+## see-through window (voxel_model.gdshader `actor`); only the world is.
+static func mark_actor(root: Node) -> void:
+	if root is GeometryInstance3D: (root as GeometryInstance3D).set_instance_shader_parameter("actor", 1.0)
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).set_instance_shader_parameter("actor", 1.0)
+
+
 ## material() / glow_material() for projectiles: never cut by the see-through window.
 static func shot_material(glow := false) -> ShaderMaterial:
 	var index := 1 if glow else 0
