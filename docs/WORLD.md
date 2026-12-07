@@ -5,7 +5,71 @@ Three places to play: the Tavern (home), the Surface (the realm everyone shares)
 
 ## The Surface
 
-A 3072 x 3072 m world in 0.25 m voxels, baked offline and streamed in (2048 m until 2026-11-25).
+A 4096 x 4096 m world in 0.25 m voxels, baked offline and streamed in (3072 m until 2026-12-07, 2048 m until
+2026-11-25). It is a fixed, hand-shaped world: the same in every realm, built once by the baker and shipped
+in `realm/surface/`. Only where the wild packs live is rolled per realm.
+
+### The Mother Mount (2026-12-07)
+
+The middle of the woods rises into the Mother Mount (`tools/surface/mother_mount.py`): wide grassy shelves on
+stone risers from its foot (560 m out) to a summit plateau at about 198 m. A cobbled road with stone sidewalks
+spirals up it (2 km at an 8% grade, `mount_road` in the baker), cutting the risers behind stone retaining
+walls; four terrace villages on the shelves (Rootstep, Lumenrise, Petalfall, Highbough) join it by spurs.
+Springs on the summit's rim feed rivers that fall down every riser as waterfalls. Its shelves grow cherry
+blossom (`IslandGenerator.MOUNT_TREES`). The capital, Hearthwick, lies at its southern foot where the road starts.
+
+On the summit stand the Mother Tree and its temple:
+- `MotherTree` (scripts/world/mother_tree.gd): the tree in 1 m voxels (`tools/surface/make_mother_tree.py`,
+  run by the baker into `realm/surface/mother_tree/`): silver-lilac bark, a self-lit violet crown with glowing
+  flowers, a 2 m copy past 380 m, and root arches (0.5 m voxels) over the road's upper turns. Its magic is
+  ghostly golden light (`shaders/spirit_stream.gdshader`) seeping out of the ground at the root tips and
+  spiralling up the trunk into the crown, a golden mist at its foot, rising motes and falling petals.
+  It collides with capsules from `tree.json`.
+- `MotherTemple` (scripts/world/mother_temple.gd): a round open shrine in marble, engraved stone and gold, a
+  frosted-glass orb (`WizardOrb`) over its altar, banners and holy-fire braziers at the way in.
+- `MountRoad` (scripts/world/surface/mount_road.gd): lantern posts, parapets along drops, banner archways.
+
+### The far view
+
+`FarTerrain` (scripts/world/surface/far_terrain.gd): the whole map as one 16 m mesh coloured by the world map,
+sunk under the real voxels near the camera, so the land runs on to the horizon (from the summit you see it all).
+
+### Towns
+
+Fewer and bigger since 2026-12-07: the capital, three towns, a village or two per biome, a few farmsteads and
+the terrace villages. Capital and towns have stone sidewalks along their streets, a fan-cobbled or tiled
+market plaza ringed with stalls, and an inn; every village has an inn. In towns, river banks are sidewalks.
+
+### Real materials
+
+`tools/materials/import_materials.py` imports the bought material packs (Desktop zips) at game sizes:
+`assets/materials/terrain/` (24 layers, a Texture2DArray each for albedo+roughness and normals) and
+`assets/materials/props/` (1024 px albedo, normal, AO/roughness/metal). Blocks listed in
+`SurfaceBlocks.SURFACE_TEX` draw with a layer (realness 0 keeps the palette's colours with the texture's light
+and shade, 1 shows the texture's own); grass keeps its painted voxels on purpose. Meshes use
+`WorldMaterials` (scripts/world/world_materials.gd); the prop kit is `WorldProps` (lantern posts, fire poles,
+stone posts and walls, banner archways, orb pedestals, obelisks, cherry trees).
+
+### The world editor and plan.json
+
+`realm/surface/plan.json` is the hand-made part of the world (`WorldPlan`): placed props, moves of the tree and
+temple, and town positions the baker uses on its next bake. Open `tools/world_editor/world_editor.tscn` in the
+Godot editor: it shows the far map, streams real voxel terrain round the editor camera, builds the tree, temple
+and road, and makes every prop a `PlanProp` you can move, turn and set up in the Inspector. Its Inspector
+buttons: Load world, Save plan, Add prop at the Viewer, Rebake the terrain (opens a terminal, about 8 minutes).
+
+### Enemies
+
+Wild packs are planned once per realm (`IslandGenerator.plan_wild_packs`, from the record's `spawn_seed`): each
+biome gets about 36 packs per km2 of its land, split among its species by their densities (that is each
+species' cap), on walkable ground away from towns, roads, water and features. They never respawn: kills are
+saved (`cleared_packs`, `pack_survivors`), so a realm can be cleared; a new realm rolls new spots. Packs that
+live at features (lords, ruins, tide rocks) work as before.
+
+### Credits
+
+Terrain and prop textures: PBR Texture Pack (Tiles_02) by Julio Sillet (https://www.artstation.com/juliovii),
+CC BY 4.0; the other material packs bought by the developer. Magic effects: the Binbun3D packs (CC0).
 
 The old island sits in the middle; an outer ring holds five more biomes (the inner biomes' pull fades past
 ~1000 m, `OUTER` in the baker): Moonmoor (moonlit heath, NW), the Shatterpeaks (crystal highlands, N), Emberleaf
@@ -16,7 +80,7 @@ features keep their size in metres. The C++ generator takes the size from `nativ
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Baker | `tools/surface/bake_surface.py` | numpy, about 30 s. Continent, islands, biomes, terraced hills, Fosen mountains, Doom volcanoes, rivers, lakes, waterfalls, settlements, roads, bridges, fields, glades, the launch pad. Writes `realm/surface/` |
+| Baker | `tools/surface/bake_surface.py` | numpy, about 8 minutes at 4096 m. Continent, the Mother Mount, islands, biomes, terraced hills, Fosen mountains, Doom volcanoes, rivers, lakes, waterfalls, settlements, roads, bridges, fields, glades, the launch pad. Writes `realm/surface/` |
 | Models | `tools/surface/make_surface_models.py` | Trees, bushes, stones, Deep Dark swamp growth and Doom structures (`obstacles/surface/`), barns, tents, windmills, haunted houses (`props/surface/`). Run before the baker |
 | Map reader | `scripts/world/surface/surface_map.gd` | Loads the baked layers once; voxel heights, stone walls, beams and fences |
 | Generator | `scripts/world/island_generator.gd` | Fills voxel columns from the map; plans trees, obstacles, packs and lamps from the realm seed |
@@ -129,5 +193,5 @@ Open space with round planets, reached by ship from the Surface's Skyward Launch
 
 ## Versions that matter here
 
-`WorldServer.LAYOUT_VERSION` (7 since the Surface remake) archives saved world progress when coordinates
-change. `Net.VERSION` (0.15.0) must match between clients and servers.
+`WorldServer.LAYOUT_VERSION` (9 since the 4096 m Surface with the Mother Mount) archives saved world progress
+when coordinates change. `Net.VERSION` (0.15.0) must match between clients and servers.

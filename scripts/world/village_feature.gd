@@ -1,3 +1,4 @@
+@tool
 class_name VillageFeature
 extends RealmFeature
 ## Immutable seeded settlement plan. A round town: a paved plaza, main streets

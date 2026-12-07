@@ -24,20 +24,6 @@ static func for_spot(at: Vector3) -> String:
 
 func _ready() -> void:
 	if not BinbunFX.shows(): return
-	var path := "res://props/world/rune_brazier.vox" if palette in ["frost", "ghost", "holy"] else "res://props/world/timber_brazier.vox"
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = VoxModel.load_mesh(path)
-	mesh.material_override = VoxModel.material()
-	var box := mesh.mesh.get_aabb()
-	var voxel := height / box.size.y
-	mesh.scale = Vector3.ONE * voxel
-	mesh.position = Vector3(-box.get_center().x * voxel, -box.position.y * voxel, -box.get_center().z * voxel)
-	mesh.visibility_range_end = 90.0 * GraphicsSettings.view_scale()
-	add_child(mesh)
-	var flame := FireFX.flame(0.7, {smoke = false, haze = false, coals = false, embers = true, palette = palette, light = lit})
-	add_child(flame)
-	flame.position.y = height * 0.84
-	if lit and is_instance_valid(flame.light):
-		flame.light.omni_range = 9.0
-		flame.light.light_energy = 1.8
-		flame.light.shadow_enabled = false
+	# The fire pole in real materials (WorldProps): engraved stone, a bronze
+	# collar and an iron bowl (2026-12-07; voxel braziers before).
+	add_child(WorldProps.fire_pole(palette, height * 0.95, false, lit))

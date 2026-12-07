@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://csorw065xiy3j"
+path="res://.godot/imported/arch_0_glow.vox-435c9e23e28d996249757de59a40d6e7.tscn"
+
+[deps]
+
+source_file="res://realm/surface/mother_tree/arch_0_glow.vox"
+dest_files=["res://.godot/imported/arch_0_glow.vox-435c9e23e28d996249757de59a40d6e7.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

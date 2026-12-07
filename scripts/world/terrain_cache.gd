@@ -1,3 +1,4 @@
+@tool
 class_name TerrainCache
 ## Generated terrain kept on disk for worlds that are the same every time (the
 ## Tavern, the Surface): the first visit generates and saves each chunk, later

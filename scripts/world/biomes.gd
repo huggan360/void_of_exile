@@ -1,3 +1,4 @@
+@tool
 class_name Biomes
 ## All biomes in the game. Add a biome here, then have a generator place it.
 ##

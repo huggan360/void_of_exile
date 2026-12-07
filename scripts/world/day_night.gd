@@ -1,3 +1,4 @@
+@tool
 class_name DayNight
 extends RefCounted
 ## The time of day on the Surface, the realms and the Tavern. Everyone shares

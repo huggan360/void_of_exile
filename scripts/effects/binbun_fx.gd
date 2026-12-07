@@ -1,3 +1,4 @@
+@tool
 class_name BinbunFX
 ## Binbun3D's effect packs (Battle FX, Elemental Magic FX, Stylized Hit FX,
 ## Stylized Status FX, Explosion FX; all CC0, in assets/BinbunVFX_Vol2):
@@ -19,7 +20,7 @@ static var _scenes := {}
 
 
 static func shows() -> bool:
-	return not Net.is_server() and DisplayServer.get_name() != "headless"
+	return Engine.is_editor_hint() or (not Net.is_server() and DisplayServer.get_name() != "headless")
 
 
 static func make(path: String) -> Node3D:

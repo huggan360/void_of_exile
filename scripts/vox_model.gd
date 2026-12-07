@@ -1,3 +1,4 @@
+@tool
 class_name VoxModel
 ## Loads MagicaVoxel .vox files and turns them into meshes. Meshing is the
 ## slow part and gives the same mesh every time, so each one is made once and

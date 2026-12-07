@@ -1,3 +1,4 @@
+@tool
 class_name SurfaceFlora
 ## What grows on the Surface, built per chunk by IslandWorld:
 ##  - trees (IslandGenerator.tree_sites): instanced voxel meshes, a coarse
@@ -64,6 +65,7 @@ static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: b
 			if not groups.has(key): groups[key] = []
 			groups[key].append(Transform3D(Basis(Vector3.UP, site.yaw).scaled(Vector3.ONE * s), site.pos))
 	root.add_child(body)
+	if drawn: _falling_leaves(root, sites)
 	if drawn and world.deep_dark_glow: world.deep_dark_glow.register_points(root, glowing)
 	for key: String in groups:
 		var parts := key.split("|")
@@ -82,6 +84,97 @@ static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: b
 		far.visibility_range_begin_margin = 6.0
 		far.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		root.add_child(far)
+
+
+## Which trees shed (prefab suffix -> leaf colour): petals from the blossom,
+## red and gold leaves from the autumn trees.
+const SHEDDING := {"blossom": Color(1.0, 0.68, 0.86), "maple_red": Color(0.86, 0.24, 0.14), "ember_maple": Color(0.95, 0.36, 0.12),
+	"maple_gold": Color(0.95, 0.72, 0.2), "amber_maple": Color(0.98, 0.58, 0.16), "gold_oak": Color(0.92, 0.74, 0.26), "maple": Color(0.9, 0.5, 0.18)}
+const LEAF_NEAR := 70.0
+static var _leaf_tex: GradientTexture2D
+
+
+## Leaves and petals drifting down from a chunk's shedding trees: one emitter
+## per colour, spawning at their crowns (emission points). Near only.
+static func _falling_leaves(root: Node3D, sites: Array) -> void:
+	var crowns := {}
+	for site: Dictionary in sites:
+		var kind := str(site.prefab).get_file()
+		if not SHEDDING.has(kind): continue
+		var prefab := ObstacleLibrary.get_prefab(site.prefab)
+		var s: float = site.scale
+		if not crowns.has(kind): crowns[kind] = PackedVector3Array()
+		crowns[kind].append(site.pos + Vector3.UP * prefab.height * s * 0.72)
+	if crowns.is_empty() or SpellFX.quality() < 1.0: return
+	if _leaf_tex == null:
+		_leaf_tex = GradientTexture2D.new()
+		_leaf_tex.fill = GradientTexture2D.FILL_RADIAL
+		_leaf_tex.fill_from = Vector2(0.5, 0.5)
+		_leaf_tex.fill_to = Vector2(1.0, 0.5)
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.add_point(0.55, Color(1, 1, 1, 0.9))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		_leaf_tex.gradient = g
+		_leaf_tex.width = 16
+		_leaf_tex.height = 16
+	for kind: String in crowns:
+		var points: PackedVector3Array = crowns[kind]
+		var img := Image.create_empty(points.size(), 1, false, Image.FORMAT_RGBF)
+		var center := Vector3.ZERO
+		for p in points: center += p
+		center /= points.size()
+		for i in points.size():
+			var p := points[i] - center
+			img.set_pixel(i, 0, Color(p.x, p.y, p.z))
+		var leaves := GPUParticles3D.new()
+		leaves.position = center
+		leaves.amount = mini(points.size() * 4, 72)
+		leaves.lifetime = 9.0
+		leaves.preprocess = 9.0
+		leaves.visibility_range_end = LEAF_NEAR
+		leaves.visibility_aabb = AABB(Vector3(-24, -16, -24), Vector3(48, 24, 48))
+		leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
+		pm.emission_point_texture = ImageTexture.create_from_image(img)
+		pm.emission_point_count = points.size()
+		pm.gravity = Vector3(0.25, -0.45, 0.1)
+		pm.initial_velocity_min = 0.1
+		pm.initial_velocity_max = 0.5
+		pm.spread = 180.0
+		pm.angular_velocity_min = -120.0
+		pm.angular_velocity_max = 120.0
+		pm.angle_min = -180.0
+		pm.angle_max = 180.0
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 1.2
+		pm.turbulence_noise_scale = 3.0
+		pm.scale_min = 0.7
+		pm.scale_max = 1.3
+		pm.color = SHEDDING[kind]
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0))
+		fade.add_point(0.1, Color(1, 1, 1, 1))
+		fade.add_point(0.85, Color(1, 1, 1, 1))
+		fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+		var ramp := GradientTexture1D.new()
+		ramp.gradient = fade
+		pm.color_ramp = ramp
+		leaves.process_material = pm
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.16, 0.11)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = _leaf_tex
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		quad.material = m
+		leaves.draw_pass_1 = quad
+		root.add_child(leaves)
 
 
 static func _multi(mesh: Mesh, transforms: Array, local: Transform3D, mat: Material, begin: float, end: float, shadow: bool) -> MultiMeshInstance3D:

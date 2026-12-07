@@ -1,7 +1,8 @@
 extends "res://scripts/main.gd"
 ## Gameplay-angle stills of chosen Surface spots (offline, no HUD), for biome art reviews.
 ## godot --path . res://tools/surface/biome_shot.tscn -- --points=x,z;x,z --shots=<dir> [--tag=name]
-##     [--window=1600,900] [--height=16] [--back=13] [--wide]   (--wide: a higher, longer view)
+##     [--window=1600,900] [--height=16] [--back=13] [--wide] [--look=1]   (--wide: a higher, longer view;
+##     --look: how high above the spot the camera aims, for tall things)
 
 func _parse_args() -> void:
 	super._parse_args()
@@ -42,9 +43,9 @@ func _run() -> void:
 		_hide_ui()
 		var cam := Camera3D.new()
 		add_child(cam)
-		cam.global_transform = Transform3D(Basis.IDENTITY, ground + Vector3(0, height, back)).looking_at(ground + Vector3.UP)
+		cam.global_transform = Transform3D(Basis.IDENTITY, ground + Vector3(0, height, back)).looking_at(ground + Vector3.UP * float(_args.get("look", "1")))
 		cam.fov = 55.0
-		cam.far = 900.0
+		cam.far = 3000.0
 		cam.make_current()
 		for f in 45: await get_tree().process_frame
 		await RenderingServer.frame_post_draw

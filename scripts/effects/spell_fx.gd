@@ -1,3 +1,4 @@
+@tool
 class_name SpellFX
 extends RefCounted
 ## The look of spell magic: soft motes instead of voxels, kept calm. Each
@@ -229,6 +230,7 @@ static func style(spell: Item) -> Dictionary:
 
 ## Fewer particles on lower particle settings.
 static func quality() -> float:
+	if Engine.is_editor_hint(): return 1.0
 	return 1.0 if str(AppSettings.graphics.get("particles", "high")) == "high" else 0.55
 
 

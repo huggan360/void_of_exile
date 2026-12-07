@@ -1,6 +1,7 @@
+@tool
 class_name IslandGenerator
 extends VoxelGeneratorScript
-## The Surface: a 3072 x 3072 m world baked by tools/surface/bake_surface.py
+## The Surface: a 4096 x 4096 m world baked by tools/surface/bake_surface.py
 ## (SurfaceMap) and streamed as 0.25 m voxels. The terrain node is scaled by
 ## 1 / FINE, so this generator works in voxels while the rest of the game
 ## keeps meters: column(), feature_at(), surface()... still answer per meter.
@@ -14,8 +15,8 @@ extends VoxelGeneratorScript
 const SEA_LEVEL := 8  # meters; at or below this is under the sea
 const FINE := SurfaceMap.FINE
 ## Half the map's width (the playable area; the map is square, not round).
-const RADIUS := 1000.0
-const MAX_HEIGHT := SEA_LEVEL + 112
+const RADIUS := float(SurfaceMap.HALF) - 80.0
+const MAX_HEIGHT := SEA_LEVEL + 206  # the Mother Mount's summit stands at ~198 m
 const OBSTACLE_CELL := 7
 const TREE_CELL := 3
 const PACK_CELL := 36  # enemy pack sites: at most one per cell
@@ -79,6 +80,12 @@ const LAYERS := {
 	SurfaceMap.Mat.RED_EARTH: [SurfaceBlocks.RED_EARTH_FINE, SurfaceBlocks.RED_EARTH_FINE, 3],
 	SurfaceMap.Mat.PALE_SAND: [SurfaceBlocks.PALE_SAND_FINE, SurfaceBlocks.PALE_SAND_FINE, 4],
 	SurfaceMap.Mat.MARBLE: [SurfaceBlocks.MARBLE_FINE, SurfaceBlocks.STRATA_MARBLE, 1],
+	SurfaceMap.Mat.SIDEWALK: [SurfaceBlocks.SIDEWALK, SurfaceBlocks.GRAVEL_FINE, 2],
+	SurfaceMap.Mat.STONE_TILES: [SurfaceBlocks.STONE_TILES, SurfaceBlocks.GRAVEL_FINE, 2],
+	SurfaceMap.Mat.MARBLE_FLOOR: [SurfaceBlocks.MARBLE_FLOOR, SurfaceBlocks.STONE_TILES, 2],
+	SurfaceMap.Mat.FAN_COBBLE: [SurfaceBlocks.FAN_COBBLE, SurfaceBlocks.GRAVEL_FINE, 2],
+	SurfaceMap.Mat.GRAVEL_ROAD: [SurfaceBlocks.GRAVEL_ROAD, SurfaceBlocks.SOIL, 2],
+	SurfaceMap.Mat.STONE_WALL: [SurfaceBlocks.STONE_WALL, SurfaceBlocks.STONE_WALL, 0],
 }
 
 var realm_seed := 0
@@ -757,6 +764,9 @@ const TREES := {
 	Biomes.GOLDSTEPPE: [{"surface/acacia_wide": 3, "surface/baobab": 1, "surface/acacia": 1}],
 	Biomes.PALE_RUINS: [{"surface/pale_tree": 3, "surface/dead_tree": 1}],
 }
+## The Mother Mount (tools/surface/mother_mount.py FOOT): its shelves grow cherry blossom.
+const MOUNT_RADIUS := 540.0
+const MOUNT_TREES := {"surface/blossom": 5, "surface/maple_red": 1, "surface/oak_round": 1, "surface/birch": 0.6}
 ## How thick each biome's forest grows (Fosen's tall firs are spread out so
 ## you can walk between them).
 const TREE_DENSITY := {Biomes.FOSEN: 0.24, Biomes.WOODS: 0.684, Biomes.JUNGLE: 0.9, Biomes.DOOM: 0.3, Biomes.DEEP_DARK: 0.55,
@@ -789,6 +799,8 @@ func tree_sites(area: Rect2i, keep_clear: Array[Vector3], keep_clear_radius: flo
 			var choice: Dictionary = groups[mini(int(mood * groups.size()), groups.size() - 1)]
 			if b in [Biomes.WOODS, Biomes.JUNGLE, Biomes.BLUELAY] and _near_water(x, z):
 				choice = WATERSIDE
+			elif b == Biomes.WOODS and Vector2(x, z).length() < MOUNT_RADIUS:
+				choice = MOUNT_TREES  # cherry blossom up the Mother Mount
 			var prefab := _pick(choice, _hash(cx, cz, 64))
 			var pos := Vector3(fx, map.ground_y(fx, fz) - 0.1, fz)
 			if pos.y < SEA_LEVEL + 0.6:
@@ -835,10 +847,89 @@ func _near_obstacle(pos: Vector3, rocks: Dictionary) -> bool:
 
 # --- Enemies ----------------------------------------------------------------------------------
 
-## Seeded enemy pack sites inside `area`: [{id, pack, pos, seed}]. Packs
-## sit on dry, walkable ground away from towns, roads and the arrival point.
+## Wild packs per square kilometre of a biome's land (split among its species by
+## their densities, which makes each species' cap).
+const WILD_PER_KM2 := 36.0
+
+var _wild: Array[Dictionary] = []
+var _wild_by_cell := {}  # Vector2i (WILD_CELL) -> [site index]
+const WILD_CELL := 64
+
+
+## Rolls where every wild pack lives in this world, once (the realm record's
+## spawn_seed, new for each new realm): each biome gets packs by its area, each
+## species up to its share, on dry walkable ground clear of towns, roads, water
+## and features. They never respawn (finite): kill them all and the land is clear.
+func plan_wild_packs(spawn_seed: int) -> void:
+	_wild.clear()
+	_wild_by_cell.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = spawn_seed
+	var half := SurfaceMap.HALF
+	var area := {}
+	for z in range(-half, half, 32):
+		for x in range(-half, half, 32):
+			var b := map.cell_biome(x, z)
+			if map.cell_height(x, z) > SEA_LEVEL * FINE: area[b] = area.get(b, 0) + 1
+	for b: int in area:
+		var biome := _biomes[b]
+		if biome.enemy_packs.is_empty(): continue
+		var budget: float = WILD_PER_KM2 * float(area[b]) * 32.0 * 32.0 / 1_000_000.0
+		var total := 0.0
+		for entry in biome.enemy_packs: total += float(entry.density)
+		for entry in biome.enemy_packs:
+			var cap := maxi(1, roundi(budget * float(entry.density) / total))
+			var placed := 0
+			for attempt in cap * 60:
+				if placed >= cap: break
+				var x := rng.randi_range(-half + 8, half - 8)
+				var z := rng.randi_range(-half + 8, half - 8)
+				if map.cell_biome(x, z) != b or not _wild_spot_ok(x, z): continue
+				var pos := surface(Vector2(x + 0.5, z + 0.5))
+				var site := {id = "wild_%d" % _wild.size(), pack = str(entry.pack), pos = pos, finite = true,
+						seed = rng.randi_range(0, 999_999) + realm_seed}
+				var key := Vector2i(floori(x / float(WILD_CELL)), floori(z / float(WILD_CELL)))
+				if not _wild_by_cell.has(key): _wild_by_cell[key] = []
+				_wild_by_cell[key].append(_wild.size())
+				_wild.append(site)
+				placed += 1
+
+
+func _wild_spot_ok(x: int, z: int) -> bool:
+	if feature_at(x, z) != null or _near_town(Vector2(x, z)): return false
+	if not walkable(x + 0.5, z + 0.5) or map.cell_flags(x, z) & (SurfaceMap.ROAD | SurfaceMap.LAKE | SurfaceMap.RIVER | SurfaceMap.TOWN): return false
+	# Packs keep their distance from each other.
+	var key := Vector2i(floori(x / float(WILD_CELL)), floori(z / float(WILD_CELL)))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for i: int in _wild_by_cell.get(key + Vector2i(dx, dz), []):
+				var p: Vector3 = _wild[i].pos
+				if Vector2(p.x - x, p.z - z).length() < 30.0: return false
+	return true
+
+
+## Every wild pack planned for this world (map screens, checks).
+func wild_packs() -> Array[Dictionary]:
+	return _wild
+
+
+## Enemy pack sites inside `area`: [{id, pack, pos, seed}]: the world's wild
+## packs (plan_wild_packs) and the packs that live at features.
 func pack_sites(area: Rect2i, keep_clear: Array[Vector3]) -> Array[Dictionary]:
 	var sites: Array[Dictionary] = []
+	if not _wild.is_empty():
+		for cz in range(floori(area.position.y / float(WILD_CELL)), floori((area.end.y - 1) / float(WILD_CELL)) + 1):
+			for cx in range(floori(area.position.x / float(WILD_CELL)), floori((area.end.x - 1) / float(WILD_CELL)) + 1):
+				for i: int in _wild_by_cell.get(Vector2i(cx, cz), []):
+					var site: Dictionary = _wild[i]
+					var p: Vector3 = site.pos
+					if not area.has_point(Vector2i(floori(p.x), floori(p.z))): continue
+					var blocked := false
+					for k in keep_clear:
+						blocked = blocked or Vector2(k.x - p.x, k.z - p.z).length() < PACK_KEEP_CLEAR
+					if not blocked: sites.append(site)
+		sites.append_array(_feature_pack_sites(area, keep_clear))
+		return sites
 	for cz in range(floori(float(area.position.y) / PACK_CELL), ceili(float(area.end.y) / PACK_CELL)):
 		for cx in range(floori(float(area.position.x) / PACK_CELL), ceili(float(area.end.x) / PACK_CELL)):
 			var x := cx * PACK_CELL + 4 + int(_hash(cx, cz, 41) * (PACK_CELL - 8))

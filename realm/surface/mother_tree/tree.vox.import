@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://j2x408kud3gh"
+path="res://.godot/imported/tree.vox-884078bc467acd7de64d3273329b805f.tscn"
+
+[deps]
+
+source_file="res://realm/surface/mother_tree/tree.vox"
+dest_files=["res://.godot/imported/tree.vox-884078bc467acd7de64d3273329b805f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -36,10 +36,36 @@ enum {
 	# Morgrave's castle and the Ashwood round it (CastleFineGenerator).
 	KEEP_STONE_A, KEEP_STONE_B, KEEP_STONE_C, KEEP_TRIM, KEEP_FLAG_A, KEEP_FLAG_B, KEEP_GROUT, KEEP_WINDOW,
 	ASHEN_SOIL, CINDER_SOIL, CHAR_BARK, EMBER_BARK, EMBER_LEAVES, ASH_ROCK,
+	# The built world (2026-12-07): real materials (SURFACE_TEX).
+	SIDEWALK, SIDEWALK_OLD, STONE_TILES, MARBLE_FLOOR, FAN_COBBLE, GOLD_TRIM, ENGRAVED_STONE,
+	BRICK_WALL, STONE_WALL, BARK, GRAVEL_ROAD, MUD, PEBBLES,
 	COUNT,
 }
 
 const S := Blocks.Style
+## Layers of assets/materials/terrain/terrain_*.png (tools/materials/import_materials.py TERRAIN, same order).
+const TERRAIN_LAYERS := ["grass_lush", "grass_dry", "grass_ground", "dirt", "dirt_light", "mud", "leaves", "gravel",
+	"pebbles", "cobble", "sidewalk", "sidewalk_old", "stone_tiles", "rock", "stone_wall", "sand", "ground_stone",
+	"planks", "bricks", "marble", "fan_cobble", "gold", "engraved", "bark"]
+## Blocks drawn with a real material: [layer, realness, metres per repeat, normal strength].
+## Realness 0 keeps the palette's voxel colours and takes the texture's light and shade
+## (natural ground keeps its painted look); 1 shows the texture's own colours (built things).
+const SURFACE_TEX := {
+	# Grass keeps its painted voxels (the user preferred it): no texture on any grass.
+	FOREST_FLOOR: ["leaves", 0.0, 2.5, 0.6], LEAF_LITTER_FINE: ["leaves", 0.25, 2.5, 0.6],
+	SOIL: ["dirt", 0.0, 3.0, 0.6], FARM_SOIL: ["dirt", 0.0, 3.0, 0.7], DIRT_PATH: ["dirt_light", 0.0, 3.0, 0.6],
+	DIRT_ROAD: ["dirt_light", 0.0, 3.0, 0.6], GRAVEL_FINE: ["gravel", 0.55, 2.0, 0.8], RIVERBED: ["pebbles", 0.35, 2.0, 0.8],
+	RIVER_STONE: ["pebbles", 0.5, 1.5, 0.8], COBBLE: ["cobble", 0.85, 2.0, 0.9], PLAZA_STONE: ["stone_tiles", 0.75, 2.5, 0.8],
+	STRATA_GREY: ["rock", 0.0, 4.0, 0.8], STRATA_WARM: ["rock", 0.0, 4.0, 0.8], MOSS_ROCK: ["rock", 0.15, 3.0, 0.8],
+	STRATA_FROST: ["rock", 0.0, 4.0, 0.7], STRATA_SLATE: ["rock", 0.0, 4.0, 0.8], STRATA_MARBLE: ["rock", 0.0, 4.0, 0.6],
+	SAND_FINE: ["sand", 0.0, 3.0, 0.5], DESERT_FINE: ["sand", 0.0, 3.0, 0.5], PALE_SAND_FINE: ["sand", 0.0, 3.0, 0.5],
+	SEAFLOOR_FINE: ["sand", 0.0, 3.0, 0.5], STRATA_SAND: ["ground_stone", 0.0, 4.0, 0.6], BASALT: ["ground_stone", 0.0, 3.0, 0.7],
+	PLANKS: ["planks", 0.8, 2.0, 0.8],
+	SIDEWALK: ["sidewalk", 0.9, 2.0, 0.9], SIDEWALK_OLD: ["sidewalk_old", 0.9, 2.0, 0.9], STONE_TILES: ["stone_tiles", 0.9, 2.5, 0.9],
+	MARBLE_FLOOR: ["marble", 0.95, 2.5, 0.7], FAN_COBBLE: ["fan_cobble", 0.55, 2.5, 0.9], GOLD_TRIM: ["gold", 1.0, 1.5, 0.8],
+	ENGRAVED_STONE: ["engraved", 0.95, 2.0, 1.0], BRICK_WALL: ["bricks", 0.95, 2.0, 1.0], STONE_WALL: ["stone_wall", 0.9, 2.5, 1.0],
+	BARK: ["bark", 0.85, 2.0, 1.0], GRAVEL_ROAD: ["gravel", 0.7, 2.0, 0.8], MUD: ["mud", 0.6, 2.5, 0.8], PEBBLES: ["pebbles", 0.85, 1.6, 0.9],
+}
 const TEXTURES := {
 	GRASS: [S.GRASS, [Color("5f9a3e"), Color("6fa848"), Color("86b955"), Color("f2e27a"), Color("6b4a30")], 0.0, 0.92],
 	GRASS_LUSH: [S.GRASS, [Color("4f8c38"), Color("5d9b40"), Color("74b04e"), Color("f0a8c8"), Color("5e4029")], 0.0, 0.92],
@@ -172,6 +198,19 @@ const TEXTURES := {
 	CHAR_BARK: [Style.PLANKS, [Color("2e2624"), Color("26201e"), Color("120e0d"), Color("3a302c"), Color.BLACK], 0.0, 0.95],
 	EMBER_BARK: [Style.VEIN, [Color("2a2220"), Color("221c1a"), Color("322926"), Color("ff6a1a"), Color("ffb040")], 2.6, 0.9],
 	EMBER_LEAVES: [Style.LEAVES, [Color("8a2416"), Color("a8341a"), Color("c8501e"), Color("ffa040"), Color("7a1e14")], 0.8, 0.9],
+	SIDEWALK: [S.TILES, [Color("8c8a86"), Color("807e7a"), Color("5e5c58"), Color.BLACK, Color("9a9894")], 0.0, 0.8],
+	SIDEWALK_OLD: [S.TILES, [Color("7e7c78"), Color("74726e"), Color("54524e"), Color.BLACK, Color("8a8884")], 0.0, 0.85],
+	STONE_TILES: [S.TILES, [Color("b0aca4"), Color("a29e96"), Color("6e6a64"), Color.BLACK, Color("bcb8b0")], 0.0, 0.75],
+	MARBLE_FLOOR: [S.TILES, [Color("e4ded2"), Color("d8d2c6"), Color("b8a888"), Color.BLACK, Color("eee8dc")], 0.0, 0.35],
+	FAN_COBBLE: [S.COBBLE, [Color("a8927a"), Color("9a846c"), Color("6a5a48"), Color.BLACK, Color("b49e86")], 0.0, 0.8],
+	GOLD_TRIM: [S.TILES, [Color("d8b25a"), Color("c8a04a"), Color("8a6a2a"), Color.BLACK, Color("e8c870")], 0.0, 0.35],
+	ENGRAVED_STONE: [S.TILES, [Color("9a968e"), Color("8c8880"), Color("5e5a54"), Color.BLACK, Color("a6a29a")], 0.0, 0.8],
+	BRICK_WALL: [S.BRICK, [Color("8a5a44"), Color("7a4e3a"), Color("4a3a30"), Color.BLACK, Color("9a6a52")], 0.0, 0.85],
+	STONE_WALL: [S.SPECKLE, [Color("7a7a70"), Color("6c6c62"), Color("8a8a7e"), Color("5a7a3e"), Color.BLACK], 0.0, 0.85],
+	BARK: [S.SPECKLE, [Color("5a4a3a"), Color("4e4034"), Color("665444"), Color("4a6a30"), Color.BLACK], 0.0, 0.9],
+	GRAVEL_ROAD: [S.SPECKLE, [Color("9a948a"), Color("8a847a"), Color("aaa498"), Color("6a665e"), Color.BLACK], 0.0, 0.9],
+	MUD: [S.SPECKLE, [Color("5a4634"), Color("4e3c2c"), Color("66503c"), Color("3a2e22"), Color.BLACK], 0.0, 0.6],
+	PEBBLES: [S.SPECKLE, [Color("a09c94"), Color("908c84"), Color("b0aca4"), Color("6a8a50"), Color.BLACK], 0.0, 0.7],
 	ASH_ROCK: [Style.STRATA, [Color("3e3a3c"), Color("363234"), Color("484446"), Color("2c2a2c"), Color("403c3e")], 0.0, 0.9],
 	CARPET_SAFFRON: [S.SPECKLE, [Color("c8962a"), Color("b88624"), Color("dcaa3a"), Color("fff0b0"), Color("a07420")], 0.0, 0.95],
 }
@@ -219,7 +258,7 @@ static func mesher() -> VoxelMesherBlocky:
 ## The one material for the whole terrain.
 static func material() -> ShaderMaterial:
 	if _material: return _material
-	var img := Image.create_empty(COUNT, 6, false, Image.FORMAT_RGBAF)
+	var img := Image.create_empty(COUNT, 7, false, Image.FORMAT_RGBAF)
 	for id in COUNT:
 		var tex := texture(id)
 		var colors: Array = tex[1]
@@ -228,8 +267,13 @@ static func material() -> ShaderMaterial:
 		var emission: float = tex[2] if tex.size() > 2 else 0.0
 		var rough: float = tex[3] if tex.size() > 3 else 0.9
 		img.set_pixel(id, 5, Color(int(tex[0]) / 255.0, emission / 8.0, rough, 1.0))
+		if SURFACE_TEX.has(id):
+			var real: Array = SURFACE_TEX[id]
+			img.set_pixel(id, 6, Color((TERRAIN_LAYERS.find(real[0]) + 1) / 255.0, real[1], real[2] / 16.0, real[3]))
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://shaders/surface_terrain.gdshader")
 	_material.set_shader_parameter("palette", ImageTexture.create_from_image(img))
 	_material.set_shader_parameter("atlas_width", float(COUNT * 2))
+	_material.set_shader_parameter("terrain_albedo", load("res://assets/materials/terrain/terrain_albedo.png"))
+	_material.set_shader_parameter("terrain_normal", load("res://assets/materials/terrain/terrain_normal.png"))
 	return _material

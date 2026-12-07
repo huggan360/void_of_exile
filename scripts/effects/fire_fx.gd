@@ -1,3 +1,4 @@
+@tool
 class_name FireFX
 extends Node3D
 ## The game's fire, everywhere: campfires and braziers (VoxelFire), burning
@@ -46,7 +47,8 @@ var _speed_seen := 0.0
 
 
 static func shows() -> bool:
-	return not Net.is_server() and DisplayServer.get_name() != "headless"
+	# In the Godot editor (the world editor, tools/world_editor) there is no Net: always draw.
+	return Engine.is_editor_hint() or (not Net.is_server() and DisplayServer.get_name() != "headless")
 
 
 static func colors(name: String) -> Array:

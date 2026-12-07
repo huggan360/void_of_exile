@@ -184,7 +184,8 @@ func _wake(site: Dictionary, survivors: Variant) -> void:
 		return
 	var pack := EnemyPack.new()
 	pack.site = site
-	pack.respawn_time = -1.0 if str(site.id).begins_with("quest_") or _memory.get(site.id,{}).get("finite",false) else float(def.get("respawn_time",120.0))
+	# Wild packs on the Surface never come back (site.finite): a realm can be cleared.
+	pack.respawn_time = -1.0 if str(site.id).begins_with("quest_") or site.get("finite", false) or _memory.get(site.id,{}).get("finite",false) else float(def.get("respawn_time",120.0))
 	for id: String in ids:
 		if Enemies.get_def(id).is_god or Enemies.get_def(id) is BossDef:
 			pack.respawn_time = -1.0

@@ -30,6 +30,10 @@ const int PANES = 16;  // stained glass: a/b/c/d glowing panes in a dark lead fr
 #include "res://shaders/include/glow_ripple.gdshaderinc"
 
 uniform sampler2D palette : filter_nearest;
+// Real materials (tools/materials/import_materials.py, SurfaceBlocks.SURFACE_TEX):
+// palette row 6 = layer + 1 (0: none), realness, metres per repeat / 16, normal strength.
+uniform sampler2DArray terrain_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray terrain_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float atlas_width = 256.0;
 uniform float voxel = 0.25;
 uniform float jitter = 0.08;
@@ -251,6 +255,30 @@ void fragment() {
 	col *= vec3(1.0 + warm * jitter * 0.5, 1.0, 1.0 - warm * jitter * 0.5);
 	vec2 to_edge = min(uv, 1.0 - uv);
 	float edge = 1.0 - smoothstep(0.0, 0.12, min(to_edge.x, to_edge.y));
+	float rough = info.b;
+	vec4 tex_info = texelFetch(palette, ivec2(block_id, 6), 0);
+	int layer = int(tex_info.r * 255.0 + 0.5) - 1;
+	if (layer >= 0) {
+		// The face in metres with "up" along t: tops run x / -z, sides along the wall and up.
+		vec2 st = top || n.y < -0.5 ? vec2(world_pos.x, -world_pos.z) : (an.x > 0.5 ? vec2(world_pos.z, world_pos.y) : vec2(world_pos.x, world_pos.y));
+		vec3 tang = top || n.y < -0.5 ? vec3(1.0, 0.0, 0.0) : (an.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0));
+		vec3 bitang = top || n.y < -0.5 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+		vec3 tuv = vec3(vec2(st.x, -st.y) / max(tex_info.b * 16.0, 0.1), float(layer));
+		vec4 t = texture(terrain_albedo, tuv);
+		vec3 average = textureLod(terrain_albedo, vec3(0.5, 0.5, float(layer)), 12.0).rgb;
+		float detail_l = dot(t.rgb, vec3(0.3, 0.55, 0.15)) / max(dot(average, vec3(0.3, 0.55, 0.15)), 0.03);
+		// Realness 0: the palette's voxel colours carry the texture's light and shade;
+		// 1: the texture's own colours (with the voxel's brightness jitter kept).
+		vec3 detailed = col * mix(1.0, clamp(detail_l, 0.25, 2.2), 0.85);
+		vec3 real = t.rgb * (1.0 + h * 2.0 * jitter);
+		col = mix(detailed, real, tex_info.g);
+		rough = mix(rough, t.a, 0.7);
+		vec3 tn = texture(terrain_normal, tuv).rgb * 2.0 - 1.0;
+		tn.xy *= tex_info.a * 2.0;
+		vec3 wn = normalize(tang * tn.x + bitang * tn.y + n * max(tn.z, 0.2));
+		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		edge *= 0.45;  // the texture carries the detail: softer voxel seams
+	}
 	vec3 ao = srgb_to_linear(COLOR.rgb);
 	ALBEDO = col * (1.0 - edge_darkness * edge) * ao;
 	EMISSION = col * glow * emission * (1.0 + gr_level);
@@ -258,5 +286,5 @@ void fragment() {
 		vec3 ripple = glow_ripples(world_pos);
 		EMISSION += (col * 0.5 + ripple) * length(ripple) * glow * emission * 0.6;
 	}
-	ROUGHNESS = info.b;
+	ROUGHNESS = rough;
 }

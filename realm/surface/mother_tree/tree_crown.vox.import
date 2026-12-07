@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://5ddjxu4ne0se"
+path="res://.godot/imported/tree_crown.vox-4ea922ceb5cdc3906c3949cc05c40a7c.tscn"
+
+[deps]
+
+source_file="res://realm/surface/mother_tree/tree_crown.vox"
+dest_files=["res://.godot/imported/tree_crown.vox-4ea922ceb5cdc3906c3949cc05c40a7c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

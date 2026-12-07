@@ -1,0 +1,282 @@
+class_name WorldProps
+extends RefCounted
+## The built world's furniture in real materials (WorldMaterials): lantern
+## posts, fire poles, road posts and walls, archways with banners, orb
+## pedestals. Each builder returns a Node3D standing on its origin (y = 0 on
+## the ground, +Z its front). Visuals only on clients; `collide` adds a
+## StaticBody for what you could walk into. Far detail drops out by
+## visibility range (DETAIL), lights fade at LIGHT_FADE.
+
+const DETAIL := 140.0
+const LIGHT_FADE := 70.0
+
+
+## An iron lantern post on a stone foot, the lantern hanging from a curled arm
+## over +Z (the road). warm: candle-gold; else a cool magic blue-violet.
+static func lantern_post(height := 4.2, warm := true, collide := true) -> Node3D:
+	var root := Node3D.new()
+	root.name = "LanternPost"
+	if not FireFX.shows():
+		if collide: _body(root, [[Vector3(0, height * 0.5, 0), Vector3(0.6, height, 0.6)]])
+		return root
+	WorldMaterials.box(root, "stone_wall", Vector3(0, 0.35, 0), Vector3(0.8, 0.7, 0.8))
+	WorldMaterials.box(root, "engraved", Vector3(0, 0.75, 0), Vector3(0.62, 0.1, 0.62))
+	WorldMaterials.cylinder(root, "iron_grid", Vector3(0, 0.8 + height * 0.5, 0), 0.085, height, 0.065, 8)
+	WorldMaterials.sphere(root, "bronze", Vector3(0, 0.8 + height + 0.06, 0), 0.12)
+	# The arm: a bar out over the road with a scroll under it.
+	var top := 0.8 + height - 0.25
+	WorldMaterials.box(root, "iron_grid", Vector3(0, top, 0.55), Vector3(0.06, 0.06, 1.1))
+	WorldMaterials.box(root, "iron_grid", Vector3(0, top - 0.32, 0.28), Vector3(0.05, 0.05, 0.62), Vector3(-0.85, 0, 0))
+	var lamp := lantern(warm)
+	lamp.position = Vector3(0, top - 0.05, 1.05)
+	root.add_child(lamp)
+	for c in root.get_children():
+		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL
+	if collide: _body(root, [[Vector3(0, 0.4, 0), Vector3(0.8, 0.8, 0.8)], [Vector3(0, height * 0.5 + 0.8, 0), Vector3(0.25, height, 0.25)]])
+	return root
+
+
+## A hanging bronze lantern with glowing panes and a candle flame inside.
+static func lantern(warm := true) -> Node3D:
+	var root := Node3D.new()
+	var glow := Color(1.0, 0.72, 0.35) if warm else Color(0.6, 0.55, 1.0)
+	WorldMaterials.box(root, "bronze", Vector3(0, -0.04, 0), Vector3(0.07, 0.08, 0.07))
+	WorldMaterials.cylinder(root, "bronze", Vector3(0, -0.14, 0), 0.03, 0.22, 0.28, 4).rotation.y = PI * 0.25
+	var pane := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.3, 0.42, 0.3)
+	pane.mesh = box
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(glow.r, glow.g, glow.b, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = glow
+	m.emission_energy_multiplier = 2.4
+	m.roughness = 0.2
+	pane.material_override = m
+	pane.position = Vector3(0, -0.5, 0)
+	root.add_child(pane)
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			WorldMaterials.box(root, "bronze", Vector3(x * 0.16, -0.5, z * 0.16), Vector3(0.035, 0.46, 0.035))
+	WorldMaterials.cylinder(root, "bronze", Vector3(0, -0.74, 0), 0.2, 0.06, 0.12, 4).rotation.y = PI * 0.25
+	var light := OmniLight3D.new()
+	light.light_color = glow
+	light.omni_range = 9.0
+	light.light_energy = 1.4
+	light.shadow_enabled = false
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = LIGHT_FADE
+	light.distance_fade_length = 20.0
+	light.position = Vector3(0, -0.5, 0)
+	root.add_child(light)
+	return root
+
+
+## The fire pole, reworked: an engraved stone column with a bronze collar and
+## an iron bowl holding the fire (FireFX in `palette`).
+static func fire_pole(palette := "fire", height := 2.8, collide := true, light := true) -> Node3D:
+	var root := Node3D.new()
+	root.name = "FirePole"
+	if collide: _body(root, [[Vector3(0, height * 0.5, 0), Vector3(0.7, height, 0.7)]])
+	if not FireFX.shows(): return root
+	WorldMaterials.box(root, "stone_wall", Vector3(0, 0.3, 0), Vector3(0.9, 0.6, 0.9))
+	WorldMaterials.box(root, "engraved", Vector3(0, 0.6 + (height - 1.0) * 0.5, 0), Vector3(0.52, height - 1.0, 0.52))
+	WorldMaterials.cylinder(root, "bronze", Vector3(0, height - 0.32, 0), 0.36, 0.14, 0.36, 12)
+	WorldMaterials.cylinder(root, "iron_grid", Vector3(0, height - 0.08, 0), 0.62, 0.34, 0.3, 12)
+	WorldMaterials.cylinder(root, "bronze", Vector3(0, height + 0.1, 0), 0.66, 0.05, 0.66, 12)
+	for c in root.get_children():
+		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL
+	var flame := FireFX.flame(0.75, {smoke = false, haze = false, coals = true, embers = true, palette = palette, light = light})
+	flame.position.y = height + 0.05
+	root.add_child(flame)
+	if is_instance_valid(flame.light):
+		flame.light.omni_range = 10.0
+		flame.light.light_energy = 1.9
+		flame.light.shadow_enabled = false
+	return root
+
+
+## A squat stone post with a cap (lines the roads, holds the walls' ends).
+static func stone_post(height := 1.1) -> Node3D:
+	var root := Node3D.new()
+	_body(root, [[Vector3(0, height * 0.5, 0), Vector3(0.7, height, 0.7)]])
+	if not FireFX.shows(): return root
+	WorldMaterials.box(root, "stone_wall", Vector3(0, height * 0.5, 0), Vector3(0.66, height, 0.66))
+	WorldMaterials.box(root, "engraved", Vector3(0, height + 0.08, 0), Vector3(0.8, 0.16, 0.8))
+	for c in root.get_children():
+		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL
+	return root
+
+
+## A low stone wall from a to b (ground-relative heights given by the caller).
+static func wall(parent: Node3D, a: Vector3, b: Vector3, height := 0.9, thick := 0.55) -> void:
+	var mid := (a + b) * 0.5
+	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+	var length := flat.length()
+	if length < 0.2: return
+	var yaw := atan2(flat.x, flat.z)
+	var rise := atan2(b.y - a.y, length)
+	var body := StaticBody3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(thick, height, length + 0.1)
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	body.add_child(col)
+	body.position = mid + Vector3(0, height * 0.5, 0)
+	body.rotation = Vector3(-rise, yaw, 0)
+	parent.add_child(body)
+	if not FireFX.shows(): return
+	var m := WorldMaterials.box(body, "stone_wall", Vector3.ZERO, Vector3(thick, height, length + 0.1))
+	m.visibility_range_end = DETAIL * 1.4
+	var cap := WorldMaterials.box(body, "engraved", Vector3(0, height * 0.5 + 0.06, 0), Vector3(thick + 0.14, 0.12, length + 0.1))
+	cap.visibility_range_end = DETAIL
+
+
+## A stone archway over a road `span` metres wide with purple banners on both
+## piers (the concept's gates); +Z is the way through.
+static func archway(span := 9.0, height := 7.5, cloth := Color(0.36, 0.16, 0.6)) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Archway"
+	var px := span * 0.5 + 0.8
+	_body(root, [[Vector3(-px, height * 0.5, 0), Vector3(1.6, height, 1.8)], [Vector3(px, height * 0.5, 0), Vector3(1.6, height, 1.8)]])
+	if not FireFX.shows(): return root
+	for side in [-1.0, 1.0]:
+		WorldMaterials.box(root, "stone_wall", Vector3(side * px, height * 0.5, 0), Vector3(1.6, height, 1.8))
+		WorldMaterials.box(root, "engraved", Vector3(side * px, height + 0.15, 0), Vector3(1.9, 0.3, 2.1))
+		WorldMaterials.box(root, "engraved", Vector3(side * px, 0.25, 0), Vector3(1.9, 0.5, 2.1))
+		var banner := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.2, 3.6)
+		quad.center_offset = Vector3(0, -1.8, 0)
+		banner.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/banner_cloth.gdshader")
+		mat.set_shader_parameter("cloth", cloth)
+		banner.material_override = mat
+		banner.position = Vector3(side * px, height - 0.6, 0.95)
+		root.add_child(banner)
+		var lamp := lantern(true)
+		lamp.position = Vector3(side * (px - 0.95), height - 1.6, 1.25)
+		root.add_child(lamp)
+		WorldMaterials.box(root, "iron_grid", Vector3(side * (px - 0.95), height - 1.6, 1.0), Vector3(0.05, 0.05, 0.5))
+	# The arch: voussoirs round a half circle, a keystone at the top.
+	var r := span * 0.5 + 0.8
+	for i in 13:
+		var a := PI * (i + 0.5) / 13.0
+		var p := Vector3(cos(a) * r, height + sin(a) * r * 0.55, 0)
+		WorldMaterials.box(root, "stone_wall" if i != 6 else "engraved", p, Vector3(1.5, 1.0, 1.8), Vector3(0, 0, a - PI * 0.5))
+	WorldMaterials.sphere(root, "gold", Vector3(0, height + r * 0.55 + 0.9, 0), 0.28)
+	for c in root.get_children():
+		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL * 2.0
+	return root
+
+
+## A carved pedestal holding a floating wizard orb.
+static func orb_pedestal(glass := Color(0.75, 0.6, 1.0), heart := Color(1.0, 0.8, 0.45)) -> Node3D:
+	var root := Node3D.new()
+	_body(root, [[Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 0.9)]])
+	if not FireFX.shows(): return root
+	WorldMaterials.box(root, "stone_wall", Vector3(0, 0.15, 0), Vector3(1.1, 0.3, 1.1))
+	WorldMaterials.cylinder(root, "engraved", Vector3(0, 0.75, 0), 0.32, 0.9, 0.26, 10)
+	WorldMaterials.cylinder(root, "gold", Vector3(0, 1.25, 0), 0.42, 0.12, 0.3, 12)
+	var orb := WizardOrb.make(0.42, glass, heart)
+	orb.position = Vector3(0, 1.85, 0)
+	root.add_child(orb)
+	return root
+
+
+## A stone monument: stepped base, a tapering engraved shaft with a band of
+## glowing runes, and a gold cap.
+static func obelisk(height := 9.0) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Obelisk"
+	_body(root, [[Vector3(0, 0.6, 0), Vector3(3.0, 1.2, 3.0)], [Vector3(0, height * 0.5, 0), Vector3(1.4, height, 1.4)]])
+	if not FireFX.shows(): return root
+	WorldMaterials.box(root, "stone_wall", Vector3(0, 0.3, 0), Vector3(3.2, 0.6, 3.2))
+	WorldMaterials.box(root, "engraved", Vector3(0, 0.85, 0), Vector3(2.4, 0.5, 2.4))
+	var shaft := WorldMaterials.cylinder(root, "engraved", Vector3(0, 1.1 + height * 0.5, 0), 0.95, height, 0.55, 4)
+	shaft.rotation.y = PI * 0.25
+	var cap := WorldMaterials.cylinder(root, "gold", Vector3(0, 1.1 + height + 0.55, 0), 0.62, 1.1, 0.0, 4)
+	cap.rotation.y = PI * 0.25
+	var band := MeshInstance3D.new()
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.86
+	ring.bottom_radius = 0.9
+	ring.height = 0.35
+	ring.radial_segments = 4
+	band.mesh = ring
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.5, 0.35, 1.0)
+	glow.emission_enabled = true
+	glow.emission = Color(0.62, 0.45, 1.0)
+	glow.emission_energy_multiplier = 3.0
+	band.material_override = glow
+	band.position = Vector3(0, 1.1 + height * 0.3, 0)
+	band.rotation.y = PI * 0.25
+	root.add_child(band)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.65, 0.5, 1.0)
+	light.omni_range = 8.0
+	light.light_energy = 0.8
+	light.position = band.position
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = LIGHT_FADE
+	root.add_child(light)
+	return root
+
+
+## A big cherry tree (the Surface's blossom tree, grown large) whose petals drift down.
+static func cherry_tree(size := 1.6) -> Node3D:
+	var root := Node3D.new()
+	root.name = "CherryTree"
+	_body(root, [[Vector3(0, 1.5 * size, 0), Vector3(0.9 * size, 3.0 * size, 0.9 * size)]])
+	if not FireFX.shows(): return root
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = VoxModel.load_mesh("res://obstacles/surface/blossom.vox")
+	mesh.material_override = VoxModel.material()
+	var box := mesh.mesh.get_aabb()
+	var k := 7.0 * size / box.size.y
+	mesh.scale = Vector3.ONE * k
+	mesh.position = Vector3(-box.get_center().x * k, -box.position.y * k, -box.get_center().z * k)
+	mesh.visibility_range_end = DETAIL * 2.0
+	root.add_child(mesh)
+	var petals := GPUParticles3D.new()
+	petals.amount = 40
+	petals.lifetime = 8.0
+	petals.preprocess = 8.0
+	petals.visibility_range_end = 70.0
+	petals.position = Vector3(0, 5.2 * size, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 2.6 * size
+	pm.gravity = Vector3(0.3, -0.5, 0.1)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.2
+	pm.angular_velocity_min = -120.0
+	pm.angular_velocity_max = 120.0
+	pm.color = Color(1.0, 0.7, 0.88)
+	petals.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.15, 0.1)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	quad.material = m
+	petals.draw_pass_1 = quad
+	root.add_child(petals)
+	return root
+
+
+static func _body(root: Node3D, boxes: Array) -> void:
+	var body := StaticBody3D.new()
+	for b: Array in boxes:
+		var shape := BoxShape3D.new()
+		shape.size = b[1]
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		col.position = b[0]
+		body.add_child(col)
+	root.add_child(body)

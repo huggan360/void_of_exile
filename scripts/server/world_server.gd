@@ -8,7 +8,7 @@ extends Node
 ## keeps them (in its data folder, see ServerConfig) and sends each client
 ## the record of the realm it enters; a client keeps none of its own.
 
-const LAYOUT_VERSION := 8  # 7: the Surface remade in 0.25 m voxels; 8: the 3072 m Surface with the outer ring
+const LAYOUT_VERSION := 9  # 7: the Surface remade in 0.25 m voxels; 8: the 3072 m Surface with the outer ring; 9: the 4096 m Surface with the Mother Mount
 ## Every realm is the same island: the reviewed map (seed
 ## 20261031), no longer a random one per realm.
 const MAP_SEED := 20261031
@@ -33,7 +33,12 @@ func get_or_create_realm(realm_id: String) -> Dictionary:
 			destroyed = [],
 			cleared_packs = [],
 			pack_survivors = {},
+			spawn_seed = randi(),
 		}
+		_save(record)
+	if not record.has("spawn_seed"):
+		# Where the wild packs live is rolled once per world (IslandGenerator.plan_wild_packs).
+		record.spawn_seed = randi()
 		_save(record)
 	if int(record.get("layout_version",1))==5 and int(record.seed)==MAP_SEED:
 		_migrate_expansion(record)
@@ -50,6 +55,7 @@ func get_or_create_realm(realm_id: String) -> Dictionary:
 		# Fortress gates moved with the new map.
 		record.erase("stronghold_gates")
 		record.erase("opened_gates")
+		record.spawn_seed = randi()
 		record.layout_version = LAYOUT_VERSION
 		_save(record)
 	_realms[realm_id] = record

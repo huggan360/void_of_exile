@@ -1,3 +1,4 @@
+@tool
 class_name ObstacleLibrary
 ## Loads obstacle prefabs (obstacles/*.vox, made by tools/make_obstacles.py)
 ## once and caches everything derived from them: per-biome recolored meshes,

@@ -29,6 +29,7 @@ var generator: IslandGenerator
 ## The Skyward Launch Pad (clients), if this island has one.
 var surface_ships: SurfaceShipWorld
 var launchpad: SurfaceLaunchpad
+var far_terrain: FarTerrain
 var _record: Dictionary
 var _destroyed := {}  # obstacle id -> true
 var _portal_pos := Vector3.ZERO
@@ -77,6 +78,7 @@ func _init(record: Dictionary, prepared_layout := {}) -> void:
 		_destroyed[id] = true
 	# Every realm is the baked Surface (res://realm/surface/, see SurfaceMap).
 	generator = IslandGenerator.new(record.seed, prepared_layout)
+	generator.plan_wild_packs(int(record.get("spawn_seed", record.seed)))
 	if record.get("astral_station",false): astral_site = AstralStation.plan(generator)
 	half_extent = SurfaceMap.HALF
 	var spawn := generator.find_spawn()
@@ -228,6 +230,10 @@ func _ready() -> void:
 		plane.subdivide_width = 96  # room for the swell
 		plane.subdivide_depth = 96
 		sea.material_override = SurfaceWater.sea_material()
+		# The far view: the whole world as one coarse mesh beyond the loaded voxels.
+		far_terrain = FarTerrain.build(self)
+		add_child(far_terrain)
+		far_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 		for light: Dictionary in generator.map.data.get("lights", []):
 			var lamp := _add_light(Vector3(light.x, light.y, light.z), Color(light.color[0], light.color[1], light.color[2]),
 				float(light.energy), float(light.range))
@@ -269,6 +275,14 @@ func _ready() -> void:
 		launchpad.position = pad
 		add_child(launchpad)
 		launchpad.build(self)
+	# The Mother Tree, its temple and the root arches over its road (clients only).
+	var mother := WorldPlan.mother_tree(generator.map.data)
+	if not mother.is_empty() and not server_build:
+		add_child(MotherTree.build_from(self, mother))
+		add_child(MountRoad.build(self))
+	# What was placed by hand (realm/surface/plan.json, the world editor).
+	if not server_build:
+		add_child(WorldPlan.build(self))
 
 
 ## The Skyward Launch Pad's centre on its paving (the "launchpad" landmark),
@@ -375,6 +389,8 @@ func update_streaming(pos: Vector3, build_all_now := false) -> void:
 	var center := _chunk_of(pos)
 	# The View distance setting trims the client's ring (the server keeps LOAD_RADIUS).
 	var radius := mini(LOAD_RADIUS, ceili(LOAD_RADIUS * GraphicsSettings.view_scale()))
+	if far_terrain != null and not is_equal_approx(far_terrain.near_radius, 128.0 * GraphicsSettings.view_scale()):
+		far_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 	if center != _center_chunk:
 		_center_chunk = center
 		if not server_build and not Net.is_server(): _start_town_navigation(pos)
