@@ -41,6 +41,7 @@ jobs:
           git fetch -q --depth 1 https://github.com/godotengine/godot.git "$GODOT_COMMIT" && git checkout -q FETCH_HEAD
           git init -q modules/voxel && cd modules/voxel
           git fetch -q --depth 1 https://github.com/Zylann/godot_voxel.git "$VOXEL_COMMIT" && git checkout -q FETCH_HEAD
+          for patch in "$GITHUB_WORKSPACE"/game/engine/patches/voxel_*.patch; do git apply "$patch"; done
 
       - name: Build the release template
         run: |

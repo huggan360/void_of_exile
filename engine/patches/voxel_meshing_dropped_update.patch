@@ -1,0 +1,33 @@
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index 7062fd5..bc8d5d8 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -1897,13 +1897,16 @@ void VoxelTerrain::process_meshing() {
+ 		const Box3i data_box =
+ 				Box3i(mesh_block_pos * mesh_to_data_factor, Vector3iUtil::create(mesh_to_data_factor)).padded(1);
+ 
+-#ifdef DEBUG_ENABLED
+-		// We must have picked up a valid data block
++		// The data under this block can be unloaded between scheduling and now (the viewer moved on). Drop the
++		// update and clear the flag: loading the data again schedules a new one. Skipping with the flag still set
++		// (the old debug assert) left the block unable to ever remesh and broke unload_mesh_block's bookkeeping.
+ 		{
+ 			const Vector3i anchor_pos = data_box.position + Vector3i(1, 1, 1);
+-			ZN_ASSERT_CONTINUE(_data->has_block(anchor_pos, 0));
++			if (!_data->has_block(anchor_pos, 0)) {
++				mesh_block->is_in_update_list = false;
++				continue;
++			}
+ 		}
+-#endif
+ 
+ 		// print_line(String("DDD request {0}").format(varray(mesh_request.render_block_position.to_vec3())));
+ 		// We'll allocate this quite often. If it becomes a problem, it should be easy to pool.
+@@ -1932,6 +1935,7 @@ void VoxelTerrain::process_meshing() {
+ 			if (count == 0) {
+ 				ZN_PRINT_ERROR("Unexpected empty block list in meshing block task");
+ 				ZN_DELETE(task);
++				mesh_block->is_in_update_list = false;
+ 				continue;
+ 			}
+ 		}

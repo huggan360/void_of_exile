@@ -15,3 +15,10 @@ by the project itself (`.gdignore`).
 Build (editor and templates, the commits pinned in .github/workflows/engine_templates.yml):
 `tools/release/build_templates.sh editor linux windows`. The workflow builds the
 Windows template with these modules too; bump its ENGINE_TAG when they change.
+
+`patches/voxel_*.patch`: our fixes to the pinned voxel module, applied by the build script and the
+workflow after the checkout (`git apply`, made with `git diff` inside `modules/voxel`).
+- `voxel_meshing_dropped_update.patch`: a mesh block whose data was unloaded before its queued update
+  ran kept its "pending update" flag, so it could never remesh, and the editor build logged
+  `has_block(anchor_pos, 0)` and `unordered_remove_value(blocks_pending_update...)` every time. Now the
+  update is dropped and the flag cleared (loading the data again schedules a new one).
