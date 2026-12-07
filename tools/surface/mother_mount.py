@@ -26,7 +26,7 @@ SUMMIT_H = 194.0
 RISER = 6.5           # metres a riser takes from shelf to shelf (steep stone)
 FOOT_H = 36.0         # height the foothills climb to at the first wall
 # Springs on the summit rim (angle in degrees, 0 = east, 90 = south): each feeds a river.
-SPRINGS = [35.0, 160.0, 285.0]
+SPRINGS = [35.0, 160.0, 322.0]  # clear of the stairways and the cave mouths (stairway + 24)
 SPRING_RAIN = 1600.0  # rain weight at a spring: rivers from the start
 # Grand stone stairways up the first wall (angle in degrees): from the foothills
 # at STAIR_FROM out to just onto the first shelf at STAIR_TO.

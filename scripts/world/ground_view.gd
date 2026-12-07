@@ -27,7 +27,7 @@ func _ready() -> void:
 	_build_first_person_shield()
 
 func free_look() -> bool:
-	return camera_mode != 0 or world.first_person_at(player.global_position)
+	return camera_mode != 0 or world.first_person_at(player.global_position) or world.shoulder_view_at(player.global_position)
 
 func _input(event: InputEvent) -> void:
 	if player.controls_locked() or player.ui_blocked or player.interacting(): return

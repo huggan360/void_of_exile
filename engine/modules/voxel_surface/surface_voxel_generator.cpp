@@ -231,7 +231,10 @@ int64_t SurfaceVoxelGenerator::fine_height(int64_t fx, int64_t fz) const {
 	const int64_t h11 = cell_height(ax + 1, az + 1);
 	const int64_t lo = MIN(MIN(h00, h10), MIN(h01, h11));
 	const int64_t hi = MAX(MAX(h00, h10), MAX(h01, h11));
-	if (hi - lo > 5) {
+	// SurfaceMap.SMOOTH: natural steep ground blends into a fine slope up to 8 m a step;
+	// built terraces, paths and real cliffs stay sheer.
+	const int smooth = cell_shape(ax, az) & cell_shape(ax + 1, az) & cell_shape(ax, az + 1) & cell_shape(ax + 1, az + 1) & 16;
+	if (hi - lo > 5 && !(smooth && hi - lo <= 32)) {
 		const double jx = tx + (hash01(fx, fz, 3) - 0.5) * 0.45;
 		const double jz = tz + (hash01(fx, fz, 4) - 0.5) * 0.45;
 		return jx >= 0.5 ? (jz >= 0.5 ? h11 : h10) : (jz >= 0.5 ? h01 : h00);
@@ -444,7 +447,17 @@ SurfaceVoxelGenerator::Result SurfaceVoxelGenerator::generate_block(VoxelQueryDa
 			if (featured) {
 				const int32_t *d = feature_detail(mx, mz);
 				if (d != nullptr) {
-					fill_feature(out, origin, lx, lz, d, deep);
+					if (d[3] < 0) {
+						// Carve-only (IslandGenerator._feature_detail): the fine column, then the spans.
+						fill_column(out, origin, lx, lz, fx, fz, mx, mz, deep);
+						const int segments = -1 - d[3];
+						for (int i = 0; i < segments; ++i) {
+							const int32_t *s = d + 4 + i * 3;
+							fill(out, origin, lx, lz, int64_t(s[0]) * FINE, int64_t(s[1]) * FINE, s[2]);
+						}
+					} else {
+						fill_feature(out, origin, lx, lz, d, deep);
+					}
 					fill_overlays(out, origin, lx, lz, fx, fz);
 					continue;
 				}

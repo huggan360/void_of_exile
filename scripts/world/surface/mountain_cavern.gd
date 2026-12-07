@@ -102,21 +102,8 @@ func _plan_bridges() -> void:
 	# Decks are prepared once per map. A second realm reuses the fine columns.
 	for route: Array in routes:
 		for i in route.size() - 1: _bridge_segment(route[i], route[i + 1])
-	# A short timber boardwalk follows the foothill from the stone stair road
-	# to each separate cave mouth. It rests on the ground outside the chamber.
-	for entry: Dictionary in entrances:
-		var previous := Vector3.ZERO
-		for k in 49:
-			var t := float(k) / 48.0
-			var angle := deg_to_rad(float(entry.approach_angle) + 24.0 * minf(t * 1.25, 1.0))
-			var reach := lerpf(486.0, 435.0, smoothstep(0.7, 1.0, t))
-			var p := Vector2.from_angle(angle) * reach
-			var at := Vector3(p.x, surface.ground_y(p.x, p.y) + 0.25, p.y)
-			var water := surface.cell_water(floori(p.x), floori(p.y)) / 4.0
-			if water > 0.0: at.y = maxf(at.y, water + 0.5)
-			if k == 48: at.y = float(entry.floor)
-			if k > 0: _bridge_segment(previous, at)
-			previous = at
+	# Outside, a baked gravel road leads along the foothill to each mouth
+	# (bake_surface.py mount_road); the timber starts inside the mouth.
 	for p in platforms: _platform(p, 5.2)
 	_platform(Vector3(0, DECK, 0), HUB_RADIUS)
 	var hub_exits: Array[Dictionary] = []
@@ -260,7 +247,11 @@ func ceiling_at(p: Vector2) -> float:
 		var tip := (Vector2(fine) + Vector2(SurfaceMap.hash01(fine.x, fine.y, 551), SurfaceMap.hash01(fine.x, fine.y, 553)) * 0.7 + Vector2(0.15, 0.15)) * 13.0
 		var reach := lerpf(2.0, 4.0, SurfaceMap.hash01(fine.x, fine.y, 555))
 		roof -= pow(maxf(0.0, 1.0 - p.distance_to(tip) / reach), 1.6) * lerpf(6.0, 18.0, SurfaceMap.hash01(fine.x, fine.y, 557))
-	return floorf(maxf(deck + 9.0, roof))
+	var top := floorf(maxf(deck + 9.0, roof))
+	# Never thinner than 4 m of rock under the ground above (rivers cut deep
+	# over the chamber's rim): no holes to fall through from the Surface.
+	if entry.is_empty(): top = minf(top, floorf(ground - 4.0))
+	return top
 
 
 func floor_at(p: Vector2) -> float:
@@ -335,6 +326,7 @@ func shape(x: int, z: int, col: Array) -> bool:
 	if open <= 0.0: return false
 	var floor_y := int(floor_at(p))
 	var ceiling := int(ceiling_at(p))
+	if ceiling <= floor_y + 1: return false  # the vault comes down to the floor: solid rock
 	if open < 1.0:
 		var span := float(ceiling - floor_y - 1)
 		var lo := floor_y + 1 + int(span * (0.5 - open * 0.5))

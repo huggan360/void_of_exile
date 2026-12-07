@@ -42,6 +42,7 @@ const CLIFF := 1
 const CLIFF_BASE := 2
 const VINES := 4
 const ROCKY := 8
+const SMOOTH := 16  # natural ground: steep steps up to 8 m blend into a fine slope (fine_height)
 
 static var _instance: SurfaceMap
 static var _lock := Mutex.new()
@@ -154,7 +155,8 @@ func fine_height(fx: int, fz: int) -> int:
 	var h11 := cell_height(ax + 1, az + 1)
 	var lo := mini(mini(h00, h10), mini(h01, h11))
 	var hi := maxi(maxi(h00, h10), maxi(h01, h11))
-	if hi - lo > 5:
+	var smooth := cell_shape(ax, az) & cell_shape(ax + 1, az) & cell_shape(ax, az + 1) & cell_shape(ax + 1, az + 1) & SMOOTH
+	if hi - lo > 5 and not (smooth != 0 and hi - lo <= 32):
 		# A stone wall: the nearest sample decides, its edge wobbling per voxel.
 		var jx := tx + (hash01(fx, fz, 3) - 0.5) * 0.45
 		var jz := tz + (hash01(fx, fz, 4) - 0.5) * 0.45
@@ -218,6 +220,60 @@ func _build_overlays() -> void:
 					var edge := wide and absi(w) >= ceili(half * FINE) - 1
 					_add_overlay(key, top - thick, top, Blocks.TIMBER if edge else block)
 					if deck: decks[key] = maxi(int(decks.get(key, -1)), top)
+	_stair_parapets()
+
+
+## Stone parapets along the open side of every mountain stairway, as voxels
+## that step with the stairs (each column stands on the ground under it): a
+## mortared stone body 0.75 m tall under an engraved capstone, a pier 1.25 m
+## tall every 3 m, footed into the ground. The cut wall is the other side's rail.
+func _stair_parapets() -> void:
+	for st: Dictionary in data.get("stairways", []):
+		var pts: Array = st.get("points", [])
+		if pts.size() < 3: continue
+		var half := float(st.get("half", 2.0))
+		var done := {}
+		var walked := 0.0
+		for i in pts.size() - 1:
+			var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+			var b := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+			var seg := a.distance_to(b)
+			if seg < 0.01: continue
+			var dir := (b - a) / seg
+			var normal := Vector2(-dir.y, dir.x)
+			var steps := ceili(seg * FINE * 2.0)
+			for k in steps:
+				var p := a + dir * (seg * k / steps)
+				var along := walked + seg * k / steps
+				var centre := fine_height(floori(p.x * FINE), floori(p.y * FINE))
+				for side: float in [-1.0, 1.0]:
+					var beyond := p + normal * side * (half + 2.0)
+					if fine_height(floori(beyond.x * FINE), floori(beyond.y * FINE)) > centre - 4: continue
+					var pier := fmod(along, 3.0) < 0.5
+					# The wall stands on the step beside it (so it steps cleanly with the
+					# treads) and its body runs down into the rock of the drop below.
+					var inner := p + normal * side * (half - 0.4)
+					var walk := fine_height(floori(inner.x * FINE), floori(inner.y * FINE))
+					var top := walk + (5 if pier else 3)
+					for w in 2:
+						var at := p + normal * side * (half + 0.125 + w * 0.25)
+						var key := Vector2i(floori(at.x * FINE), floori(at.y * FINE))
+						if done.has(key): continue
+						done[key] = true
+						var g := fine_height(key.x, key.y)
+						_add_overlay(key, maxi(mini(g, walk), walk - 16) - 2, top, SurfaceBlocks.STONE_WALL)
+						_add_overlay(key, top, top + 1, SurfaceBlocks.STONE_TILES)
+						_widen_tile(key, top + 1)
+			walked += seg
+
+
+## Lets the 4 m tile holding fine column `key` reach up to voxel `top`.
+func _widen_tile(key: Vector2i, top: int) -> void:
+	var tx := (key.x >> 4) + N / TILE / 2
+	var tz := (key.y >> 4) + N / TILE / 2
+	if tx < 0 or tz < 0 or tx >= N / TILE or tz >= N / TILE: return
+	var i := (tz * (N / TILE) + tx) * 4
+	tiles.encode_u16(i + 2, maxi(tiles.decode_u16(i + 2), top + 1))
 
 
 func _add_overlay(key: Vector2i, y0: int, y1: int, block: int) -> void:

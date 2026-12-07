@@ -164,7 +164,7 @@ func ground_y(x: float, z: float) -> float:
 	var mz := floori(z)
 	if _shape_grid.has(Vector2i(mx >> FEATURE_CELL_SHIFT, mz >> FEATURE_CELL_SHIFT)):
 		var d: Variant = _feature_detail(mx, mz)
-		if d != null: return float(d[0]) + 1.0
+		if d != null and int(d[1]) >= 0: return float(d[0]) + 1.0
 	return map.ground_y(x, z)
 
 
@@ -236,7 +236,11 @@ func _feature_detail(x: int, z: int) -> Variant:
 		if f.shape(x, z, col): shaped = true
 	if not shaped: return null
 	var layer: Array = _layer(map.cell_ground(x, z), base.y)
-	var out := [col[0], base.y, col[1] if col[1] >= 0 else layer[0], col[2] if col[2] >= 0 else layer[1]]
+	# A feature that only cuts spans out of the column (the Rootwell under the
+	# Mother Mount) keeps the fine 0.25 m ground above them: slot 1 (otherwise the
+	# biome id, read by nobody) is negative for such carve-only columns.
+	var carve_only: bool = int(col[0]) == base.x and int(col[1]) < 0 and int(col[2]) < 0
+	var out := [col[0], -1 - base.y if carve_only else base.y, col[1] if col[1] >= 0 else layer[0], col[2] if col[2] >= 0 else layer[1]]
 	out.append_array(col.slice(3))
 	return out
 
@@ -327,7 +331,9 @@ func native_config() -> Dictionary:
 					index.append(-1)
 					continue
 				index.append(values.size())
-				values.append_array([int(d[0]), int(d[2]), int(d[3]), (d.size() - 4) / 3])
+				# A negative segment count marks a carve-only column (see _feature_detail).
+				var count: int = (d.size() - 4) / 3
+				values.append_array([int(d[0]), int(d[2]), int(d[3]), -1 - count if int(d[1]) < 0 else count])
 				for i in range(4, d.size() - 2, 3):
 					values.append_array([int(d[i]), int(d[i + 1]), int(d[i + 2])])
 	return {
@@ -387,7 +393,12 @@ func _generate_block(out_buffer: VoxelBuffer, origin: Vector3i, lod: int) -> voi
 				if not cache.has(key): cache[key] = _feature_detail(mx, mz)
 				var d: Variant = cache[key]
 				if d != null:
-					_fill_feature(out_buffer, origin, lx, lz, d, deep)
+					if int(d[1]) < 0:  # carve-only: the fine column, then the feature's spans
+						_fill_column(out_buffer, origin, lx, lz, fx, fz, mx, mz, deep)
+						for i in range(4, d.size(), 3):
+							_fill(out_buffer, origin, lx, lz, int(d[i]) * FINE, int(d[i + 1]) * FINE, d[i + 2])
+					else:
+						_fill_feature(out_buffer, origin, lx, lz, d, deep)
 					_fill_overlays(out_buffer, origin, lx, lz, fx, fz)
 					continue
 			_fill_column(out_buffer, origin, lx, lz, fx, fz, mx, mz, deep)

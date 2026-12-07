@@ -543,10 +543,14 @@ func is_presentation_ready() -> bool:
 ## town your home.
 ## Inside a town's walk-in house or bar: the camera goes first person there.
 func first_person_at(position: Vector3) -> bool:
-	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(position): return true
 	for v in generator.villages:
 		if v.indoors(position): return true
 	return false
+
+
+## Inside the Rootwell the camera goes over the shoulder (the user's choice: not first person there).
+func shoulder_view_at(position: Vector3) -> bool:
+	return generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(position)
 
 
 ## A town smith close enough to work the forge for you (EconomyServer.dismantle).

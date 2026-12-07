@@ -12,16 +12,22 @@ in `realm/surface/`. Only where the wild packs live is rolled per realm.
 ### The Mother Mount (2026-12-07)
 
 The middle of the woods rises into the Mother Mount (`tools/surface/mother_mount.py`): wide grassy shelves on
-stone risers from its foot (560 m out) to a summit plateau at about 198 m. A cobbled road with stone sidewalks
-spirals up it (2 km at an 8% grade, `mount_road` in the baker), cutting the risers behind stone retaining
-walls; four terrace villages on the shelves (Rootstep, Lumenrise, Petalfall, Highbough) join it by spurs.
-Springs on the summit's rim feed rivers that fall down every riser as waterfalls. Its shelves grow cherry
-blossom (`IslandGenerator.MOUNT_TREES`). The capital, Hearthwick, stands on a level riverside site at (664, 600),
-connected to the foothill roads. Four cobblestone stairways climb along the first cliff face in two flights,
-with landings and stone parapets following their local bends. Above them, every higher wall has a stone flight
-at each stairway's bearing: cut into the wall and running along it, a landing halfway, each starting where the
-one below ended and switching back the other way, so the mountain can be climbed on foot without the spiral
-(the baker shifts a flight along its wall when it would meet the spiral road or a terrace village).
+stone risers from its foot (560 m out) to a summit plateau at about 198 m. No road climbs it (the user,
+2026-12-07): you climb on foot. Four cobblestone stairways climb along the first cliff face in two flights to a
+cobbled ring road on the first shelf. Above them every higher wall has a stone flight at each stairway's bearing,
+cut into the wall and running along it with a landing halfway, switching back the other way on each shelf and
+joined to the next by a gravel walk across the shelf; a little stone stair winds about 160 degrees round the
+summit cone in its wall, with a landing at each third and the Mother Tree's root arches over it. The baker
+slides a flight along its wall until it truly climbs, keeps it off rivers and terrace villages and never lets
+two stairways share a stretch of wall. The stairs' parapets are terrain voxels that step with them
+(`SurfaceMap._stair_parapets`: a mortared stone body under pale capstones, standing on the step beside it, a pier every 3 m, on the open
+side only; the cut wall is the other rail). Four terrace villages on the shelves (Rootstep, Lumenrise,
+Petalfall, Highbough) join the nearest flight on their shelf by gravel spurs. Springs on the summit's rim feed
+rivers that cascade straight down the mountain, falling over every riser as waterfalls, clear of the stairways
+and cave mouths; paths that meet them cross on bridges. Natural steep ground blends into fine 0.25 m slopes
+(`SurfaceMap.SMOOTH`, also in the C++ generator); built ground and real cliffs (over 8 m a step) stay sheer.
+Its shelves grow cherry blossom (`IslandGenerator.MOUNT_TREES`). The capital, Hearthwick, stands on a level
+riverside site at (664, 600), connected to the foothill roads.
 
 On the summit stand the Mother Tree and its temple:
 - `MotherTree` (scripts/world/mother_tree.gd): the tree in 1 m voxels (`tools/surface/make_mother_tree.py`,
@@ -38,7 +44,9 @@ On the summit stand the Mother Tree and its temple:
 
 `MountainCavern` carves a natural chamber beneath the mountain using the same column segments in the native
 and script generators. Its irregular vault slopes down towards rocky lake shores, with stalactites and
-massive stone pillars. Four mouths sit apart from the exterior stairways and connect by timber boardwalks.
+massive stone pillars. Four mouths sit apart from the exterior stairways; a baked gravel road leads along the foothill from each
+stairway to its mouth, and the timber starts inside. Its roof keeps at least 4 m of rock under the ground above.
+Inside, the camera goes over the shoulder (`IslandWorld.shoulder_view_at`).
 Suspended, gently sagging wooden bridges meet at a central hub 22 m above the underground lake. Rest platforms
 have perimeter guards and clear openings aligned with the bridge arms; decks and rails are collision voxels.
 

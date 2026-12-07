@@ -48,6 +48,12 @@ func first_person_at(_position: Vector3) -> bool:
 	return false
 
 
+## Places that force the over-the-shoulder camera over the selected one (the
+## Rootwell: overhead sees only its rock vault).
+func shoulder_view_at(_position: Vector3) -> bool:
+	return false
+
+
 ## Whether this spot is road or street (walking there is faster).
 func is_road(_pos: Vector3) -> bool:
 	return false

@@ -1,9 +1,9 @@
 class_name MountRoad
 extends Node3D
-## Dresses the Mother Mount's spiral road (surface.json roads, "mount": true):
-## iron lantern posts along both sides, a low stone parapet wherever the road
-## runs along a drop, and stone archways with banners where it leaves the woods
-## and where it reaches the summit. Clients only.
+## Dresses the Mother Mount's paths (surface.json roads, "mount": true, and its
+## stairways): iron lantern posts along the ring road with a low stone parapet
+## wherever it runs along a drop, lampposts at the stairs' feet and heads, banner
+## archways over the grand stairways and the summit stair. Clients only.
 
 const LANTERN_EVERY := 26.0
 const EDGE := 5.3          # centre to the outer edge of the sidewalk (mother_mount.py ROAD_HALF + WALK + a little)
@@ -29,8 +29,9 @@ func _ready() -> void:
 		_stairway(st)
 
 
-## A grand stone stairway up the first wall: low walls stepping up both sides,
-## lampposts at its foot and head, a banner archway at its foot.
+## A stone stairway: its parapets are terrain voxels (SurfaceMap._stair_parapets);
+## here lampposts at its foot and head, and a banner archway over the foot of
+## the grand stairways up the first wall and of the summit stair.
 func _stairway(st: Dictionary) -> void:
 	var pts: Array[Vector2] = []
 	for p: Array in st.points: pts.append(Vector2(float(p[0]), float(p[1])))
@@ -38,31 +39,28 @@ func _stairway(st: Dictionary) -> void:
 	var edge := float(st.half) + 0.55
 	var foot_dir := (pts[1] - pts[0]).normalized()
 	var head_dir := (pts[-1] - pts[-2]).normalized()
-	for k in 2:
-		var sgn := 1.0 if k == 0 else -1.0
-		var prev := Vector3.INF
-		for i in range(0, pts.size(), 2):
-			var tangent := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-			var normal := Vector2(-tangent.y, tangent.x)
-			var at := pts[i] + normal * sgn * edge
-			var here := Vector3(at.x, world.ground_height(pts[i].x, pts[i].y) - 0.05, at.y)
-			if prev.is_finite(): WorldProps.wall(self, prev, here, 0.85, 0.6)
-			prev = here
+	var map: SurfaceMap = world.generator.map
 	for end in [[pts[0], foot_dir], [pts[-1], -head_dir]]:
 		var foot: Vector2 = end[0]
 		var face: Vector2 = end[1]
 		var normal := Vector2(-face.y, face.x)
 		for k in 2:
 			var sgn := 1.0 if k == 0 else -1.0
-			var at := foot + normal * sgn * (edge + 1.2) - face * 1.5
+			var at := foot + normal * sgn * (edge + 0.9) - face * 0.5
+			var ground: float = world.ground_height(at.x, at.y)
+			# Not in water, not hanging over a drop beside the stair.
+			if map.cell_water(floori(at.x), floori(at.y)) / 4.0 > ground: continue
+			if absf(ground - world.ground_height(foot.x, foot.y)) > 1.0: continue
 			var post := WorldProps.lantern_post(4.2, true)
 			post.position = Vector3(at.x, WorldProps.ground_under(world, at.x, at.y, 0.5), at.y)
 			var inward := -normal * sgn
 			post.rotation.y = atan2(inward.x, inward.y)
 			add_child(post)
-	var arch := WorldProps.archway(float(st.half) * 2.0 + 0.6, 7.0)
-	var at0 := pts[0] - foot_dir * 2.0
-	arch.position = Vector3(at0.x, WorldProps.ground_under(world, at0.x, at0.y, 4.0), at0.y)
+	if st.has("tier"): return
+	# The archway spans the first step, its piers just outside the parapets.
+	var arch := WorldProps.archway(float(st.half) * 2.0 + 1.2, 7.0)
+	var at0 := pts[0] + foot_dir * 0.5
+	arch.position = Vector3(at0.x, world.ground_height(at0.x, at0.y), at0.y)
 	arch.rotation.y = atan2(foot_dir.x, foot_dir.y)
 	add_child(arch)
 
@@ -86,6 +84,7 @@ func _dress(raw: Array, arches := true, edge_distance := EDGE) -> void:
 			walked = 0.0
 			side = -side
 			var at := pts[i] + normal * side * edge_distance
+			if world.generator.map.cell_water(floori(at.x), floori(at.y)) / 4.0 > world.ground_height(at.x, at.y): continue
 			var post := WorldProps.lantern_post(4.2, true)
 			post.position = Vector3(at.x, WorldProps.ground_under(world, at.x, at.y, 0.4), at.y)
 			# The arm reaches over the road (+Z towards the centre line).
