@@ -298,6 +298,7 @@ static func burst(parent: Node, pos: Vector3, a: Color, b: Color, p_element: int
 	fx.size = p_size
 	parent.add_child(fx)
 	fx.global_position = pos
+	SpaceWarp.shockwave(parent, pos, p_size * 4.5, 0.35, false, 0.3)  # the hit bends the air
 	var flash := fx._billboard(p_size * 6.0, b, 5.0)
 	var ring_mat := ShaderMaterial.new()
 	ring_mat.shader = SHOCKWAVE

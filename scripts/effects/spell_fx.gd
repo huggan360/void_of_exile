@@ -350,6 +350,7 @@ static func cast(parent: Node, pos: Vector3, spell: Item) -> void:
 	var s := style(spell)
 	flash(parent, pos + Vector3.UP * 0.9, s.accent, 1.6 if s.heavy else 1.1)
 	_ring_puff(parent, Transform3D(Basis(), pos + Vector3.UP * 0.9), 0.6, s, 0.5, 6.0)
+	SpaceWarp.shockwave(parent, pos + Vector3.UP * 0.9, 1.6 if s.heavy else 1.2, 0.4, false, 0.35)
 	if spell.is_special():
 		BattleFX.charge(parent, pos + Vector3.UP * 0.6, spell.shield_arcs, str(ward(spell).family), 0.65)
 
@@ -361,6 +362,7 @@ static func ring_burst(parent: Node, xform: Transform3D, radius: float, spell: I
 		return
 	var s := style(spell)
 	_ring_puff(parent, Transform3D(xform.basis, xform.origin + xform.basis.y * 0.9), radius, s, 1.0 + radius * 0.15, 10.0 if s.heavy else 7.0)
+	SpaceWarp.shockwave(parent, xform.origin + xform.basis.y * 0.08, radius * 1.15, 0.45, true, 0.45)
 
 
 static func _ring_puff(parent: Node, xform: Transform3D, radius: float, s: Dictionary, density: float, push: float) -> void:

@@ -121,6 +121,7 @@ static func explode(parent: Node, pos: Vector3, radius := 1.5, p_palette := "fir
 	fx.size = radius
 	parent.add_child(fx)
 	fx.global_position = pos
+	SpaceWarp.shockwave(parent, pos, radius * 1.6, 0.45, false, 0.4)  # the blast bends the air
 	var ball := fx._ball(radius * 0.5, 1.6)
 	var tween := fx.create_tween().set_parallel()
 	tween.tween_property(ball, "scale", Vector3.ONE * 2.6, 0.55).from(Vector3.ONE * 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

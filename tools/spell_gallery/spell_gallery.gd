@@ -283,7 +283,7 @@ func _spell_modes() -> void:
 				var ring := MagicRing.cast(stage, character.global_position, spell, i * 0.18)
 				ring.visual_only = true
 			await wait(2.2))
-	add_mode("PLASMA BEAM", "Move the mouse to steer. Arc Spindle: 9 m reach, 3 MP per tick in combat. Dummies show the impact cadence.", func(stage: Node3D, g: int) -> void:
+	add_mode("PLASMA BEAM", "Move the mouse to steer. A beam of magic fire out of the hand, swing arcs winding round it, embers, and space bending at the hand (a swirling lens and shockwaves). Arc Spindle: 9 m reach, 3 MP per tick.", func(stage: Node3D, g: int) -> void:
 		var beam := MagicBeam.new()
 		stage.add_child(beam)
 		beam.configure(Color(0.12, 0.65, 1.0), 0.65)
@@ -628,7 +628,7 @@ func _battle_modes() -> void:
 			warning.queue_free()
 			HazardLook.blast(stage, Vector3(0, 0.06, -4.5), 3.0, Color("b975ff"))
 			await wait(1.2))
-	add_mode("BOSS PLASMA LANES", "The existing lane warnings fire improved beams: the downloaded Godot beam, with a noise mantle, pulsing core and flared emitters.", func(stage: Node3D, g: int) -> void:
+	add_mode("BOSS PLASMA LANES", "The lane warnings fire the same magic-fire beam as the spells, in the boss's colour, bending space where it starts.", func(stage: Node3D, g: int) -> void:
 		while live(g):
 			var lane := HazardLook.lane(1.8, 15.0, Color("7eabff"))
 			stage.add_child(lane)

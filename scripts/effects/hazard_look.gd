@@ -225,6 +225,9 @@ func _blast(radius: float, shards: bool) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position.y = 0.07
 	add_child(ring)
+	# ...and the air itself bends: a ring of warped light along the floor, a smaller one in the air.
+	SpaceWarp.shockwave(self, global_position + Vector3.UP * 0.08, radius * 1.35, 0.5, true, 0.55)
+	SpaceWarp.shockwave(self, global_position + Vector3.UP * 1.0, radius * 0.9, 0.4, false, 0.35)
 	var sparks := _sparks(clampi(int(radius * (16.0 if shards else 10.0)), 16, 72), 0.8, shards)
 	(sparks.process_material as ParticleProcessMaterial).emission_sphere_radius = radius * 0.7
 	sparks.emitting = true

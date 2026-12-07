@@ -102,6 +102,8 @@ static func erupt(parent: Node3D, pos: Vector3, radius: float, color: Color, sty
 		node.set("one_shot", true)
 		node.call("play")
 		node.get_tree().create_timer(2.5).timeout.connect(node.queue_free)
+		SpaceWarp.shockwave(parent, pos + Vector3.UP * 0.08, radius * 1.4, 0.5, true, 0.55)
+		SpaceWarp.shockwave(parent, pos + Vector3.UP * 1.0, radius, 0.4, false, 0.4)
 	elif style == "digital":
 		var node := digital_core(parent, color, minf(radius * 0.4, 1.0))
 		if node == null: return
