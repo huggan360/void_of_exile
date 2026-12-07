@@ -345,6 +345,9 @@ func _apply_night_sky(c: BiomeDef) -> void:
 		if _world_sky == null:
 			_world_sky = ShaderMaterial.new()
 			_world_sky.shader = preload("res://shaders/world_sky.gdshader")
+			SkyPlanets.apply(_world_sky)
+			# The sky changes a little every quarter second: spread its lighting update over frames.
+			if _sky: _sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		if _sky and _sky.sky_material != _world_sky: _sky.sky_material = _world_sky
 		var t := DayNight.time()
 		_world_sky.set_shader_parameter("top_color", c.sky_top_color)
@@ -356,6 +359,8 @@ func _apply_night_sky(c: BiomeDef) -> void:
 		# Where the sun meets the horizon: along the sun's own bearing.
 		var yaw := deg_to_rad(_current.sun_yaw)
 		_world_sky.set_shader_parameter("glow_dir", Vector3(sin(yaw), 0.0, cos(yaw)))
+		_world_sky.set_shader_parameter("sun_dir", SkyPlanets.sun_direction(_current.sun_yaw))
+		_world_sky.set_shader_parameter("clock", Time.get_ticks_msec() / 1000.0)
 		return
 	var night := _target != null and _target.night_sky
 	if night and _night_mat == null:
