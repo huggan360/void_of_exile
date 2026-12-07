@@ -66,22 +66,23 @@ class Prefab:
 
 	## A coarse copy for distant trees: voxels twice as big (2 x 2 x 2 merged),
 	## one mesh with the glow voxels in their colour. Draw it at voxel_size * 2.
-	func lod_mesh_for(biome: BiomeDef) -> Mesh:
-		if _lods.has(biome.id): return _lods[biome.id]
+	func lod_mesh_for(biome: BiomeDef, factor := 2) -> Mesh:
+		var key := Vector2i(biome.id, factor)
+		if _lods.has(key): return _lods[key]
 		var palette: VoxelColorPalette = _palette.duplicate()
 		for slot in range(1, biome.obstacle_colors.size()):
 			palette.set_color(slot, biome.obstacle_colors[slot])
 		var source := DIR + prefab_name + ".vox"
 		var colors := str(biome.id)+":"+str(Array(biome.obstacle_colors).map(func(c: Color) -> String: return c.to_html()))
-		_lods[biome.id] = VoxModel.cached("%s|lod|%s" % [source, colors], source, func() -> Mesh: return VoxModel.mesh_from_buffer(_coarse(), palette))
-		return _lods[biome.id]
+		_lods[key] = VoxModel.cached("%s|lod%d|%s" % [source, factor, colors], source, func() -> Mesh: return VoxModel.mesh_from_buffer(_coarse(factor), palette))
+		return _lods[key]
 
-	func _coarse() -> VoxelBuffer:
-		var half := Vector3i((size.x + 1) / 2, (size.y + 1) / 2, (size.z + 1) / 2)
+	func _coarse(factor := 2) -> VoxelBuffer:
+		var half := Vector3i((size.x + factor - 1) / factor, (size.y + factor - 1) / factor, (size.z + factor - 1) / factor)
 		var out := VoxelBuffer.new()
 		out.create(half.x, half.y, half.z)
 		for i in voxel_positions.size():
-			var v := Vector3i(((voxel_positions[i] - mesh_offset()) / voxel_size).floor()) / 2
+			var v := Vector3i(((voxel_positions[i] - mesh_offset()) / voxel_size).floor()) / factor
 			if out.get_voxel(v.x, v.y, v.z, VoxelBuffer.CHANNEL_COLOR) == 0:
 				out.set_voxel(voxel_slots[i], v.x, v.y, v.z, VoxelBuffer.CHANNEL_COLOR)
 		return out

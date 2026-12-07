@@ -30,7 +30,10 @@ var generator: IslandGenerator
 var surface_ships: SurfaceShipWorld
 var launchpad: SurfaceLaunchpad
 var far_terrain: FarTerrain
+var mid_terrain: MidTerrain
 var town_dressing: TownDressing
+var river_walk: RiverWalk
+var cavern_hub: CavernHub
 var _record: Dictionary
 var _destroyed := {}  # obstacle id -> true
 var _portal_pos := Vector3.ZERO
@@ -208,7 +211,7 @@ func _ready() -> void:
 	var r := half_extent * IslandGenerator.FINE
 	var sources: Array = generator.map.sources + ["res://scripts/world/realm_feature.gd", "res://scripts/world/surface/surface_map.gd",
 		"res://scripts/world/surface/surface_blocks.gd", "res://scripts/world/stronghold_feature.gd",
-		"res://scripts/world/island_generator.gd"]
+		"res://scripts/world/island_generator.gd", "res://scripts/world/surface/mountain_cavern.gd"]
 	# The C++ generator makes terrain as fast as the disk cache gives it back,
 	# so it needs none (and the GDScript one's old cache files go).
 	var voxels := generator.terrain_generator()
@@ -234,6 +237,10 @@ func _ready() -> void:
 		# The far view: the whole world as one coarse mesh beyond the loaded voxels.
 		far_terrain = FarTerrain.build(self)
 		add_child(far_terrain)
+		# Between the real voxels and the far view: coarser voxel columns (MidTerrain).
+		mid_terrain = MidTerrain.create(self)
+		add_child(mid_terrain)
+		mid_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 		far_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 		for light: Dictionary in generator.map.data.get("lights", []):
 			var lamp := _add_light(Vector3(light.x, light.y, light.z), Color(light.color[0], light.color[1], light.color[2]),
@@ -287,6 +294,11 @@ func _ready() -> void:
 		town_dressing = TownDressing.create(self)
 		add_child(town_dressing)
 		add_child(TownDressing.road_signs(self))
+		river_walk = RiverWalk.create(self)
+		add_child(river_walk)
+		if generator.mountain_cavern != null:
+			cavern_hub = CavernHub.create(self, generator.mountain_cavern)
+			add_child(cavern_hub)
 
 
 ## The Skyward Launch Pad's centre on its paving (the "launchpad" landmark),
@@ -390,12 +402,27 @@ func launchpad_arrival() -> Vector3:
 ## Builds chunks near `pos` and frees far ones. Call every frame.
 func update_streaming(pos: Vector3, build_all_now := false) -> void:
 	if SpaceLayout.pocket_at(pos)>=0: pos = launchpad_center()
+	var cave := generator.mountain_cavern
+	var inside_cave := cave != null and cave.contains_actor(pos)
+	var deep_cave := inside_cave and cave.deep_inside(pos)
+	if cavern_hub != null: cavern_hub.visible = inside_cave or Vector2(pos.x, pos.z).length() < 470.0
+	if far_terrain != null: far_terrain.visible = not deep_cave
+	if mid_terrain != null: mid_terrain.visible = not deep_cave
+	var mother := get_node_or_null("MotherTree") as Node3D
+	if mother != null: mother.visible = not deep_cave
+	var mount := get_node_or_null("MountRoad") as Node3D
+	if mount != null: mount.visible = not deep_cave
 	var center := _chunk_of(pos)
 	# The View distance setting trims the client's ring (the server keeps LOAD_RADIUS).
 	var radius := mini(LOAD_RADIUS, ceili(LOAD_RADIUS * GraphicsSettings.view_scale()))
 	if town_dressing != null: town_dressing.update(pos, get_process_delta_time())
-	if far_terrain != null and not is_equal_approx(far_terrain.near_radius, 128.0 * GraphicsSettings.view_scale()):
-		far_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
+	if river_walk != null: river_walk.update(pos, get_process_delta_time())
+	if mid_terrain != null:
+		far_terrain.set_view_origin(pos)
+		if not is_equal_approx(mid_terrain.near_radius, 128.0 * GraphicsSettings.view_scale()):
+			mid_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
+			far_terrain.set_near_radius(mid_terrain.near_radius)
+		if not deep_cave: mid_terrain.update(pos, get_process_delta_time())
 	if center != _center_chunk:
 		_center_chunk = center
 		if not server_build and not Net.is_server(): _start_town_navigation(pos)
@@ -516,6 +543,7 @@ func is_presentation_ready() -> bool:
 ## town your home.
 ## Inside a town's walk-in house or bar: the camera goes first person there.
 func first_person_at(position: Vector3) -> bool:
+	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(position): return true
 	for v in generator.villages:
 		if v.indoors(position): return true
 	return false
@@ -611,11 +639,21 @@ func home_point(village: String) -> Vector3:
 
 
 func is_road(pos: Vector3) -> bool:
+	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(pos): return true
 	return generator.is_road(floori(pos.x), floori(pos.z))
+
+
+## The same X/Z has an outdoor surface and an underground road. Actors use
+## their current height to choose, so fall recovery and aiming stay in the cavern.
+func walking_height(pos: Vector3) -> float:
+	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(pos):
+		return generator.mountain_cavern.walking_height(pos)
+	return ground_height(pos.x, pos.z)
 
 
 func biome_at(pos: Vector3) -> BiomeDef:
 	if SpaceLayout.pocket_at(pos)>=0 and is_instance_valid(surface_ships): return surface_ships.biome_at(pos)
+	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(pos): return generator.mountain_cavern.biome()
 	return Biomes.get_biome(generator.column(floori(pos.x), floori(pos.z)).y)
 
 

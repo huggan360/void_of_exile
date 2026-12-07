@@ -197,6 +197,12 @@ def downsample(g, k):
     pad[:g.c.shape[0], :g.c.shape[1], :g.c.shape[2]] = g.c
     blocks = pad.reshape(sx, k, sy, k, sz, k).transpose(0, 2, 4, 1, 3, 5).reshape(sx, sy, sz, k ** 3)
     f.c = blocks.max(axis=-1)  # any solid voxel makes the coarse one (its brightest colour index)
+    for field in ("crown", "glow"):
+        mask = np.zeros(pad.shape, bool)
+        mask[:g.c.shape[0], :g.c.shape[1], :g.c.shape[2]] = getattr(g, field)
+        cells = mask.reshape(sx, k, sy, k, sz, k).transpose(0, 2, 4, 1, 3, 5).reshape(sx, sy, sz, k ** 3)
+        # A rare blossom must not turn a whole coarse canopy block into a lamp.
+        setattr(f, field, cells.mean(axis=-1) > (0.25 if field == "glow" else 0.0))
     return f
 
 
@@ -287,9 +293,11 @@ def main():
     base += write_vox(os.path.join(dest, "tree_crown.vox"), g, "crown")
     glow = write_vox(os.path.join(dest, "tree_glow.vox"), g, "glow")
     far = downsample(g, 2)
-    write_vox(os.path.join(dest, "tree_far.vox"), far, "all")
+    for part, suffix in (("wood", ""), ("crown", "_crown"), ("glow", "_glow")):
+        write_vox(os.path.join(dest, "tree_far%s.vox" % suffix), far, part)
     farther = downsample(g, 4)
-    write_vox(os.path.join(dest, "tree_far4.vox"), farther, "all")
+    for part, suffix in (("wood", ""), ("crown", "_crown"), ("glow", "_glow")):
+        write_vox(os.path.join(dest, "tree_far4%s.vox" % suffix), farther, part)
     frames["tree_far4"] = {"lo": farther.lo.tolist(), "voxel": farther.v}
     frames["tree"] = {"lo": g.lo.tolist(), "voxel": g.v}
     frames["tree_far"] = {"lo": far.lo.tolist(), "voxel": far.v}

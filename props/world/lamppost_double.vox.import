@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b66wrf5hrbfe1"
+path="res://.godot/imported/lamppost_double.vox-4490f7389fff2f48b92660cd68dcbc6e.tscn"
+
+[deps]
+
+source_file="res://props/world/lamppost_double.vox"
+dest_files=["res://.godot/imported/lamppost_double.vox-4490f7389fff2f48b92660cd68dcbc6e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

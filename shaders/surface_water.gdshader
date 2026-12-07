@@ -19,6 +19,8 @@ uniform float bank_foam = 0.1;    // meters of water depth where the thin bank l
 uniform bool use_flow = true;
 uniform vec2 wind = vec2(0.22, 0.1);
 uniform float scale = 0.18;       // ripple tiles per meter
+uniform float lod_near_radius = 0.0;
+uniform vec2 lod_origin = vec2(0.0);
 uniform sampler2D normal_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_b : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
@@ -46,6 +48,7 @@ float depth_behind(vec2 uv, vec3 vertex, mat4 inv_projection) {
 }
 
 void fragment() {
+	if (lod_near_radius > 0.0 && length(world.xz - lod_origin) < lod_near_radius * 0.82) { discard; }
 	// Running and still water blend smoothly (no line where the current ends).
 	float k = smoothstep(0.02, 0.3, length(flow) * (0.4 + speed));
 	vec2 dir = mix(wind, length(flow) > 0.001 ? normalize(flow) : wind, k);

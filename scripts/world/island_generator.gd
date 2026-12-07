@@ -102,9 +102,11 @@ var strongholds: Array[StrongholdFeature] = []
 var _lamps: Array[Dictionary] = []
 var _lamp_grid := {}  # Vector2i (8 x 8 m cell) -> Array[Vector3], to keep obstacles away
 var _deep := {}  # biome id -> deep rock block
+var mountain_cavern: MountainCavern
 ## The great peak above Snowbell (the winter campaign climbs it).
 var _mountain_center := Vector2.ZERO
 var _mountain_radius := 90.0
+var _stair_clearance := {}  # 16 m cell -> nearby stair segments with walking heights
 
 
 ## layout: unused (the Surface is baked); kept for the world loader's call.
@@ -122,7 +124,10 @@ func _init(p_seed: int, _layout := {}) -> void:
 		Biomes.SHATTERPEAKS: SurfaceBlocks.STRATA_SLATE, Biomes.GOLDSTEPPE: SurfaceBlocks.STRATA_SAND,
 		Biomes.PALE_RUINS: SurfaceBlocks.STRATA_MARBLE}
 	_plan_from_map()
+	_index_stair_clearance()
 	_plan_features()
+	mountain_cavern = MountainCavern.plan(map)
+	if mountain_cavern != null: _add_feature(mountain_cavern)
 	for f in features:
 		if f.type == "lord_den": _dens.append(f)
 	_plan_lamps()
@@ -175,7 +180,7 @@ func top_of(x: int, z: int) -> Vector2i:
 	var h: int = d[0]
 	var block: int = d[2]
 	for i in range(4, d.size(), 3):
-		if d[i + 1] - 1 >= h:
+		if d[i + 2] != 0 and d[i + 1] - 1 >= h:
 			h = d[i + 1] - 1
 			block = d[i + 2]
 	return Vector2i(h, block)
@@ -578,6 +583,7 @@ func _add_feature(f: RealmFeature) -> void:
 	features.append(f)
 	for cz in range(f.bounds.position.y >> FEATURE_CELL_SHIFT, (f.bounds.end.y >> FEATURE_CELL_SHIFT) + 1):
 		for cx in range(f.bounds.position.x >> FEATURE_CELL_SHIFT, (f.bounds.end.x >> FEATURE_CELL_SHIFT) + 1):
+			if f is MountainCavern and not (f as MountainCavern).intersects_cell(cx, cz): continue
 			var key := Vector2i(cx, cz)
 			if not _feature_grid.has(key):
 				_feature_grid[key] = []
@@ -726,7 +732,7 @@ func _obstacle_in_cell(cx: int, cz: int) -> Dictionary:
 	for offset in [Vector2i.ZERO, Vector2i(-half, -half), Vector2i(half, -half), Vector2i(-half, half), Vector2i(half, half)]:
 		var ox: int = x + offset.x
 		var oz: int = z + offset.y
-		if map.cell_flags(ox, oz) & BUSY or map.cell_water(ox, oz) > 0 or feature_at(ox, oz) != null or _near_den(Vector3(ox, 0, oz), 2.0):
+		if map.cell_flags(ox, oz) & BUSY or map.cell_ground(ox, oz) in [SurfaceMap.Mat.SIDEWALK, SurfaceMap.Mat.STONE_TILES] or map.cell_water(ox, oz) > 0 or feature_at(ox, oz) != null or _near_den(Vector3(ox, 0, oz), 2.0):
 			return {}
 		var h := map.cell_height(ox, oz) / float(FINE)
 		lowest = minf(lowest, h)
@@ -789,7 +795,7 @@ func tree_sites(area: Rect2i, keep_clear: Array[Vector3], keep_clear_radius: flo
 			var density: float = map.cell_flora(x, z) * TREE_DENSITY.get(map.cell_biome(x, z), 1.0)
 			if _hash(cx, cz, 63) >= density * 0.62:
 				continue
-			if map.cell_flags(x, z) & KEEP_OPEN or map.cell_water(x, z) > 0 or map.cell_shape(x, z) & SurfaceMap.CLIFF:
+			if map.cell_flags(x, z) & KEEP_OPEN or map.cell_ground(x, z) in [SurfaceMap.Mat.SIDEWALK, SurfaceMap.Mat.STONE_TILES] or map.cell_water(x, z) > 0 or map.cell_shape(x, z) & SurfaceMap.CLIFF:
 				continue
 			var b := map.cell_biome(x, z)
 			var groups: Array = TREES.get(b, [])
@@ -803,16 +809,61 @@ func tree_sites(area: Rect2i, keep_clear: Array[Vector3], keep_clear_radius: flo
 				choice = MOUNT_TREES  # cherry blossom up the Mother Mount
 			var prefab := _pick(choice, _hash(cx, cz, 64))
 			var pos := Vector3(fx, map.ground_y(fx, fz) - 0.1, fz)
+			var scale := 0.8 + _hash(cx, cz, 66) * 0.45
 			if pos.y < SEA_LEVEL + 0.6:
 				continue
+			if not _tree_clears_stairs(pos, prefab, scale): continue
 			var blocked := false
 			for p in keep_clear:
 				blocked = blocked or Vector2(p.x - pos.x, p.z - pos.z).length() < keep_clear_radius
 			if blocked or feature_at(x, z) != null or _near_den(pos, 5.0) or _near_lamp(pos, 2.0) or _near_obstacle(pos, rocks):
 				continue
 			sites.append({prefab = prefab, pos = pos, yaw = _hash(cx, cz, 65) * TAU,
-				scale = 0.8 + _hash(cx, cz, 66) * 0.45, biome = b})
+				scale = scale, biome = b})
 	return sites
+
+
+## Reserve the full canopy around stairs, including trees rooted below them.
+## Both near trees and distant forest use tree_sites, so the clearing agrees.
+func _index_stair_clearance() -> void:
+	for stair: Dictionary in map.data.get("stairways", []):
+		var points: Array = stair.points
+		for i in range(0, points.size() - 1, 4):
+			var j := mini(i + 4, points.size() - 1)
+			var a := Vector2(float(points[i][0]), float(points[i][1]))
+			var b := Vector2(float(points[j][0]), float(points[j][1]))
+			var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(24.0)
+			var segment := {a = a, b = b, ay = map.ground_y(a.x, a.y), by = map.ground_y(b.x, b.y), half = float(stair.half)}
+			for z in range(floori(bounds.position.y / 16.0), floori(bounds.end.y / 16.0) + 1):
+				for x in range(floori(bounds.position.x / 16.0), floori(bounds.end.x / 16.0) + 1):
+					var key := Vector2i(x, z)
+					if not _stair_clearance.has(key): _stair_clearance[key] = []
+					_stair_clearance[key].append(segment)
+
+
+func stair_walking_area(at: Vector2) -> bool:
+	var key := Vector2i(floori(at.x / 16.0), floori(at.y / 16.0))
+	for segment: Dictionary in _stair_clearance.get(key, []):
+		var nearest := Geometry2D.get_closest_point_to_segment(at, segment.a, segment.b)
+		if at.distance_to(nearest) < float(segment.half) + 0.6: return true
+	return false
+
+
+func _tree_clears_stairs(pos: Vector3, name: String, scale: float) -> bool:
+	var key := Vector2i(floori(pos.x / 16.0), floori(pos.z / 16.0))
+	if not _stair_clearance.has(key): return true
+	var prefab := ObstacleLibrary.get_prefab(name)
+	var radius := prefab.footprint.length() * scale * 0.5 + 0.75
+	var at := Vector2(pos.x, pos.z)
+	for segment: Dictionary in _stair_clearance[key]:
+		var a: Vector2 = segment.a
+		var b: Vector2 = segment.b
+		var nearest := Geometry2D.get_closest_point_to_segment(at, a, b)
+		if at.distance_to(nearest) > float(segment.half) + radius: continue
+		var u := a.distance_to(nearest) / maxf(a.distance_to(b), 0.01)
+		var height := lerpf(float(segment.ay), float(segment.by), u)
+		if pos.y < height + 3.0 and pos.y + prefab.height * scale > height - 0.5: return false
+	return true
 
 
 ## 0..1 slowly varying across the land: which kind of wood grows here.

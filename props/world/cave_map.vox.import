@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://kir6n1n4cc5d"
+path="res://.godot/imported/cave_map.vox-163035a25397488a10bc72703da79f24.tscn"
+
+[deps]
+
+source_file="res://props/world/cave_map.vox"
+dest_files=["res://.godot/imported/cave_map.vox-163035a25397488a10bc72703da79f24.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

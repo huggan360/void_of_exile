@@ -57,9 +57,9 @@ func _ready() -> void:
 			lit.set_shader_parameter("glow_strength", 0.32)
 			crown.material_override = lit
 		_voxels("tree_glow.vox", frames.tree, 0.0, FAR, true)
-		_voxels("tree_far.vox", frames.tree_far, FAR - 8.0, FARTHER, false)
+		_far_voxels("tree_far", frames.tree_far, FAR, FARTHER)
 		if frames.has("tree_far4"):
-			_voxels("tree_far4.vox", frames.tree_far4, FARTHER - 20.0, 0.0, false)
+			_far_voxels("tree_far4", frames.tree_far4, FARTHER, 0.0)
 		var arches: Array = frames.get("arches", [])
 		for i in arches.size():
 			var a: Dictionary = arches[i]
@@ -75,6 +75,17 @@ func _ready() -> void:
 		add_child(temple)
 
 
+func _far_voxels(model: String, frame: Dictionary, begin: float, end: float) -> void:
+	_voxels(model + ".vox", frame, begin, end, false)
+	if FileAccess.file_exists(DIR + model + "_crown.vox"):
+		var crown := _voxels(model + "_crown.vox", frame, begin, end, false)
+		if crown != null:
+			var lit := VoxModel.material().duplicate() as ShaderMaterial
+			lit.set_shader_parameter("glow_strength", 0.32)
+			crown.material_override = lit
+		_voxels(model + "_glow.vox", frame, begin, end, true)
+
+
 ## One baked voxel model at its frame (lo: metres of voxel 0,0,0 from the anchor).
 func _voxels(file: String, frame: Dictionary, begin: float, end: float, glow: bool, anchor := Vector3.ZERO) -> MeshInstance3D:
 	var mesh := VoxModel.load_mesh(DIR + file)
@@ -85,7 +96,7 @@ func _voxels(file: String, frame: Dictionary, begin: float, end: float, glow: bo
 	var v := float(frame.voxel)
 	var lo: Array = frame.lo
 	mi.scale = Vector3.ONE * v
-	mi.position = anchor + Vector3(float(lo[0]), float(lo[1]), float(lo[2]))
+	mi.position = anchor + Vector3(float(lo[0]), float(lo[1]), float(lo[2])) - Vector3.ONE * v
 	mi.visibility_range_begin = begin
 	mi.visibility_range_end = end
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if glow else GeometryInstance3D.SHADOW_CASTING_SETTING_ON

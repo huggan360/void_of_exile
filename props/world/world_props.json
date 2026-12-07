@@ -1,0 +1,147 @@
+{
+ "lamppost": {
+  "lo": [
+   -0.375,
+   -1.0,
+   -0.375
+  ],
+  "voxel": 0.0625,
+  "has_glow": true,
+  "lights": [
+   [
+    0.0,
+    3.8125,
+    1.0
+   ]
+  ]
+ },
+ "lamppost_cool": {
+  "lo": [
+   -0.375,
+   -1.0,
+   -0.375
+  ],
+  "voxel": 0.0625,
+  "has_glow": true,
+  "lights": [
+   [
+    0.0,
+    3.8125,
+    1.0
+   ]
+  ]
+ },
+ "lamppost_double": {
+  "lo": [
+   -0.375,
+   -1.0,
+   -1.3125
+  ],
+  "voxel": 0.0625,
+  "has_glow": true,
+  "lights": [
+   [
+    0.0,
+    3.8125,
+    1.0
+   ],
+   [
+    0.0,
+    3.8125,
+    -1.0
+   ]
+  ]
+ },
+ "lantern": {
+  "lo": [
+   -0.3125,
+   -0.0625,
+   -0.3125
+  ],
+  "voxel": 0.0625,
+  "has_glow": true,
+  "lights": [
+   [
+    0.0,
+    0.4375,
+    0.0
+   ]
+  ]
+ },
+ "cave_map": {
+  "lo": [
+   -1.5,
+   0.0,
+   -0.8125
+  ],
+  "voxel": 0.0625,
+  "has_glow": false,
+  "collision_center": [
+   0,
+   0.65,
+   0
+  ],
+  "collision_size": [
+   3,
+   1.3,
+   1.65
+  ]
+ },
+ "cave_supplies": {
+  "lo": [
+   -1.4375,
+   0.0,
+   -0.9375
+  ],
+  "voxel": 0.0625,
+  "has_glow": false,
+  "collision_center": [
+   0,
+   1.2,
+   0.3
+  ],
+  "collision_size": [
+   3,
+   2.4,
+   2.6
+  ]
+ },
+ "cave_tea": {
+  "lo": [
+   -1.125,
+   0.0,
+   -0.6875
+  ],
+  "voxel": 0.0625,
+  "has_glow": false,
+  "collision_center": [
+   0,
+   0.65,
+   0
+  ],
+  "collision_size": [
+   2.25,
+   1.3,
+   1.4
+  ]
+ },
+ "cave_workshop": {
+  "lo": [
+   -1.375,
+   0.0,
+   -0.8125
+  ],
+  "voxel": 0.0625,
+  "has_glow": false,
+  "collision_center": [
+   0,
+   1.35,
+   0
+  ],
+  "collision_size": [
+   2.8,
+   2.7,
+   1.6
+  ]
+ }
+}

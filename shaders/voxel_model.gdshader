@@ -29,6 +29,9 @@ vec3 srgb_to_linear(vec3 c) {
 // the full model near the crew and its coarse copy further out.
 global uniform vec3 lod_eye;
 instance uniform vec2 lod_band = vec2(-1.0, 1e9);
+instance uniform float lod_blend = 0.0;
+instance uniform float lod_end_blend = 0.0;
+varying float lod_distance;
 
 void vertex() {
 	local_pos = VERTEX;
@@ -39,7 +42,8 @@ void vertex() {
 	}
 	if (lod_band.x >= 0.0) {
 		float d = distance(MODEL_MATRIX[3].xyz, lod_eye);
-		if (d < lod_band.x || d >= lod_band.y) VERTEX = vec3(0.0);
+		lod_distance = d;
+		if (d < lod_band.x - lod_blend || d >= lod_band.y + lod_end_blend) VERTEX = vec3(0.0);
 	}
 }
 
@@ -74,6 +78,11 @@ void cut_see_through(vec2 frag, float view_depth) {
 }
 
 void fragment() {
+	if (lod_band.x >= 0.0) {
+		float noise = dither(FRAGCOORD.xy);
+		if (lod_blend > 0.0 && noise >= smoothstep(lod_band.x - lod_blend, lod_band.x + lod_blend, lod_distance)) discard;
+		if (lod_end_blend > 0.0 && noise < smoothstep(lod_band.y - lod_end_blend, lod_band.y + lod_end_blend, lod_distance)) discard;
+	}
 	if (!IN_SHADOW_PASS && see_through_cut && actor < 0.5) cut_see_through(FRAGCOORD.xy, -VERTEX.z);
 	// Models are built in voxel units, so flooring gives the voxel this pixel belongs to.
 	vec3 voxel = floor(local_pos - local_normal * 0.5);

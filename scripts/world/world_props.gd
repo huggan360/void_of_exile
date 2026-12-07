@@ -22,67 +22,81 @@ static func ground_under(world: Object, x: float, z: float, radius: float) -> fl
 	return low
 
 
-## An iron lantern post on a stone foot, the lantern hanging from a curled arm
-## over +Z (the road). warm: candle-gold; else a cool magic blue-violet.
-static func lantern_post(height := 4.2, warm := true, collide := true, lit := true) -> Node3D:
+## A lamppost (props/world/lamppost*.vox, tools/surface/make_world_props.py):
+## a carved stone plinth, an iron post with bronze rings, a scrolled bracket
+## and a hanging lantern with glowing panes over +Z (the road). warm:
+## candle-gold, else cool magic light; double: an arm and lantern each way.
+## lit: false where the place already has its own light there.
+static func lantern_post(height := 4.2, warm := true, collide := true, lit := true, double := false) -> Node3D:
 	var root := Node3D.new()
-	root.name = "LanternPost"
-	if not FireFX.shows():
-		if collide: _body(root, [[Vector3(0, height * 0.5, 0), Vector3(0.6, height, 0.6)]])
-		return root
-	WorldMaterials.box(root, "stone_wall", Vector3(0, (0.7 - FOOTING) * 0.5, 0), Vector3(0.8, 0.7 + FOOTING, 0.8))
-	WorldMaterials.box(root, "engraved", Vector3(0, 0.75, 0), Vector3(0.62, 0.1, 0.62))
-	WorldMaterials.cylinder(root, "iron_grid", Vector3(0, 0.8 + height * 0.5, 0), 0.085, height, 0.065, 8)
-	WorldMaterials.sphere(root, "bronze", Vector3(0, 0.8 + height + 0.06, 0), 0.12)
-	# The arm: a bar out over the road with a scroll under it.
-	var top := 0.8 + height - 0.25
-	WorldMaterials.box(root, "iron_grid", Vector3(0, top, 0.55), Vector3(0.06, 0.06, 1.1))
-	WorldMaterials.box(root, "iron_grid", Vector3(0, top - 0.32, 0.28), Vector3(0.05, 0.05, 0.62), Vector3(-0.85, 0, 0))
-	var lamp := lantern(warm, lit)
-	lamp.position = Vector3(0, top - 0.05, 1.05)
-	root.add_child(lamp)
-	for c in root.get_children():
-		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL
-	if collide: _body(root, [[Vector3(0, 0.4, 0), Vector3(0.8, 0.8, 0.8)], [Vector3(0, height * 0.5 + 0.8, 0), Vector3(0.25, height, 0.25)]])
+	root.name = "Lamppost"
+	root.scale = Vector3.ONE * (height / 5.5625)
+	if collide: _body(root, [[Vector3(0, 0.3, 0), Vector3(0.75, 0.6, 0.75)], [Vector3(0, 2.6, 0), Vector3(0.3, 4.4, 0.3)]])
+	if not FireFX.shows(): return root
+	var model := "lamppost_double" if double else "lamppost" if warm else "lamppost_cool"
+	_voxel_model(root, model, Vector3.ZERO, DETAIL, lit, Color(1.0, 0.74, 0.4) if warm else Color(0.62, 0.6, 1.0))
 	return root
 
 
-## A hanging bronze lantern with glowing panes and a candle flame inside.
+## A hanging lantern alone (its top ring at the origin's +1.1 m; hang it from a hook).
 static func lantern(warm := true, lit := true) -> Node3D:
 	var root := Node3D.new()
-	var glow := Color(1.0, 0.72, 0.35) if warm else Color(0.6, 0.55, 1.0)
-	WorldMaterials.box(root, "bronze", Vector3(0, -0.04, 0), Vector3(0.07, 0.08, 0.07))
-	WorldMaterials.cylinder(root, "bronze", Vector3(0, -0.14, 0), 0.03, 0.22, 0.28, 4).rotation.y = PI * 0.25
-	var pane := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.3, 0.42, 0.3)
-	pane.mesh = box
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(glow.r, glow.g, glow.b, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true
-	m.emission = glow
-	m.emission_energy_multiplier = 2.4
-	m.roughness = 0.2
-	pane.material_override = m
-	pane.position = Vector3(0, -0.5, 0)
-	root.add_child(pane)
-	for x in [-1, 1]:
-		for z in [-1, 1]:
-			WorldMaterials.box(root, "bronze", Vector3(x * 0.16, -0.5, z * 0.16), Vector3(0.035, 0.46, 0.035))
-	WorldMaterials.cylinder(root, "bronze", Vector3(0, -0.74, 0), 0.2, 0.06, 0.12, 4).rotation.y = PI * 0.25
-	if lit:
+	if FireFX.shows():
+		_voxel_model(root, "lantern", Vector3(0, -1.35, 0), DETAIL, lit, Color(1.0, 0.74, 0.4) if warm else Color(0.62, 0.6, 1.0))
+	return root
+
+
+static var _frames := {}
+
+
+## Detailed voxel furniture for the suspended galleries, with simple collision.
+static func cavern_prop(model: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = model.to_pascal_case()
+	if _frames.is_empty():
+		_frames = JSON.parse_string(FileAccess.get_file_as_string("res://props/world/world_props.json"))
+	var frame: Dictionary = _frames.get(model, {})
+	if frame.has("collision_size"):
+		var c: Array = frame.collision_center
+		var s: Array = frame.collision_size
+		_body(root, [[Vector3(c[0], c[1], c[2]), Vector3(s[0], s[1], s[2])]])
+	if FireFX.shows(): _voxel_model(root, model, Vector3.ZERO, DETAIL, false, Color.WHITE)
+	return root
+
+
+## Places a voxel prop (base and glow meshes) and its lights under `root`.
+static func _voxel_model(root: Node3D, model: String, offset: Vector3, draw: float, lit: bool, light_color: Color) -> void:
+	if _frames.is_empty():
+		_frames = JSON.parse_string(FileAccess.get_file_as_string("res://props/world/world_props.json"))
+	var frame: Dictionary = _frames.get(model, {})
+	if frame.is_empty(): return
+	var lo: Array = frame.lo
+	var v := float(frame.voxel)
+	for glow in [false, true]:
+		if glow and not frame.get("has_glow", true): continue
+		var mesh := VoxModel.load_mesh("res://props/world/%s%s.vox" % [model, "_glow" if glow else ""])
+		if mesh == null: continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = VoxModel.glow_material() if glow else VoxModel.material()
+		mi.scale = Vector3.ONE * v
+		# VoxModel pads the source with one empty voxel on every side.
+		mi.position = offset + Vector3(float(lo[0]), float(lo[1]), float(lo[2])) - Vector3.ONE * v
+		mi.visibility_range_end = draw
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if glow else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(mi)
+	if not lit: return
+	for at: Array in frame.get("lights", []):
 		var light := OmniLight3D.new()
-		light.light_color = glow
+		light.light_color = light_color
 		light.omni_range = 9.0
 		light.light_energy = 1.4
 		light.shadow_enabled = false
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = LIGHT_FADE
 		light.distance_fade_length = 20.0
-		light.position = Vector3(0, -0.5, 0)
+		light.position = offset + Vector3(float(at[0]), float(at[1]), float(at[2]))
 		root.add_child(light)
-	return root
 
 
 ## The fire pole, reworked: an engraved stone column with a bronze collar and
@@ -170,9 +184,9 @@ static func archway(span := 9.0, height := 7.5, cloth := Color(0.36, 0.16, 0.6))
 		banner.position = Vector3(side * px, height - 0.6, 0.95)
 		root.add_child(banner)
 		var lamp := lantern(true)
-		lamp.position = Vector3(side * (px - 0.95), height - 1.6, 1.25)
+		lamp.position = Vector3(side * px, height - 1.2, 1.35)
 		root.add_child(lamp)
-		WorldMaterials.box(root, "iron_grid", Vector3(side * (px - 0.95), height - 1.6, 1.0), Vector3(0.05, 0.05, 0.5))
+		WorldMaterials.box(root, "iron_grid", Vector3(side * px, height - 0.12, 1.1), Vector3(0.08, 0.08, 0.6))
 	# The arch: voussoirs round a half circle, a keystone at the top.
 	var r := span * 0.5 + 0.8
 	for i in 13:

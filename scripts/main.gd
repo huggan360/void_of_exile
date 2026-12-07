@@ -627,6 +627,9 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 	loot_bags.show_realm(world.realm_id, world)
 	xp_orbs.realm_id = world.realm_id
 	player.ground_height = world.ground_height
+	if world is IslandWorld:
+		player.ground_height = func(x: float, z: float) -> float:
+			return (world as IslandWorld).walking_height(Vector3(x, player.global_position.y, z))
 	player.smooth_ground = world is IslandWorld
 	player.hazard = world.is_hazard
 	player.road = world.is_road
@@ -1838,6 +1841,8 @@ func _debug_online() -> void:
 	if _args.has("world-play"):
 		# Interactive world tour (Desktop "Play World.sh"): straight onto the Surface.
 		await travel("realm_1")
+		while _traveling: await get_tree().process_frame
+		print("[test] world-play: in %s at %s" % [world.display_name, player.global_position])
 		return
 	if _args.has("play"):
 		return  # Interactive launch: stay in the game instead of taking a test screenshot and quitting.

@@ -4,10 +4,8 @@ extends Node3D
 ## Mount's summit (or anywhere) the land runs on to the horizon.
 ##   ground   256 m tiles of the baked heights (shaders/far_terrain.gdshader),
 ##            coloured by the world map: 8 m detail within FINE_RANGE, 32 m
-##            beyond, skirts hiding the seams; it sinks under the real voxels
-##            near the camera
-##   forests  voxel tree stand-ins (shaders/far_trees.gdshader) where the map
-##            grows forest, coloured by biome, from where the real trees end
+##            beyond, with the same heights and coverage-aware handoff
+##   forests  FarForest streams the actual trees in coarser voxel resolutions
 ##   towns    every house as a wall block and a roof, from where real houses end
 ## All one-off on clients; each tile and each group is one draw call, culled by
 ## visibility range.
@@ -16,26 +14,20 @@ const TILE := 256
 const FINE_STEP := 8
 const COARSE_STEP := 32
 const FINE_RANGE := 900.0
-const TREES_FROM := 175.0
-const TREES_TO := 1700.0
-const TREE_STEP := 12
 const HOUSES_FROM := 290.0
 const HOUSES_TO := 2600.0
 const MAP_SIZE := 1024
 const SKIRT := 10.0
 
-## Canopy colours of the far forests, by biome.
-const CANOPY := {Biomes.WOODS: Color(0.3, 0.5, 0.2), Biomes.JUNGLE: Color(0.16, 0.42, 0.14), Biomes.FOSEN: Color(0.2, 0.33, 0.28),
-	Biomes.BLUELAY: Color(0.26, 0.38, 0.6), Biomes.DEEP_DARK: Color(0.1, 0.12, 0.08), Biomes.DOOM: Color(0.18, 0.14, 0.12),
-	Biomes.MOONMOOR: Color(0.55, 0.6, 0.62), Biomes.EMBERLEAF: Color(0.78, 0.38, 0.12), Biomes.SHATTERPEAKS: Color(0.24, 0.34, 0.4),
-	Biomes.GOLDSTEPPE: Color(0.56, 0.52, 0.22), Biomes.PALE_RUINS: Color(0.72, 0.7, 0.64), Biomes.BEACH: Color(0.32, 0.5, 0.22)}
-const CHERRY := Color(0.92, 0.62, 0.78)
 const ROOFS := [Color(0.62, 0.22, 0.18), Color(0.26, 0.36, 0.56), Color(0.42, 0.3, 0.22), Color(0.5, 0.3, 0.46), Color(0.34, 0.36, 0.4)]
 
 var near_radius := 128.0
 var _material: ShaderMaterial
 var _heights := PackedFloat32Array()
 var _n := 0
+var _forest: FarForest
+var _middle_image: Image
+var _middle_texture: ImageTexture
 
 
 ## world: the IslandWorld or the world editor's stand-in (generator.map).
@@ -43,7 +35,15 @@ static func build(world: Object) -> FarTerrain:
 	var far := FarTerrain.new()
 	far.name = "FarTerrain"
 	far._build(world.generator.map)
+	far._forest = FarForest.create(world.generator)
+	far.add_child(far._forest)
 	return far
+
+
+func _process(delta: float) -> void:
+	if not visible: return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and _forest != null: _forest.update(camera.global_position, delta)
 
 
 func _build(map: SurfaceMap) -> void:
@@ -65,6 +65,10 @@ func _build(map: SurfaceMap) -> void:
 		picture.generate_mipmaps()
 		_material.set_shader_parameter("map_color", ImageTexture.create_from_image(picture))
 	_material.set_shader_parameter("world_size", float(SurfaceMap.N))
+	_middle_image = Image.create(SurfaceMap.N / MidTerrain.TILE, SurfaceMap.N / MidTerrain.TILE, false, Image.FORMAT_R8)
+	_middle_image.fill(Color.BLACK)
+	_middle_texture = ImageTexture.create_from_image(_middle_image)
+	_material.set_shader_parameter("middle_coverage", _middle_texture)
 	var tiles := SurfaceMap.N / TILE
 	for tz in tiles:
 		for tx in tiles:
@@ -83,12 +87,24 @@ func _build(map: SurfaceMap) -> void:
 					mi.visibility_range_begin_margin = 60.0
 				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 				add_child(mi)
-	_forests(map)
 	_towns(map)
 
 
 func _height(i: int, j: int) -> float:
 	return _heights[clampi(j, 0, _n - 1) * _n + clampi(i, 0, _n - 1)]
+
+
+## The fallback disappears only under middle-distance tiles already on screen.
+func set_middle_tiles(tiles: Dictionary) -> void:
+	_middle_image.fill(Color.BLACK)
+	for key: Vector3i in tiles:
+		_middle_image.set_pixel(key.x, key.y, Color.WHITE)
+	_middle_texture.update(_middle_image)
+
+
+func set_view_origin(pos: Vector3) -> void:
+	_material.set_shader_parameter("view_origin", Vector2(pos.x, pos.z))
+	_material.set_shader_parameter("use_view_origin", true)
 
 
 ## One tile's mesh, vertices relative to the tile's centre, with a skirt round it.
@@ -135,77 +151,6 @@ func _tile_mesh(tx: int, tz: int, step: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
-
-
-## Voxel tree stand-ins over the far forests, one MultiMesh per tile.
-func _forests(map: SurfaceMap) -> void:
-	var tree := _tree_mesh()
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/far_trees.gdshader")
-	# Each stand-in hides itself where the real trees still stand (SurfaceFlora.TREE_FAR).
-	mat.set_shader_parameter("near_cut", SurfaceFlora.TREE_FAR * _view_scale() - 25.0)
-	mat.set_shader_parameter("far_cut", TREES_TO)
-	var half := SurfaceMap.HALF
-	var tiles := SurfaceMap.N / TILE
-	for tz in tiles:
-		for tx in tiles:
-			var xforms: Array[Transform3D] = []
-			var colors: Array[Color] = []
-			var ox := tx * TILE - half
-			var oz := tz * TILE - half
-			for z in range(oz, oz + TILE, TREE_STEP):
-				for x in range(ox, ox + TILE, TREE_STEP):
-					var h1 := _hash(x, z, 1)
-					var px := x + int(h1 * TREE_STEP)
-					var pz := z + int(_hash(x, z, 2) * TREE_STEP)
-					var density := map.cell_flora(px, pz)
-					if density < 0.42 or _hash(x, z, 3) > density: continue
-					var biome := map.cell_biome(px, pz)
-					if not CANOPY.has(biome) or map.cell_water(px, pz) > 0 or map.cell_flags(px, pz) & (SurfaceMap.ROAD | SurfaceMap.TOWN): continue
-					var color: Color = CANOPY[biome]
-					if biome == Biomes.WOODS and Vector2(px, pz).length() < IslandGenerator.MOUNT_RADIUS:
-						color = CHERRY if _hash(x, z, 4) < 0.7 else color
-					color = color.lightened((_hash(x, z, 5) - 0.5) * 0.18)
-					var size := 0.8 + _hash(x, z, 6) * 0.6
-					var y := map.cell_height(px, pz) / float(SurfaceMap.FINE) - 0.3
-					xforms.append(Transform3D(Basis(Vector3.UP, h1 * TAU).scaled(Vector3.ONE * size), Vector3(px - (ox + TILE * 0.5), y, pz - (oz + TILE * 0.5))))
-					colors.append(color)
-			if xforms.is_empty(): continue
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = tree
-			mm.instance_count = xforms.size()
-			for i in xforms.size():
-				mm.set_instance_transform(i, xforms[i])
-				mm.set_instance_color(i, colors[i])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
-			mmi.material_override = mat
-			mmi.position = Vector3(ox + TILE * 0.5, 0, oz + TILE * 0.5)
-			mmi.visibility_range_end = TREES_TO + TILE
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mmi)
-
-
-## A blocky tree: a trunk and two stacked canopy blocks (the shader colours them).
-func _tree_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for b: Array in [[Vector3(-0.35, 0, -0.35), Vector3(0.35, 2.6, 0.35)], [Vector3(-2.2, 2.4, -2.2), Vector3(2.2, 5.4, 2.2)],
-			[Vector3(-1.4, 5.4, -1.4), Vector3(1.4, 6.8, 1.4)]]:
-		_box(st, b[0], b[1])
-	return st.commit()
-
-
-func _box(st: SurfaceTool, lo: Vector3, hi: Vector3) -> void:
-	var c := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z),
-		Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
-	for face: Array in [[0, 3, 2, 1, Vector3.FORWARD], [4, 5, 6, 7, Vector3.BACK], [0, 4, 7, 3, Vector3.LEFT],
-			[1, 2, 6, 5, Vector3.RIGHT], [3, 7, 6, 2, Vector3.UP], [0, 1, 5, 4, Vector3.DOWN]]:
-		for idx in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(face[4])
-			st.add_vertex(c[face[idx]])
 
 
 ## Every house of every town as a wall block and a roof, one MultiMesh each.

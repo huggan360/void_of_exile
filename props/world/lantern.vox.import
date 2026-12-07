@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://by04m0gnb0mb3"
+path="res://.godot/imported/lantern.vox-857c59483c39abbb5b09000b4ecd7e84.tscn"
+
+[deps]
+
+source_file="res://props/world/lantern.vox"
+dest_files=["res://.godot/imported/lantern.vox-857c59483c39abbb5b09000b4ecd7e84.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

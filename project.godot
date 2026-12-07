@@ -40,7 +40,7 @@ window/size/viewport_height=900
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/voxel_export/plugin.cfg")
+enabled=PackedStringArray("res://addons/voxel_export/plugin.cfg", "res://addons/world_painter/plugin.cfg")
 
 [physics]
 

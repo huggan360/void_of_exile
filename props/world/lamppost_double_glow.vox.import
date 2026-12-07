@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://fn043jqi6w6r"
+path="res://.godot/imported/lamppost_double_glow.vox-e8cfbae8268c061554fc184c8ecebf73.tscn"
+
+[deps]
+
+source_file="res://props/world/lamppost_double_glow.vox"
+dest_files=["res://.godot/imported/lamppost_double_glow.vox-e8cfbae8268c061554fc184c8ecebf73.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

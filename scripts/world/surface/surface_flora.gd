@@ -11,7 +11,7 @@ class_name SurfaceFlora
 ##    (surface_flora.gdshader).
 
 const TREE_NEAR := 75.0
-const TREE_FAR := 210.0
+const TREE_FAR := 128.0
 const GRASS_FAR := 46.0
 const BUSH_FAR := 95.0
 const STEP := 0.6  # meters between ground-cover samples
@@ -79,8 +79,8 @@ static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: b
 			if meshes[i] == null: continue
 			root.add_child(_multi(meshes[i], groups[key], local, DeepDarkGlow.material() if deep else VoxModel.glow_material() if i == 1 else VoxModel.material(),
 				0.0, TREE_NEAR * view, i == 0))
-		var far_local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset())
-		var far := _multi(prefab.lod_mesh_for(biome), groups[key], far_local, DeepDarkGlow.material() if deep else VoxModel.material(), TREE_NEAR * view - 6.0, TREE_FAR * view, true)
+		var far_local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
+		var far := _multi(prefab.lod_mesh_for(biome), groups[key], far_local, DeepDarkGlow.material() if deep else VoxModel.material(), TREE_NEAR * view, TREE_FAR * view, true)
 		far.visibility_range_begin_margin = 6.0
 		far.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		root.add_child(far)
@@ -188,8 +188,11 @@ static func _multi(mesh: Mesh, transforms: Array, local: Transform3D, mat: Mater
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_begin = begin
-	mmi.visibility_range_end = end
+	mmi.visibility_range_begin = maxf(0.0, begin - 40.0)
+	mmi.visibility_range_end = end + 40.0
+	mmi.set_instance_shader_parameter("lod_band", Vector2(begin, end))
+	mmi.set_instance_shader_parameter("lod_blend", 6.0 if begin > 0.0 else 0.0)
+	mmi.set_instance_shader_parameter("lod_end_blend", 6.0 if begin == 0.0 else 0.0)
 	mmi.visibility_range_end_margin = 8.0
 	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return mmi
@@ -230,6 +233,9 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 				continue
 			var mat := map.cell_ground(mx, mz)
 			var y := map.ground_y(x, z)
+			# Edge samples can retain natural ground beside the paving. Keep
+			# their small plants off the walking width of the stone stairs too.
+			if gen.stair_walking_area(Vector2(x, z)): continue
 			if y < IslandGenerator.SEA_LEVEL + 0.5: continue
 			var forest := map.cell_flora(mx, mz)
 			var tone := Color(0.9 + h2 * 0.2, 0.9 + hx * 0.2, 0.9 + hz * 0.15)

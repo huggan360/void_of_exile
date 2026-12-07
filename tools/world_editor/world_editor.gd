@@ -22,15 +22,37 @@ extends Node3D
 @export_tool_button("Load world", "Reload") var load_button := load_world
 @export_tool_button("Save plan", "Save") var save_button := save_plan
 @export_tool_button("Add prop at the Viewer", "Add") var add_button := add_prop
+@export_tool_button("Add road at the Viewer", "Add") var road_button := add_road
+@export_tool_button("Copy baked roads for editing", "Curve3D") var copy_roads_button := copy_baked_roads
 @export_tool_button("Rebake the terrain (about 8 min)", "Bake") var bake_button := rebake
+## Replaces the automatic network with the paths under Roads on the next bake.
+## The mountain's spiral, ring and stairs keep their own carefully graded paths.
+@export var use_hand_laid_roads := false
 @export_enum("lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree", "bench")
 var new_prop_kind := "lantern"
+@export_group("Sculpt and paint")
+## Pick a brush, then click and drag on the land in the 3D view (addons/world_painter).
+## Off: the mouse selects and moves things as usual.
+@export_enum("off", "raise", "lower", "smooth", "flatten", "paint") var brush := "off":
+	set(v):
+		brush = v
+		if _cursor != null: _cursor.visible = v != "off"
+@export_range(1.0, 30.0, 0.5) var brush_radius := 6.0
+@export_range(0.2, 4.0, 0.1) var brush_strength := 1.0
+@export var paint_material: SurfaceMap.Mat = SurfaceMap.Mat.STONE_TILES
+@export_tool_button("Undo last stroke", "Undo") var undo_button := undo_stroke
+@export_tool_button("Save terrain edits", "Save") var save_terrain_button := save_terrain
+@export_group("")
 ## The terrain streams round the editor camera (off: round the Viewer node where you leave it).
 @export var follow_camera := true
 ## Metres of real voxel terrain round the viewer.
 @export var terrain_distance := 160
 
 var generator: IslandGenerator
+var brush_tool: TerrainBrush
+var _terrain: VoxelTerrain
+var _cursor: MeshInstance3D
+var _stroking := false
 var _viewer: VoxelViewer
 var _built: Node3D
 var _plan := {}
@@ -59,7 +81,13 @@ func _process(_delta: float) -> void:
 func load_world() -> void:
 	for child in get_children(): child.queue_free()
 	await get_tree().process_frame
+	# A rebake changes binary layers. Reload must not return the old singleton.
+	SurfaceMap._instance = null
+	IslandGenerator._natives_lock.lock()
+	IslandGenerator._natives.clear()
+	IslandGenerator._natives_lock.unlock()
 	_plan = WorldPlan.load_plan()
+	use_hand_laid_roads = not bool(_plan.get("auto_roads", true))
 	generator = IslandGenerator.new(preload("res://scripts/server/world_server.gd").MAP_SEED)
 	var stand_in := EditorWorld.new()
 	stand_in.generator = generator
@@ -84,6 +112,21 @@ func load_world() -> void:
 	format.set_channel_depth(VoxelBuffer.CHANNEL_TYPE, VoxelBuffer.DEPTH_8_BIT)
 	terrain.format = format
 	_built.add_child(terrain)
+	_terrain = terrain
+	brush_tool = TerrainBrush.new(generator)
+	_cursor = MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.92
+	ring.outer_radius = 1.0
+	ring.rings = 48
+	_cursor.mesh = ring
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.albedo_color = Color(1.0, 0.85, 0.3)
+	cm.no_depth_test = true
+	_cursor.material_override = cm
+	_cursor.visible = brush != "off"
+	_built.add_child(_cursor)
 	_viewer = VoxelViewer.new()
 	_viewer.name = "Viewer"
 	_viewer.view_distance = terrain_distance
@@ -113,6 +156,9 @@ func load_world() -> void:
 		node.rotation.y = float(p.get("yaw", 0.0))
 		if p.has("scale"): node.scale = Vector3.ONE * float(p.scale)
 		_own(props, node, "%s %d" % [node.kind, props.get_child_count() + 1])
+	var roads := _group("Roads")
+	for record: Dictionary in _plan.get("roads", []):
+		_add_road_record(roads, record)
 	var marks := _group("Landmarks")
 	if not mother.is_empty():
 		var tree_mark := Marker3D.new()
@@ -198,15 +244,102 @@ func save_plan() -> void:
 		if was.is_finite() and now.distance_to(was) > 1.0:
 			towns[str(mark.name)] = [snappedf(now.x, 0.1), snappedf(now.y, 0.1)]
 	plan.towns = towns
+	plan.auto_roads = not use_hand_laid_roads
+	plan.roads = []
+	for road in get_node("Roads").get_children():
+		if road is PlanRoad and road.curve != null and road.curve.point_count >= 2:
+			plan.roads.append(road.to_record())
 	WorldPlan.save_plan(plan)
 	print("World editor: saved %d props to %s%s" % [plan.props.size(), WorldPlan.PATH,
 		"" if towns.is_empty() else " (town moves need Rebake)"])
 
 
 func rebake() -> void:
+	save_plan()
 	var baker := ProjectSettings.globalize_path("res://tools/surface/bake_surface.py")
 	var shell := "cd '%s' && python3 bake_surface.py; echo; echo 'Bake done: press Load world in the editor.'" % baker.get_base_dir()
 	var pid := OS.create_process("konsole", ["--hold", "-e", "bash", "-lc", shell])
 	if pid <= 0:
 		OS.create_process("xterm", ["-hold", "-e", "bash", "-lc", shell])
 	print("World editor: baking in a terminal window...")
+
+
+func _add_road_record(parent: Node3D, record: Dictionary) -> PlanRoad:
+	var road := PlanRoad.new()
+	road.kind = str(record.get("kind", "road"))
+	road.curve = Curve3D.new()
+	road.curve.bake_interval = 2.0
+	for p: Array in record.points:
+		road.curve.add_point(Vector3(float(p[0]), generator.ground_y(float(p[0]), float(p[1])) + 0.3, float(p[1])))
+	_own(parent, road, "Road %d" % (parent.get_child_count() + 1))
+	return road
+
+
+func add_road() -> void:
+	if generator == null or _viewer == null: return
+	var p := _viewer.position
+	var road := _add_road_record(get_node("Roads"), {kind = "road", points = [[p.x, p.z], [p.x + 24.0, p.z]]})
+	use_hand_laid_roads = true
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(road)
+
+
+func copy_baked_roads() -> void:
+	if generator == null: return
+	var roads := get_node("Roads")
+	if roads.get_child_count() > 0:
+		print("World editor: Roads already contains editable paths; keeping them.")
+		return
+	for r: Dictionary in generator.map.data.get("roads", []):
+		if r.get("mount", false) or r.points.size() < 2: continue
+		var points: Array = []
+		for i in range(0, r.points.size() - 1, 12): points.append(r.points[i])
+		points.append(r.points[-1])
+		_add_road_record(roads, {kind = "highway" if r.get("main", false) else "road", points = points})
+	use_hand_laid_roads = true
+
+
+# --- Sculpt and paint (the world_painter plugin calls these) ---------------------------------
+
+## Mouse moved over the 3D view: show the brush where the ray meets the land.
+func brush_hover(origin: Vector3, direction: Vector3) -> void:
+	if brush_tool == null or _cursor == null: return
+	var at := brush_tool.pick(origin, direction)
+	_cursor.visible = brush != "off" and at.is_finite()
+	if at.is_finite():
+		_cursor.position = at + Vector3.UP * 0.3
+		_cursor.scale = Vector3(brush_radius, 1.0, brush_radius)
+
+
+func brush_press(origin: Vector3, direction: Vector3) -> void:
+	if brush_tool == null or brush == "off": return
+	var at := brush_tool.pick(origin, direction)
+	if not at.is_finite(): return
+	_stroking = true
+	brush_tool.begin(at)
+	brush_tool.dab(at, brush, brush_radius, brush_strength, int(paint_material))
+
+
+func brush_drag(origin: Vector3, direction: Vector3) -> void:
+	brush_hover(origin, direction)
+	if not _stroking: return
+	var at := brush_tool.pick(origin, direction)
+	if at.is_finite(): brush_tool.dab(at, brush, brush_radius, brush_strength, int(paint_material))
+
+
+func brush_release() -> void:
+	if not _stroking: return
+	_stroking = false
+	brush_tool.end(_terrain)
+
+
+func undo_stroke() -> void:
+	if brush_tool != null: brush_tool.undo(_terrain)
+
+
+func save_terrain() -> void:
+	if brush_tool == null: return
+	var n := brush_tool.save()
+	brush_tool.sync_generator(_terrain)
+	print("World editor: saved %d edited columns (realm/surface/edits.bin.gz and the live map layers)" % n)
+

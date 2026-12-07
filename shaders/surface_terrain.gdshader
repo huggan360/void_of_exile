@@ -38,6 +38,9 @@ uniform float atlas_width = 256.0;
 uniform float voxel = 0.25;
 uniform float jitter = 0.08;
 uniform float edge_darkness = 0.1;
+// MidTerrain only. Clip near columns without stretching cliffs into ramps.
+uniform float lod_near_radius = 0.0;
+uniform vec2 lod_origin = vec2(0.0);
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -94,6 +97,7 @@ float cobble_edge(vec2 p, out vec2 stone_id) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (lod_near_radius > 0.0) { VERTEX.y -= 0.08; }
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	block_id = int(floor(UV.x * atlas_width * 0.5 + 0.25));
 }
@@ -103,6 +107,10 @@ vec3 pal(int row) {
 }
 
 void fragment() {
+	if (lod_near_radius > 0.0) {
+		float cover = smoothstep(lod_near_radius * 0.62, lod_near_radius * 0.86, length(world_pos.xz - lod_origin));
+		if (hash3(floor(world_pos * 4.0)) >= cover) { discard; }
+	}
 	vec4 info = texelFetch(palette, ivec2(block_id, 5), 0);
 	int style = int(info.r * 255.0 + 0.5);
 	float emission = info.g * 8.0;

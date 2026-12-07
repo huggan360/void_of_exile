@@ -14,6 +14,7 @@ var bench := false
 func _ready() -> void:
 	super._ready()
 	add_to_group("leisure_targets")
+	if place == null: place = LeisureFurniture.world_of(self)
 	Leisure.register_target(self)
 	reach = 2.5
 	refresh(null)
@@ -26,6 +27,9 @@ func spec() -> Dictionary:
 
 func available(actor: Node3D) -> bool:
 	if not super.available(actor): return false
+	# Furniture built before it joined its world (WorldProps benches) finds the world now.
+	if place == null: place = LeisureFurniture.world_of(self)
+	if place == null: return false
 	if kind=="seat": return not Leisure.occupied(place.realm_id, key)
 	if kind=="table" and actor is Player:
 		var has_cup: bool = not Leisure.state(actor.player_id).get("cup", {}).is_empty()

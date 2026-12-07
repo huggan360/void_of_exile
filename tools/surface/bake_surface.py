@@ -50,7 +50,11 @@ import mother_mount
 # "towns" {name: [x, z]} moves a town or village to that spot on this bake.
 PLAN_PATH = os.path.join(os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")),
                          "realm", "surface", "plan.json")
-PLAN_TOWNS = json.load(open(PLAN_PATH)).get("towns", {}) if os.path.exists(PLAN_PATH) else {}
+PLAN = json.load(open(PLAN_PATH)) if os.path.exists(PLAN_PATH) else {}
+PLAN_TOWNS = PLAN.get("towns", {})
+# "roads" [{points: [[x, z]...], kind: "highway" | "road" | "lane"}] with "auto_roads": false: the
+# world editor's hand-laid network replaces the automatic one (towns' own streets stay).
+
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.environ.get("SURFACE_OUT", os.path.join(ROOT, "realm", "surface"))
@@ -279,7 +283,8 @@ def mount(rel, land):
     """Raises the Mother Mount (tools/surface/mother_mount.py) out of the middle of the woods."""
     d, ang = mother_mount.warp(WX, WZ, fbm(rng, 18, N, 3))
     bumps = fbm(rng, 60, N, 3) * 1.1
-    h = mother_mount.height(d) + bumps
+    rolling = np.clip(fbm(rng, 14, N, 3) * 1.6, -1.0, 1.0)  # the foothills' knolls and dells
+    h = mother_mount.height(d, rolling) + bumps
     w = mother_mount.blend(d)
     hill = np.maximum(rel * 0.15 + h, rel)
     rel[:] = rel * (1.0 - w) + hill * w
@@ -611,6 +616,7 @@ def main():
     materials(W)
     log("flora...")
     flora = forest(W)
+    apply_edits(W)
     write(W, flora)
     log("the Mother Tree's voxels...")
     import make_mother_tree
@@ -649,7 +655,7 @@ def beacons(W):
         if towns:
             main = min(towns, key=lambda s: {"capital": 0, "town": 1}[s["kind"]])
             ax, az = main["center"]
-        base = (W.biome == b) & ~busy & (from_town >= 40) & (LATE["mount_d"] > mother_mount.FOOT + 40)
+        base = (W.biome == b) & ~busy & (from_town >= 40) & (LATE["mount_d"] > mother_mount.STAIR_FROM + 30)
         spots = base & (steep < 0.08) & (from_road >= 8) & (from_road <= 25)
         if not spots.any():
             spots = base & (steep < 0.14) & (from_road >= 6) & (from_road <= 30)
@@ -749,6 +755,12 @@ def rivers(W):
         placed.append(np.array(pts, np.float32))
         aw = np.interp(np.linspace(0, 1, len(pts)), np.linspace(0, 1, len(accs)), accs)
         widths = np.clip(1.3 + np.sqrt(aw) * 0.095, 1.4, 9.5)  # wider rivers since the 4096 m world
+        # The great rivers: those born at the Mother Mount's summit springs grow
+        # twice as wide once they leave the mountain, with stone promenades on both banks.
+        major = any(math.hypot(pts[0][0] - sx, pts[0][1] - sz) < 40.0 for sx, sz in mother_mount.spring_points())
+        if major:
+            out = np.array([math.hypot(x - mother_mount.CENTER[0], z - mother_mount.CENTER[1]) for x, z in pts])
+            widths = widths * (1.0 + 1.2 * smoothstep(mother_mount.RISE_R, mother_mount.RISE_R + 220.0, out))
         # Water surface: below the ground along the bed, never rising downstream.
         surf = []
         level = 1e9
@@ -763,7 +775,7 @@ def rivers(W):
         for k in range(1, len(surf)):
             surf[k] = min(surf[k], surf[k - 1])
         record = {"points": [[round(x, 2), round(z, 2)] for x, z in pts], "width": [round(float(w), 2) for w in widths],
-                  "surface": [round(float(SEA + s), 3) for s in surf]}
+                  "surface": [round(float(SEA + s), 3) for s in surf], "major": major}
         W.json["rivers"].append(record)
         reach = float(widths.max()) + 10.0
         rows, cols, dist, val, along = segments_field(pts, reach, list(range(len(pts))))
@@ -791,6 +803,13 @@ def rivers(W):
         bank = (~inside) & (dist < w + 10.0)
         rb, cb = rows[bank], cols[bank]
         rl[rb, cb] = np.minimum(rl[rb, cb], s[bank] + 0.2 + (dist[bank] - w[bank]) * 0.5)
+        if major:
+            # A level stone promenade along each bank, past the mountain (materials() paves it).
+            off_mount = np.hypot(cols - HALF + 0.5 - mother_mount.CENTER[0], rows - HALF + 0.5 - mother_mount.CENTER[1]) > mother_mount.RISE_R + 60.0
+            walk = (~inside) & (dist < w + 3.0) & off_mount
+            rw, cw = rows[walk], cols[walk]
+            rl[rw, cw] = s[walk] + 0.75
+            LATE.setdefault("promenade", np.zeros((N, N), bool))[rw, cw] = True
         # Waterfalls where the surface drops sharply.
         k = 0
         while k < len(surf) - 3:
@@ -889,7 +908,7 @@ def connect_land(W):
             if comp == main or sizes[comp] < 300:
                 continue
             cells = labels == comp
-            if (LATE["mount_d"][cells] < mother_mount.FOOT).mean() > 0.3:
+            if (LATE["mount_d"][cells] < mother_mount.RISE_R).mean() > 0.3:
                 continue  # never stairs up the Mother Mount
             d = np.where(cells, dist, 1e9)
             k = int(np.argmin(d))
@@ -1401,11 +1420,20 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     pts = resample(pts, 1.0)
     if len(pts) < 2:
         return None
+    if not hasattr(W, "road_levels"):
+        W.road_levels = np.full(W.rel.shape, np.nan, np.float32)
+    preserve_roads = profile is None
     hs = []
     wet = []
+    pins = []
     for x, z in pts:
         pz, px = pix(x, z)
-        hs.append(float(W.rel[pz, px]))
+        old = float(W.road_levels[pz, px])
+        protected_town = bool(W.flags[pz, px] & F_TOWN) and W.material[pz, px] in (M_PLAZA, M_FAN_COBBLE, M_STONE_TILES, M_SIDEWALK)
+        is_road = bool(W.flags[pz, px] & F_ROAD) or protected_town
+        h = old if math.isfinite(old) else float(W.rel[pz, px])
+        hs.append(h)
+        pins.append(h if is_road and preserve_roads else math.nan)
         # A bridge span where the path itself crosses water (its middle third).
         r = max(0, int(half * 0.35))
         window = W.water[max(pz - r, 0):pz + r + 1, max(px - r, 0):px + r + 1]
@@ -1420,6 +1448,8 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
         prof = np.interp(np.linspace(0, 1, len(pts)), np.linspace(0, 1, len(profile)), profile).astype(np.float32)
     # Over water the road becomes a bridge deck above the surface.
     over = wet > -50
+    if not deck_over_water:
+        over[:] = False  # solid over water (a culvert): the stream passes under the road
     if deck_over_water:
         prof = np.where(over, np.maximum(prof, wet + 1.0), prof)
     steep = np.zeros(len(prof), bool)
@@ -1437,6 +1467,21 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
             prof[i] = max(prof[i], prof[i - 1] - grade)
         for i in range(len(prof) - 2, -1, -1):
             prof[i] = max(prof[i], prof[i + 1] - grade)
+    if preserve_roads and np.isfinite(pins).any():
+        # New junctions must meet the road that is already here, including its
+        # bridge deck (not the riverbed below it). Spread each pinned height
+        # along both approaches at the maximum walking grade.
+        pinned = np.asarray(pins, np.float32)
+        lower = np.where(np.isfinite(pinned), pinned, -1e9)
+        upper = np.where(np.isfinite(pinned), pinned, 1e9)
+        for i in range(1, len(prof)):
+            lower[i] = max(lower[i], lower[i - 1] - grade)
+            upper[i] = min(upper[i], upper[i - 1] + grade)
+        for i in range(len(prof) - 2, -1, -1):
+            lower[i] = max(lower[i], lower[i + 1] - grade)
+            upper[i] = min(upper[i], upper[i + 1] + grade)
+        prof = np.where(lower <= upper, np.clip(prof, lower, upper), (lower + upper) * 0.5)
+        prof = np.where(np.isfinite(pinned), pinned, prof)
     if stairs_grade is not None:
         # Stairs: where the terrain itself is steeper than walkable, follow it.
         raw = np.convolve(np.pad(hs, 2, mode="edge"), np.ones(5) / 5, mode="valid")
@@ -1448,16 +1493,18 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     idx = np.clip(np.round(val).astype(int), 0, len(pts) - 1)
     target = prof[idx]
     is_over = over[idx]
+    town_paving = ((W.flags[rows, cols] & F_TOWN) != 0) & np.isin(W.material[rows, cols], [M_PLAZA, M_FAN_COBBLE, M_STONE_TILES, M_SIDEWALK])
+    old_road = (((W.flags[rows, cols] & F_ROAD) != 0) | town_paving) if preserve_roads else np.zeros(len(rows), bool)
     core = dist < half
     keep_bed = core & is_over  # bridges leave the river bed alone
     # Where the road's edge only brushes a river, that strip becomes bank.
-    brush = core & ~is_over & (W.water[rows, cols] > 0)
+    brush = core & ~is_over & ~old_road & (W.water[rows, cols] > 0)
     if brush.any():
         br, bc = rows[brush], cols[brush]
         W.rel[br, bc] = np.maximum(target[brush], W.water[br, bc] - SEA + 0.15)
         W.water[br, bc] = 0
         W.flags[br, bc] &= ~np.uint8(F_RIVER | F_LAKE)
-    cut = core & ~is_over & (W.water[rows, cols] <= 0) & ~brush
+    cut = core & ~is_over & ~old_road & (W.water[rows, cols] <= 0) & ~brush
     if DEBUG_CUTS is not None and cut.any():
         change = target[cut] - W.rel[rows[cut], cols[cut]]
         k = int(np.argmax(np.abs(change)))
@@ -1465,7 +1512,7 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     W.rel[rows[cut], cols[cut]] = target[cut]
     # Cuts and fills slope back to the land at about 1:2 (never a wall beside the
     # road); past the usual shoulder they leave towns, buildings and other paths be.
-    band = (dist >= half) & ~is_over & (W.water[rows, cols] <= 0)
+    band = (dist >= half) & ~is_over & ~old_road & (W.water[rows, cols] <= 0)
     here = W.rel[rows[band], cols[band]]
     width = np.maximum(shoulder, np.abs(target[band] - here) * (SLOPE_RUN if slope_run is None else slope_run))
     keep = (dist[band] > half + shoulder) & ((W.occupied[rows[band], cols[band]] > 0) | ((W.flags[rows[band], cols[band]] & F_TOWN) != 0))
@@ -1482,6 +1529,9 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     W.flags[rows[core], cols[core]] |= flag
     W.occupied[rows[core], cols[core]] = np.maximum(W.occupied[rows[core], cols[core]], 1)
     W.flags[rows[keep_bed], cols[keep_bed]] |= F_BRIDGE
+    if flag & F_ROAD:
+        new_road = core & ~old_road
+        W.road_levels[rows[new_road], cols[new_road]] = target[new_road]
     # Bridge decks and stair railings are voxel beams and posts.
     if deck_over_water and over.any():
         runs = runs_of(over)
@@ -1503,7 +1553,10 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
                                      "heights": [round(float(SEA + prof[i]), 2) for i in range(a, b + 1)],
                                      "rail": round(half + 0.2, 2)})
     if record is not None:
-        record["points"] = [[round(p[0], 2), round(p[1], 2)] for p in pts[::2]]
+        recorded = pts[::2]
+        if recorded[-1] != pts[-1]:
+            recorded.append(pts[-1])
+        record["points"] = [[round(p[0], 2), round(p[1], 2)] for p in recorded]
     return prof
 
 
@@ -1552,13 +1605,14 @@ def settlement(W, name, kind, biome_id, x, z, color):
          "plaza_radius": plaza_r, "height": round(SEA + round(base * FINE) / FINE, 3), "map_color": color, "houses": [], "props": [],
          "trees": [], "lights": [], "exits": []}
     # The plaza: a flat paved disc (or a farmyard for a hamlet).
-    r_flat = max(plaza_r, 5.0) + 1.0
-    gz, gx, out = rect_pixels(x, z, r_flat, r_flat, 0.0, 6)
+    r_flat = reach + 4.0 if kind == "capital" else max(plaza_r, 5.0) + 1.0
+    skirt = 16.0 if kind == "capital" else 5.0
+    gz, gx, out = rect_pixels(x, z, r_flat, r_flat, 0.0, skirt + 1.0)
     d = np.sqrt((gx - HALF + 0.5 - x) ** 2 + (gz - HALF + 0.5 - z) ** 2)
     target = round(base * FINE) / FINE
     inner = d <= r_flat
-    band = (d > r_flat) & (d < r_flat + 5)
-    flatten(W, gz[inner], gx[inner], target, gz[band], gx[band], smoothstep(r_flat, r_flat + 5, d[band]))
+    band = (d > r_flat) & (d < r_flat + skirt)
+    flatten(W, gz[inner], gx[inner], target, gz[band], gx[band], smoothstep(r_flat, r_flat + skirt, d[band]))
     W.flags[gz[d < reach + 8], gx[d < reach + 8]] |= F_TOWN
     if plaza_r > 0:
         pl = d <= plaza_r
@@ -1732,9 +1786,9 @@ def along_path(pts, distance):
 
 def settlements(W):
     stats_maps(W)
-    taken = [(0.0, 0.0, mother_mount.FOOT + 40.0)]  # (x, z, keep-out radius); the hill has its own villages
+    taken = [(0.0, 0.0, mother_mount.STAIR_FROM + 40.0)]  # (x, z, keep-out radius); the hill has its own villages
     # The capital lies at the Mother Mount's southern foot, where its road begins.
-    plan = [("Hearthwick", "capital", [WOODS], (0, mother_mount.FOOT + 190, 150)),
+    plan = [("Hearthwick", "capital", [WOODS], (0, mother_mount.FOOT + 180, 160)),
             ("Bramblebrook", "town", [WOODS], None),
             ("Snowbell", "town", [FOSEN], None),
             ("Sunveil", "town", [DESERT], None),
@@ -1763,12 +1817,17 @@ def settlements(W):
         site = None
         if name in PLAN_TOWNS:
             site = (float(PLAN_TOWNS[name][0]), float(PLAN_TOWNS[name][1]))
+        elif name == "Hearthwick":
+            # A reviewed flat district beside the southeastern great river.
+            # The old search could put the capital on the foothill, or omit
+            # it altogether when no random candidate passed the filters.
+            site = (664.0, 600.0)
         for attempt in range(0 if site else 6):
             rough_max = [0.7, 1.0, 1.4, 1.9, 2.6, 3.5][attempt]
             gap = gaps[kind] * (1.0 - attempt * 0.08)
             if name == "Bramblebrook":
                 site = pick_site(W, biomes, gap, taken, rough_max=rough_max, near=(0, 0, 360 * GROW), avoid_wet=28.0)
-                if site and math.hypot(*site) < mother_mount.FOOT + 100:
+                if site and math.hypot(*site) < mother_mount.STAIR_FROM + 150:
                     site = None
             else:
                 site = pick_site(W, biomes, gap, taken, rough_max=rough_max, near=near,
@@ -1848,12 +1907,150 @@ def mount_road(W):
     h1 = mother_mount.SUMMIT_H + 1.5
     seg = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:])]
     cum = np.concatenate([[0.0], np.cumsum(seg)])
-    profile = h0 + (h1 - h0) * cum / cum[-1]
+    # It runs level along the first shelf for a while, then climbs at an even grade.
+    climb = np.clip((cum - mother_mount.ROAD_LEVEL) / (cum[-1] - mother_mount.ROAD_LEVEL), 0.0, 1.0)
+    profile = h0 + (h1 - h0) * climb
     log("  road %.0f m, grade %.3f" % (cum[-1], (h1 - h0) / cum[-1]))
     rec = {"main": True, "mount": True}
     prof = carve_path(W, pts, mother_mount.ROAD_HALF + mother_mount.WALK, M_ROAD_COBBLE, F_ROAD, 1.0, shoulder=2.0, smooth=2,
-                      profile=profile, slope_run=0.45, walk=mother_mount.WALK, walk_material=M_SIDEWALK, record=rec)
+                      profile=profile, slope_run=0.45, walk=mother_mount.WALK, walk_material=M_SIDEWALK, record=rec,
+                      deck_over_water=False)
     W.json["roads"].append(rec)
+    # The first shelf's ring road (level, cobbled) and the grand stone stairways up to it.
+    ring = mother_mount.ring_points()
+    ring_rec = {"main": True, "mount": True, "ring": True}
+    carve_path(W, ring, 2.4, M_ROAD_COBBLE, F_ROAD, 0.08, shoulder=2.0, smooth=12, slope_run=0.6, record=ring_rec,
+               deck_over_water=False)
+    W.json["roads"].append(ring_rec)
+    # Explicitly pave the gap between the ring and the spiral's first shelf.
+    entry = mother_mount._on(mother_mount.ROAD_START_ANGLE, mother_mount.RING_R)
+    join_rec = {"main": True, "mount": True, "connector": True}
+    carve_path(W, [entry, pts[0]], 3.2, M_ROAD_COBBLE, F_ROAD, 0.16,
+               shoulder=2.0, smooth=2, slope_run=0.6, record=join_rec, deck_over_water=False)
+    W.json["roads"].append(join_rec)
+    W.json["stairways"] = []
+    for deg in mother_mount.STAIRWAYS:
+        # Fit the stone flights into the actual cliff contour. Their long
+        # axis follows the wall; only the short approach crosses the foothill.
+        def contour(angle, target):
+            low, high = 280.0, 500.0
+            for _ in range(16):
+                radius = (low + high) * 0.5
+                point = mother_mount._on(angle, radius)
+                if LATE["mount_d"][pix(*point)] < target:
+                    low = radius
+                else:
+                    high = radius
+            return mother_mount._on(angle, (low + high) * 0.5)
+        # Where the first wall is worn into a slope, slide along it until the
+        # flight really climbs it.
+        best = None
+        for shift in (0.0, 8.0, -8.0, 16.0, -16.0, 24.0, -24.0):
+            cand = [contour(deg + shift - 14.0 * k / 80.0, 412.0 - 23.0 * k / 80.0) for k in range(81)]
+            rise = float(W.rel[pix(*cand[-1])]) - float(W.rel[pix(*cand[0])])
+            if best is None or rise > best[0]:
+                best = (rise, cand, deg + shift)
+            if rise >= 12.0:
+                break
+        _, sp, deg = best
+        bz, bx = pix(*sp[0])
+        tz, tx = pix(*sp[-1])
+        h_lo, h_hi = float(W.rel[bz, bx]), float(W.rel[tz, tx])
+        n = len(sp)
+        # Two flights with a broad landing halfway along the wall.
+        def stair_progress(t):
+            if t < 0.45: return t / 0.9
+            if t < 0.55: return 0.5
+            return 0.5 + (t - 0.55) / 0.9
+        stair_prof = [h_lo + (h_hi - h_lo) * stair_progress(k / (n - 1)) for k in range(n)]
+        srec = {}
+        carve_path(W, sp, mother_mount.STAIR_HALF, M_ROAD_COBBLE, F_ROAD, 0.6, shoulder=1.0, smooth=1, profile=stair_prof,
+                   slope_run=0.12, walk=0.65, walk_material=M_STONE_TILES, record=srec, deck_over_water=False)
+        W.json["stairways"].append({"points": srec.get("points", []), "half": mother_mount.STAIR_HALF,
+                                     "bottom": round(SEA + h_lo, 2), "top": round(SEA + h_hi, 2), "angle": deg, "along_wall": True})
+        for path, material in [([mother_mount._on(deg, mother_mount.STAIR_FROM), sp[0]], M_GRAVEL_ROAD),
+                               ([sp[-1], mother_mount._on(deg - 14.0, mother_mount.RING_R)], M_ROAD_COBBLE)]:
+            approach = {"mount": True, "connector": True}
+            carve_path(W, path, 2.8, material, F_ROAD, 0.22, shoulder=1.5, smooth=3,
+                       record=approach, deck_over_water=False)
+            W.json["roads"].append(approach)
+    # Stone flights up every higher wall: at each stairway's bearing a flight
+    # along each riser, cut into it, switching back the other way on the next
+    # shelf, so the mountain's sides can be climbed on foot without the spiral.
+    risers = [t[0] for t in mother_mount.TIERS[1:]] + [mother_mount.SUMMIT_R]
+    spiral = np.array(pts, np.float32)
+    homes = [s["center"] for s in W.json["settlements"] if s.get("terrace")]
+
+    def contour_at(angle, target, low=40.0, high=440.0):
+        for _ in range(16):
+            radius = (low + high) * 0.5
+            if LATE["mount_d"][pix(*mother_mount._on(angle, radius))] < target:
+                low = radius
+            else:
+                high = radius
+        return mother_mount._on(angle, (low + high) * 0.5)
+
+    laid = []  # every flight's points so far: switchbacks of two stairways must not share a wall stretch
+    for si, deg in enumerate(mother_mount.STAIRWAYS):
+        bottom = W.json["stairways"][si]["points"] if si < len(W.json["stairways"]) else []
+        at_deg = W.json["stairways"][si]["angle"] - 14.0 if si < len(W.json["stairways"]) else deg - 14.0
+        last_top = bottom[-1][:2] if bottom else None
+        direction = 1.0
+        for k, wall in enumerate(risers):
+            made = None
+            for attempt in range(13):
+                start = at_deg + direction * attempt * 9.0
+                span = math.degrees(95.0 / wall)
+                flight = [contour_at(start + direction * span * t / 60.0, wall + 12.0 - 22.0 * t / 60.0) for t in range(61)]
+                fl = np.array(flight, np.float32)
+                near_road = np.min(np.hypot(fl[:, None, 0] - spiral[None, ::3, 0], fl[:, None, 1] - spiral[None, ::3, 1])) < 15.0
+                near_home = any(math.hypot(x - hx, z - hz) < 42.0 for x, z in flight[::6] for hx, hz in homes)
+                near_flight = bool(laid) and np.min(np.hypot(fl[::3, None, 0] - np.array(laid)[None, :, 0],
+                                                             fl[::3, None, 1] - np.array(laid)[None, :, 1])) < 14.0
+                rise = float(W.rel[pix(*flight[-1])]) - float(W.rel[pix(*flight[0])])
+                if not near_road and not near_home and not near_flight and rise >= 15.0:
+                    made = flight
+                    break
+            if made is None:
+                continue
+            laid.extend(made[::2])
+            # A gravel walk across the shelf from the last flight's head to this one's foot.
+            if last_top is not None and math.hypot(made[0][0] - last_top[0], made[0][1] - last_top[1]) < 160.0:
+                walk_pts = [tuple(last_top), tuple(made[0])]
+                if not any(math.hypot(x - hx, z - hz) < 30.0 for x, z in resample(walk_pts, 6.0) for hx, hz in homes):
+                    wrec = {"mount": True, "connector": True}
+                    carve_path(W, walk_pts, 1.6, M_GRAVEL_ROAD, F_TRAIL, 0.2, shoulder=1.2, smooth=3,
+                               record=wrec, deck_over_water=False)
+                    W.json["roads"].append(wrec)
+            bz, bx = pix(*made[0])
+            tz, tx = pix(*made[-1])
+            h_lo, h_hi = float(W.rel[bz, bx]), float(W.rel[tz, tx])
+            n = len(made)
+
+            def progress(t):
+                if t < 0.45: return t / 0.9
+                if t < 0.55: return 0.5
+                return 0.5 + (t - 0.55) / 0.9
+
+            frec = {}
+            carve_path(W, made, 2.3, M_ROAD_COBBLE, F_ROAD, 0.6, shoulder=1.0, smooth=1,
+                       profile=[h_lo + (h_hi - h_lo) * progress(i / (n - 1)) for i in range(n)],
+                       slope_run=0.12, walk=0.55, walk_material=M_STONE_TILES, record=frec, deck_over_water=False)
+            W.json["stairways"].append({"points": frec.get("points", []), "half": 2.3, "bottom": round(SEA + h_lo, 2),
+                                         "top": round(SEA + h_hi, 2), "angle": deg, "along_wall": True, "tier": k + 1})
+            end_angle = math.degrees(math.atan2(made[-1][1] - mother_mount.CENTER[1], made[-1][0] - mother_mount.CENTER[0]))
+            at_deg = end_angle
+            last_top = made[-1]
+            direction = -direction
+    log("  %d stone flights up the walls" % len(W.json["stairways"]))
+    # Natural cavern mouths at the four mountain approaches; the cave and
+    # suspended walkways are voxel features, not flattened into this height map.
+    W.json["cavern"] = {"name": "The Rootwell", "deck": 46, "water": 24, "entrances": []}
+    for deg in mother_mount.STAIRWAYS:
+        at = mother_mount._on(deg, 435.0)
+        q = pix(*at)
+        W.json["cavern"]["entrances"].append({"at": list(at), "floor": round(SEA + float(W.rel[q])), "angle": deg})
+        W.flags[q[0] - 8:q[0] + 9, q[1] - 8:q[1] + 9] |= F_CLEAR
     road = resample(pts, 1.0)
     # Spurs from each terrace village to the nearest stretch of road at its own height.
     for s in W.json["settlements"]:
@@ -1879,7 +2076,7 @@ def mount_road(W):
             a = av + turn * t
             r = rv + (rr - rv) * t * t
             spur.append((cx + math.cos(a) * r, cz + math.sin(a) * r))
-        carve_path(W, spur, 1.8, M_ROAD_COBBLE, F_ROAD, 0.16, shoulder=1.5, smooth=4, slope_run=0.6)
+        carve_path(W, spur, 1.8, M_ROAD_COBBLE, F_ROAD, 0.16, shoulder=1.5, smooth=4, slope_run=0.6, deck_over_water=False)
     # The summit: a cleared plateau with a marble court round the tree and a
     # tiled way from the road's end to the temple.
     end = pts[-1]
@@ -1986,7 +2183,7 @@ def route_cost(W, kind):
     cost[lake4 | sea4 | lava4 | occ4] = math.inf
     cost[b4 == DEEP_DARK] *= 3.0
     # Nothing climbs the Mother Mount but its own road.
-    mount4 = LATE["mount_d"][C // 2::C, C // 2::C] < mother_mount.FOOT - 30.0
+    mount4 = LATE["mount_d"][C // 2::C, C // 2::C] < mother_mount.RISE_R
     cost[mount4] = math.inf
     if kind == "trail":
         forest = W.forest_hint[C // 2::C, C // 2::C]
@@ -1995,11 +2192,29 @@ def route_cost(W, kind):
 
 
 def roads(W):
+    if PLAN.get("auto_roads", True) is False:
+        ROAD_KINDS = {"highway": (2.6, M_ROAD_COBBLE, 0.13), "road": (1.7, M_GRAVEL_ROAD, 0.18), "lane": (1.1, M_TRAIL, 0.24)}
+        for r in PLAN.get("roads", []):
+            pts = [(float(p[0]), float(p[1])) for p in r["points"]]
+            if len(pts) < 2:
+                continue
+            half, mat, grade = ROAD_KINDS.get(r.get("kind", "road"), ROAD_KINDS["road"])
+            biome_here = W.biome[pix(*pts[len(pts) // 2])]
+            if mat != M_TRAIL and biome_here in (DESERT, DEEP_DESERT):
+                mat = M_ROAD_SAND
+            elif mat != M_TRAIL and biome_here == FOSEN:
+                mat = M_ROAD_SNOW
+            rec = {"main": r.get("kind") == "highway", "spur": r.get("kind") == "lane", "hand": True}
+            carve_path(W, chaikin(resample(pts, 6.0), 2), half, mat, F_ROAD, grade, shoulder=3.0, smooth=8, record=rec)
+            W.json["roads"].append(rec)
+        log("  roads %d (laid by hand)" % len(PLAN.get("roads", [])))
+        return
     sets = [s for s in W.json["settlements"] if not s.get("terrace")]
     nodes = [(s["center"][0], s["center"][1], s["kind"]) for s in sets]
-    # The Mother Mount's road starts at its foot: the main roads come to it.
-    foot = mother_mount.road_points()[0]
-    nodes.append((foot[0], foot[1], "town"))
+    # The main roads come to the foot of the Mother Mount's grand stairways.
+    for deg in mother_mount.STAIRWAYS:
+        foot = mother_mount.stairway_points(deg)[0]
+        nodes.append((foot[0], foot[1], "town"))
     for lm in W.json["landmarks"]:
         nodes.append((lm["at"][0], lm["at"][1] - 36, "pad"))
     # Highways: a spanning tree over the capital, the towns and the Mother Mount's
@@ -2120,7 +2335,7 @@ def trails(W):
     glades(W)
     pois = []
     for wf in W.json["waterfalls"]:
-        if math.hypot(wf["x"] - mother_mount.CENTER[0], wf["z"] - mother_mount.CENTER[1]) < mother_mount.FOOT + 30:
+        if math.hypot(wf["x"] - mother_mount.CENTER[0], wf["z"] - mother_mount.CENTER[1]) < mother_mount.RISE_R + 20:
             continue  # the Mother Mount's falls are seen from its road
         pois.append((wf["x"] + math.cos(wf["dir"] + 1.57) * (wf["width"] * 0.5 + 4), wf["z"] + math.sin(wf["dir"] + 1.57) * (wf["width"] * 0.5 + 4)))
     # Lookouts: high, open spots in the friendly biomes.
@@ -2580,6 +2795,9 @@ def materials(W):
         m[free & mask] = value
         free = free & ~mask
 
+    # The great rivers' promenades are paved all along.
+    if "promenade" in LATE:
+        put(LATE["promenade"] & (W.water <= 0) & W.land, M_SIDEWALK)
     # In towns the river banks are stone sidewalks.
     river = ((W.flags & F_RIVER) != 0) & (W.water > 0)
     from_river = distance_to(river, 4)
@@ -2641,8 +2859,45 @@ def forest(W):
     return (np.clip(d, 0, 1) * 255).astype(np.uint8)
 
 
+def apply_edits(W):
+    """The world editor's sculpting and painting (realm/surface/edits.bin.gz, TerrainBrush):
+    records of x, z, height change in 0.25 m voxels and paint material (-1 none), kept
+    across bakes and laid over the fresh bake."""
+    path = os.path.join(ROOT, "realm", "surface", "edits.bin.gz")
+    if not os.path.exists(path):
+        return
+    with gzip.open(path, "rb") as f:
+        rec = np.frombuffer(f.read(), "<i2").reshape(-1, 4)
+    if len(rec) == 0:
+        return
+    rows = np.clip(rec[:, 1].astype(np.int64) + HALF, 0, N - 1)
+    cols = np.clip(rec[:, 0].astype(np.int64) + HALF, 0, N - 1)
+    dh = rec[:, 2].astype(np.float32) / FINE
+    W.rel[rows, cols] += dh
+    # write() puts graded roads back to their levels: move those with the edit.
+    graded = np.isfinite(W.road_levels[rows, cols])
+    W.road_levels[rows[graded], cols[graded]] += dh[graded]
+    painted = rec[:, 3] >= 0
+    W.material[rows[painted], cols[painted]] = rec[painted, 3].astype(np.uint8)
+    log("  %d edited columns from the world editor" % len(rec))
+
+
 def write(W, flora):
     os.makedirs(OUT, exist_ok=True)
+    # Later landscape work (stairs, fields and swamp shaping) must not leave
+    # cuts in a road we already graded. Bridge beds stay below their decks.
+    road = np.isfinite(W.road_levels) & ((W.flags & F_BRIDGE) == 0)
+    W.rel[road] = W.road_levels[road]
+    capitals = [s for s in W.json["settlements"] if s["kind"] == "capital"]
+    if len(capitals) != 1 or capitals[0]["name"] != "Hearthwick":
+        raise ValueError("The baked world must contain Hearthwick as its capital")
+    for s in W.json["settlements"]:
+        if s["kind"] not in ("capital", "town"):
+            continue
+        x, z = s["center"]
+        actual = SEA + float(W.rel[pix(x, z)])
+        if abs(actual - s["height"]) > 0.5:
+            raise ValueError("Roads changed %s's plaza from %.2f to %.2f" % (s["name"], s["height"], actual))
     height = np.clip(np.round((W.rel + SEA) * FINE), 4, 65535).astype("<u2")
     water = np.clip(np.round(W.water * FINE), 0, 65535).astype("<u2")
     shape = shape_bits(W, height)
@@ -2674,7 +2929,7 @@ def shape_bits(W, height):
     out[rise >= 6] |= S_BASE
     green = np.isin(W.biome, [WOODS, JUNGLE, BLUELAY, BEACH, EMBERLEAF, MOONMOOR])
     ivy = fbm(rng, 70, N, 2) > -0.05
-    out[(rise >= 6) & green & ivy & (W.water <= 0)] |= S_VINES
+    out[(rise >= 6) & green & ivy & (W.water <= 0) & ~paths] |= S_VINES
     rough = fbm(rng, 90, N, 2) > 0.25
     # The Deep Dark is a soft black bog: no rock bumps there.
     out[(np.isin(W.material, [M_ROCK, M_MOSS_ROCK, M_BASALT, M_OBSIDIAN, M_SANDSTONE]) | rough)
