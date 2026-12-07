@@ -51,7 +51,10 @@ const TERRAIN_LAYERS := ["grass_lush", "grass_dry", "grass_ground", "dirt", "dir
 ## Realness 0 keeps the palette's voxel colours and takes the texture's light and shade
 ## (natural ground keeps its painted look); 1 shows the texture's own colours (built things).
 const SURFACE_TEX := {
-	# Grass keeps its painted voxels (the user preferred it): no texture on any grass.
+	GRASS: ["grass_lush", 0.0, 3.0, 0.5], GRASS_LUSH: ["grass_lush", 0.0, 3.0, 0.5], MEADOW: ["grass_lush", 0.0, 3.0, 0.5],
+	YARD: ["grass_ground", 0.0, 3.0, 0.5], GRASS_DRY: ["grass_dry", 0.0, 3.0, 0.5], STEPPE_FINE: ["grass_dry", 0.0, 3.0, 0.5],
+	AUTUMN_GRASS_FINE: ["grass_dry", 0.0, 3.0, 0.5], MOSS: ["grass_lush", 0.0, 2.0, 0.5], TUNDRA_FINE: ["grass_dry", 0.0, 3.0, 0.4],
+	JUNGLE_FINE: ["grass_lush", 0.0, 3.0, 0.5],
 	FOREST_FLOOR: ["leaves", 0.0, 2.5, 0.6], LEAF_LITTER_FINE: ["leaves", 0.25, 2.5, 0.6],
 	SOIL: ["dirt", 0.0, 3.0, 0.6], FARM_SOIL: ["dirt", 0.0, 3.0, 0.7], DIRT_PATH: ["dirt_light", 0.0, 3.0, 0.6],
 	DIRT_ROAD: ["dirt_light", 0.0, 3.0, 0.6], GRAVEL_FINE: ["gravel", 0.55, 2.0, 0.8], RIVERBED: ["pebbles", 0.35, 2.0, 0.8],

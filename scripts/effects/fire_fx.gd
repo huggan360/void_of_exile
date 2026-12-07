@@ -414,3 +414,14 @@ func _flash(reach: float, seconds: float, energy: float) -> void:
 	tween.finished.connect(func() -> void:
 		_flash_lights -= 1
 		l.queue_free())
+
+
+## Fires stop drawing far away (no flame should render from across the world).
+const DRAW := 160.0
+
+
+func _ready() -> void:
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		var geo := g as GeometryInstance3D
+		if geo.visibility_range_end == 0.0: geo.visibility_range_end = DRAW
+

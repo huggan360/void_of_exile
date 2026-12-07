@@ -5,7 +5,7 @@ extends Node3D
 ## it with the gizmos, pick its kind and settings in the Inspector; the world
 ## editor's Save writes it to realm/surface/plan.json (WorldPlan).
 
-@export_enum("lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree")
+@export_enum("lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree", "bench")
 var kind := "lantern":
 	set(v):
 		kind = v

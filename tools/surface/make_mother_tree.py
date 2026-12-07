@@ -11,6 +11,7 @@ and writes <out>/mother_tree/:
                            pink blossom (drawn softly self-lit); the glowing
                            flowers and sap
   tree_far.vox             the whole tree in 2 m voxels, for far away
+  tree_far4.vox            and in 4 m voxels, from across the world
   arch_<i>.vox, arch_<i>_glow.vox   the root arches over the road, 0.5 m voxels
   tree.json                every model's frame (where voxel 0,0,0 sits, in
                            metres from its anchor) and capsules to collide with
@@ -287,6 +288,9 @@ def main():
     glow = write_vox(os.path.join(dest, "tree_glow.vox"), g, "glow")
     far = downsample(g, 2)
     write_vox(os.path.join(dest, "tree_far.vox"), far, "all")
+    farther = downsample(g, 4)
+    write_vox(os.path.join(dest, "tree_far4.vox"), farther, "all")
+    frames["tree_far4"] = {"lo": farther.lo.tolist(), "voxel": farther.v}
     frames["tree"] = {"lo": g.lo.tolist(), "voxel": g.v}
     frames["tree_far"] = {"lo": far.lo.tolist(), "voxel": far.v}
     print("tree: %d voxels, %d glowing, %d colours" % (base, glow, len(g.colors)))

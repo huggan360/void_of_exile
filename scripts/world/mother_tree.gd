@@ -18,6 +18,7 @@ extends Node3D
 const DIR := "res://realm/surface/mother_tree/"
 const NEAR := 420.0
 const FAR := 380.0
+const FARTHER := 1400.0
 const CANOPY_Y := 92.0
 const STREAM := preload("res://shaders/spirit_stream.gdshader")
 
@@ -56,7 +57,9 @@ func _ready() -> void:
 			lit.set_shader_parameter("glow_strength", 0.32)
 			crown.material_override = lit
 		_voxels("tree_glow.vox", frames.tree, 0.0, FAR, true)
-		_voxels("tree_far.vox", frames.tree_far, FAR - 8.0, 0.0, false)
+		_voxels("tree_far.vox", frames.tree_far, FAR - 8.0, FARTHER, false)
+		if frames.has("tree_far4"):
+			_voxels("tree_far4.vox", frames.tree_far4, FARTHER - 20.0, 0.0, false)
 		var arches: Array = frames.get("arches", [])
 		for i in arches.size():
 			var a: Dictionary = arches[i]

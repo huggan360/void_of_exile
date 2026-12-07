@@ -75,7 +75,7 @@ func _ready() -> void:
 	# The way in: banners and braziers either side of the entrance (+Z faces the road).
 	for side in [-1.0, 1.0]:
 		var pole := Vector3(side * 4.2, 0.0, 14.6)
-		WorldMaterials.cylinder(self, "bronze", pole + Vector3(0, 4.5, 0), 0.14, 9.0, 0.11, 10)
+		WorldMaterials.cylinder(self, "bronze", pole + Vector3(0, 3.75, 0), 0.14, 10.5, 0.11, 10)
 		WorldMaterials.box(self, "bronze", pole + Vector3(-side * 0.9, 8.6, 0), Vector3(2.2, 0.12, 0.12))
 		WorldMaterials.sphere(self, "gold", pole + Vector3(0, 9.1, 0), 0.22)
 		var banner := MeshInstance3D.new()
@@ -90,12 +90,23 @@ func _ready() -> void:
 		add_child(banner)
 		_collide_cylinder(pole + Vector3(0, 4.5, 0), 0.25, 9.0)
 		var stand := Vector3(side * 7.0, 0.0, 15.5)
-		WorldMaterials.box(self, "engraved", stand + Vector3(0, 0.6, 0), Vector3(1.1, 1.2, 1.1))
+		WorldMaterials.box(self, "engraved", stand + Vector3(0, 0.0, 0), Vector3(1.1, 2.4, 1.1))
 		WorldMaterials.cylinder(self, "bronze", stand + Vector3(0, 1.45, 0), 0.75, 0.5, 0.45, 16)
 		_collide_cylinder(stand + Vector3(0, 0.8, 0), 0.75, 1.6)
 		var fire := FireFX.flame(0.75, {palette = "holy", smoke = false, coals = false})
 		fire.position = stand + Vector3(0, 1.7, 0)
 		add_child(fire)
+	_draw_limit()
+
+
+## The temple is seen from its road below; past this the Mother Tree's far copy stands for the summit.
+const DRAW := 700.0
+
+
+func _draw_limit() -> void:
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		var geo := g as GeometryInstance3D
+		if geo.visibility_range_end == 0.0: geo.visibility_range_end = DRAW
 
 
 func _process(delta: float) -> void:

@@ -30,6 +30,7 @@ var generator: IslandGenerator
 var surface_ships: SurfaceShipWorld
 var launchpad: SurfaceLaunchpad
 var far_terrain: FarTerrain
+var town_dressing: TownDressing
 var _record: Dictionary
 var _destroyed := {}  # obstacle id -> true
 var _portal_pos := Vector3.ZERO
@@ -283,6 +284,9 @@ func _ready() -> void:
 	# What was placed by hand (realm/surface/plan.json, the world editor).
 	if not server_build:
 		add_child(WorldPlan.build(self))
+		town_dressing = TownDressing.create(self)
+		add_child(town_dressing)
+		add_child(TownDressing.road_signs(self))
 
 
 ## The Skyward Launch Pad's centre on its paving (the "launchpad" landmark),
@@ -389,6 +393,7 @@ func update_streaming(pos: Vector3, build_all_now := false) -> void:
 	var center := _chunk_of(pos)
 	# The View distance setting trims the client's ring (the server keeps LOAD_RADIUS).
 	var radius := mini(LOAD_RADIUS, ceili(LOAD_RADIUS * GraphicsSettings.view_scale()))
+	if town_dressing != null: town_dressing.update(pos, get_process_delta_time())
 	if far_terrain != null and not is_equal_approx(far_terrain.near_radius, 128.0 * GraphicsSettings.view_scale()):
 		far_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 	if center != _center_chunk:

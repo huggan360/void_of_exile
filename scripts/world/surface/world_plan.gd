@@ -11,7 +11,7 @@ extends RefCounted
 ## surface.json stays the baker's; this file is yours.
 
 const PATH := "res://realm/surface/plan.json"
-const TYPES := ["lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree"]
+const TYPES := ["lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree", "bench"]
 
 
 static func load_plan() -> Dictionary:
@@ -47,12 +47,15 @@ static func build(world: Object) -> Node3D:
 	var root := Node3D.new()
 	root.name = "PlannedProps"
 	for p: Dictionary in load_plan().props:
-		var node := make(str(p.get("type", "lantern")), p.get("params", {}))
-		if node == null: continue
 		var at: Array = p.at
+		var params: Dictionary = p.get("params", {}).duplicate()
+		if str(p.get("type", "")) == "bench" and not params.has("seat"):
+			params.seat = "bench:plan:%d:%d" % [roundi(float(at[0])), roundi(float(at[2]))]
+		var node := make(str(p.get("type", "lantern")), params)
+		if node == null: continue
 		var y := float(at[1])
 		if p.get("ground", true) and world != null:
-			y = world.ground_height(float(at[0]), float(at[2]))
+			y = WorldProps.ground_under(world, float(at[0]), float(at[2]), 0.6)
 		node.position = Vector3(float(at[0]), y, float(at[2]))
 		node.rotation.y = float(p.get("yaw", 0.0))
 		if p.has("scale"): node.scale = Vector3.ONE * float(p.scale)
@@ -71,4 +74,5 @@ static func make(type: String, params := {}) -> Node3D:
 		"stone_post": return WorldProps.stone_post(float(params.get("height", 1.1)))
 		"obelisk": return WorldProps.obelisk(float(params.get("height", 9.0)))
 		"cherry_tree": return WorldProps.cherry_tree(float(params.get("size", 1.6)))
+		"bench": return WorldProps.bench(float(params.get("width", 2.2)), str(params.get("seat", "")))
 	return null

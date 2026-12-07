@@ -630,27 +630,31 @@ BEACON_NAMES = {WOODS: "The Heartwoods", FOSEN: "Fosen", DOOM: "Doom", DESERT: "
 
 
 def beacons(W):
-    """A travel beacon in each biome (docs/ENDGAME.md, section 5): a few metres off a road, on level
-    open ground, as near the biome's main anchor as there is such a spot. Clicking one on the big map
-    takes you there. Reads the world only (no random draws), so nothing else in the bake moves."""
+    """A travel beacon in each biome (docs/ENDGAME.md, section 5): on level, open ground (flat across 9 m),
+    8 to 25 m off a road, well clear of towns and never on the Mother Mount, as near the biome's main town
+    (else its main anchor) as there is such a spot; a 9 m clearing round it keeps trees and bushes off.
+    Reads the world only (no random draws), so nothing else in the bake moves."""
     road = (W.flags & F_ROAD).astype(bool)
-    from_road = distance_to(road, 8)
+    from_road = distance_to(road, 30)
     gy, gx = np.gradient(W.rel)
-    steep = np.hypot(gx, gy)
-    busy = ((W.flags & (F_TOWN | F_FIELD | F_RIVER | F_LAKE | F_BRIDGE)) != 0) | (W.occupied == 2) | (W.water > 0) | ~W.land
+    steep = box_blur(np.hypot(gx, gy), 4)
+    town = (W.flags & F_TOWN) != 0
+    from_town = distance_to(town, 45)
+    busy = ((W.flags & (F_TOWN | F_FIELD | F_RIVER | F_LAKE | F_BRIDGE | F_ROAD)) != 0) | (W.occupied > 0) | (W.water > 0) | ~W.land
     W.json["beacons"] = []
     zz, xx = np.mgrid[0:N, 0:N]
     for b in BIOME_LIST:
         ax, az = ANCHORS[b][0][0], ANCHORS[b][0][1]
-        near = (W.biome == b) & ~busy & (steep < 0.2)
-        if b == WOODS:
-            # The Heartwoods' beacon stands by the capital, not up on the Mother Mount.
-            cap = next(s for s in W.json["settlements"] if s["kind"] == "capital")
-            ax, az = cap["center"][0], cap["center"][1] - cap["radius"] - 20.0
-            near &= LATE["mount_d"] > mother_mount.FOOT
-        spots = near & (from_road >= 3) & (from_road <= 5)
+        towns = [s for s in W.json["settlements"] if s["biome"] == b and not s.get("terrace") and s["kind"] in ("capital", "town")]
+        if towns:
+            main = min(towns, key=lambda s: {"capital": 0, "town": 1}[s["kind"]])
+            ax, az = main["center"]
+        base = (W.biome == b) & ~busy & (from_town >= 40) & (LATE["mount_d"] > mother_mount.FOOT + 40)
+        spots = base & (steep < 0.08) & (from_road >= 8) & (from_road <= 25)
         if not spots.any():
-            spots = near
+            spots = base & (steep < 0.14) & (from_road >= 6) & (from_road <= 30)
+        if not spots.any():
+            spots = base & (steep < 0.2)
         if not spots.any():
             log("  no beacon spot for biome %d" % b)
             continue
@@ -658,8 +662,7 @@ def beacons(W):
         pz, px = np.unravel_index(int(np.argmin(d)), d.shape)
         x, z = int(px - HALF), int(pz - HALF)
         W.json["beacons"].append({"biome": int(b), "name": BEACON_NAMES[b], "at": [x, z], "height": int(round(SEA + float(W.rel[pz, px])))})
-        # A little clearing round it: no trees or bushes on the beacon.
-        W.flags[max(pz - 3, 0):pz + 4, max(px - 3, 0):px + 4] |= F_CLEAR
+        W.flags[max(pz - 9, 0):pz + 10, max(px - 9, 0):px + 10] |= F_CLEAR
     log("  beacons %d" % len(W.json["beacons"]))
 
 
@@ -886,6 +889,8 @@ def connect_land(W):
             if comp == main or sizes[comp] < 300:
                 continue
             cells = labels == comp
+            if (LATE["mount_d"][cells] < mother_mount.FOOT).mean() > 0.3:
+                continue  # never stairs up the Mother Mount
             d = np.where(cells, dist, 1e9)
             k = int(np.argmin(d))
             if d.flat[k] > STAIR_REACH:
@@ -934,6 +939,8 @@ def carve_stairs(W, a, b):
     gap = math.hypot(dx, dz)
     if gap < 0.5:
         return False
+    if h_hi - h_lo > 9.0:
+        return False  # a taller wall would need a towering flight: that plateau stays a lookout
     ux, uz = dx / gap, dz / gap
     rise = h_hi - h_lo
     run = max(gap, rise / STAIR_GRADE)  # horizontal length of the flight
@@ -1580,16 +1587,21 @@ def settlement(W, name, kind, biome_id, x, z, color):
             half = 1.0
         # Town streets: cobbles between stone sidewalks.
         walk = 1.0 if kind in ("capital", "town") else 0.0
+        lane_rec = {}
         carve_path(W, pts, half, street_mat if kind != "hamlet" else M_TRAIL, F_ROAD, 0.3, shoulder=2.0, smooth=3,
-                   walk=walk, walk_material=M_SIDEWALK)
+                   walk=walk, walk_material=M_SIDEWALK, record=lane_rec)
         lane_paths.append((pts, half))
+        # The game dresses the streets from these (TownDressing: posts, low walls, benches).
+        if "points" in lane_rec:
+            s.setdefault("lanes", []).append({"points": lane_rec["points"], "half": half, "walk": walk})
         s["exits"].append(round(a, 4))
     # Houses along the lanes, doors toward the lane, then a few tucked behind.
     service_roles = []
     if kind == "capital":
         service_roles = ["smith", "inn"]
     elif kind == "town":
-        service_roles = ["smith" if theme == "fosen" else "magician" if theme == "desert" else "herbalist", "inn"]
+        # Every town has its smith and its inn (the bar), and one more trade.
+        service_roles = ["inn", "smith", "magician" if theme == "desert" else "herbalist"]
     elif kind == "village":
         service_roles = ["inn"]
     houses = []
@@ -1725,18 +1737,25 @@ def settlements(W):
     plan = [("Hearthwick", "capital", [WOODS], (0, mother_mount.FOOT + 190, 150)),
             ("Bramblebrook", "town", [WOODS], None),
             ("Snowbell", "town", [FOSEN], None),
-            ("Sunveil", "town", [DESERT], None)]
+            ("Sunveil", "town", [DESERT], None),
+            # Big towns in the friendly lands rather than villages out where it is deadly
+            # (no towns in Doom, Bluelay, the Deep Dark, the Deep Desert or the outer ring).
+            ("Willowmere", "town", [WOODS], None),
+            ("Maplewick", "town", [WOODS], None),
+            ("Kettlecove", "town", [BEACH, WOODS], None)]
     names = {b: list(v) for b, v in NAMES.items()}
     for b in names:
         prng.shuffle(names[b])
     # Fewer, bigger places (2026-12-07): a village or two per biome.
-    for b, count in ((WOODS, 3), (JUNGLE, 1), (FOSEN, 1), (DESERT, 1), (BLUELAY, 1), (BEACH, 1),
-                     (MOONMOOR, 1), (EMBERLEAF, 1), (SHATTERPEAKS, 1), (GOLDSTEPPE, 1), (PALE_RUINS, 1)):
+    names[WOODS] = [n for n in names[WOODS] if n not in ("Willowmere",)]
+    names[EMBERLEAF] = [n for n in names[EMBERLEAF] if n != "Maplewick"]
+    names[BEACH] = [n for n in names[BEACH] if n != "Kettlecove"]
+    for b, count in ((WOODS, 3), (JUNGLE, 1), (FOSEN, 1), (DESERT, 1), (BEACH, 1)):
         for i in range(count):
             plan.append((names[b].pop(), "village", [b] if b != BEACH else [BEACH, WOODS], None))
     farm_names = list(FARM_NAMES)
     prng.shuffle(farm_names)
-    for b, count in ((WOODS, 4), (FOSEN, 1), (EMBERLEAF, 1), (GOLDSTEPPE, 1)):
+    for b, count in ((WOODS, 5), (FOSEN, 1)):
         for i in range(count):
             plan.append((farm_names.pop(), "hamlet", [b], None))
     gaps = {"capital": 300, "town": 220, "village": 150, "hamlet": 95}
@@ -1842,9 +1861,25 @@ def mount_road(W):
             continue
         sx, sz = s["center"]
         sh = s["height"] - SEA
-        best = min(range(0, len(road), 3), key=lambda i: math.hypot(road[i][0] - sx, road[i][1] - sz) + 6.0 * abs(prof[i] - sh))
-        spur = [(sx, sz), ((sx + road[best][0]) * 0.5, (sz + road[best][1]) * 0.5), road[best]]
-        carve_path(W, spur, 1.8, M_ROAD_COBBLE, F_ROAD, 0.22, shoulder=1.5, smooth=3, slope_run=0.6, stairs_grade=0.55)
+        # Where the road passes at the village's own height, then along the shelf to it.
+        level = [i for i in range(0, len(road), 2) if abs(prof[i] - sh) < 1.5]
+        if not level:
+            level = list(range(0, len(road), 2))
+        best = min(level, key=lambda i: math.hypot(road[i][0] - sx, road[i][1] - sz) + 25.0 * abs(prof[i] - sh))
+        cx, cz = mother_mount.CENTER
+        rv = math.hypot(sx - cx, sz - cz)
+        av = math.atan2(sz - cz, sx - cx)
+        rr = math.hypot(road[best][0] - cx, road[best][1] - cz)
+        ar = math.atan2(road[best][1] - cz, road[best][0] - cx)
+        turn = math.remainder(ar - av, math.tau)
+        steps = max(4, int(abs(turn) * rv / 3.0))
+        spur = []
+        for k in range(steps + 1):
+            t = k / steps
+            a = av + turn * t
+            r = rv + (rr - rv) * t * t
+            spur.append((cx + math.cos(a) * r, cz + math.sin(a) * r))
+        carve_path(W, spur, 1.8, M_ROAD_COBBLE, F_ROAD, 0.16, shoulder=1.5, smooth=4, slope_run=0.6)
     # The summit: a cleared plateau with a marble court round the tree and a
     # tiled way from the road's end to the temple.
     end = pts[-1]
@@ -1950,6 +1985,9 @@ def route_cost(W, kind):
     cost[water4] += 30.0 if kind == "road" else 14.0
     cost[lake4 | sea4 | lava4 | occ4] = math.inf
     cost[b4 == DEEP_DARK] *= 3.0
+    # Nothing climbs the Mother Mount but its own road.
+    mount4 = LATE["mount_d"][C // 2::C, C // 2::C] < mother_mount.FOOT - 30.0
+    cost[mount4] = math.inf
     if kind == "trail":
         forest = W.forest_hint[C // 2::C, C // 2::C]
         cost *= (1.15 - forest * 0.35)
@@ -1964,18 +2002,19 @@ def roads(W):
     nodes.append((foot[0], foot[1], "town"))
     for lm in W.json["landmarks"]:
         nodes.append((lm["at"][0], lm["at"][1] - 36, "pad"))
-    # Main roads: a spanning tree over the towns plus a few loops; branches to the rest.
-    big = [i for i, n in enumerate(nodes) if n[2] in ("capital", "town", "village")]
+    # Highways: a spanning tree over the capital, the towns and the Mother Mount's
+    # foot, and a loop where towns are close; villages, farms and the pad join the
+    # network where it passes nearest (spurs, below).
+    big = [i for i, n in enumerate(nodes) if n[2] in ("capital", "town")]
     edges = mst([(nodes[i][0], nodes[i][1]) for i in big])
     edges = [(big[a], big[b]) for a, b in edges]
     for i in big:
         others = sorted((math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]), j) for j in big if j != i)
-        if others and others[0][0] < 420 and (i, others[0][1]) not in edges and (others[0][1], i) not in edges and prng.random() < 0.5:
-            edges.append((i, others[0][1]))
-    for i, n in enumerate(nodes):
-        if n[2] in ("hamlet", "pad"):
-            near = min(big, key=lambda j: math.hypot(n[0] - nodes[j][0], n[1] - nodes[j][1]))
-            edges.append((i, near))
+        for dist_j, j in others[:2]:
+            if dist_j < 900 and (i, j) not in edges and (j, i) not in edges and len([e for e in edges if i in e]) < 3:
+                edges.append((i, j))
+                break
+    spurs = [i for i, n in enumerate(nodes) if n[2] in ("village", "hamlet", "pad")]
     # Approach roads to three fortresses; the others are found, not followed.
     for k, f in enumerate(W.json["strongholds"]):
         if f["biome"] in (DOOM, FOSEN, DESERT):
@@ -1993,7 +2032,7 @@ def roads(W):
         c2 = cost.copy()
         for s in (sa, sb):
             c2[max(s[0] - 4, 0):s[0] + 5, max(s[1] - 4, 0):s[1] + 5] = np.minimum(c2[max(s[0] - 4, 0):s[0] + 5, max(s[1] - 4, 0):s[1] + 5], 1.0)
-        path = astar(c2, h4, sa, sb, slope_k=26.0, slope_max=0.55, road_mask=road4, road_bonus=0.35, cliff_cost=60.0)
+        path = astar(c2, h4, sa, sb, slope_k=34.0, slope_max=0.4, road_mask=road4, road_bonus=0.35, cliff_cost=400.0)
         if path is None:
             log("  no road %s - %s" % (nodes[a][2], nodes[b][2]))
             continue
@@ -2004,7 +2043,7 @@ def roads(W):
         pts = straighten(pts)
         pts = chaikin(pts, 3)
         biome_here = W.biome[pix(*pts[len(pts) // 2])]
-        mat = M_ROAD_COBBLE if main else M_ROAD_DIRT
+        mat = M_ROAD_COBBLE if main else M_GRAVEL_ROAD
         if biome_here in (DESERT, DEEP_DESERT):
             mat = M_ROAD_SAND
         elif biome_here == DOOM:
@@ -2012,7 +2051,35 @@ def roads(W):
         elif biome_here == FOSEN:
             mat = M_ROAD_SNOW
         rec = {"main": main}
-        carve_path(W, pts, 2.1 if main else 1.5, mat, F_ROAD, 0.16 if main else 0.22, shoulder=3.5, smooth=8, record=rec)
+        carve_path(W, pts, 2.6 if main else 1.7, mat, F_ROAD, 0.13 if main else 0.18, shoulder=3.5, smooth=10, record=rec)
+        W.json["roads"].append(rec)
+    # Spurs: each village, farm and the launch pad to the nearest stretch of road.
+    for i in sorted(spurs, key=lambda i: min(math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]) for j in big)):
+        sa = to_coarse(nodes[i][0], nodes[i][1])
+        rz, rx = np.nonzero(road4)
+        if len(rz) == 0:
+            continue
+        d = (rz - sa[0]) ** 2 + (rx - sa[1]) ** 2
+        k = int(np.argmin(d))
+        if d[k] < 4:
+            continue
+        sb = (int(rz[k]), int(rx[k]))
+        c2 = cost.copy()
+        c2[max(sa[0] - 4, 0):sa[0] + 5, max(sa[1] - 4, 0):sa[1] + 5] = np.minimum(c2[max(sa[0] - 4, 0):sa[0] + 5, max(sa[1] - 4, 0):sa[1] + 5], 1.0)
+        path = astar(c2, h4, sa, sb, slope_k=30.0, slope_max=0.42, road_mask=road4, road_bonus=0.3, cliff_cost=400.0)
+        if path is None:  # rougher country: a steeper way rather than none
+            path = astar(c2, h4, sa, sb, slope_k=20.0, slope_max=0.7, road_mask=road4, road_bonus=0.3, cliff_cost=90.0)
+        if path is None:
+            log("  no spur to %s" % nodes[i][2])
+            continue
+        for q in path:
+            road4[q] = True
+        pts = [(nodes[i][0], nodes[i][1])] + [from_coarse(*q) for q in path[1:]]
+        pts = chaikin(straighten(pts), 3)
+        biome_here = W.biome[pix(*pts[len(pts) // 2])]
+        mat = M_ROAD_SAND if biome_here in (DESERT, DEEP_DESERT) else M_ROAD_SNOW if biome_here == FOSEN else M_GRAVEL_ROAD
+        rec = {"main": False, "spur": True}
+        carve_path(W, pts, 1.7 if nodes[i][2] != "hamlet" else 1.2, mat, F_ROAD, 0.18, shoulder=3.0, smooth=8, record=rec)
         W.json["roads"].append(rec)
     log("  roads %d" % len(W.json["roads"]))
 
@@ -2053,6 +2120,8 @@ def trails(W):
     glades(W)
     pois = []
     for wf in W.json["waterfalls"]:
+        if math.hypot(wf["x"] - mother_mount.CENTER[0], wf["z"] - mother_mount.CENTER[1]) < mother_mount.FOOT + 30:
+            continue  # the Mother Mount's falls are seen from its road
         pois.append((wf["x"] + math.cos(wf["dir"] + 1.57) * (wf["width"] * 0.5 + 4), wf["z"] + math.sin(wf["dir"] + 1.57) * (wf["width"] * 0.5 + 4)))
     # Lookouts: high, open spots in the friendly biomes.
     for k in range(260):
@@ -2091,7 +2160,7 @@ def trails(W):
         goal = (int(rz[j]), int(rx[j]))
         c2 = cost.copy()
         c2[pc] = 1.0
-        path = astar(c2, h4, pc, goal, slope_k=5.0, slope_max=0.45, road_mask=trail4, road_bonus=0.5, cliff_cost=7.0)
+        path = astar(c2, h4, pc, goal, slope_k=9.0, slope_max=0.34, road_mask=trail4, road_bonus=0.5, cliff_cost=400.0)
         if path is None or len(path) < 4:
             continue
         for q in path:
@@ -2099,7 +2168,7 @@ def trails(W):
         pts = [from_coarse(*q) for q in path]
         pts[0] = p
         pts = chaikin(straighten_soft(pts), 3)
-        carve_path(W, pts, 0.85, M_TRAIL, F_TRAIL, 0.3, shoulder=1.2, smooth=2, stairs_grade=0.45)
+        carve_path(W, pts, 0.9, M_TRAIL, F_TRAIL, 0.26, shoulder=1.6, smooth=4)
         W.json["trails"].append({"points": [[round(a, 1), round(b, 1)] for a, b in pts[::3]]})
         count += 1
     log("  trails %d, stairs %d" % (count, len(W.json["stairs"])))

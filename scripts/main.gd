@@ -1835,6 +1835,10 @@ func _debug_online() -> void:
 		await get_tree().create_timer(2.0).timeout
 		client.send_action("dungeon_test", ["close"])
 		return
+	if _args.has("world-play"):
+		# Interactive world tour (Desktop "Play World.sh"): straight onto the Surface.
+		await travel("realm_1")
+		return
 	if _args.has("play"):
 		return  # Interactive launch: stay in the game instead of taking a test screenshot and quitting.
 	if _args.has("campaign-test") or _args.has("boss-sync-test") or _args.has("party-test"):

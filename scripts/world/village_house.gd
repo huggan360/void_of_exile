@@ -32,11 +32,17 @@ func _ready() -> void:
 	# light spot already lights them, so the torch brings only its flame.
 	var torch_post := folder.ends_with("/lantern") or folder.ends_with("/lantern_post")
 	if torch_post and not Net.is_server():
-		var torch := TorchPost.new()
-		torch.height = 3.2
-		torch.lit = false
-		torch.palette = TorchPost.for_spot(Vector3(spec.pos))
-		add_child(torch)
+		# Street lights: mostly iron lanterns, now and then a fire pole (stable per spot);
+		# the town's own light spot lights them, so they bring no light of their own.
+		var at := Vector3(spec.pos)
+		if absi(hash(Vector2i(roundi(at.x * 3.0), roundi(at.z * 3.0)))) % 3 == 0:
+			var torch := TorchPost.new()
+			torch.height = 3.2
+			torch.lit = false
+			torch.palette = TorchPost.for_spot(at)
+			add_child(torch)
+		else:
+			add_child(WorldProps.lantern_post(3.6, true, false, false))
 	var frame: Array = data.rig.parts.body.frame_min
 	var voxel_size: float = data.rig.voxel_size
 	for i in 2:
@@ -49,6 +55,7 @@ func _ready() -> void:
 		mesh.position = Vector3(frame[0], frame[1], frame[2]) * voxel_size + Vector3.UP * float(spec.get("lift", 0.0))
 		mesh.scale = Vector3.ONE * voxel_size
 		mesh.material_override = VoxModel.material() if i == 0 else VoxModel.glow_material()
+		mesh.visibility_range_end = 320.0
 		add_child(mesh)
 	if folder.ends_with("/bench"):
 		LeisureFurniture.bench_targets(self, "bench:town:"+str(spec.pos), Transform3D.IDENTITY, 0.8, 2.7)

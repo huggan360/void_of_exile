@@ -23,7 +23,7 @@ extends Node3D
 @export_tool_button("Save plan", "Save") var save_button := save_plan
 @export_tool_button("Add prop at the Viewer", "Add") var add_button := add_prop
 @export_tool_button("Rebake the terrain (about 8 min)", "Bake") var bake_button := rebake
-@export_enum("lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree")
+@export_enum("lantern", "lantern_cool", "fire_pole", "archway", "orb_pedestal", "stone_post", "obelisk", "cherry_tree", "bench")
 var new_prop_kind := "lantern"
 ## The terrain streams round the editor camera (off: round the Viewer node where you leave it).
 @export var follow_camera := true

@@ -76,6 +76,6 @@ func _dress(raw: Array) -> void:
 		var back: Vector2 = end[1]
 		var dir: Vector2 = (at - back).normalized()
 		var arch := WorldProps.archway(10.6, 7.5)
-		arch.position = Vector3(at.x, world.ground_height(at.x, at.y), at.y)
+		arch.position = Vector3(at.x, WorldProps.ground_under(world, at.x, at.y, 5.0), at.y)
 		arch.rotation.y = atan2(dir.x, dir.y)
 		add_child(arch)
