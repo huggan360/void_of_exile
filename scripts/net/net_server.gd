@@ -200,7 +200,7 @@ func _physics_process(delta: float) -> void:
 		var origin: Vector3 = caster.global_position + up * Player.SHOT_HEIGHT
 		var hit := SpellActions.trace(caster, origin, dir)
 		SpellActions.strike(caster, hit, dir, stats.gear.spell, stats)
-		_to_realm(peer.realm, origin, ["beam", origin, hit.position, stats.gear.spell.shield_arcs], 0, peer.peer_id)
+		_to_realm(peer.realm, origin, ["beam", origin, hit.position, stats.gear.spell.shield_arcs, peer.player_id], 0, peer.peer_id)
 	_tick_timer -= delta
 	if _tick_timer > 0.0:
 		return

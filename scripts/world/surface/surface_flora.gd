@@ -221,6 +221,9 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 			var flags := map.cell_flags(mx, mz)
 			if flags & SurfaceMap.BRIDGE or gen.near_den(x, z, 0.5):
 				continue
+			# Nothing grows in a Rootwell mouth (its ground is cut away there).
+			if gen.mountain_cavern != null and gen.feature_at(mx, mz) == gen.mountain_cavern:
+				continue
 			var water := map.cell_water(mx, mz)
 			if water > 0:
 				if map.cell_biome(mx, mz) == Biomes.DEEP_DARK: continue
@@ -465,14 +468,22 @@ static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDar
 	for k in list.size():
 		var e: Array = list[k]
 		var basis := Basis(Vector3.UP, e[1]).scaled(Vector3.ONE * float(e[2]) * unit)
-		mm.set_instance_transform(k, Transform3D(basis, e[0] + basis * offset))
+		# Each plant stands a different 1-3.5 cm up: their lowest leaves never lie
+		# exactly on the ground or level with a neighbour's (the plants draw both
+		# sides, so coplanar faces flickered as the camera moved).
+		var at: Vector3 = e[0]
+		var lift := 0.01 + SurfaceMap.hash01(floori(at.x * 16.0), floori(at.z * 16.0), 97) * 0.025
+		mm.set_instance_transform(k, Transform3D(basis, at + basis * offset + Vector3.UP * lift))
 		mm.set_instance_custom_data(k, e[3])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = material()
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if spec.shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var far: float = spec.far * GraphicsSettings.view_scale()
-	mmi.visibility_range_end = far
+	# Shown by the player's distance to the chunk (IslandWorld._update_flora_reach);
+	# the camera-based range only drops chunks far behind a zoomed-out camera.
+	mmi.visibility_range_end = far + 130.0
+	mmi.set_meta("flora_far", far)
 	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mmi.set_instance_shader_parameter("sway", spec.sway)
 	mmi.set_instance_shader_parameter("height", spec.height)

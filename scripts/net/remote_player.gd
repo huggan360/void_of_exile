@@ -21,6 +21,10 @@ var _look := PlayerStats.new()
 var _gear := ""
 var _speed := 0.0
 var _have_position := false
+var _beam_visual: MagicBeam
+var _beam_until := 0
+var _beam_target := Vector3.ZERO
+var _beam_end := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -79,7 +83,20 @@ func shot() -> void:
 	model.play_shot()
 
 
+## Server damage ticks refresh one channel, rather than replaying a cast.
+func channel_beam(target: Vector3, color: Color) -> void:
+	if Time.get_ticks_msec() >= _beam_until: _beam_end = target
+	_beam_target = target
+	_beam_until = Time.get_ticks_msec() + roundi((SpellActions.PERIOD + 0.15) * 1000.0)
+	if not is_instance_valid(_beam_visual):
+		_beam_visual = MagicBeam.new()
+		_beam_visual.top_level = true
+		add_child(_beam_visual)
+	_beam_visual.configure(color)
+
+
 func _process(delta: float) -> void:
+	if is_instance_valid(_beam_visual) and Time.get_ticks_msec() >= _beam_until: _beam_visual.hide()
 	var s: Array = Net.client.player_state(player_id) if Net.client else []
 	if s.is_empty():
 		return
@@ -122,3 +139,6 @@ func _process(delta: float) -> void:
 		model.rotation.y = float(seat.get("yaw", 0.0))
 		CityState.seated_pose(model)
 	shield.active = (int(s[3]) & 1) != 0
+	if is_instance_valid(_beam_visual) and Time.get_ticks_msec() < _beam_until:
+		_beam_end = _beam_end.lerp(_beam_target, 1.0 - exp(-25.0 * delta))
+		_beam_visual.set_endpoints(model.to_global(Player.BOW_HAND), _beam_end)

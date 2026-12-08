@@ -20,6 +20,7 @@ uniform float trail_now = 0.0;
 uniform int trail_count = 0;
 
 varying vec3 tint;
+global uniform vec3 flora_eye;  // the player (IslandWorld.update_streaming)
 varying float view_distance;  // from the player's camera, also in the shadow pass
 varying vec3 deep_light;
 
@@ -78,9 +79,10 @@ void vertex() {
 		}
 	}
 	VERTEX += offset;
-	// The main camera even when drawing the sun's shadow map (where VERTEX in
-	// fragment() is the shadow camera's, far away).
-	view_distance = distance(VERTEX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	// From the player (flora_eye), not the camera: the overhead camera stands
+	// ~37 m off and circles round, which faded the plants beside the player
+	// in and out as it turned. Also right in the sun's shadow pass.
+	view_distance = distance(VERTEX, flora_eye);
 }
 
 // Overhead see-through: a soft round window around the character (GroundView

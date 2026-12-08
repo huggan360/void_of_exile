@@ -521,7 +521,11 @@ func _apply(ev: Array) -> void:
 			_player_snaps.erase(int(ev[2]))
 		"shot": _remote_shot(ev)
 		"beam":
-			if is_instance_valid(world): MagicEffects.beam(world, ev[2], ev[3], ev[4], 0.2)
+			if ev.size() > 5:
+				var caster: RemotePlayer = _remote.get(int(ev[5]))
+				if is_instance_valid(caster): caster.channel_beam(ev[3], ev[4])
+			elif is_instance_valid(world):
+				MagicEffects.beam(world, ev[2], ev[3], ev[4], 0.2)
 		"spell_chain":
 			if is_instance_valid(world): SpellChain.draw(world, ev[2], ev[3])
 		"ring": _remote_ring(ev)

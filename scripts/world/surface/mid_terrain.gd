@@ -104,18 +104,10 @@ func _finish_jobs() -> void:
 		WorkerThreadPool.wait_for_task_completion(_jobs[key])
 		_jobs.erase(key)
 		_lock.lock()
-		var arrays: Array = _results.get(key, [])
+		var mesh: ArrayMesh = _results.get(key)
 		_results.erase(key)
 		_lock.unlock()
-		if arrays.is_empty() or not _wanted.has(key): continue
-		var mesh := ArrayMesh.new()
-		if (arrays[0] as Array)[Mesh.ARRAY_VERTEX].size() > 0:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[0])
-			mesh.surface_set_material(0, _material)
-		if (arrays[1] as Array)[Mesh.ARRAY_VERTEX].size() > 0:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[1])
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _water)
-		if mesh.get_surface_count() == 0: continue
+		if mesh == null or not _wanted.has(key) or mesh.get_surface_count() == 0: continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -124,6 +116,7 @@ func _finish_jobs() -> void:
 		if _tiles.has(key): (_tiles[key] as Node).queue_free()
 		_tiles[key] = mi
 		_coverage_dirty = true
+		break  # one tile into the scene per frame
 
 
 func _exit_tree() -> void:
@@ -217,8 +210,17 @@ func _build(key: Vector3i) -> void:
 	water.resize(Mesh.ARRAY_MAX)
 	water[Mesh.ARRAY_VERTEX] = wverts
 	water[Mesh.ARRAY_NORMAL] = wnormals
+	# The mesh is made here on the worker too: uploading a 64 m tile's arrays
+	# on the main thread cost up to ~11 ms there (a hitch while walking).
+	var mesh := ArrayMesh.new()
+	if verts.size() > 0:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, land)
+		mesh.surface_set_material(0, _material)
+	if wverts.size() > 0:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, water)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _water)
 	_lock.lock()
-	_results[key] = [land, water]
+	_results[key] = mesh
 	_lock.unlock()
 
 

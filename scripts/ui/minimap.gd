@@ -130,6 +130,9 @@ func setup(p_world: GameWorld) -> void:
 	_material.set_shader_parameter("map_tex", _map_tex)
 	_material.set_shader_parameter("map_origin", _origin)
 	_material.set_shader_parameter("map_size", float(_size))
+	# The Surface's picture is ringed by sea: past its edge the sea carries on.
+	_material.set_shader_parameter("sea_outside", _prebaked)
+	if _prebaked: _material.set_shader_parameter("sea_color", _map.get_pixel(1, 1))
 	var fog_on := world.biome_at(world.spawn_point).fog_of_war_enabled and not _prebaked
 	_material.set_shader_parameter("explored_tex", fog_of_war.explored_texture() if fog_on else _all_explored)
 

@@ -204,6 +204,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera==null: return
 	RenderingServer.global_shader_parameter_set("lod_eye", camera.global_position)
+	RenderingServer.global_shader_parameter_set("flora_eye", camera.global_position)  # planet ground cover fades from the camera
 	_stream_timer -= delta
 	if _stream_timer>0.0: return
 	_stream_timer = STREAM_EVERY

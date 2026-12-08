@@ -16,6 +16,9 @@ const int PLANETS = 6;
 uniform vec3 top_color : source_color = vec3(0.25, 0.45, 0.85);
 uniform vec3 horizon_color : source_color = vec3(0.7, 0.8, 0.95);
 uniform vec3 ground_color : source_color = vec3(0.2, 0.2, 0.22);
+// The distance fog's colour: a soft haze band where the sky meets the sea, so
+// the sea's far edge (all fog by then) fades into the sky with no line.
+uniform vec3 haze_color : source_color = vec3(0.7, 0.75, 0.8);
 uniform float night = 0.0;
 uniform float golden = 0.0;
 uniform float clock = 0.0;                     // seconds, for slow drifting
@@ -180,6 +183,7 @@ void sky() {
 	col += DUSK_LOW * golden * pow(toward, 5.0) * near_horizon * 0.9 * (1.0 - night * 0.6);
 	col += DUSK_PINK * golden * away * exp(-max(h - 0.04, 0.0) * 8.0) * 0.28 * (1.0 - night * 0.5);
 	if (h < 0.0) col = mix(mix(hor, NIGHT_HORIZON, night), mix(ground_color, NIGHT_TOP, night), smoothstep(0.0, 0.25, -h));
+	col = mix(col, haze_color, exp(-abs(h) * 22.0) * 0.85);
 	vec3 sky_col = col;
 	float star_show = smoothstep(0.3, 0.85, night) * smoothstep(-0.02, 0.25, h);
 

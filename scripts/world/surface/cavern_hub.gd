@@ -41,13 +41,15 @@ func _ready() -> void:
 		if float(ring.radius) > 6.0: continue
 		var along: Vector2 = ring.exits[0].direction
 		var normal := Vector3(-along.y, 0, along.x)
-		_beam(platform - normal * 5.4 - Vector3.UP * 0.45, platform + normal * 5.4 - Vector3.UP * 0.45, 0.45)
+		var on_rock := cavern.grounded(platform)  # a mouth's landing: no cross beam or ropes
+		if not on_rock: _beam(platform - normal * 5.4 - Vector3.UP * 0.45, platform + normal * 5.4 - Vector3.UP * 0.45, 0.45)
 		for side: float in [-1.0, 1.0]:
 			var at := platform + normal * side * 4.3
 			var post := WorldProps.lantern_post(3.2, true, true, true)
 			post.position = at
 			post.rotation.y = atan2(-normal.x * side, -normal.z * side)
 			add_child(post)
+			if on_rock: continue
 			var roof := cavern.ceiling_at(Vector2(at.x, at.z))
 			_rope(at - Vector3.UP * 0.45, Vector3(at.x, roof + 0.3, at.z), 0.085)
 	# Furnish the solid sectors between the arms, leaving broad crossing paths.
@@ -89,7 +91,8 @@ func _ready() -> void:
 		var entry: Dictionary = cavern.entrances[i]
 		var direction: Vector2 = entry.direction
 		var normal := Vector2(-direction.y, direction.x)
-		var p := Vector2(float(entry.at[0]), float(entry.at[1])) + normal * 5.0
+		# In the gravel yard in front of the mouth, beside the way in.
+		var p := Vector2(float(entry.at[0]), float(entry.at[1])) + direction * 7.0 + normal * 5.5
 		var marker := WorldProps.signpost("The Rootwell - hanging galleries")
 		marker.position = Vector3(p.x, world.ground_height(p.x, p.y), p.y)
 		marker.rotation.y = -deg_to_rad(float(entry.angle))
@@ -115,7 +118,7 @@ func _process(_delta: float) -> void:
 
 func _far_cavern() -> void:
 	var source := SurfaceMap.DIR + "surface.json"
-	var mesh := VoxModel.cached("rootwell:interior:v3", source, _interior_mesh)
+	var mesh := VoxModel.cached("rootwell:interior:v4", source, _interior_mesh)
 	var interior := MeshInstance3D.new()
 	interior.mesh = mesh
 	interior.material_override = _bridge_material
@@ -138,7 +141,9 @@ func _interior_mesh() -> Mesh:
 	for z in COUNT:
 		for x in COUNT:
 			var p := Vector2(START + (x - 1) * STEP + STEP * 0.5, START + (z - 1) * STEP + STEP * 0.5)
-			if not cavern.inside(p) or cavern.is_pillar(p): continue
+			# Not the mouths' passages: you only ever see them up close, where its
+			# coarse 4 m walls poked through the real rock as thin rods.
+			if not cavern.inside(p) or cavern.is_pillar(p) or cavern.in_passage(p): continue
 			var k := z * COUNT + x
 			open[k] = 1
 			floors[k] = cavern.floor_at(p) + 1.0

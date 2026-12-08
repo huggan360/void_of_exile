@@ -15,6 +15,9 @@ uniform float rotation = 0.0;
 uniform float art_pixels = 70.0;   // pixel grid across the whole minimap
 uniform vec3 unexplored : source_color = vec3(0.04, 0.045, 0.08);
 uniform float map_edge = 0.954545;  // two art pixels reserved for the frame
+// Past the map's edge: the open sea carries on (the Surface), else dark.
+uniform bool sea_outside = false;
+uniform vec3 sea_color : source_color = vec3(0.13, 0.3, 0.5);
 #include "res://shaders/minimap_frame.gdshaderinc"
 
 void fragment() {
@@ -35,10 +38,14 @@ void fragment() {
 		vec2 uv = (world - map_origin) / map_size;  // nearest filtering: one texel = one block
 		color = texture(map_tex, uv).rgb;
 		float explored = texture(explored_tex, uv).r;
-		if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+		bool outside = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
+		if (outside) {
 			explored = 0.0;
 		}
 		color = mix(unexplored, color, step(0.35, explored));  // hard pixel edge to the dark
+		if (outside && sea_outside) {
+			color = sea_color;
+		}
 	}
 	COLOR = vec4(color, 1.0);
 }

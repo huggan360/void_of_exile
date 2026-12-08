@@ -5,8 +5,8 @@ extends Node3D
 ## MP belong to SpellActions; this node only draws.
 ##   fire       - an open tube of flowing flame (shaders/fire_beam.gdshader)
 ##                that bursts out of the hand and frays into tongues at the
-##                far end, with a thinner white-hot tube inside it. No ball
-##                at either end.
+##                far end. Its shader draws the white-hot core on the same
+##                surface, with no overlapping tube or ball at either end.
 ##   swings     - Battle FX swing arcs (BattleFX/shader/swing.gdshader) that
 ##                wind round the beam and ride along it.
 ##   embers     - sparks streaming out of the hand along the beam.
@@ -38,8 +38,8 @@ var _to := Vector3.FORWARD
 var _built := false
 var _painted := Color(0, 0, 0, 0)
 var _painted_width := -1.0
-var _tubes: Array[MeshInstance3D] = []
-var _tube_mats: Array[ShaderMaterial] = []
+var _tube: MeshInstance3D
+var _tube_mat: ShaderMaterial
 var _swings: Array[MeshInstance3D] = []
 var _swing_mats: Array[ShaderMaterial] = []
 var _swing_phase: Array[float] = []
@@ -54,30 +54,31 @@ var _time := 0.0
 
 func _ready() -> void:
 	if not BinbunFX.shows(): return
+	_build_visuals()
+
+
+func _build_visuals() -> void:
+	if _built: return
 	_built = true
-	for hot in [false, true]:
-		var mat := ShaderMaterial.new()
-		mat.shader = FIRE
-		mat.set_shader_parameter("open", 0.0)
-		if hot:  # the white-hot heart: thinner, calmer, faster
-			mat.set_shader_parameter("wobble", 0.15)
-			mat.set_shader_parameter("flow", 11.0)
-		var tube := CylinderMesh.new()
-		tube.top_radius = 1.0
-		tube.bottom_radius = 1.0
-		tube.height = 1.0
-		tube.radial_segments = 24
-		tube.rings = 40
-		tube.cap_top = false
-		tube.cap_bottom = false
-		var mi := MeshInstance3D.new()
-		mi.mesh = tube
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 70.0
-		add_child(mi)
-		_tubes.append(mi)
-		_tube_mats.append(mat)
+	_tube_mat = ShaderMaterial.new()
+	_tube_mat.shader = FIRE
+	_tube_mat.set_shader_parameter("open", 0.0)
+	var tube := CylinderMesh.new()
+	tube.top_radius = 1.0
+	tube.bottom_radius = 1.0
+	tube.height = 1.0
+	tube.radial_segments = 24
+	tube.rings = 40
+	tube.cap_top = false
+	tube.cap_bottom = false
+	_tube = MeshInstance3D.new()
+	_tube.mesh = tube
+	_tube.material_override = _tube_mat
+	_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tube.visibility_range_end = 70.0
+	# The shader flares and wobbles beyond the mesh's unit radius.
+	_tube.extra_cull_margin = 0.6
+	add_child(_tube)
 	if _swing_noise == null:
 		var source := FastNoiseLite.new()
 		source.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -150,12 +151,9 @@ func _paint() -> void:
 	# The spell's colour as a fire palette: dark rim, its own colour, a pale core.
 	var edge := color.darkened(0.45)
 	var core := color.lerp(Color.WHITE, 0.6)
-	for k in _tube_mats.size():
-		var m := _tube_mats[k]
-		var hot := k == 1
-		m.set_shader_parameter("edge_color", color if hot else edge)
-		m.set_shader_parameter("fire_color", core if hot else color)
-		m.set_shader_parameter("core_color", Color.WHITE if hot else core)
+	_tube_mat.set_shader_parameter("edge_color", edge)
+	_tube_mat.set_shader_parameter("fire_color", color)
+	_tube_mat.set_shader_parameter("core_color", core)
 	for m in _swing_mats:
 		m.set_shader_parameter("primary_color", core)
 		m.set_shader_parameter("secondary_color", color)
@@ -187,12 +185,11 @@ func set_endpoints(from: Vector3, to: Vector3) -> void:
 	var up := Vector3.RIGHT if absf(axis.dot(Vector3.UP)) > 0.98 else Vector3.UP
 	global_basis = Basis.looking_at(axis, up)
 	if not _built: return
-	for k in _tubes.size():
-		var r := width * (0.5 if k == 0 else 0.17)
-		# The tube's +Y runs forward (-Z), from the hand to the target.
-		_tubes[k].basis = Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(r, _length, r))
-		_tubes[k].position = Vector3(0, 0, -_length * 0.5)
-		_tube_mats[k].set_shader_parameter("beam_length", _length)
+	var r := width * 0.5
+	# The tube's +Y runs forward (-Z), from the hand to the target.
+	_tube.basis = Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(r, _length, r))
+	_tube.position = Vector3(0, 0, -_length * 0.5)
+	_tube_mat.set_shader_parameter("beam_length", _length)
 	_lights[1].position = Vector3(0, 0, -_length)
 	_embers.lifetime = maxf(0.15, _length / EMBER_SPEED)
 
@@ -207,9 +204,8 @@ func _process(delta: float) -> void:
 	var was_closed := _open <= 0.0
 	_open = move_toward(_open, 1.0 if _intensity > 0.05 else 0.0, delta / OPEN_TIME)
 	var power := _intensity * smoothstep(0.0, 0.6, _open)
-	for m in _tube_mats:
-		m.set_shader_parameter("open", _open)
-		m.set_shader_parameter("intensity", (0.75 if m == _tube_mats[1] else 0.55) * _intensity)
+	_tube_mat.set_shader_parameter("open", _open)
+	_tube_mat.set_shader_parameter("intensity", 0.9 * _intensity)
 	_embers.emitting = power > 0.3
 	for light in _lights: light.light_energy = power * 1.6
 	_ride_swings(delta, power)

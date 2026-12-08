@@ -1,13 +1,19 @@
 @tool
 extends EditorPlugin
-## Imported VOX scenes do not contain the original bytes used by VoxModel.
+## Imported VOX scenes do not contain the original bytes used by VoxModel, and
+## imported PNGs not the pictures read raw (the forest impostor atlases).
 class NativeVoxelExport extends EditorExportPlugin:
 	func _get_name() -> String:
 		return "NativeVoxelSources"
 
 	func _export_begin(_features: PackedStringArray, _debug: bool, _path: String, _flags: int) -> void:
-		for folder in ["res://creatures", "res://characters", "res://props", "res://obstacles"]:
+		# realm/: the Mother Tree's voxels (realm/surface/mother_tree), missing from exports before 2026-12-08.
+		for folder in ["res://creatures", "res://characters", "res://props", "res://obstacles", "res://realm"]:
 			_add_sources(folder)
+		var atlases := "res://props/surface/forest_impostors"
+		for file in DirAccess.get_files_at(atlases):
+			if file.ends_with(".png"):
+				add_file(atlases.path_join(file), FileAccess.get_file_as_bytes(atlases.path_join(file)), false)
 
 	func _add_sources(folder: String) -> void:
 		for file in DirAccess.get_files_at(folder):

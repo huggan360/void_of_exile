@@ -197,6 +197,10 @@ func _apply() -> void:
 	_update_grade(c.cinematic_grade)
 	env.fog_light_color = c.fog_color
 	env.fog_density = c.fog_density
+	# The far ranges round the sea are veiled in the same haze (horizon_range.gdshader), linear.
+	var far_haze := c.fog_color.srgb_to_linear()
+	RenderingServer.global_shader_parameter_set(&"horizon_haze", Vector3(far_haze.r, far_haze.g, far_haze.b))
+	if _world_sky: _world_sky.set_shader_parameter("haze_color", c.fog_color)
 	var fog_volume := fog_of_war != null and fog_of_war.visible and fog_of_war.uses_volume()
 	# The sun haze (VolumetricLight) needs the volumetric fog on wherever the sun shines.
 	var haze := c.sun_energy > 0.05 and VolumetricLight.haze_allowed(graphics)

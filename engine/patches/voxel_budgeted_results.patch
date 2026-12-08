@@ -1,0 +1,76 @@
+diff --git a/engine/voxel_engine.cpp b/engine/voxel_engine.cpp
+index fa8e889..e82b683 100644
+--- a/engine/voxel_engine.cpp
++++ b/engine/voxel_engine.cpp
+@@ -10,6 +10,7 @@
+ #include "../util/godot/classes/project_settings.h"
+ #include "../util/godot/classes/rd_sampler_state.h"
+ #include "../util/godot/classes/rendering_server.h"
++#include "../util/godot/classes/time.h"
+ #include "../util/io/log.h"
+ #include "../util/macros.h"
+ #include "../util/math/conv.h"
+@@ -324,11 +325,15 @@ void VoxelEngine::process() {
+ 			int64_t(StdDefaultAllocatorCounters::g_allocated - StdDefaultAllocatorCounters::g_deallocated)
+ 	);
+ 
+-	// Receive generation and meshing results
+-	_general_thread_pool.dequeue_completed_tasks([](zylann::IThreadedTask *task) {
+-		task->apply_result();
+-		ZN_DELETE(task);
+-	});
++	// Receive generation and meshing results, within a time budget (the rest wait for the next frame).
++	const Time &time = *Time::get_singleton();
++	_general_thread_pool.dequeue_completed_tasks_budgeted(
++			[](zylann::IThreadedTask *task) {
++				task->apply_result();
++				ZN_DELETE(task);
++			},
++			uint64_t(_main_thread_time_budget_usec > 1000 ? _main_thread_time_budget_usec : 1000) * 2, [&time]() { return time.get_ticks_usec(); }
++	);
+ 
+ 	// Run this after dequeueing threaded tasks, because they can add some to this runner,
+ 	// which could in turn complete right away (we avoid 1-frame delays this way).
+diff --git a/util/tasks/threaded_task_runner.h b/util/tasks/threaded_task_runner.h
+index 1e55d0f..4b789b9 100644
+--- a/util/tasks/threaded_task_runner.h
++++ b/util/tasks/threaded_task_runner.h
+@@ -89,6 +89,38 @@ public:
+ 		temp.clear();
+ 	}
+ 
++	// Like dequeue_completed_tasks, but stops once `time_budget_usec` has passed (checking the clock every
++	// few tasks) and keeps the rest, in order, for the next call. Thousands of results arriving together
++	// otherwise stall the main thread for tens of milliseconds (Void Realms, the Surface while walking).
++	template <typename F, typename Clock>
++	void dequeue_completed_tasks_budgeted(F f, uint64_t time_budget_usec, Clock clock) {
++		ZN_PROFILE_SCOPE();
++		StdVector<IThreadedTask *> &temp = get_completed_tasks_temp_tls();
++		ZN_ASSERT(temp.size() == 0);
++		{
++			MutexLock lock(_completed_tasks_mutex);
++			append_array(temp, _completed_tasks);
++			_completed_tasks.clear();
++		}
++		const uint64_t started = clock();
++		size_t i = 0;
++		for (; i < temp.size(); ++i) {
++			if (i > 0 && (i % 8) == 0 && clock() - started >= time_budget_usec) {
++				break;
++			}
++			IThreadedTask *task = temp[i];
++#ifdef ZN_THREADED_TASK_RUNNER_CHECK_DUPLICATE_TASKS
++			debug_remove_owned_task(task);
++#endif
++			f(task);
++		}
++		if (i < temp.size()) {
++			MutexLock lock(_completed_tasks_mutex);
++			_completed_tasks.insert(_completed_tasks.begin(), temp.begin() + i, temp.end());
++		}
++		temp.clear();
++	}
++
+ 	// Blocks and wait for all tasks to finish (assuming no more are getting added!)
+ 	void wait_for_all_tasks();
+ 

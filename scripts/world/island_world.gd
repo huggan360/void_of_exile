@@ -229,11 +229,15 @@ func _ready() -> void:
 	format.set_channel_depth(VoxelBuffer.CHANNEL_TYPE, VoxelBuffer.DEPTH_8_BIT)
 	terrain.format = format
 	if not server_build:
-		var sea := _add_water(IslandGenerator.SEA_LEVEL + 0.6, half_extent + 400.0)
+		# One sea plane out to the horizon (SurfaceHorizon.OCEAN_REACH): a second far
+		# ring shaded a little differently and showed a seam from the shore.
+		var sea := _add_water(IslandGenerator.SEA_LEVEL + 0.6, SurfaceHorizon.OCEAN_REACH)
 		var plane := sea.mesh as PlaneMesh
 		plane.subdivide_width = 96  # room for the swell
 		plane.subdivide_depth = 96
 		sea.material_override = SurfaceWater.sea_material()
+		# Past the map: the sea runs on to the horizon, with far mountain ranges.
+		add_child(SurfaceHorizon.build(sea.position.y))
 		# The far view: the whole world as one coarse mesh beyond the loaded voxels.
 		far_terrain = FarTerrain.build(self)
 		add_child(far_terrain)
@@ -415,14 +419,27 @@ func update_streaming(pos: Vector3, build_all_now := false) -> void:
 	var center := _chunk_of(pos)
 	# The View distance setting trims the client's ring (the server keeps LOAD_RADIUS).
 	var radius := mini(LOAD_RADIUS, ceili(LOAD_RADIUS * GraphicsSettings.view_scale()))
+	var t0 := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	if town_dressing != null: town_dressing.update(pos, get_process_delta_time())
+	if FrameTrace.enabled: FrameTrace.record("stream/town_dressing", t0)
+	if not server_build: RenderingServer.global_shader_parameter_set(&"flora_eye", pos)
+	_flora_timer -= get_process_delta_time()
+	if _flora_timer <= 0.0:
+		_flora_timer = 0.2
+		t0 = Time.get_ticks_usec() if FrameTrace.enabled else 0
+		_update_flora_reach(pos)
+		if FrameTrace.enabled: FrameTrace.record("stream/flora_reach", t0)
+	t0 = Time.get_ticks_usec() if FrameTrace.enabled else 0
 	if river_walk != null: river_walk.update(pos, get_process_delta_time())
+	if FrameTrace.enabled: FrameTrace.record("stream/river_walk", t0)
 	if mid_terrain != null:
 		far_terrain.set_view_origin(pos)
 		if not is_equal_approx(mid_terrain.near_radius, 128.0 * GraphicsSettings.view_scale()):
 			mid_terrain.set_near_radius(128.0 * GraphicsSettings.view_scale())
 			far_terrain.set_near_radius(mid_terrain.near_radius)
+		t0 = Time.get_ticks_usec() if FrameTrace.enabled else 0
 		if not deep_cave: mid_terrain.update(pos, get_process_delta_time())
+		if FrameTrace.enabled: FrameTrace.record("stream/mid_terrain", t0)
 	if center != _center_chunk:
 		_center_chunk = center
 		if not server_build and not Net.is_server(): _start_town_navigation(pos)
@@ -439,8 +456,11 @@ func update_streaming(pos: Vector3, build_all_now := false) -> void:
 	for c: Vector2i in _chunks:
 		if maxi(absi(c.x - center.x), absi(c.y - center.y)) <= radius + 1:
 			keep[c] = true
+	t0 = Time.get_ticks_usec() if FrameTrace.enabled else 0
+	if debug_pause_chunks: return
 	_prune_chunks(keep, build_all_now)
 	_build_queued(build_all_now)
+	if FrameTrace.enabled: FrameTrace.record("stream/prune_build", t0)
 
 
 ## Server: keeps chunks built around every player (and frees the rest).
@@ -655,6 +675,14 @@ func walking_height(pos: Vector3) -> float:
 	return ground_height(pos.x, pos.z)
 
 
+## The top of a Rootwell walkway under `pos` (NAN off them): the player is held
+## on it even before its collision has streamed in.
+func cave_deck(pos: Vector3) -> float:
+	var cave := generator.mountain_cavern
+	if cave == null or not cave.contains_actor(pos): return NAN
+	return cave.deck_top(pos)
+
+
 func biome_at(pos: Vector3) -> BiomeDef:
 	if SpaceLayout.pocket_at(pos)>=0 and is_instance_valid(surface_ships): return surface_ships.biome_at(pos)
 	if generator.mountain_cavern != null and generator.mountain_cavern.contains_actor(pos): return generator.mountain_cavern.biome()
@@ -759,6 +787,36 @@ func find_pack_site(pack_id: String, near: Vector3) -> Dictionary:
 ## Required features: guaranteed spots for enemies and bosses later.
 func required_features() -> Array[RealmFeature]:
 	return generator.features.filter(func(f: RealmFeature) -> bool: return f.required)
+
+
+## Plants show by the player's distance to their chunk (its nearest edge), not
+## by the camera's: the camera circles ~37 m off, and Godot's visibility range
+## from it switched whole chunks of grass beside the player on and off.
+var _flora_timer := 0.0
+## Profiling only (tools/probe/gpu_cost_probe.gd): stop building and freeing chunks.
+var debug_pause_chunks := false
+
+
+var _flora_seen := {}  # chunk -> [distance it was last set for, child count]
+
+
+func _update_flora_reach(pos: Vector3) -> void:
+	if server_build: return
+	var at := Vector2(pos.x, pos.z)
+	for c: Vector2i in _chunks:
+		var root := _chunks[c] as Node3D
+		if not is_instance_valid(root): continue
+		var corner := Vector2(c) * CHUNK
+		var d := at.distance_to(at.clamp(corner, corner + Vector2.ONE * CHUNK))
+		# Only chunks whose distance or plants changed since last time.
+		var count := root.get_child_count()
+		var seen: Array = _flora_seen.get(c, [-100.0, -1])
+		if absf(d - float(seen[0])) < 0.75 and int(seen[1]) == count: continue
+		_flora_seen[c] = [d, count]
+		for child in root.get_children():
+			if child is MultiMeshInstance3D and child.has_meta("flora_far"):
+				var show := d < float(child.get_meta("flora_far"))
+				if child.visible != show: child.visible = show
 
 
 func _chunk_of(pos: Vector3) -> Vector2i:

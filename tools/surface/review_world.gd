@@ -33,7 +33,7 @@ func _ready() -> void:
 	DayNight.forced = float(args.get("time", 0.79))
 	atmosphere.snap_to(Biomes.get_biome(Biomes.WOODS))
 	camera.fov = float(args.get("fov", 66.0))
-	camera.far = 6000.0
+	camera.far = 60000.0
 	add_child(camera)
 	camera.make_current()
 	atmosphere.attach_particles(camera)

@@ -36,7 +36,10 @@ static func plan(map: SurfaceMap) -> MountainCavern:
 		planned.approach_angle = float(entry.get("approach_angle", entry.angle))
 		planned.angle = float(planned.approach_angle) + 24.0
 		planned.direction = Vector2.from_angle(deg_to_rad(float(planned.angle)))
-		var mouth: Vector2 = planned.direction * 435.0
+		# The mouth opens in the face of the first riser (the baker finds it and
+		# cuts a flat gravel yard in front of it).
+		planned.portal = float(entry.get("portal", 435.0))
+		var mouth: Vector2 = planned.direction * float(planned.portal)
 		planned.at = [mouth.x, mouth.y]
 		planned.floor = roundf(map.ground_y(mouth.x, mouth.y))
 		cave.entrances.append(planned)
@@ -50,7 +53,8 @@ func _plan_bridges() -> void:
 		var direction: Vector2 = entry.direction
 		var normal := Vector2(-direction.y, direction.x)
 		var bend := 1.0 if i % 2 == 0 else -1.0
-		var points: Array[Vector2] = [Vector2(float(entry.at[0]), float(entry.at[1])),
+		# The timber walkway starts just inside the mouth, level with the yard.
+		var points: Array[Vector2] = [direction * (float(entry.portal) - 4.0),
 			direction * 340.0 + normal * 12.0 * bend, direction * 210.0 + normal * 36.0 * bend,
 			direction * 95.0 - normal * 18.0 * bend, direction * 14.0]
 		var route: Array[Vector3] = []
@@ -62,10 +66,10 @@ func _plan_bridges() -> void:
 			for k in count:
 				var u := float(k) / count
 				var p := a.lerp(b, u)
-				var y := _approach_height(p, float(entry.floor))
+				var y := _approach_height(p, entry)
 				if segment > 0: y -= sin(PI * u) * sin(PI * u) * 1.25
 				route.append(Vector3(p.x, snappedf(y, 0.25), p.y))
-			var anchor_y := _approach_height(a, float(entry.floor))
+			var anchor_y := _approach_height(a, entry)
 			platforms.append(Vector3(a.x, anchor_y, a.y))
 			var exits: Array[Dictionary] = [{direction = (b - a).normalized(), at = Vector2.ZERO}]
 			var incoming: Vector2 = (points[segment - 1] - a).normalized() if segment > 0 else direction
@@ -123,8 +127,14 @@ func _plan_bridges() -> void:
 		surface.data["_cavern_overlays"] = true
 
 
-func _approach_height(p: Vector2, entry_floor: float) -> float:
-	return lerpf(DECK, entry_floor, smoothstep(335.0, 435.0, p.length()))
+func _approach_height(p: Vector2, entry: Dictionary) -> float:
+	return lerpf(DECK, float(entry.floor), smoothstep(335.0, float(entry.portal) - 4.0, p.length()))
+
+
+## Half the width of a mouth's passage `along` its bearing: a 13 m opening in
+## the cliff that widens as it nears the chamber.
+func _entry_width(entry: Dictionary, along: float) -> float:
+	return lerpf(26.0, 6.5, smoothstep(330.0, float(entry.portal), along)) + sin(along * 0.13) * 1.0
 
 
 func _bridge_segment(a: Vector3, b: Vector3) -> void:
@@ -151,7 +161,9 @@ func _bridge_segment(a: Vector3, b: Vector3) -> void:
 			var edge := Vector2(a.x, a.z) + normal * side * (WIDTH * 0.5 + 0.25)
 			var column := Vector2i(floori(edge.x * 4.0), floori(edge.y * 4.0))
 			_rails[column] = [Vector2i(roundi(a.y * 4), roundi(a.y * 4) + 8)]
-			supports.append(Vector3(edge.x, a.y, edge.y))
+			# Hangers to the vault only where the walkway is suspended, not on
+			# the rock floor of a mouth's passage.
+			if not grounded(a): supports.append(Vector3(edge.x, a.y, edge.y))
 
 
 func _platform(at: Vector3, reach: float) -> void:
@@ -160,6 +172,11 @@ func _platform(at: Vector3, reach: float) -> void:
 	for z in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x * x + z * z <= r * r: _decks[center + Vector2i(x, z)] = roundi(at.y * 4.0)
+
+
+## The walkway at `p` lies on the rock floor (a mouth's passage), not in the air.
+func grounded(p: Vector3) -> bool:
+	return floor_at(Vector2(p.x, p.z)) + 1.0 >= p.y - 1.5
 
 
 func rails_skip(p: Vector2) -> bool:
@@ -194,21 +211,24 @@ func _platform_rail(ring: Dictionary) -> void:
 
 func _entry_for(p: Vector2) -> Dictionary:
 	var distance := p.length()
-	if distance < 310.0 or distance > 444.0: return {}
+	if distance < 300.0 or distance > 475.0: return {}
 	for entry: Dictionary in entrances:
 		var direction: Vector2 = entry.direction
 		var along := p.dot(direction)
-		var side := absf(p.cross(direction))
-		# Wide, irregular mouths open straight into the chamber rather than
-		# long parallel-walled bores. Natural ground forms the entrance lip.
-		var width := lerpf(28.0, 10.0, smoothstep(330.0, 435.0, along))
-		if along > 300.0 and side < width + sin(along * 0.13) * 1.5: return entry
+		# The passage ends at the cliff face: outside it is the baked yard.
+		if along <= 300.0 or along > float(entry.portal) + 0.5: continue
+		if absf(p.cross(direction)) < _entry_width(entry, along): return entry
 	return {}
 
 
 func _rim_at(p: Vector2) -> float:
 	var a := p.angle()
 	return RADIUS + sin(a * 3.0) * 14.0 + sin(a * 7.0 + 1.2) * 9.0
+
+
+## In a mouth's passage, outside the chamber's own rim.
+func in_passage(p: Vector2) -> bool:
+	return p.length() > _rim_at(p) - 6.0 and not _entry_for(p).is_empty()
 
 
 func inside(p: Vector2) -> bool:
@@ -230,7 +250,7 @@ func ceiling_at(p: Vector2) -> float:
 	var ground := surface.cell_height(floori(p.x), floori(p.y)) / 4.0
 	var roof := minf(ground - 5.0, 122.0 + sin(p.x * 0.027) * 10.0 + cos(p.y * 0.031) * 12.0)
 	var entry := _entry_for(p)
-	var deck := DECK if entry.is_empty() else _approach_height(p, float(entry.floor))
+	var deck := DECK if entry.is_empty() else _approach_height(p, entry)
 	if entry.is_empty():
 		# The vault folds down into a broken shoreline instead of ending in
 		# one tall vertical cylinder. Mouths keep their full walking clearance.
@@ -248,10 +268,26 @@ func ceiling_at(p: Vector2) -> float:
 		var reach := lerpf(2.0, 4.0, SurfaceMap.hash01(fine.x, fine.y, 555))
 		roof -= pow(maxf(0.0, 1.0 - p.distance_to(tip) / reach), 1.6) * lerpf(6.0, 18.0, SurfaceMap.hash01(fine.x, fine.y, 557))
 	var top := floorf(maxf(deck + 9.0, roof))
+	if not entry.is_empty():
+		# The passage: an arched bore about 9.5 m high at the mouth, its vault
+		# rising as it opens into the chamber.
+		var direction: Vector2 = entry.direction
+		var along := p.dot(direction)
+		var k := absf(p.cross(direction)) / _entry_width(entry, along)
+		var arch := sqrt(maxf(0.0, 1.0 - k * k))
+		var inward := 1.0 - smoothstep(_rim_at(p) - 6.0, float(entry.portal) - 8.0, along)
+		top = minf(top, floorf(deck + (3.0 + 6.5 * arch) + inward * 14.0))
 	# Never thinner than 4 m of rock under the ground above (rivers cut deep
-	# over the chamber's rim): no holes to fall through from the Surface.
-	if entry.is_empty(): top = minf(top, floorf(ground - 4.0))
-	return top
+	# over the chamber's rim, the mouths run in under the cliff): no holes to
+	# fall through from the Surface and no roofless trenches.
+	var capped := minf(top, floorf(ground - 4.0))
+	if not entry.is_empty() and capped <= floor_at(p) + 2.0 and ground < float(entry.floor) + 13.0 \
+			and p.dot(entry.direction) > float(entry.portal) - 5.0:
+		# The threshold between the gravel yard and the bore: too low for a
+		# roof, so open to the sky like the yard (left solid, the fine terrain's
+		# smoothing stood thin rock rods across the way in).
+		return floorf(ground) + 30.0
+	return capped
 
 
 func floor_at(p: Vector2) -> float:
@@ -260,12 +296,14 @@ func floor_at(p: Vector2) -> float:
 	if SurfaceMap.hash01(cell.x, cell.y, 563) > 0.65:
 		var center := (Vector2(cell) + Vector2(0.6, 0.4)) * 38.0
 		floor_y += maxf(0.0, 1.0 - p.distance_to(center) / 8.0) * 22.0
+	var shore := smoothstep(_rim_at(p) - 32.0, _rim_at(p), p.length())
+	floor_y = lerpf(floor_y, WATER + 9.0 + sin(p.angle() * 13.0) * 3.0, shore)
 	var entry := _entry_for(p)
 	if not entry.is_empty():
-		floor_y = lerpf(floor_y, float(entry.floor) - 0.25, smoothstep(350.0, 433.0, p.length()))
-	else:
-		var shore := smoothstep(_rim_at(p) - 32.0, _rim_at(p), p.length())
-		floor_y = lerpf(floor_y, WATER + 9.0 + sin(p.angle() * 13.0) * 3.0, shore)
+		# The passage floor is rock just under the timber walkway (nothing to
+		# fall into, no water), breaking off as a ledge where the chamber opens.
+		var walk := floorf(_approach_height(p, entry) - 0.25) - 1.0
+		floor_y = lerpf(floor_y, walk, smoothstep(_rim_at(p) - 14.0, _rim_at(p) + 4.0, p.length()))
 	return floorf(floor_y)
 
 
@@ -281,6 +319,12 @@ func walking_height(p: Vector3) -> float:
 		var y := int(_decks[column]) / 4.0
 		if p.y >= y - 3.0: return y
 	return floor_at(at) + 1.0
+
+
+func deck_top(p: Vector3) -> float:
+	var column := Vector2i(floori(p.x * 4.0), floori(p.z * 4.0))
+	if not _decks.has(column): return NAN
+	return int(_decks[column]) / 4.0
 
 
 func deep_inside(p: Vector3) -> bool:
@@ -313,8 +357,7 @@ func biome() -> BiomeDef:
 func covers(x: int, z: int) -> bool:
 	# Surface trees and packs above the roof remain part of the outdoor world.
 	var p := Vector2(x + 0.5, z + 0.5)
-	if not _entry_for(p).is_empty(): return true
-	return p.length() > 425.0 and _decks.has(Vector2i(x * 4 + 2, z * 4 + 2))
+	return not _entry_for(p).is_empty()
 
 
 func shape(x: int, z: int, col: Array) -> bool:
@@ -326,7 +369,7 @@ func shape(x: int, z: int, col: Array) -> bool:
 	if open <= 0.0: return false
 	var floor_y := int(floor_at(p))
 	var ceiling := int(ceiling_at(p))
-	if ceiling <= floor_y + 1: return false  # the vault comes down to the floor: solid rock
+	if ceiling <= floor_y + 2: return false  # the vault comes down to the floor: solid rock
 	if open < 1.0:
 		var span := float(ceiling - floor_y - 1)
 		var lo := floor_y + 1 + int(span * (0.5 - open * 0.5))

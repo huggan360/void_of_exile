@@ -104,6 +104,14 @@ var _step_grounded_time := 0.0
 var hazard := Callable()
 ## func(position) -> true on a road or street (faster walking).
 var road := Callable()
+## The Rootwell's timber walkways under the body: their top, or NAN.
+var deck_floor := Callable()
+var _road_pace := 1.0
+## Drawn between physics ticks: where the body was at the start of the last
+## tick, the camera that tick placed, and whether this frame may smooth them.
+var _phys_prev := Vector3.ZERO
+var _cam_base := Transform3D()
+var _smooth_ok := false
 ## Who we're talking to (an NPC), or null: the camera frames us both.
 var talk_partner: Node3D
 var _talk_blend := 0.0
@@ -240,6 +248,7 @@ func _ready() -> void:
 
 	camera = Camera3D.new()
 	camera.fov = CAMERA_FOV
+	camera.far = 60000.0  # the sea and the far ranges round the Surface (SurfaceHorizon)
 	camera.top_level = true  # follows the player in code, doesn't inherit rotation
 	add_child(camera)
 	camera.make_current()
@@ -309,7 +318,11 @@ func add_trauma(amount: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_beam_visual) and Time.get_ticks_msec() >= _beam_until: _beam_visual.hide()
+	_smooth_render()
+	if Time.get_ticks_msec() < _beam_until:
+		_update_beam_visual()
+	elif is_instance_valid(_beam_visual):
+		_beam_visual.hide()
 	if interacting():
 		_interaction_refresh -= delta
 		if _interaction_refresh <= 0.0:
@@ -364,6 +377,8 @@ func _fall_guard() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_smooth_ok = false
+	_phys_prev = global_position
 	_update_zoom(delta)
 	_fall_guard()
 	if not frozen and Leisure.apply_seat(self, delta): return
@@ -396,8 +411,12 @@ func _physics_process(delta: float) -> void:
 	var dir := drunk_sway(Basis(Vector3.UP, camera_yaw) * Vector3(input.x, 0, input.y), Vector3.UP)
 	var shield_pace := 1.0 if SpellFX.ward(stats.gear.spell).free else SHIELD_MOVE_SPEED  # spirit wards don't slow you
 	var speed := BASE_SPEED * stats.move_speed_multiplier() * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
-	if road.is_valid() and is_on_floor() and road.call(global_position):
-		speed *= ROAD_SPEED
+	# Roads are faster, but the pace eases in and out over half a second, so
+	# stepping on and off the paving (or a voxel edge that drops the floor flag
+	# for a frame) never jerks the speed up and down.
+	var on_road: bool = road.is_valid() and (is_on_floor() or _step_grounded_time > 0.0) and road.call(global_position)
+	_road_pace = move_toward(_road_pace, ROAD_SPEED if on_road else 1.0, delta)
+	speed *= _road_pace
 	velocity.x = dir.x * speed + _knock.x
 	velocity.z = dir.z * speed + _knock.z
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DRAG * delta))
@@ -418,11 +437,40 @@ func _physics_process(delta: float) -> void:
 	var prev_y := global_position.y
 	var t_slide := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_move_ground(delta)
+	_hold_on_deck()
 	if FrameTrace.enabled: FrameTrace.record("player/slide", t_slide)
 	glide_steps(global_position.y - prev_y, delta, _terrain_footing(delta))
 
 	_update_camera(delta)
 	_update_combat(delta,dir,speed)
+	_cam_base = camera.global_transform
+	_smooth_ok = true
+
+
+## Streaming can leave a walkway's collision a moment behind a fast walker:
+## the body is held on the deck instead of dropping through it.
+func _hold_on_deck() -> void:
+	if not deck_floor.is_valid(): return
+	var deck: float = deck_floor.call(global_position)
+	if is_nan(deck) or global_position.y >= deck - 0.05 or global_position.y < deck - 1.5: return
+	global_position.y = deck
+	if velocity.y < 0.0: velocity.y = 0.0
+	_step_grounded_time = STEP_GROUNDED_GRACE
+
+
+## The body moves in physics ticks (60 a second) but frames come at any
+## rate: the model and the camera are drawn where the body is between its
+## last two ticks, so walking reads as an even glide, not a fast-slow judder.
+func _smooth_render() -> void:
+	if not is_instance_valid(model): return
+	if not _smooth_ok or not is_instance_valid(camera):
+		model.position.x = 0.0
+		model.position.z = 0.0
+		return
+	var lag := _phys_prev.lerp(global_position, Engine.get_physics_interpolation_fraction()) - global_position
+	if lag.length() > 2.0: lag = Vector3.ZERO  # a teleport
+	model.position = Vector3(lag.x, _visual_offset + lag.y, lag.z)
+	if camera.current: camera.global_transform = _cam_base.translated(lag)
 
 
 ## Keep the requested motion: move_and_slide can zero it at a voxel corner
@@ -827,8 +875,8 @@ func knockback(push: Vector3) -> void:
 
 
 func _update_magic(delta: float) -> void:
-	if is_instance_valid(_beam_visual): _beam_visual.hide()
 	if Leisure.hands_busy(player_id):
+		_stop_beam()
 		_set_shield(false)
 		return
 	_ring_cooldown -= delta
@@ -845,7 +893,9 @@ func _update_magic(delta: float) -> void:
 	if want and SpellActions.beam(stats.gear.spell):
 		if shield.active: _set_shield(false)
 		if not stats.buffs.has_effect("quiet"): _channel_beam()
+		else: _stop_beam()
 		return
+	_stop_beam()
 	if want and not shield.active:
 		_set_shield(true)
 	elif shield.active and (not want or stats.mp <= 0.0):
@@ -864,10 +914,25 @@ func _channel_beam() -> void:
 	if Time.get_ticks_msec() >= _beam_until: return
 	if not is_instance_valid(_beam_visual):
 		_beam_visual = MagicBeam.new()
+		_beam_visual.top_level = true
 		add_child(_beam_visual)
 	_beam_visual.configure(stats.gear.spell.shield_arcs)
-	_beam_visual.set_endpoints(origin, hit.position)
 	_aim_hold = AIM_HOLD
+
+
+func _update_beam_visual() -> void:
+	if not is_instance_valid(_beam_visual): return
+	# Render after _smooth_render(), from the same hand as the charge glow.
+	# Endpoint changes move the existing effect; they never hide/reopen it.
+	var origin := model.global_position + up_direction * SHOT_HEIGHT
+	var dir: Vector3 = _aim_origin_and_direction()[1]
+	var hit := SpellActions.trace(self, origin, dir)
+	_beam_visual.set_endpoints(model.to_global(BOW_HAND), hit.position)
+
+
+func _stop_beam() -> void:
+	_beam_until = 0
+	if is_instance_valid(_beam_visual): _beam_visual.hide()
 
 
 ## A storm ward strikes back: the nearest enemy close by takes a bolt of lightning.

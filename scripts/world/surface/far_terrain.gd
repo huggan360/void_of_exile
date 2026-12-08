@@ -43,7 +43,9 @@ static func build(world: Object) -> FarTerrain:
 func _process(delta: float) -> void:
 	if not visible: return
 	var camera := get_viewport().get_camera_3d()
+	var t0 := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	if camera != null and _forest != null: _forest.update(camera.global_position, delta)
+	if FrameTrace.enabled: FrameTrace.record("far/forest", t0)
 
 
 func _build(map: SurfaceMap) -> void:

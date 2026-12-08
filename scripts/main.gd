@@ -633,6 +633,7 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 	player.smooth_ground = world is IslandWorld
 	player.hazard = world.is_hazard
 	player.road = world.is_road
+	player.deck_floor = (world as IslandWorld).cave_deck if world is IslandWorld else Callable()
 	xp_orbs.ground_height = world.ground_height
 	fog_of_war.regional = world is IslandWorld
 	if world is SpatialWorld or world is CastleWorld: fog_of_war.setup(32)
@@ -1148,6 +1149,7 @@ func _return_offline(message: String, color := UIStyle.TEXT_DIM) -> void:
 	player.ground_height = Callable()
 	player.hazard = Callable()
 	player.road = Callable()
+	player.deck_floor = Callable()
 	player.terrain = null
 	player.walkable = Callable()
 	hud.minimap._finish_tasks()

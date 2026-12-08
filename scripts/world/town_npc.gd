@@ -12,6 +12,10 @@ var _rng := RandomNumberGenerator.new()
 var _yaw := 0.0
 var _path: Array[Vector3] = []
 var _scan := 0.0
+var _far_check := 0.0
+var _far := false
+var _stride := 1
+var _tick := 0
 var _safe_time := 0.0
 var _repath := 0.0
 var _alarm := Label3D.new()
@@ -111,6 +115,18 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		model.animate(0.0, delta)
 		return
+	# Out of sight (over 70 m from the camera) townsfolk wait where they are:
+	# sliding a body over the fine voxel terrain every tick is not free.
+	_far_check -= delta
+	if _far_check <= 0.0:
+		_far_check = 0.5
+		var camera := get_viewport().get_camera_3d()
+		var d2 := camera.global_position.distance_squared_to(global_position) if camera != null else 0.0
+		_far = camera != null and d2 > 70.0 * 70.0
+		_stride = 3 if d2 > 25.0 * 25.0 else 1
+	if _far and not scared:
+		velocity = Vector3.ZERO
+		return
 	_scan -= delta
 	_repath -= delta
 	if navigation and _scan <= 0:
@@ -168,7 +184,24 @@ func _physics_process(delta: float) -> void:
 	velocity.x = walk.x * speed
 	velocity.z = walk.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 22 * delta
+	if walk.length() < 0.01 and is_on_floor():
+		# Standing still on the ground: nothing to slide.
+		model.rotation.y = _yaw
+		model.animate(0.0, delta)
+		return
+	# Past 25 m a slow walker moves every third tick, three ticks' worth
+	# (it still turns and animates every tick).
+	_tick += 1
+	if _tick % _stride != 0 and is_on_floor():
+		_yaw = lerp_angle(_yaw, atan2(-walk.x, -walk.z), minf(delta * 8, 1))
+		model.rotation.y = _yaw
+		model.animate(walk.length() * (1.8 if scared else 1), delta)
+		return
+	velocity.x *= _stride
+	velocity.z *= _stride
 	move_and_slide()
+	velocity.x /= _stride
+	velocity.z /= _stride
 	if is_on_wall():
 		var up := Vector3.UP * 1.05
 		if is_on_floor() and not test_move(global_transform, up) and not test_move(global_transform.translated(up), walk * 0.35):

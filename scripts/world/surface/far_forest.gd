@@ -15,6 +15,9 @@ var _results := {}
 var _wanted := {}
 var _pending: Array = []
 var _lock := Mutex.new()
+## Per kind the near and far instance transforms (worked out once on the main
+## thread from the model), so workers can fill whole buffers.
+var _locals := {}
 var _timer := 0.0
 var _at := Vector2.ZERO
 var _bands: Array[Dictionary] = []
@@ -33,7 +36,9 @@ func update(eye: Vector3, delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = 0.5
+		var tp := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		_plan()
+		if FrameTrace.enabled: FrameTrace.record("far/plan", tp)
 		for band in _bands:
 			if not is_instance_valid(band.node): continue
 			var distance: float = _at.distance_to(band.center)
@@ -47,11 +52,14 @@ func update(eye: Vector3, delta: float) -> void:
 		var groups: Dictionary = _results.get(key, {})
 		_results.erase(key)
 		_lock.unlock()
+		var tb := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		if _wanted.has(key): _build(key, groups)
+		if FrameTrace.enabled: FrameTrace.record("far/build", tb)
 		break  # mesh uploads stay bounded per frame
 	while _jobs.size() < 2 and not _pending.is_empty():
 		var key: Vector2i = _pending.pop_front()
 		if _tiles.has(key) or _jobs.has(key) or not _wanted.has(key): continue
+		ForestImpostors.load_index()  # workers only read it
 		_jobs[key] = WorkerThreadPool.add_task(_gather.bind(key))
 
 
@@ -81,9 +89,38 @@ func _gather(key: Vector2i) -> void:
 		var kind := "%s|%d" % [site.prefab, site.biome]
 		if not groups.has(kind): groups[kind] = []
 		groups[kind].append(Transform3D(Basis(Vector3.UP, site.yaw).scaled(Vector3.ONE * float(site.scale)), site.pos))
+	# The instance buffers are worked out here too (once a kind's model is
+	# known): filling thousands of transforms on the main thread stalled a
+	# frame by up to ~28 ms each time a forest tile came in.
 	_lock.lock()
-	_results[key] = groups
+	var locals := _locals.duplicate()
 	_lock.unlock()
+	var out := {}
+	for kind: String in groups:
+		var transforms: Array = groups[kind]
+		var entry := {transforms = transforms}
+		if not ForestImpostors.has_material(kind): entry.atlas = ForestImpostors.atlas_image(kind)
+		if locals.has(kind):
+			entry.near = _buffer(transforms, locals[kind][0])
+			entry.far = _buffer(transforms, locals[kind][1])
+		out[kind] = entry
+	_lock.lock()
+	_results[key] = out
+	_lock.unlock()
+
+
+## A MultiMesh buffer (3x4 rows) of every transform times `local`.
+static func _buffer(transforms: Array, local: Transform3D) -> PackedFloat32Array:
+	var buf := PackedFloat32Array()
+	buf.resize(transforms.size() * 12)
+	var i := 0
+	for t: Transform3D in transforms:
+		var m := t * local
+		buf[i] = m.basis.x.x; buf[i + 1] = m.basis.y.x; buf[i + 2] = m.basis.z.x; buf[i + 3] = m.origin.x
+		buf[i + 4] = m.basis.x.y; buf[i + 5] = m.basis.y.y; buf[i + 6] = m.basis.z.y; buf[i + 7] = m.origin.y
+		buf[i + 8] = m.basis.x.z; buf[i + 9] = m.basis.y.z; buf[i + 10] = m.basis.z.z; buf[i + 11] = m.origin.z
+		i += 12
+	return buf
 
 
 func _build(key: Vector2i, groups: Dictionary) -> void:
@@ -94,32 +131,40 @@ func _build(key: Vector2i, groups: Dictionary) -> void:
 		var parts := kind.split("|")
 		var prefab := ObstacleLibrary.get_prefab(parts[0])
 		var biome := Biomes.get_biome(int(parts[1]))
-		var transforms: Array = groups[kind]
+		var entry: Dictionary = groups[kind]
+		var transforms: Array = entry.transforms
 		# Keep real 3D silhouettes through the middle distance. Beyond that,
 		# the actual tree's directional captures replace thousands of vertices.
 		var offset := prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size
 		var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), offset)
-		var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), transforms, local,
+		var impostor := ForestImpostors.material(kind, entry.get("atlas"))
+		var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
+		var far_local := Transform3D.IDENTITY if impostor != null else coarse
+		if not _locals.has(kind):
+			_lock.lock()
+			_locals[kind] = [local, far_local]
+			_lock.unlock()
+		var near_buf: PackedFloat32Array = entry.near if entry.has("near") else _buffer(transforms, local)
+		var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
+		var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), near_buf,
 			SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height)
 		near.set_instance_shader_parameter("lod_end_blend", 12.0)
-		var impostor := ForestImpostors.material(kind)
 		if impostor != null:
-			_batch(root, key, ForestImpostors.mesh(), impostor, transforms, Transform3D.IDENTITY, MESH_TO, FAR, prefab.height)
+			_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height)
 		else:
 			# An unbaked custom model still renders, using its own coarse mesh.
-			var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
-			var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), transforms, coarse, MESH_TO, FAR, prefab.height)
+			var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), far_buf, MESH_TO, FAR, prefab.height)
 			far.set_instance_shader_parameter("lod_blend", 12.0)
 			far.set_instance_shader_parameter("lod_end_blend", 100.0)
 
 
-func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, transforms: Array,
-		local: Transform3D, begin: float, end: float, height: float) -> MultiMeshInstance3D:
+func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, buffer: PackedFloat32Array,
+		begin: float, end: float, height: float) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = transforms.size()
-	for i in transforms.size(): mm.set_instance_transform(i, transforms[i] * local)
+	mm.instance_count = buffer.size() / 12
+	mm.buffer = buffer
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = mm
 	batch.material_override = material

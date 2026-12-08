@@ -44,9 +44,14 @@ On the summit stand the Mother Tree and its temple:
 
 `MountainCavern` carves a natural chamber beneath the mountain using the same column segments in the native
 and script generators. Its irregular vault slopes down towards rocky lake shores, with stalactites and
-massive stone pillars. Four mouths sit apart from the exterior stairways; a baked gravel road leads along the foothill from each
-stairway to its mouth, and the timber starts inside. Its roof keeps at least 4 m of rock under the ground above.
-Inside, the camera goes over the shoulder (`IslandWorld.shoulder_view_at`).
+massive stone pillars. Four mouths open in the face of the mountain's first riser, apart from the exterior
+stairways: the baker slides each along the foothill to a true cliff (13 m over the foothill, and as high all the
+way in, so no roofless trench is ever cut) and cuts a flat gravel yard at its foot (`portal` in surface.json); a
+gravel road leads along the foothill from each stairway to its yard. Inside, an arched passage (about 9.5 m high
+at the mouth, rising inward) runs level with the timber walkway on a rock floor just under the planks, and breaks
+off as a ledge where the chamber opens. The roof keeps at least 4 m of rock under the ground above everywhere.
+Inside, the camera goes over the shoulder (`IslandWorld.shoulder_view_at`). The player is held on the walkways
+(`IslandWorld.cave_deck`) even before their collision has streamed in.
 Suspended, gently sagging wooden bridges meet at a central hub 22 m above the underground lake. Rest platforms
 have perimeter guards and clear openings aligned with the bridge arms; decks and rails are collision voxels.
 
@@ -162,7 +167,8 @@ Paths: a road's cut or fill slopes back to the land at about 1:2 (`SLOPE_RUN`), 
 up stone walls are built out from the wall on the low side as a ramp that ends level with the plateau edge (the
 plateau is never cut into), at most one flight per 22 m of wall. Stair rails and bridge decks are fitted to the
 finished ground at the end of the bake (`stair_rails`, `deck_finish`), so nothing hangs in the air; decks reach
-five metres past the water and lie on the ground at their ends.
+five metres past the water and lie on the ground at their ends. A bridge is never laid inside another: a path
+whose crossing comes within reach of an existing bridge (two paths merging at a river) shares it.
 
 On foot, V switches between overhead and over the shoulder (no first person outdoors); depth of field keeps
 the area round the character sharp.

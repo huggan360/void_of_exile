@@ -1511,6 +1511,18 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
     town_paving = ((W.flags[rows, cols] & F_TOWN) != 0) & np.isin(W.material[rows, cols], [M_PLAZA, M_FAN_COBBLE, M_STONE_TILES, M_SIDEWALK])
     old_road = (((W.flags[rows, cols] & F_ROAD) != 0) | town_paving) if preserve_roads else np.zeros(len(rows), bool)
     core = dist < half
+    # A bridge is never laid inside another: where this path's crossing comes
+    # within reach of a bridge that is already there (two paths merging at a
+    # river), it shares that bridge instead of laying a second deck beside it.
+    shared = np.zeros(len(pts), bool)
+    if deck_over_water and over.any():
+        reach = int(math.ceil(half + 1.5))
+        for a, b in runs_of(over):
+            for i in range(a, b + 1):
+                pz, px = pix(*pts[i])
+                if (W.flags[max(pz - reach, 0):pz + reach + 1, max(px - reach, 0):px + reach + 1] & F_BRIDGE).any():
+                    shared[a:b + 1] = True
+                    break
     keep_bed = core & is_over  # bridges leave the river bed alone
     # Where the road's edge only brushes a river, that strip becomes bank.
     brush = core & ~is_over & ~old_road & (W.water[rows, cols] > 0)
@@ -1543,13 +1555,14 @@ def carve_path(W, pts, half, material, flag, grade, shoulder=2.5, smooth=6, deck
         W.material[rows[side], cols[side]] = walk_material
     W.flags[rows[core], cols[core]] |= flag
     W.occupied[rows[core], cols[core]] = np.maximum(W.occupied[rows[core], cols[core]], 1)
-    W.flags[rows[keep_bed], cols[keep_bed]] |= F_BRIDGE
+    own_deck = keep_bed & ~shared[idx]
+    W.flags[rows[own_deck], cols[own_deck]] |= F_BRIDGE
     if flag & F_ROAD:
         new_road = core & ~old_road
         W.road_levels[rows[new_road], cols[new_road]] = target[new_road]
     # Bridge decks and stair railings are voxel beams and posts.
     if deck_over_water and over.any():
-        runs = runs_of(over)
+        runs = runs_of(over & ~shared)
         for a, b in runs:
             a0, b0 = max(a - 5, 0), min(b + 5, len(pts) - 1)
             seg = pts[a0:b0 + 1]
@@ -2097,27 +2110,75 @@ def mount_road(W):
     wet = ((W.flags & (F_RIVER | F_LAKE)) != 0) | (W.water > 0)
     stair_pts = np.array([p for st in W.json["stairways"] for p in st["points"]], np.float32)
 
+    def ground_at(angle, r, side=0.0):
+        a = math.radians(angle)
+        x, z = mother_mount._on(angle, r)
+        q = pix(x - math.sin(a) * side, z + math.cos(a) * side)
+        return SEA + float(W.rel[q])
+
+    def portal_of(angle):
+        """The mouth opens in the face of the mountain's first riser: the
+        outermost radius where the cliff stands 13 m (9 m of headroom under 4 m
+        of rock) over the foothill in front of it, and stays that high over the
+        whole way in to the chamber (so no roofless trench is cut)."""
+        for r in range(470, 360, -1):
+            floor = ground_at(angle, r + 12)
+            need = floor + 13.0
+            if ground_at(angle, r) < need:
+                continue
+            if all(ground_at(angle, k, side) >= need for k in range(r - 2, 352, -3) for side in (-5.0, 0.0, 5.0)):
+                return float(r), floor
+            return None
+        return None
+
     def mouth_clear(angle):
-        mx, mz = mother_mount._on(angle, 435.0)
+        found = portal_of(angle)
+        if found is None:
+            return False
+        mx, mz = mother_mount._on(angle, found[0] + 6.0)
         q0 = pix(mx, mz)
-        if wet[max(q0[0] - 45, 0):q0[0] + 46, max(q0[1] - 45, 0):q0[1] + 46].any():
+        if wet[max(q0[0] - 30, 0):q0[0] + 31, max(q0[1] - 30, 0):q0[1] + 31].any():
             return False
         return len(stair_pts) == 0 or float(np.min(np.hypot(stair_pts[:, 0] - mx, stair_pts[:, 1] - mz))) > 25.0
     for deg in mother_mount.STAIRWAYS:
         # The mouth sits about 24 degrees on from its stairway, slid along the
-        # foothill until no river or stair is near it (a waterfall poured in front of one).
-        mouth_deg = next((deg + o for o in (24.0, 32.0, 16.0, 40.0, 8.0, 48.0, 56.0) if mouth_clear(deg + o)), deg + 24.0)
-        at = mother_mount._on(mouth_deg, 435.0)
-        q = pix(*at)
-        W.json["cavern"]["entrances"].append({"at": list(at), "floor": round(SEA + float(W.rel[q])), "angle": deg,
-                                              "approach_angle": round(mouth_deg - 24.0, 2)})
-        W.flags[q[0] - 8:q[0] + 9, q[1] - 8:q[1] + 9] |= F_CLEAR
-        # A gravel road along the foothill from the stairway's road to the mouth
-        # (MountainCavern's timber decks start inside the mouth).
+        # foothill until it meets a true cliff face with no river or stair near it.
+        offsets = [24.0 + o * sgn for o in range(0, 40, 2) for sgn in ((1,) if o == 0 else (1, -1))]
+        mouth_deg = next((deg + o for o in offsets if mouth_clear(deg + o)), None)
+        if mouth_deg is None:
+            log("  no clear cliff face for the cave mouth near %.0f degrees" % deg)
+            continue
+        portal, floor = portal_of(mouth_deg)
+        floor = float(round(floor))
+        at = mother_mount._on(mouth_deg, portal)
+        W.json["cavern"]["entrances"].append({"at": [round(at[0], 2), round(at[1], 2)], "floor": int(floor), "angle": deg,
+                                              "approach_angle": round(mouth_deg - 24.0, 2), "portal": portal})
+        # A flat gravel yard at the cliff's foot leading straight into the
+        # mouth: the ground is cut to the walkway's level here (sheer rock on
+        # both sides), so nothing grows or stands over an open cut in the game.
+        a = math.radians(mouth_deg)
+        dx, dz = math.cos(a), math.sin(a)
+        cx, cz = mother_mount._on(mouth_deg, portal + 6.0)
+        z0, x0 = pix(cx - 14, cz - 14)
+        z1, x1 = pix(cx + 14, cz + 14)
+        gz, gx = np.mgrid[z0:z1 + 1, x0:x1 + 1]
+        wx = gx - HALF + 0.5
+        wz = gz - HALF + 0.5
+        along = wx * dx + wz * dz
+        side = np.abs(-wx * dz + wz * dx)
+        yard = (along > portal - 2.0) & (along < portal + 13.0) & (side < 6.5 + np.clip(along - portal - 8.0, 0, 5) * 0.6)
+        W.rel[gz[yard], gx[yard]] = floor - SEA
+        W.material[gz[yard], gx[yard]] = M_GRAVEL_ROAD
+        W.flags[gz[yard], gx[yard]] |= F_ROAD | F_CLEAR
+        W.occupied[gz[yard], gx[yard]] = np.maximum(W.occupied[gz[yard], gx[yard]], 1)
+        ring = (along > portal - 2.0) & (along < portal + 20.0) & (side < 12.0)
+        W.flags[gz[ring], gx[ring]] |= F_CLEAR
+        # A gravel road along the foothill from the stairway's road to the
+        # yard (MountainCavern's timber walkway starts inside the mouth).
         from_deg = next((st["angle"] for st in W.json["stairways"] if st.get("tier") is None and not st.get("summit")
                          and abs(math.remainder(math.radians(st["angle"] - deg), math.tau)) < 0.5), deg)
         arc = [mother_mount._on(from_deg + (mouth_deg - from_deg) * min(k / 40.0 * 1.25, 1.0),
-                                486.0 + (431.0 - 486.0) * smoothstep(0.7, 1.0, k / 40.0)) for k in range(41)]
+                                486.0 + (portal + 10.0 - 486.0) * smoothstep(0.7, 1.0, k / 40.0)) for k in range(41)]
         crec = {"connector": True, "cave": True}
         carve_path(W, arc, 1.8, M_GRAVEL_ROAD, F_ROAD, 0.2, shoulder=1.5, smooth=3, record=crec)
         W.json["roads"].append(crec)

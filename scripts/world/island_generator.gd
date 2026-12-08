@@ -689,6 +689,10 @@ func _lamp_spot_ok(x: int, z: int) -> bool:
 	var biome := _biomes[map.cell_biome(x, z)]
 	if not biome.lampposts or map.cell_height(x, z) < (SEA_LEVEL + 1) * FINE:
 		return false
+	# Not in the gravel yard before a Rootwell mouth (the way in stays open).
+	for entry: Dictionary in map.data.get("cavern", {}).get("entrances", []):
+		var at := Vector2(float(entry.at[0]), float(entry.at[1]))
+		if at.lerp(at * 1.05, 0.5).distance_to(Vector2(x + 0.5, z + 0.5)) < 16.0: return false
 	var h := map.cell_height(x, z)
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
