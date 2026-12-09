@@ -4,6 +4,7 @@ extends Node
 signal changed
 signal answered(operation: String, success: bool, message: String)
 signal unlocked(node_id: String)
+signal activated(ability: String)
 var state: Dictionary = {}
 var offer: Dictionary = {}
 var blessing: Dictionary = {}
@@ -35,7 +36,8 @@ func receive(data: Dictionary) -> void:
 		offer = data.offer.duplicate(true)
 		_clock = float(offer.get("now", Time.get_unix_time_from_system()))
 		_stamp = Time.get_ticks_msec() / 1000.0
-	if int(data.get("request", -1)) == _pending:
+	var confirmed := busy and _pending>0 and int(data.get("request",-1)) == _pending
+	if confirmed:
 		busy = false
 		problem = str(data.get("error", ""))
 		var operation := str(data.get("operation", "state"))
@@ -50,8 +52,12 @@ func receive(data: Dictionary) -> void:
 		Net.client.stats.set_identity(state.get("selected", []), blessing)
 		if data.has("effect"):
 			Net.client.stats.activate_legacy(str(data.effect), Time.get_unix_time_from_system() + float(data.get("effect_left", 0.0)))
-		if data.has("dash_to") and is_instance_valid(Net.client.player):
-			Net.client.player.start_legacy_dash(data.dash_to)
+		if confirmed and problem == "" and data.has("dash_to") and is_instance_valid(Net.client.player):
+			if Net.client.player.start_legacy_dash(data.dash_to): activated.emit("dash")
+	if confirmed and problem == "" and data.has("effect"):
+		var ability := str(data.effect)
+		GameAudio.play("legacy."+ability)
+		activated.emit(ability)
 	changed.emit()
 
 func request(operation: String, extra: Dictionary = {}) -> void:

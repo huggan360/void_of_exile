@@ -1201,13 +1201,14 @@ func receive_attack_effects(attack: Dictionary) -> void:
 		GameServer.apply_effects(player_id,attack.get("effects",[]),str(attack.get("effect_source",attack.get("by","projectile"))))
 
 
-func start_legacy_dash(destination: Vector3) -> void:
-	if frozen or controls_locked() or interacting(): return
+func start_legacy_dash(destination: Vector3) -> bool:
+	if not destination.is_finite() or frozen or controls_locked() or interacting(): return false
 	_legacy_dash_goal = destination
 	_legacy_dash_left = .16
 	_cancel_weapon_actions()
-	GameAudio.play("magic.shield_hit", global_position)
+	GameAudio.play("legacy.dash")
 	var glow := GearFX._motes(Color("b592e7"), 22, .35, Vector3.UP * .3, .45, .08)
 	get_parent().add_child(glow)
 	glow.global_position = global_position + up_direction * .7
 	get_tree().create_timer(.6).timeout.connect(glow.queue_free)
+	return true

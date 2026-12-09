@@ -331,13 +331,9 @@ func _ready() -> void:
 	root.add_child(picker)
 
 	legacy_cooldowns.player = player
-	legacy_cooldowns.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	legacy_cooldowns.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	legacy_cooldowns.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	legacy_cooldowns.offset_right = -230
-	legacy_cooldowns.offset_left = -430
-	legacy_cooldowns.offset_bottom = -MARGIN
 	root.add_child(legacy_cooldowns)
+	legacy_cooldowns.dock_to(_bars)
+	legacy_cooldowns.failed.connect(func(message: String) -> void: toasts.push(message,UIStyle.BAD))
 	blessing_panel = BlessingPanel.new()
 	blessing_panel.player = player
 	add_centered(blessing_panel)

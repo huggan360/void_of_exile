@@ -1,6 +1,7 @@
 extends "res://scripts/main.gd"
 var _checks := 0
 var _failures := 0
+var _activations: Array[String] = []
 func _parse_args() -> void:
 	super._parse_args()
 	_args["space-test"] = ""
@@ -37,6 +38,7 @@ func _walk(at: Vector3) -> bool:
 	player.debug_input = Vector2.ZERO
 	return player.global_position.distance_to(at) <= 3.2
 func _run() -> void:
+	Legacy.activated.connect(func(ability: String) -> void: _activations.append(ability))
 	if not check(await _wait(func() -> bool: return Net.is_client() and Net.client.connected and _settled(), 60.0), "connected to isolated service/server and Tavern loaded"):
 		get_tree().quit(1)
 		return
@@ -51,16 +53,38 @@ func _run() -> void:
 	check(not await _request("choose", {node="combat_quickdraw"}), "parent choice locked by child")
 	check(await _request("activate"), "active ability commits account cooldown")
 	check(player.stats.modifier("fire_rate") >= .14, "Battle Focus applies to character fire rate")
+	check(_activations.count("battle_focus")==1 and GameAudio._cooldowns.has("legacy.battle_focus:0"), "confirmed ability plays its dedicated activation cue once")
+	hud.legacy_cooldowns._process(0.0)
+	check(hud.legacy_cooldowns._cells.battle_focus.ring.active, "networked active effect turns the ability artwork red")
 	var cooldown := float(Legacy.state.cooldowns.battle_focus)
 	check(not await _request("activate"), "immediate second activation is refused")
+	check(_activations.count("battle_focus")==1, "refused activation does not replay the activation cue")
 	for id in ["void_void_blood", "void_void_absorption", "void_void_step"]:
 		check(await _request("choose", {node=id}), "network dash path " + id)
 	var origin := player.global_position
-	var direction := Vector3.RIGHT
-	for candidate: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
-		var to := LegacyDash.destination(world, origin, candidate, 2.5)
-		if to.is_finite() and to.distance_to(origin)>1.0: direction = candidate; break
-	check(await _request("dash", {direction=direction}), "collision-checked dash activates")
+	var move_action := "move_right"
+	player.camera_yaw = 0.0
+	for pair: Array in [[Vector3.RIGHT,"move_right"],[Vector3.LEFT,"move_left"],[Vector3.FORWARD,"move_forward"],[Vector3.BACK,"move_back"]]:
+		var to := LegacyDash.destination(world, origin, pair[0], 4.0)
+		if to.is_finite() and to.distance_to(origin)>3.5: move_action = pair[1]; break
+	Input.action_press(move_action)
+	await get_tree().create_timer(.08).timeout
+	var key := ControlBindings.event_for(AppSettings.bindings["legacy_dash"]) as InputEventKey
+	key.pressed = true
+	key.shift_pressed = key.physical_keycode == KEY_SHIFT
+	check(key.is_action_pressed("legacy_dash"), "physical Shift matches the dash binding")
+	Input.parse_input_event(key)
+	await get_tree().process_frame
+	check(Legacy.busy, "Shift while moving submits a dash request through the HUD")
+	key.pressed = false
+	Input.parse_input_event(key)
+	check(await _wait(func() -> bool: return not Legacy.busy), "dash reply arrives after simulated account latency")
+	Input.action_release(move_action)
+	check(Legacy.problem=="" and player._legacy_dash_left>0.0, "dash starts while walking during the account write")
+	check(_activations.count("dash")==1 and GameAudio._cooldowns.has("legacy.dash:0"), "successful dash plays its dedicated cue once")
+	hud.legacy_cooldowns._process(0.0)
+	check(hud.legacy_cooldowns._cells.dash.ring.active, "dash artwork turns red during movement")
+	origin = player.global_position
 	await get_tree().create_timer(.4).timeout
 	check(player.global_position.distance_to(origin) > .3 and player.global_position.distance_to(origin) <= 2.8, "server-approved dash moves within allowed range")
 	check(not await _request("claim", {window=int(Legacy.offer.window)}), "remote blessing claim rejected away from a crystal")

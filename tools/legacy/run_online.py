@@ -32,6 +32,12 @@ def main():
   store.db().execute('UPDATE accounts SET xp=? WHERE id=?',(sum(a.xp_to_next(n) for n in range(1,3)),aid))
   store.grant_legacy('p2',25)
   store.create_character(aid,'archer',5);store.create_character(aid,'wizard',5)
+  # Model the account round trip while the player keeps walking on Shift.
+  original_identity=a.Handler.api_identity
+  def delayed_identity(handler, body):
+   if body.get('operation')=='dash': time.sleep(.35)
+   return original_identity(handler,body)
+  a.ROUTES[("POST","/server/identity")]=delayed_identity
   a.Handler.store=store
   a.Handler.config=dict(a.DEFAULT_CONFIG,server_keys={'legacy-fixture':'Legacy fixture'},database=str(temp/'accounts.db'))
   http=ThreadingHTTPServer(('127.0.0.1',0),a.Handler)

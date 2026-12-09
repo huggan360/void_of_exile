@@ -12,8 +12,8 @@ python3 tools/legacy/run_online.py
 
 - `check`: milestone/cost/leaf rules, conditional stats, active effects, temporary-source replication, blessing budgets, grade protection and deterministic equipment/egg ownership isolation.
 - `world_check`: capsule/wall/barrier checks, dash movement bounds, every Surface plaza's crystal/magician footprint, and Astral authority anchors.
-- `preview`: real Character / Legacy / Map widgets, inventory capacity, locked and changeable choices, minimap restoration, separate cooldown cells and the Blessed badge.
-- `run_online.py`: creates a temporary account database with a low-level account granted 25 points and a local HTTP service, starts a dedicated game server and client as fixture account `p2`, exercises actual purchases, swaps, cooldowns, dashing, proximity checks and blessing persistence across character switches, verifies the database, and cleans up only its own child processes. It never uses the production service. Logs are in `~/tmp/legacy-online-latest`.
+- `preview`: real Character / Legacy / Map widgets, inventory capacity, locked and changeable choices, minimap restoration, compact square cooldown cells, circular loaders, active red overlays, separation from resource bars and the Blessed badge.
+- `run_online.py`: creates a temporary account database with a low-level account granted 25 points and a local HTTP service, starts a dedicated game server and client as fixture account `p2`, exercises actual purchases, swaps, cooldowns, physical Shift dashing while walking through a simulated slow account response, activation sounds and red HUD overlays, proximity checks and blessing persistence across character switches, verifies the database, and cleans up only its own child processes. It never uses the production service. Logs are in `~/tmp/legacy-online-latest`.
 
 Rendered UI previews:
 
@@ -22,6 +22,7 @@ Rendered UI previews:
 ~/Godot/godot_voxel_editor --path . tools/legacy/preview.tscn -- --tab=1 --empty --shot=/absolute/tree.png
 ~/Godot/godot_voxel_editor --path . tools/legacy/preview.tscn -- --tab=1 --picker --shot=/absolute/abilities.png
 ~/Godot/godot_voxel_editor --path . tools/legacy/preview.tscn -- --tab=2 --shot=/absolute/map.png
+~/Godot/godot_voxel_editor --path . tools/legacy/preview.tscn -- --cooldowns --shot=/absolute/cooldowns.png
 ~/Godot/godot_voxel_editor --path . tools/legacy/preview.tscn -- --blessing --shot=/absolute/blessing.png
 ```
 

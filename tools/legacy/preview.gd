@@ -88,6 +88,15 @@ func _run() -> void:
 	_hud.legacy_cooldowns._process(0.0)
 	check(_hud.legacy_cooldowns._cells.size()==2, "unlocked dash and equipped ability have separate cooldown cells")
 	check(_hud.legacy_cooldowns._cells.dash.timer.text.ends_with("s"), "cooldown timer is visible")
+	var dock := _hud.legacy_cooldowns.get_global_rect()
+	var bars := _hud._bars.get_global_rect()
+	check(not dock.intersects(bars) and dock.end.x < bars.position.x, "ability squares stay left of both resource bars")
+	check(_hud.legacy_cooldowns._cells.dash.button.size.is_equal_approx(Vector2(48,48)), "ability buttons stay compact and square")
+	check(_hud.legacy_cooldowns._cells.dash.ring.fraction > 0 and _hud.legacy_cooldowns._cells.dash.ring.fraction <= 1, "cooldown uses a circular fraction")
+	stats.activate_legacy("battle_focus",Time.get_unix_time_from_system()+5.0)
+	_hud.legacy_cooldowns._process(0.0)
+	check(_hud.legacy_cooldowns._cells.battle_focus.ring.active, "active ability displays its red artwork overlay")
+
 	check(_hud.dossier._badge.visible, "Blessed badge is shown for a blessed character")
 	# Visual locking follows progression even if the player has no points.
 	var saved := Legacy.state.duplicate(true)
@@ -141,6 +150,9 @@ func _run() -> void:
 		tree._detail_scroll.scroll_vertical = 0
 		tree.inspect("combat_sharpened_instinct" if args.has("empty") else "combat_battle_focus")
 	_hud.dossier.show_tab(int(args.get("tab", "0")))
+	if args.has("cooldowns"):
+		_hud.dossier.hide()
+		_hud.legacy_cooldowns._process(0.0)
 	if args.has("blessing"):
 		_hud.dossier.hide()
 		_hud.blessing_panel.show()

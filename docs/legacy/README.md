@@ -7,7 +7,7 @@ The implementation follows Hugo's current instructions over `Desktop/example_cha
 - **U:** toggle the full-screen Character / Legacy Tree / Map dossier.
 - **M:** open the dossier's Map tab. The same round map keeps its markers, zoom and travel actions. The Astral chart remains available from that tab.
 - **Shift:** Void Step, after choosing it in Void Arts Tier III. It is separate from the equipped ability.
-- **Ctrl:** the equipped Legacy ability. Select it in the Legacy tab. One active ability can be equipped; unlocked dash and ability timers sit just left of the HP/mana bars.
+- **Ctrl:** the equipped Legacy ability. Select it in the Legacy tab. One active ability can be equipped; unlocked dash and ability timers use small clipped-corner artwork squares immediately left of the actual HP/mana bars. Circular rings show cooldown progress, and a red overlay marks active use. Successful dash, Battle Focus, Purification and Phantom Trail each have a distinct sound; failed requests play no activation cue.
 - Interact with a crystal using the normal NPC interaction key. Costs appear on the left, benefits on the right, and a crystal countdown shows when the next offer arrives. Your backpack stays closed.
 
 The Character tab uses the real equipped model, four draggable equipment slots, real backpack capacity, effective stats, fortune bonuses, and a painted Blessed badge with the held blessing's effects.
@@ -24,7 +24,7 @@ The latest purchased tier in each branch can be exchanged for another alternativ
 
 Battle Focus, Purification and Phantom Trail are the first three equipped abilities. Void Step remains separate. Switching a selected ability, character, world or server does not clear an account cooldown. Cooldowns are spent before activation is acknowledged. A death, disconnect or world transfer during that write can consume the cooldown without carrying an effect into another life/world.
 
-Void Step sweeps the player's full capsule and checks the whole route for walkability, hazards, height changes and sealed gates/barriers. It supplies no immunity and cannot be used while frozen, silenced, interacting, seated, flying or jetpacking. Grounded spatial worlds use their local gravity frame. The Tavern uses collision shapes copied from its authored scene, without running a second visual Tavern or NPC simulation.
+Void Step sweeps the player's full capsule and checks the whole route for walkability, hazards, height changes and sealed gates/barriers. Walking continues during the account-service cooldown write; the server repeats the sweep from the current legal position before granting movement. Becoming blocked or unable to act during that write reports a reason instead of silently dropping the dash. It supplies no immunity and cannot be used while frozen, silenced, interacting, seated, flying or jetpacking. Grounded spatial worlds use their local gravity frame. The Tavern uses collision shapes copied from its authored scene, without running a second visual Tavern or NPC simulation.
 
 ## Review of the example tree
 
