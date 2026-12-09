@@ -748,8 +748,12 @@ func take_hit(_hit_position: Vector3, direction: Vector3, damage := 10, source: 
 	if state == State.DEAD or state == State.SPAWNING or state == State.BURIED:
 		return
 	if def.is_treasure_cache: _scale_cache_health()
-	var dealt := maxi(int(ceil(damage * MIN_DAMAGE_TAKEN)), damage - (0 if buffs.has_effect("armour_broken") else defense))
 	var by := hitter_id(source)
+	var attacker := GameServer.character(by)
+	if attacker:
+		damage = maxi(1, roundi(damage * (1.0 + attacker.modifier("damage", {enemy_hp = float(hp) / maxf(1.0, max_hp), boss = def is BossDef}))))
+		attacker.mark_attack()
+	var dealt := maxi(int(ceil(damage * MIN_DAMAGE_TAKEN)), damage - (0 if buffs.has_effect("armour_broken") else defense))
 	_damage_by[by] = _damage_by.get(by, 0) + mini(dealt, hp)
 	hp -= dealt
 	if hp > 0:

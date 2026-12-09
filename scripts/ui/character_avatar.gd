@@ -4,6 +4,7 @@ extends SubViewportContainer
 ## lit scene of its own. Used in the character picker, the class choice and
 ## the death record.
 
+var full_body := false
 var class_id := ""
 var _viewport := SubViewport.new()
 var _model: Node3D
@@ -81,7 +82,7 @@ func _frame_head(model: Node3D) -> void:
 		return
 	var points := PackedVector3Array()
 	var cutoff := shoulder.global_position.y
-	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+	for node: Node in (model if full_body else body).find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
@@ -90,7 +91,7 @@ func _frame_head(model: Node3D) -> void:
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			for vertex: Vector3 in vertices:
 				var point := mesh_node.global_transform * vertex
-				if point.y >= cutoff:
+				if full_body or point.y >= cutoff:
 					points.append(point)
 	if points.is_empty():
 		return
@@ -99,7 +100,7 @@ func _frame_head(model: Node3D) -> void:
 		bounds = bounds.expand(point)
 	var center := bounds.get_center()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.size = maxf(bounds.size.x, bounds.size.y) * 1.22 + 0.04
+	_camera.size = maxf(bounds.size.x, bounds.size.y) * (1.14 if full_body else 1.22) + 0.04
 	_camera.look_at_from_position(center + Vector3(0, 0, -bounds.size.z - 3.0), center)
 	_sync_visibility()
 

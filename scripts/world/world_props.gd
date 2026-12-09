@@ -203,6 +203,7 @@ static func archway(span := 9.0, height := 7.5, cloth := Color(0.36, 0.16, 0.6))
 static func orb_pedestal(glass := Color(0.75, 0.6, 1.0), heart := Color(1.0, 0.8, 0.45)) -> Node3D:
 	var root := Node3D.new()
 	_body(root, [[Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 0.9)]])
+	CrystalShrine.attach(root)
 	if not FireFX.shows(): return root
 	WorldMaterials.box(root, "stone_wall", Vector3(0, (0.3 - FOOTING) * 0.5, 0), Vector3(1.1, 0.3 + FOOTING, 1.1))
 	WorldMaterials.cylinder(root, "engraved", Vector3(0, 0.75, 0), 0.32, 0.9, 0.26, 10)

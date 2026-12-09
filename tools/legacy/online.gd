@@ -1,0 +1,92 @@
+extends "res://scripts/main.gd"
+var _checks := 0
+var _failures := 0
+func _parse_args() -> void:
+	super._parse_args()
+	_args["space-test"] = ""
+func _ready() -> void:
+	super._ready()
+	_run.call_deferred()
+	get_tree().create_timer(160.0).timeout.connect(func() -> void:
+		print("[legacy-online] TIMEOUT")
+		get_tree().quit(2))
+func check(ok: bool, label: String) -> bool:
+	_checks += 1
+	if not ok: _failures += 1
+	print("[legacy-online] ", "PASS " if ok else "FAIL ", label)
+	return ok
+func _wait(condition: Callable, seconds := 20.0) -> bool:
+	var until := Time.get_ticks_msec()+int(seconds*1000)
+	while not condition.call() and Time.get_ticks_msec()<until: await get_tree().process_frame
+	return condition.call()
+func _request(operation: String, data: Dictionary = {}) -> bool:
+	Legacy.request(operation, data)
+	if not await _wait(func() -> bool: return not Legacy.busy): return false
+	if Legacy.problem != "": print("[legacy-online] response ", operation, ": ", Legacy.problem)
+	return Legacy.problem == ""
+func _settled() -> bool:
+	return is_instance_valid(world) and not _traveling and not player.frozen and world.is_presentation_ready()
+func _walk(at: Vector3) -> bool:
+	var until := Time.get_ticks_msec()+12000
+	while player.global_position.distance_to(at) > 2.8 and Time.get_ticks_msec()<until:
+		var direction := at-player.global_position
+		direction.y = 0
+		direction = Basis(Vector3.UP, -player.camera_yaw) * direction.normalized()
+		player.debug_input = Vector2(direction.x,direction.z)
+		await get_tree().process_frame
+	player.debug_input = Vector2.ZERO
+	return player.global_position.distance_to(at) <= 3.2
+func _run() -> void:
+	if not check(await _wait(func() -> bool: return Net.is_client() and Net.client.connected and _settled(), 60.0), "connected to isolated service/server and Tavern loaded"):
+		get_tree().quit(1)
+		return
+	check(await _request("state") and Legacy.available()==25, "service awards 25 retroactive points")
+	await get_tree().create_timer(8.2).timeout
+	for id in ["combat_sharpened_instinct", "combat_precision", "combat_battle_focus"]:
+		check(await _request("choose", {node=id}), "network purchase " + id)
+	check(int(Legacy.state.spent)==4 and player.stats.legacy_perks.has("combat_battle_focus"), "account choices replicate into character modifiers")
+	check(await _request("choose", {node="combat_quickdraw"}) and int(Legacy.state.spent)==4, "network leaf swap is free")
+	check(await _request("choose", {node="combat_battle_focus"}), "restore Battle Focus leaf")
+	check(await _request("choose", {node="combat_glass_cannon"}), "child purchase")
+	check(not await _request("choose", {node="combat_quickdraw"}), "parent choice locked by child")
+	check(await _request("activate"), "active ability commits account cooldown")
+	check(player.stats.modifier("fire_rate") >= .14, "Battle Focus applies to character fire rate")
+	var cooldown := float(Legacy.state.cooldowns.battle_focus)
+	check(not await _request("activate"), "immediate second activation is refused")
+	for id in ["void_void_blood", "void_void_absorption", "void_void_step"]:
+		check(await _request("choose", {node=id}), "network dash path " + id)
+	var origin := player.global_position
+	var direction := Vector3.RIGHT
+	for candidate: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var to := LegacyDash.destination(world, origin, candidate, 2.5)
+		if to.is_finite() and to.distance_to(origin)>1.0: direction = candidate; break
+	check(await _request("dash", {direction=direction}), "collision-checked dash activates")
+	await get_tree().create_timer(.4).timeout
+	check(player.global_position.distance_to(origin) > .3 and player.global_position.distance_to(origin) <= 2.8, "server-approved dash moves within allowed range")
+	check(not await _request("claim", {window=int(Legacy.offer.window)}), "remote blessing claim rejected away from a crystal")
+	var shrine: CrystalShrine
+	for site: CrystalShrine in get_tree().get_nodes_in_group("blessing_shrines"):
+		if world.is_ancestor_of(site): shrine=site; break
+	if check(shrine != null, "Tavern crystal exists beside Mira"):
+		check(await _walk(Vector3(20, shrine.global_position.y, -14)) and await _walk(shrine.global_position), "walk to Tavern crystal through normal movement")
+		check(await _request("claim", {window=int(Legacy.offer.window)}), "nearby global blessing claim")
+		check(not player.stats.blessing.is_empty(), "character receives blessing modifiers")
+		check(await _request("remove") and player.stats.blessing.is_empty(), "remove blessing")
+		check(await _request("claim", {window=int(Legacy.offer.window)}), "reclaim the same global blessing")
+	var held := player.stats.blessing.duplicate(true)
+	var old_id := Net.client.character_id
+	var others := Account.characters().filter(func(c: Dictionary) -> bool: return int(c.id)!=old_id)
+	if check(not others.is_empty(), "isolated fixture has second character"):
+		var second := int(others[0].id)
+		Net.client.switch_character(second)
+		check(await _wait(func() -> bool: return Net.client.character_id==second and _settled()), "switch to a second character")
+		check(await _request("state") and player.stats.blessing.is_empty(), "blessing belongs only to its character")
+		check(is_equal_approx(float(Legacy.state.cooldowns.battle_focus),cooldown), "active cooldown survives character change")
+		check(player.stats.legacy_perks.has("void_void_step"), "Legacy unlocks apply to the second character")
+		Net.client.switch_character(old_id)
+		check(await _wait(func() -> bool: return Net.client.character_id==old_id and _settled()), "switch back")
+		check(await _request("state") and player.stats.blessing==held, "original character keeps its blessing")
+	print("[legacy-online] RESULT %d checks, %d failures" % [_checks,_failures])
+	Net.leave()
+	await get_tree().create_timer(.5).timeout
+	get_tree().quit(1 if _failures else 0)

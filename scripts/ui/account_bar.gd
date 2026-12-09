@@ -9,7 +9,7 @@ const HEADER_HEIGHT := BAR_SIZE.y
 const DRAWER_WIDTH := 900.0
 const DRAWER_HEIGHT := 380.0
 const TRACK_INSET := DRAWER_WIDTH * 0.5
-const CELL := 140.0
+const CELL := 190.0
 const TRACK_HEIGHT := 190.0
 const YELLOW := Color("f9d882")
 const RED := Color("dc883e")
@@ -59,6 +59,8 @@ class RewardIcon extends Control:
 			_art.position = at
 			_art.size = extent
 			_art.show_item(item)
+		elif str(reward.get("type", "")) == "legacy":
+			draw_texture_rect(LegacyArt.symbol("card"), Rect2(c - Vector2.ONE * 25, Vector2.ONE * 50), false)
 		elif str(reward.get("type", "")) == "chest":
 			PixelArt.draw_rows(self, c - Vector2(6, 5.5) * art_scale, PackedStringArray([
 				"..oooooooo..", ".oggggggggo.", "ogYgYYgYYggo", "ogYgYYgYYggo",
@@ -147,6 +149,7 @@ static func reward_item(reward: Dictionary) -> Item:
 
 static func reward_title(reward: Dictionary) -> String:
 	match str(reward.get("type", "")):
+		"legacy": return "Legacy Point"
 		"chest": return "New vault chest"
 		"slot": return "Character slot"
 		"start_tier": return "Starting %s - Grade %d" % [str(reward.get("slot", "gear")), int(reward.get("tier", 1))]
@@ -358,6 +361,10 @@ func _fill_track() -> void:
 		var l := int(reward.level)
 		if not by_level.has(l): by_level[l] = []
 		by_level[l].append(reward)
+	for milestone: float in LegacyDefs.data().milestones:
+		var l := int(milestone)
+		if not by_level.has(l): by_level[l] = []
+		by_level[l].append({type = "legacy", level = l, text = "+1 Legacy Point. Spend it in your Legacy tree (U)."})
 	var current := int(Account.progress().level)
 	for level in range(1, AccountLevels.MAX_LEVEL + 1):
 		var marker := LevelDiamond.new(46.0)

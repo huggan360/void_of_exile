@@ -3,6 +3,7 @@ extends PanelContainer
 ## The Stats tab: level and XP, health and magic, then each stat as
 ## "base (+gear)" with a short note on what it currently does.
 
+var expanded_notes := false
 var stats: PlayerStats
 var _rows := VBoxContainer.new()
 
@@ -53,8 +54,12 @@ func _effect(stat: String) -> String:
 		"dexterity":
 			return "+%s%% fire rate" % String.num((stats.dexterity_multiplier()-1.0)*100.0,2)
 		"attack":
+			if expanded_notes:
+				return "Weapon +%s%%  /  All damage %+d%%" % [String.num((stats.weapon_damage_multiplier()-1.0)*100.0, 1), roundi(stats.modifier("damage")*100.0)]
 			return "+%s%% weapon damage" % String.num((stats.weapon_damage_multiplier()-1.0)*100.0,2)
 		"defense":
+			if expanded_notes:
+				return "-%d per regular hit  /  Damage received %+d%%" % [stats.total("defense"), roundi(stats.modifier("damage_taken")*100.0)]
 			return "-%d damage per non-magic hit" % [stats.total("defense")]
 		"magic":
 			return "Shield: %s%% protection" % String.num(minf(99.99,stats.shield_reduction()*100.0),2)
@@ -81,6 +86,15 @@ func _add_row(title: String, value: String, note: String, note_color := UIStyle.
 	value_label.add_theme_font_size_override("bold_font_size", UIStyle.SIZE_NORMAL)
 	value_label.text = "[b]%s[/b]" % value
 	row.add_child(value_label)
+	if expanded_notes:
+		value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value_label.text = "[right][b]%s[/b][/right]" % value
+		_rows.add_child(row)
+		if note != "":
+			var explanation := UIStyle.label(note, 14, note_color)
+			explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_rows.add_child(explanation)
+		return
 	var note_label := UIStyle.label(note, UIStyle.SIZE_SMALL, note_color)
 	note_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

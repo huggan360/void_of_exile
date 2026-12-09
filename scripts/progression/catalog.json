@@ -1,0 +1,1941 @@
+{
+  "version": 1,
+  "milestones": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40,
+    42,
+    44,
+    46,
+    48,
+    50
+  ],
+  "costs": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "maximum": 25,
+  "branches": [
+    {
+      "id": "combat",
+      "name": "Combat",
+      "color": "e37872",
+      "motto": "Choose your moment. Make it count."
+    },
+    {
+      "id": "survival",
+      "name": "Survival",
+      "color": "75b8e4",
+      "motto": "A second of courage. A lifetime remembered."
+    },
+    {
+      "id": "exploration",
+      "name": "Exploration",
+      "color": "86c799",
+      "motto": "The road always has another story."
+    },
+    {
+      "id": "fortune",
+      "name": "Fortune",
+      "color": "e8c777",
+      "motto": "Nothing ventured. Nothing found."
+    },
+    {
+      "id": "void",
+      "name": "Void Arts",
+      "color": "b592e7",
+      "motto": "Listen to what lies between the stars."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "combat_sharpened_instinct",
+      "branch": "combat",
+      "tier": 1,
+      "cost": 1,
+      "name": "Sharpened Instinct",
+      "description": "Deal 4% more damage to enemies above 90% health.",
+      "icon": "sword",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.04,
+          "when": {
+            "enemy_hp_above": 0.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_executioner",
+      "branch": "combat",
+      "tier": 1,
+      "cost": 1,
+      "name": "Executioner",
+      "description": "Deal 6% more damage to enemies below 20% health.",
+      "icon": "skull",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.06,
+          "when": {
+            "enemy_hp_below": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_steady_hand",
+      "branch": "combat",
+      "tier": 1,
+      "cost": 1,
+      "name": "Steady Hand",
+      "description": "Gain 3% fire rate while above 80% health.",
+      "icon": "bow",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.03,
+          "when": {
+            "hp_above": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_precision",
+      "branch": "combat",
+      "tier": 2,
+      "cost": 1,
+      "name": "Precision",
+      "description": "After 5 seconds without taking damage, deal 4% more damage. Taking damage ends the bonus.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.04,
+          "when": {
+            "unharmed": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_spellweaver",
+      "branch": "combat",
+      "tier": 2,
+      "cost": 1,
+      "name": "Spellweaver",
+      "description": "Gain 8% mana regeneration while below 40% mana.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.08,
+          "when": {
+            "mp_below": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_blood_tempo",
+      "branch": "combat",
+      "tier": 2,
+      "cost": 1,
+      "name": "Blood Tempo",
+      "description": "Gain 5% fire rate below 50% health.",
+      "icon": "heart",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.05,
+          "when": {
+            "hp_below": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_battle_focus",
+      "branch": "combat",
+      "tier": 3,
+      "cost": 2,
+      "name": "Battle Focus",
+      "description": "Activate to gain 15% fire rate for 5 seconds. Cooldown: 75 seconds.",
+      "icon": "sword",
+      "modifiers": [],
+      "ability": "battle_focus"
+    },
+    {
+      "id": "combat_quickdraw",
+      "branch": "combat",
+      "tier": 3,
+      "cost": 2,
+      "name": "Quickdraw",
+      "description": "Gain 6% fire rate, but deal 3% less damage.",
+      "icon": "bow",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.06,
+          "when": {}
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "combat_arcane_reserve",
+      "branch": "combat",
+      "tier": 3,
+      "cost": 2,
+      "name": "Arcane Reserve",
+      "description": "Deal 5% more damage while above 75% mana.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.05,
+          "when": {
+            "mp_above": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_glass_cannon",
+      "branch": "combat",
+      "tier": 4,
+      "cost": 2,
+      "name": "Glass Cannon",
+      "description": "Deal 7% more damage and take 5% more damage.",
+      "icon": "sword",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.07,
+          "when": {}
+        },
+        {
+          "stat": "damage_taken",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "combat_giant_slayer",
+      "branch": "combat",
+      "tier": 4,
+      "cost": 2,
+      "name": "Giant Slayer",
+      "description": "Deal 5% more damage to bosses.",
+      "icon": "skull",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.05,
+          "when": {
+            "boss": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_unbroken_focus",
+      "branch": "combat",
+      "tier": 4,
+      "cost": 2,
+      "name": "Unbroken Focus",
+      "description": "Gain 5% fire rate after 10 seconds without taking damage.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.05,
+          "when": {
+            "unharmed": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_patient_hunter",
+      "branch": "combat",
+      "tier": 5,
+      "cost": 3,
+      "name": "Patient Hunter",
+      "description": "Deal 7% more damage after 8 seconds unharmed, with 3% less movement speed.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.07,
+          "when": {
+            "unharmed": 8
+          }
+        },
+        {
+          "stat": "move_speed",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "combat_desperate_strength",
+      "branch": "combat",
+      "tier": 5,
+      "cost": 3,
+      "name": "Desperate Strength",
+      "description": "Deal 10% more damage below 30% health.",
+      "icon": "heart",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.1,
+          "when": {
+            "hp_below": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat_battle_balance",
+      "branch": "combat",
+      "tier": 5,
+      "cost": 3,
+      "name": "Battle Balance",
+      "description": "Gain 4% damage and 3% fire rate, but 5% less maximum mana.",
+      "icon": "sword",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.04,
+          "when": {}
+        },
+        {
+          "stat": "fire_rate",
+          "value": 0.03,
+          "when": {}
+        },
+        {
+          "stat": "mp",
+          "value": -0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_healthy_spirit",
+      "branch": "survival",
+      "tier": 1,
+      "cost": 1,
+      "name": "Healthy Spirit",
+      "description": "Gain 3% maximum health.",
+      "icon": "heart",
+      "modifiers": [
+        {
+          "stat": "hp",
+          "value": 0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_natural_recovery",
+      "branch": "survival",
+      "tier": 1,
+      "cost": 1,
+      "name": "Natural Recovery",
+      "description": "Gain 8% health regeneration outside combat. Combat ends after 8 seconds without attacking or taking damage.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.08,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_iron_thread",
+      "branch": "survival",
+      "tier": 1,
+      "cost": 1,
+      "name": "Iron Thread",
+      "description": "Gain 2 Defence.",
+      "icon": "shield",
+      "modifiers": [
+        {
+          "stat": "defense_flat",
+          "value": 2,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_second_wind",
+      "branch": "survival",
+      "tier": 2,
+      "cost": 1,
+      "name": "Second Wind",
+      "description": "Gain 12% health regeneration below 40% health.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.12,
+          "when": {
+            "hp_below": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_emergency_rush",
+      "branch": "survival",
+      "tier": 2,
+      "cost": 1,
+      "name": "Emergency Rush",
+      "description": "Gain 5% movement speed below 25% health, with 3% less damage.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.05,
+          "when": {
+            "hp_below": 0.25
+          }
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_iron_will",
+      "branch": "survival",
+      "tier": 2,
+      "cost": 1,
+      "name": "Iron Will",
+      "description": "Take 6% less Burning damage.",
+      "icon": "flame",
+      "modifiers": [
+        {
+          "stat": "burn_damage",
+          "value": -0.06,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_purification",
+      "branch": "survival",
+      "tier": 3,
+      "cost": 2,
+      "name": "Purification",
+      "description": "Activate to remove one removable harmful status effect. Does not remove boss mechanics or blessing costs. Cooldown: 100 seconds.",
+      "icon": "shield",
+      "modifiers": [],
+      "ability": "purification"
+    },
+    {
+      "id": "survival_calm_waters",
+      "branch": "survival",
+      "tier": 3,
+      "cost": 2,
+      "name": "Calm Waters",
+      "description": "Gain 15% health regeneration after 10 seconds without taking damage.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.15,
+          "when": {
+            "unharmed": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_last_stand",
+      "branch": "survival",
+      "tier": 3,
+      "cost": 2,
+      "name": "Last Stand",
+      "description": "Take 6% less damage while already below 25% health. No resurrection or protection from a fatal triggering hit.",
+      "icon": "heart",
+      "modifiers": [
+        {
+          "stat": "damage_taken",
+          "value": -0.06,
+          "when": {
+            "hp_below": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_stoneheart",
+      "branch": "survival",
+      "tier": 4,
+      "cost": 2,
+      "name": "Stoneheart",
+      "description": "Gain 4 Defence with 3% less movement speed.",
+      "icon": "shield",
+      "modifiers": [
+        {
+          "stat": "defense_flat",
+          "value": 4,
+          "when": {}
+        },
+        {
+          "stat": "move_speed",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_quiet_recovery",
+      "branch": "survival",
+      "tier": 4,
+      "cost": 2,
+      "name": "Quiet Recovery",
+      "description": "Gain 20% health regeneration outside combat.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.2,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_mind_over_matter",
+      "branch": "survival",
+      "tier": 4,
+      "cost": 2,
+      "name": "Mind Over Matter",
+      "description": "Take 4% less damage while above 70% mana.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "damage_taken",
+          "value": -0.04,
+          "when": {
+            "mp_above": 0.7
+          }
+        }
+      ]
+    },
+    {
+      "id": "survival_hardened_soul",
+      "branch": "survival",
+      "tier": 5,
+      "cost": 3,
+      "name": "Hardened Soul",
+      "description": "Take 10% less damage while already below 30% health, with 3% less damage dealt.",
+      "icon": "shield",
+      "modifiers": [
+        {
+          "stat": "damage_taken",
+          "value": -0.1,
+          "when": {
+            "hp_below": 0.3
+          }
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_deep_roots",
+      "branch": "survival",
+      "tier": 5,
+      "cost": 3,
+      "name": "Deep Roots",
+      "description": "Gain 6% maximum health and 10% health regeneration, with 4% less fire rate.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "hp",
+          "value": 0.06,
+          "when": {}
+        },
+        {
+          "stat": "health_regen",
+          "value": 0.1,
+          "when": {}
+        },
+        {
+          "stat": "fire_rate",
+          "value": -0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "survival_living_crystal",
+      "branch": "survival",
+      "tier": 5,
+      "cost": 3,
+      "name": "Living Crystal",
+      "description": "Gain 5 Defence while above 80% health and 15% mana regeneration while below 30% mana.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "defense_flat",
+          "value": 5,
+          "when": {
+            "hp_above": 0.8
+          }
+        },
+        {
+          "stat": "mana_regen",
+          "value": 0.15,
+          "when": {
+            "mp_below": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_wayfarer",
+      "branch": "exploration",
+      "tier": 1,
+      "cost": 1,
+      "name": "Wayfarer",
+      "description": "Gain 4% movement speed outside combat.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.04,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_travel_light",
+      "branch": "exploration",
+      "tier": 1,
+      "cost": 1,
+      "name": "Travel Light",
+      "description": "Gain 2% movement speed, with 2% less maximum health.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.02,
+          "when": {}
+        },
+        {
+          "stat": "hp",
+          "value": -0.02,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_campfire_soul",
+      "branch": "exploration",
+      "tier": 1,
+      "cost": 1,
+      "name": "Campfire Soul",
+      "description": "Gain 10% mana regeneration outside combat.",
+      "icon": "flame",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.1,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_trail_rations",
+      "branch": "exploration",
+      "tier": 2,
+      "cost": 1,
+      "name": "Trail Rations",
+      "description": "Gain 10% health regeneration outside combat.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.1,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_ancient_wisdom",
+      "branch": "exploration",
+      "tier": 2,
+      "cost": 1,
+      "name": "Ancient Wisdom",
+      "description": "Gain 3% Account XP from gameplay. Does not multiply death bonuses.",
+      "icon": "book",
+      "modifiers": [
+        {
+          "stat": "account_xp",
+          "value": 0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_trail_forager",
+      "branch": "exploration",
+      "tier": 2,
+      "cost": 1,
+      "name": "Trail Forager",
+      "description": "Gain 8% relative chance for personal consumable drops.",
+      "icon": "potion",
+      "modifiers": [
+        {
+          "stat": "consumable_chance",
+          "value": 0.08,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_phantom_trail",
+      "branch": "exploration",
+      "tier": 3,
+      "cost": 2,
+      "name": "Phantom Trail",
+      "description": "Activate for 20% movement speed for up to 6 seconds outside combat. Attacking or taking damage ends it. Cooldown: 45 seconds.",
+      "icon": "boot",
+      "modifiers": [],
+      "ability": "phantom_trail"
+    },
+    {
+      "id": "exploration_travelers_rest",
+      "branch": "exploration",
+      "tier": 3,
+      "cost": 2,
+      "name": "Travelers Rest",
+      "description": "Gain 15% health and mana regeneration outside combat.",
+      "icon": "leaf",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.15,
+          "when": {
+            "out_combat": 8
+          }
+        },
+        {
+          "stat": "mana_regen",
+          "value": 0.15,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_field_scholar",
+      "branch": "exploration",
+      "tier": 3,
+      "cost": 2,
+      "name": "Field Scholar",
+      "description": "Gain 5% Account XP from gameplay, with 2% less damage.",
+      "icon": "book",
+      "modifiers": [
+        {
+          "stat": "account_xp",
+          "value": 0.05,
+          "when": {}
+        },
+        {
+          "stat": "damage",
+          "value": -0.02,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_world_scholar",
+      "branch": "exploration",
+      "tier": 4,
+      "cost": 2,
+      "name": "World Scholar",
+      "description": "Gain 6% Account XP from gameplay.",
+      "icon": "book",
+      "modifiers": [
+        {
+          "stat": "account_xp",
+          "value": 0.06,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_crystal_scholar",
+      "branch": "exploration",
+      "tier": 4,
+      "cost": 2,
+      "name": "Crystal Scholar",
+      "description": "Gain 6% mana regeneration and 4% health regeneration while Blessed.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.06,
+          "when": {
+            "blessed": true
+          }
+        },
+        {
+          "stat": "health_regen",
+          "value": 0.04,
+          "when": {
+            "blessed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_expedition_spirit",
+      "branch": "exploration",
+      "tier": 4,
+      "cost": 2,
+      "name": "Expedition Spirit",
+      "description": "Gain 4% movement speed while above 90% health.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.04,
+          "when": {
+            "hp_above": 0.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "exploration_worldwalker",
+      "branch": "exploration",
+      "tier": 5,
+      "cost": 3,
+      "name": "Worldwalker",
+      "description": "Gain 6% movement speed outside combat and 5% mana regeneration.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.06,
+          "when": {
+            "out_combat": 8
+          }
+        },
+        {
+          "stat": "mana_regen",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_ancient_attunement",
+      "branch": "exploration",
+      "tier": 5,
+      "cost": 3,
+      "name": "Ancient Attunement",
+      "description": "Gain 4% relative equipment drop chance while Blessed, with 3% less damage.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.04,
+          "when": {
+            "blessed": true
+          }
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "exploration_exiles_almanac",
+      "branch": "exploration",
+      "tier": 5,
+      "cost": 3,
+      "name": "Exiles Almanac",
+      "description": "Gain 8% Account XP from gameplay and 12% health regeneration outside combat.",
+      "icon": "book",
+      "modifiers": [
+        {
+          "stat": "account_xp",
+          "value": 0.08,
+          "when": {}
+        },
+        {
+          "stat": "health_regen",
+          "value": 0.12,
+          "when": {
+            "out_combat": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "fortune_lucky_soul",
+      "branch": "fortune",
+      "tier": 1,
+      "cost": 1,
+      "name": "Lucky Soul",
+      "description": "Gain 4% relative personal graded equipment drop chance.",
+      "icon": "clover",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_scavenger",
+      "branch": "fortune",
+      "tier": 1,
+      "cost": 1,
+      "name": "Scavenger",
+      "description": "Receive 5% more Dots from dismantling.",
+      "icon": "coin",
+      "modifiers": [
+        {
+          "stat": "dismantle",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_potion_finder",
+      "branch": "fortune",
+      "tier": 1,
+      "cost": 1,
+      "name": "Potion Finder",
+      "description": "Gain 10% relative personal consumable drop chance.",
+      "icon": "potion",
+      "modifiers": [
+        {
+          "stat": "consumable_chance",
+          "value": 0.1,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_rare_discovery",
+      "branch": "fortune",
+      "tier": 2,
+      "cost": 1,
+      "name": "Rare Discovery",
+      "description": "Gain 5% relative personal Legendary drop chance.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "legendary_chance",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_egg_collector",
+      "branch": "fortune",
+      "tier": 2,
+      "cost": 1,
+      "name": "Egg Collector",
+      "description": "Gain 10% relative pet egg drop chance. Eggs roll independently of equipment.",
+      "icon": "egg",
+      "modifiers": [
+        {
+          "stat": "egg_chance",
+          "value": 0.1,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_soul_collector",
+      "branch": "fortune",
+      "tier": 2,
+      "cost": 1,
+      "name": "Soul Collector",
+      "description": "Gain 5% Account XP from gameplay.",
+      "icon": "book",
+      "modifiers": [
+        {
+          "stat": "account_xp",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_fortunes_favor",
+      "branch": "fortune",
+      "tier": 3,
+      "cost": 2,
+      "name": "Fortunes Favor",
+      "description": "Gain a 10% chance to upgrade dropped personal graded equipment by one grade. Never changes special items or guaranteed rewards.",
+      "icon": "clover",
+      "modifiers": [
+        {
+          "stat": "grade_one",
+          "value": 0.1,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_hunters_wager",
+      "branch": "fortune",
+      "tier": 3,
+      "cost": 2,
+      "name": "Hunters Wager",
+      "description": "Gain 8% relative personal graded equipment drop chance, but deal 3% less damage.",
+      "icon": "sword",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.08,
+          "when": {}
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_crystal_fortune",
+      "branch": "fortune",
+      "tier": 3,
+      "cost": 2,
+      "name": "Crystal Fortune",
+      "description": "Gain 6% relative personal graded equipment drop chance while Blessed.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.06,
+          "when": {
+            "blessed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fortune_divine_favor",
+      "branch": "fortune",
+      "tier": 4,
+      "cost": 2,
+      "name": "Divine Favor",
+      "description": "Gain 5% relative personal Divine drop chance.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "divine_chance",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_golden_touch",
+      "branch": "fortune",
+      "tier": 4,
+      "cost": 2,
+      "name": "Golden Touch",
+      "description": "Receive 10% more Dots from dismantling. Combined dismantling bonus is capped at 15%.",
+      "icon": "coin",
+      "modifiers": [
+        {
+          "stat": "dismantle",
+          "value": 0.1,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_boss_hunter",
+      "branch": "fortune",
+      "tier": 4,
+      "cost": 2,
+      "name": "Boss Hunter",
+      "description": "Gain 5% relative personal graded equipment drop chance from bosses when dealing at least twice their loot participation threshold.",
+      "icon": "skull",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.05,
+          "when": {
+            "boss": true,
+            "double_threshold": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fortune_blessed_by_fortune",
+      "branch": "fortune",
+      "tier": 5,
+      "cost": 3,
+      "name": "Blessed by Fortune",
+      "description": "Gain 8% relative personal graded equipment drop chance, with 3% less maximum health.",
+      "icon": "clover",
+      "modifiers": [
+        {
+          "stat": "equipment_chance",
+          "value": 0.08,
+          "when": {}
+        },
+        {
+          "stat": "hp",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_master_of_grades",
+      "branch": "fortune",
+      "tier": 5,
+      "cost": 3,
+      "name": "Master of Grades",
+      "description": "Dropped personal graded equipment has a 12% chance for +1 grade and a separate 3% chance for +2 instead. Maximum Grade 8.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "grade_one",
+          "value": 0.12,
+          "when": {}
+        },
+        {
+          "stat": "grade_two",
+          "value": 0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fortune_rare_concord",
+      "branch": "fortune",
+      "tier": 5,
+      "cost": 3,
+      "name": "Rare Concord",
+      "description": "Gain 5% relative Legendary and Divine drop chances. Each rarity is capped at +10% from Legacy.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "legendary_chance",
+          "value": 0.05,
+          "when": {}
+        },
+        {
+          "stat": "divine_chance",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_void_blood",
+      "branch": "void",
+      "tier": 1,
+      "cost": 1,
+      "name": "Void Blood",
+      "description": "Gain 5% mana regeneration.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.05,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_hollow_vessel",
+      "branch": "void",
+      "tier": 1,
+      "cost": 1,
+      "name": "Hollow Vessel",
+      "description": "Gain 4% maximum mana, with 2% less maximum health.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "mp",
+          "value": 0.04,
+          "when": {}
+        },
+        {
+          "stat": "hp",
+          "value": -0.02,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_fading_presence",
+      "branch": "void",
+      "tier": 1,
+      "cost": 1,
+      "name": "Fading Presence",
+      "description": "Gain 2% movement speed after 6 seconds without taking damage.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.02,
+          "when": {
+            "unharmed": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_void_absorption",
+      "branch": "void",
+      "tier": 2,
+      "cost": 1,
+      "name": "Void Absorption",
+      "description": "Gain 12% mana regeneration below 30% mana.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.12,
+          "when": {
+            "mp_below": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_unstable_energy",
+      "branch": "void",
+      "tier": 2,
+      "cost": 1,
+      "name": "Unstable Energy",
+      "description": "Deal 4% more damage below 25% mana.",
+      "icon": "flame",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.04,
+          "when": {
+            "mp_below": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_soul_balance",
+      "branch": "void",
+      "tier": 2,
+      "cost": 1,
+      "name": "Soul Balance",
+      "description": "Gain 8% health regeneration above 75% mana.",
+      "icon": "heart",
+      "modifiers": [
+        {
+          "stat": "health_regen",
+          "value": 0.08,
+          "when": {
+            "mp_above": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_void_step",
+      "branch": "void",
+      "tier": 3,
+      "cost": 2,
+      "name": "Void Step",
+      "description": "Unlock a separate forward dash on Shift. Travel up to 2.5 metres using collision checks. No invulnerability. Cooldown: 12 seconds.",
+      "icon": "flame",
+      "modifiers": [],
+      "ability": "dash"
+    },
+    {
+      "id": "void_astral_reservoir",
+      "branch": "void",
+      "tier": 3,
+      "cost": 2,
+      "name": "Astral Reservoir",
+      "description": "Gain 6% maximum mana and 5% mana regeneration, with 3% less maximum health.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "mp",
+          "value": 0.06,
+          "when": {}
+        },
+        {
+          "stat": "mana_regen",
+          "value": 0.05,
+          "when": {}
+        },
+        {
+          "stat": "hp",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_veil_runner",
+      "branch": "void",
+      "tier": 3,
+      "cost": 2,
+      "name": "Veil Runner",
+      "description": "Gain 4% movement speed above 80% mana.",
+      "icon": "boot",
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.04,
+          "when": {
+            "mp_above": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_soul_resonance",
+      "branch": "void",
+      "tier": 4,
+      "cost": 2,
+      "name": "Soul Resonance",
+      "description": "Gain 15% mana regeneration after 6 seconds unharmed.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.15,
+          "when": {
+            "unharmed": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_void_momentum",
+      "branch": "void",
+      "tier": 4,
+      "cost": 2,
+      "name": "Void Momentum",
+      "description": "Gain 4% fire rate below 40% mana.",
+      "icon": "bow",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.04,
+          "when": {
+            "mp_below": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "void_unstable_power",
+      "branch": "void",
+      "tier": 4,
+      "cost": 2,
+      "name": "Unstable Power",
+      "description": "Deal 5% more damage, with 4% less maximum health.",
+      "icon": "flame",
+      "modifiers": [
+        {
+          "stat": "damage",
+          "value": 0.05,
+          "when": {}
+        },
+        {
+          "stat": "hp",
+          "value": -0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_void_ascendant",
+      "branch": "void",
+      "tier": 5,
+      "cost": 3,
+      "name": "Void Ascendant",
+      "description": "Your Void Step travels up to 4 metres and its cooldown becomes 10 seconds. Also gain 8% mana regeneration. Requires the Void Step choice at Tier III.",
+      "icon": "crystal",
+      "modifiers": [
+        {
+          "stat": "mana_regen",
+          "value": 0.08,
+          "when": {}
+        }
+      ],
+      "requires": "void_void_step"
+    },
+    {
+      "id": "void_astral_harmony",
+      "branch": "void",
+      "tier": 5,
+      "cost": 3,
+      "name": "Astral Harmony",
+      "description": "Gain 5% fire rate and 5% movement speed above 85% health, with 4% less maximum mana.",
+      "icon": "star",
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.05,
+          "when": {
+            "hp_above": 0.85
+          }
+        },
+        {
+          "stat": "move_speed",
+          "value": 0.05,
+          "when": {
+            "hp_above": 0.85
+          }
+        },
+        {
+          "stat": "mp",
+          "value": -0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "void_beyond_the_veil",
+      "branch": "void",
+      "tier": 5,
+      "cost": 3,
+      "name": "Beyond the Veil",
+      "description": "Gain 8% maximum mana and 15% health regeneration below 35% health, with 3% less damage.",
+      "icon": "eye",
+      "modifiers": [
+        {
+          "stat": "mp",
+          "value": 0.08,
+          "when": {}
+        },
+        {
+          "stat": "health_regen",
+          "value": 0.15,
+          "when": {
+            "hp_below": 0.35
+          }
+        },
+        {
+          "stat": "damage",
+          "value": -0.03,
+          "when": {}
+        }
+      ]
+    }
+  ],
+  "blessings": [
+    {
+      "id": "blood_pact",
+      "name": "Blood Pact",
+      "lore": "The crystal asks for blood, and promises power.",
+      "bad": [
+        {
+          "text": "12% less maximum health",
+          "weight": 4,
+          "stat": "hp",
+          "value": -0.12,
+          "when": {}
+        },
+        {
+          "text": "6% less Defence",
+          "weight": 2,
+          "stat": "defense",
+          "value": -0.06,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "10% more damage",
+          "weight": 5,
+          "stat": "damage",
+          "value": 0.1,
+          "when": {}
+        },
+        {
+          "text": "4% more fire rate",
+          "weight": 1,
+          "stat": "fire_rate",
+          "value": 0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "fleetfoot",
+      "name": "The Wandering Star",
+      "lore": "Light feet carry a fragile soul.",
+      "bad": [
+        {
+          "text": "20% less Dexterity",
+          "weight": 4,
+          "stat": "dexterity",
+          "value": -0.2,
+          "when": {}
+        },
+        {
+          "text": "15% less Magic",
+          "weight": 3,
+          "stat": "magic",
+          "value": -0.15,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "12% more movement speed",
+          "weight": 4,
+          "stat": "move_speed",
+          "value": 0.12,
+          "when": {}
+        },
+        {
+          "text": "10% more equipment drop chance",
+          "weight": 2,
+          "stat": "equipment_chance",
+          "value": 0.1,
+          "when": {}
+        },
+        {
+          "text": "+3 Defence",
+          "weight": 1,
+          "stat": "defense_flat",
+          "value": 3,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "gilded_burden",
+      "name": "Gilded Burden",
+      "lore": "A heavy price for a glimmer of gold.",
+      "bad": [
+        {
+          "text": "8% less movement speed",
+          "weight": 4,
+          "stat": "move_speed",
+          "value": -0.08,
+          "when": {}
+        },
+        {
+          "text": "10% less damage",
+          "weight": 3,
+          "stat": "damage",
+          "value": -0.1,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "50% more graded equipment drop chance",
+          "weight": 7,
+          "stat": "equipment_chance",
+          "value": 0.5,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "glass_oracle",
+      "name": "Glass Oracle",
+      "lore": "See the future through a fragile lens.",
+      "bad": [
+        {
+          "text": "18% less maximum health",
+          "weight": 6,
+          "stat": "hp",
+          "value": -0.18,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "8% more fire rate",
+          "weight": 2,
+          "stat": "fire_rate",
+          "value": 0.08,
+          "when": {}
+        },
+        {
+          "text": "15% chance for +1 personal equipment grade",
+          "weight": 3,
+          "stat": "grade_one",
+          "value": 0.15,
+          "when": {}
+        },
+        {
+          "text": "8% more mana regeneration",
+          "weight": 1,
+          "stat": "mana_regen",
+          "value": 0.08,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "stone_covenant",
+      "name": "Stone Covenant",
+      "lore": "Stand firm, even as the road grows longer.",
+      "bad": [
+        {
+          "text": "7% less movement speed",
+          "weight": 4,
+          "stat": "move_speed",
+          "value": -0.07,
+          "when": {}
+        },
+        {
+          "text": "8% less fire rate",
+          "weight": 2,
+          "stat": "fire_rate",
+          "value": -0.08,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "+8 Defence",
+          "weight": 3,
+          "stat": "defense_flat",
+          "value": 8,
+          "when": {}
+        },
+        {
+          "text": "9% more maximum health",
+          "weight": 3,
+          "stat": "hp",
+          "value": 0.09,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "hollow_flame",
+      "name": "Hollow Flame",
+      "lore": "Spend the reservoir. Feed the flame.",
+      "bad": [
+        {
+          "text": "15% less maximum mana",
+          "weight": 3,
+          "stat": "mp",
+          "value": -0.15,
+          "when": {}
+        },
+        {
+          "text": "20% less mana regeneration",
+          "weight": 3,
+          "stat": "mana_regen",
+          "value": -0.2,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "10% more damage below 40% mana",
+          "weight": 4,
+          "stat": "damage",
+          "value": 0.1,
+          "when": {
+            "mp_below": 0.4
+          }
+        },
+        {
+          "text": "6% more movement speed",
+          "weight": 2,
+          "stat": "move_speed",
+          "value": 0.06,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "scholars_tithe",
+      "name": "The Scholars Tithe",
+      "lore": "Knowledge carries its own scars.",
+      "bad": [
+        {
+          "text": "8% less damage",
+          "weight": 3,
+          "stat": "damage",
+          "value": -0.08,
+          "when": {}
+        },
+        {
+          "text": "6% less maximum health",
+          "weight": 2,
+          "stat": "hp",
+          "value": -0.06,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "15% more Account XP from gameplay",
+          "weight": 3,
+          "stat": "account_xp",
+          "value": 0.15,
+          "when": {}
+        },
+        {
+          "text": "15% more health regeneration",
+          "weight": 2,
+          "stat": "health_regen",
+          "value": 0.15,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "crystal_nest",
+      "name": "Crystal Nest",
+      "lore": "Keep a gentler treasure at a greater cost.",
+      "bad": [
+        {
+          "text": "10% less maximum health",
+          "weight": 3,
+          "stat": "hp",
+          "value": -0.1,
+          "when": {}
+        },
+        {
+          "text": "4% less fire rate",
+          "weight": 1,
+          "stat": "fire_rate",
+          "value": -0.04,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "20% more pet egg drop chance",
+          "weight": 2,
+          "stat": "egg_chance",
+          "value": 0.2,
+          "when": {}
+        },
+        {
+          "text": "15% more personal consumable drop chance",
+          "weight": 1,
+          "stat": "consumable_chance",
+          "value": 0.15,
+          "when": {}
+        },
+        {
+          "text": "8% more health regeneration",
+          "weight": 1,
+          "stat": "health_regen",
+          "value": 0.08,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "starforged",
+      "name": "Starforged Oath",
+      "lore": "The stars sharpen what the void leaves behind.",
+      "bad": [
+        {
+          "text": "12% less damage",
+          "weight": 4,
+          "stat": "damage",
+          "value": -0.12,
+          "when": {}
+        },
+        {
+          "text": "6% less maximum mana",
+          "weight": 1,
+          "stat": "mp",
+          "value": -0.06,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "18% chance for +1 personal equipment grade",
+          "weight": 3,
+          "stat": "grade_one",
+          "value": 0.18,
+          "when": {}
+        },
+        {
+          "text": "4% chance for +2 personal equipment grades instead",
+          "weight": 2,
+          "stat": "grade_two",
+          "value": 0.04,
+          "when": {}
+        }
+      ]
+    },
+    {
+      "id": "quiet_moon",
+      "name": "Quiet Moon",
+      "lore": "The quiet rewards those who can keep it.",
+      "bad": [
+        {
+          "text": "10% less fire rate",
+          "weight": 3,
+          "stat": "fire_rate",
+          "value": -0.1,
+          "when": {}
+        }
+      ],
+      "good": [
+        {
+          "text": "25% more health regeneration after 8 seconds unharmed",
+          "weight": 2,
+          "stat": "health_regen",
+          "value": 0.25,
+          "when": {
+            "unharmed": 8
+          }
+        },
+        {
+          "text": "8% more maximum mana",
+          "weight": 1,
+          "stat": "mp",
+          "value": 0.08,
+          "when": {}
+        }
+      ]
+    }
+  ],
+  "window_seconds": 7200,
+  "abilities": {
+    "battle_focus": {
+      "name": "Battle Focus",
+      "icon": "sword",
+      "cooldown": 75,
+      "duration": 5,
+      "modifiers": [
+        {
+          "stat": "fire_rate",
+          "value": 0.15,
+          "when": {}
+        }
+      ]
+    },
+    "purification": {
+      "name": "Purification",
+      "icon": "leaf",
+      "cooldown": 100,
+      "duration": 0,
+      "modifiers": []
+    },
+    "phantom_trail": {
+      "name": "Phantom Trail",
+      "icon": "boot",
+      "cooldown": 45,
+      "duration": 6,
+      "modifiers": [
+        {
+          "stat": "move_speed",
+          "value": 0.2,
+          "when": {}
+        }
+      ]
+    },
+    "dash": {
+      "name": "Void Step",
+      "icon": "crystal",
+      "cooldown": 12,
+      "duration": 0.16,
+      "modifiers": []
+    }
+  },
+  "legacy_caps": {
+    "equipment_chance": 0.2,
+    "legendary_chance": 0.1,
+    "divine_chance": 0.1,
+    "egg_chance": 0.2,
+    "dismantle": 0.15,
+    "account_xp": 0.25,
+    "move_speed": 0.2,
+    "damage": 0.25,
+    "fire_rate": 0.2
+  },
+  "total_caps": {
+    "hp": 0.35,
+    "mp": 0.4,
+    "health_regen": 1.0,
+    "mana_regen": 1.0,
+    "defense_flat": 20.0,
+    "equipment_chance": 1.0,
+    "legendary_chance": 0.25,
+    "divine_chance": 0.25,
+    "egg_chance": 0.5,
+    "consumable_chance": 0.5,
+    "dismantle": 0.15,
+    "grade_one": 0.5,
+    "grade_two": 0.1,
+    "move_speed": 0.3,
+    "damage": 0.35,
+    "fire_rate": 0.3,
+    "account_xp": 0.5
+  }
+}

@@ -89,7 +89,7 @@ func _refresh() -> void:
 	if not is_instance_valid(_slot):
 		return
 	_slot.validate()
-	DotsCounter.set_amount(_value, Dots.dismantle_value(_slot.item))
+	DotsCounter.set_amount(_value, roundi(Dots.dismantle_value(_slot.item) * (1.0 + stats.modifier("dismantle"))))
 	_value.modulate.a = 1.0 if _slot.item else 0.0
 	_hint.text = ""
 	_hint.visible = false

@@ -224,7 +224,7 @@ func dismantle(p: Dictionary, place: Variant, item_id: String) -> void:
 	if item == null or item.id != item_id:
 		server.social.system(p.player_id, "That item isn't there any more.")
 		return
-	var value := Dots.dismantle_value(item)
+	var value := roundi(Dots.dismantle_value(item) * (1.0 + stats.modifier("dismantle")))
 	if value <= 0:
 		server.social.system(p.player_id, "Bram shakes his head: that can't go in the forge.")
 		return
@@ -237,7 +237,7 @@ func dismantle(p: Dictionary, place: Variant, item_id: String) -> void:
 	if r.get("ok", false):
 		p.dots = int(r.data.get("dots", p.dots))
 		send_dots(p, int(r.data.get("gained", value)), "forge")
-		server.social.system(p.player_id, "The forge roars: [b]%s[/b] became %s Dots." % [item.item_name, Dots.format(value)])
+		server.social.system(p.player_id, "The forge roars: [b]%s[/b] became %s Dots." % [item.item_name, Dots.format(int(r.data.get("gained", value)))])
 	else:
 		if stats.item_at(place) == null:
 			stats._put(place, item)

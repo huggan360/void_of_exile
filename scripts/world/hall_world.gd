@@ -86,6 +86,14 @@ func _ready() -> void:
 			npc.name = marker.name + "Actor"
 			add_child(npc)
 			residents.append(npc)
+			if marker.role == "magician":
+				var orb := WorldProps.orb_pedestal()
+				orb.position = marker.position + Vector3(-2.0, 0, 1.8)
+				for child in orb.get_children():
+					if child is CrystalShrine:
+						child.magician = false
+						child._existing_mage = npc
+				add_child(orb)
 			if marker.interaction_enabled:
 				var target := InteractionTarget.new()
 				target.title = marker.resident_name

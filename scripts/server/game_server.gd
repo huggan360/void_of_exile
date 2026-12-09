@@ -295,8 +295,10 @@ func hit_player(player_id: int, amount: float, armor_piercing := false, shielded
 	# A hex shield stops more of a projectile (magic is halved on the client instead).
 	if shielded and p.shield and not armor_piercing: after_shield *= float(SpellFX.ward(stats.gear.spell).shots)
 	var soaked := amount-after_shield
-	var landed := stats.mitigate(after_shield, armor_piercing) if after_shield>0.0 else 0.0
-	if landed>0.0: p.damage_source = cause
+	var landed := (stats.mitigate(after_shield, armor_piercing) * (1.0 + stats.modifier("damage_taken"))) if after_shield>0.0 else 0.0
+	if landed>0.0:
+		p.damage_source = cause
+		stats.mark_hurt()
 	stats.hp = maxf(0.0, stats.hp - landed)
 	p.since_hurt = 0.0
 	stats.damaged.emit(int(round(landed)))
@@ -334,6 +336,7 @@ func pay_beam_tick(player_id: int) -> bool:
 	if stats.mp < SpellActions.COST or now < int(p.get("beam_ready", 0)): return false
 	stats.mp -= SpellActions.COST
 	p.since_magic = 0.0
+	stats.mark_attack()
 	p.beam_ready = now + roundi(SpellActions.PERIOD * 1000)
 	return true
 
@@ -369,6 +372,7 @@ func request_ring(player_id: int) -> bool:
 	if Net.is_client():
 		Net.client.send_ring(spell.ring.cost)
 	p.since_magic = 0.0
+	stats.mark_attack()
 	p.ring_ready = Time.get_ticks_msec() + int(maxf(RING_COOLDOWN, spell.ring.get("cooldown", RING_COOLDOWN)) * 1000.0)
 	return true
 
@@ -403,7 +407,7 @@ func _tick_vitals(p: Dictionary, delta: float) -> void:
 	stats.buffs.tick()
 	if burn>0:
 		var before := stats.hp
-		var result := hit_player(stats.player_id,burn,true,false,"Burning")
+		var result := hit_player(stats.player_id,burn * (1.0 + stats.modifier("burn_damage")),true,false,"Burning")
 		# Offline death resets this same stats object; stop processing the old life.
 		if float(result.landed)>=before: return
 	p.since_hurt += delta
@@ -424,7 +428,7 @@ func _tick_vitals(p: Dictionary, delta: float) -> void:
 	else:
 		p.since_magic += delta
 		if p.since_magic > MP_REGEN_DELAY:
-			stats.mp = minf(stats.max_mp, stats.mp + MP_REGEN * stats.effect("mp_regen", 1.0) * stats.buffs.multiplier("mana_regeneration") * delta)
+			stats.mp = minf(stats.max_mp, stats.mp + MP_REGEN * stats.effect("mp_regen", 1.0) * stats.buffs.multiplier("mana_regeneration") * (1.0 + stats.modifier("mana_regen")) * delta)
 
 
 ## Dying is permanent: the character, its level, stats and everything it
@@ -440,7 +444,10 @@ func _die(player_id: int) -> void:
 	if Net.is_server():
 		player_died.emit(player_id, lost)
 		return
+	var perks := stats.legacy_perks.duplicate()
 	stats.reset()
+	stats.set_identity(perks, {})
+	Legacy.sandbox_death()
 	if _demo:
 		give_demo_kit(stats)
 	player_died.emit(player_id, lost)
@@ -667,7 +674,7 @@ func enemy_killed(realm_id: String, def: EnemyDef, pos: Vector3, damage_by: Dict
 	for pid in damage_by:
 		var stats := character(pid)
 		if stats:
-			modifiers[pid] = {chance=stats.buffs.probability("loot_chance"),tier=stats.buffs.probability("loot_tier")}
+			modifiers[pid] = stats.loot_modifiers({boss = def is BossDef, double_threshold = float(damage_by[pid]) >= 2.0 * float(max_hp if max_hp > 0 else def.hp) * def.loot_threshold})
 	for drop in Loot.roll(def, damage_by, _rng, biome_stat, max_hp, modifiers):
 		spawn_bag(realm_id, drop.items, pos, drop.viewer, str(drop.get("type", "")))
 	if def is BossDef:
@@ -816,3 +823,13 @@ func grant_arrival_protection(player_id: int) -> void:
 	if stats == null: return
 	stats.buffs.add("immune", 3.0, 1, "realm_arrival")
 	stats.buffs.add("invincible", 3.0, 1, "realm_arrival")
+
+
+## Shared future consumable/item hook. Identical source IDs refresh instead of stacking.
+## Runtime source data is replicated to clients, and never accepted from their actions.
+func grant_modifier_source(player_id: int, source: String, effects: Array, duration: float) -> bool:
+	if Net.is_client(): return false
+	var stats := character(player_id)
+	if stats == null or stats.hp <= 0.0: return false
+	stats.grant_modifier_source(source, effects, duration)
+	return true

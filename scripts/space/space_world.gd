@@ -91,6 +91,7 @@ func _ready() -> void:
 	foes = SpaceFoes.new()
 	foes.world = self
 	add_child(foes)
+	queue_load_step(CrystalShrine.build_space.bind(self))
 	var visual := not (server_build or Net.is_server())
 	if visual:
 		var helmets := SpaceHelmet.new()

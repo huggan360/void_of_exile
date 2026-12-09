@@ -292,6 +292,7 @@ func _ready() -> void:
 	if not mother.is_empty() and not server_build:
 		add_child(MotherTree.build_from(self, mother))
 		add_child(MountRoad.build(self))
+	CrystalShrine.build_surface(self)
 	# What was placed by hand (realm/surface/plan.json, the world editor).
 	if not server_build:
 		add_child(WorldPlan.build(self))

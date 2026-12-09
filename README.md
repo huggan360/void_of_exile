@@ -12,6 +12,7 @@ https://void.plainshow.se
 | [docs/WORLD.md](docs/WORLD.md) | The Surface and the Astral Reach |
 | [docs/NETWORKING.md](docs/NETWORKING.md) | Accounts, servers, characters and admin commands |
 | [docs/combat_balance.md](docs/combat_balance.md), [docs/STATUS_EFFECTS.md](docs/STATUS_EFFECTS.md), [docs/BURNING.md](docs/BURNING.md) | Combat |
+| [docs/legacy/README.md](docs/legacy/README.md) | Legacy Points, character dossier, abilities and Crystal Blessings |
 | [docs/AUDIO.md](docs/AUDIO.md), [docs/PORTAL_TRANSITIONS.md](docs/PORTAL_TRANSITIONS.md), [docs/streaming-performance.md](docs/streaming-performance.md) | Audio, travel, streaming |
 | `docs/bosses/`, `docs/dungeons/`, `docs/navigation/` | Single bosses, dungeons, quest trails |
 

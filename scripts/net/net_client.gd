@@ -84,6 +84,8 @@ var _pending: Array = []  # [{seq, hp, mp}] predicted changes the server hasn't 
 
 func _init() -> void:
 	social_event.connect(func(ev: Array) -> void:
+		if ev.size() == 2 and str(ev[0]) == "legacy" and ev[1] is Dictionary: Legacy.receive(ev[1]))
+	social_event.connect(func(ev: Array) -> void:
 		if ev.size() == 2 and str(ev[0]) == "pets" and ev[1] is Dictionary: PetsClient.receive(ev[1]))
 	PetsClient.changed.connect(_sync_local_pet)
 
@@ -133,6 +135,7 @@ func _drop(reason: String) -> void:
 func on_welcome(p_info: Dictionary) -> void:
 	info = p_info
 	connected = true
+	if info.has("identity"): Legacy.receive(info.identity)
 	welcomed.emit(info)
 
 
@@ -284,6 +287,9 @@ func on_snapshot(t: float, enemies: PackedFloat32Array, bosses: Array, players: 
 			mp += c.mp
 		stats.hp = clampf(hp, 0.0, stats.max_hp)
 		stats.mp = clampf(mp, 0.0, stats.max_mp)
+		if me.size() > 5:
+			stats.last_hurt = Net.now() - float(me[4])
+			stats.last_attack = Net.now() - float(me[5])
 
 
 func on_events(events: Array) -> void:

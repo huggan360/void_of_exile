@@ -53,6 +53,81 @@ const QUICKSLOTS := 2
 ## Who this character belongs to on the server.
 var buffs := StatusEffects.new()
 var player_id := 0
+var modifiers := CharacterModifiers.new()
+
+func grant_modifier_source(source: String, effects: Array, duration: float) -> void:
+	if not is_finite(duration) or duration <= 0.0: return
+	modifiers.set_source("temporary:" + source.left(80), "temporary", effects, Time.get_unix_time_from_system()+minf(duration, 86400.0))
+	_buffs_changed()
+
+var legacy_perks: Array = []
+var blessing: Dictionary = {}
+var last_hurt := -1000.0
+var last_attack := -1000.0
+var active_effects: Dictionary = {}
+
+func modifier(stat: String, extra: Dictionary = {}) -> float:
+	var context := {since_hurt = Net.now() - last_hurt, since_attack = Net.now() - last_attack, blessed = not blessing.is_empty()}
+	if stat not in ["hp", "mp", "hp_flat", "mp_flat"]:
+		context.hp = hp / maxf(1.0, max_hp)
+		context.mp = mp / maxf(1.0, max_mp)
+	context.merge(extra, true)
+	return modifiers.value(stat, context)
+
+func set_identity(perks: Array, current_blessing: Dictionary) -> void:
+	legacy_perks = perks.duplicate()
+	blessing = current_blessing.duplicate(true)
+	for key: String in modifiers.sources.keys():
+		if key.begins_with("legacy:") or key == "blessing": modifiers.remove_source(key)
+	for id: Variant in legacy_perks:
+		var def := LegacyDefs.node(str(id))
+		if not def.is_empty(): modifiers.set_source("legacy:" + str(id), "legacy", def.modifiers)
+	var offer := LegacyDefs.blessing(str(blessing.get("id", "")))
+	if not offer.is_empty(): modifiers.set_source("blessing", "blessing", LegacyDefs.blessing_modifiers(offer))
+	for ability: String in active_effects.keys():
+		if not legacy_perks.any(func(id: Variant) -> bool: return LegacyDefs.node(str(id)).get("ability", "") == ability):
+			active_effects.erase(ability)
+			modifiers.remove_source("active:" + ability)
+	hp = minf(hp, max_hp)
+	mp = minf(mp, max_mp)
+	changed.emit()
+
+func mark_attack() -> void:
+	last_attack = Net.now()
+	end_phantom_trail()
+
+func mark_hurt() -> void:
+	last_hurt = Net.now()
+	end_phantom_trail()
+
+func end_phantom_trail() -> void:
+	if active_effects.erase("phantom_trail"):
+		modifiers.remove_source("active:phantom_trail")
+		changed.emit()
+
+func activate_legacy(ability: String, expires: float) -> void:
+	var def: Dictionary = LegacyDefs.data().abilities.get(ability, {})
+	if def.is_empty(): return
+	if ability == "purification":
+		for e: Dictionary in buffs.active():
+			if StatusEffects.harmful(e) and str(e.source) != "boss_mechanic":
+				buffs.remove(str(e.id))
+				break
+	elif float(def.duration) > 0.0:
+		active_effects[ability] = expires
+		modifiers.set_source("active:" + ability, "active", def.modifiers, expires)
+	changed.emit()
+
+func loot_modifiers(context: Dictionary = {}) -> Dictionary:
+	var temp := buffs.probability("loot_chance")
+	return {equipment = clampf(modifier("equipment_chance", context) + temp, 0.0, 1.0),
+		legendary = clampf(modifier("legendary_chance", context) + temp, 0.0, .25),
+		divine = clampf(modifier("divine_chance", context) + temp, 0.0, .25),
+		egg = clampf(modifier("egg_chance", context), 0.0, .50),
+		consumable = clampf(modifier("consumable_chance", context) + temp, 0.0, .50),
+		tier = clampf(modifier("grade_one", context) + buffs.probability("loot_tier"), 0.0, .50),
+		grade_two = clampf(modifier("grade_two", context), 0.0, .10)}
+
 ## Its class (PlayerClasses): set it, then reset() for a fresh character.
 var class_id := "archer"
 ## The realm town it calls home (it arrives there), "" = the capital.
@@ -85,11 +160,11 @@ var quick: Array = [null, null]
 var max_hp: int:
 	get:
 		var raw := base_hp + gear_bonus("hp")
-		return maxi(1,raw + roundi(buffs.additive("hp",raw)))
+		return maxi(1,raw + roundi(buffs.additive("hp",raw) + raw * modifier("hp") + modifier("hp_flat")))
 var max_mp: int:
 	get:
 		var raw := base_mp + gear_bonus("mp")
-		return maxi(0,raw + roundi(buffs.additive("mp",raw)))
+		return maxi(0,raw + roundi(buffs.additive("mp",raw) + raw * modifier("mp") + modifier("mp_flat")))
 
 
 func _init() -> void:
@@ -203,8 +278,8 @@ func set_bonus(stat: String) -> int:
 func total(stat: String) -> int:
 	var gear_stat := 0 if stat == "defense" and buffs.has_effect("armour_broken") else gear_bonus(stat)
 	var raw: int = base[stat] + gear_stat
-	if stat == "regeneration": return maxi(0,raw)  # its buff is a rate multiplier, not points
-	return maxi(0,raw + roundi(buffs.additive(stat,raw)))
+	if stat == "regeneration": return maxi(0,raw + roundi(raw * modifier(stat) + modifier(stat + "_flat")))  # its temporary buff is a rate multiplier
+	return maxi(0,raw + roundi(buffs.additive(stat,raw) + raw * modifier(stat) + modifier(stat + "_flat")))
 
 
 ## A special effect from equipped gear. Multipliers (mp_regen, shield_drain)
@@ -480,18 +555,18 @@ func use(place: Dictionary) -> bool:
 # --- What stats do ----------------------------------------------------------------
 
 func move_speed_multiplier() -> float:
-	return maxf(0.5, 1.0 + total("speed") * SPEED_PER_POINT)
+	return maxf(0.5, (1.0 + total("speed") * SPEED_PER_POINT) * (1.0 + modifier("move_speed")))
 
 
 func dexterity_multiplier() -> float:
-	return maxf(0.25, 1.0 + total("dexterity") * DEXTERITY_PER_POINT)
+	return maxf(0.25, (1.0 + total("dexterity") * DEXTERITY_PER_POINT) * (1.0 + modifier("fire_rate")))
 
 
 ## Health back per second: the base rate plus Regeneration. It keeps going
 ## in a fight, at `combat_share` of the rate until you've gone unhurt a while.
 func hp_regen_per_second(base_rate: float, in_combat := false, combat_share := 0.5) -> float:
 	var rate := base_rate + total("regeneration") * REGEN_PER_POINT
-	return rate * (combat_share if in_combat else 1.0) * buffs.multiplier("regeneration")
+	return rate * (combat_share if in_combat else 1.0) * buffs.multiplier("regeneration") * (1.0 + modifier("health_regen"))
 
 
 func weapon_damage_multiplier() -> float:
@@ -540,7 +615,7 @@ func spell_multiplier(spell: Item) -> float:
 	var raw := int(base.magic) + int(DivineSetBonuses.bonuses_for(preview).get("magic", 0))
 	for item: Item in preview.values():
 		if item: raw += int(item.bonuses.get("magic", 0))
-	var magic := maxi(0, raw + roundi(buffs.additive("magic", raw)))
+	var magic := maxi(0, raw + roundi(buffs.additive("magic", raw) + raw * modifier("magic") + modifier("magic_flat")))
 	return 1.0 + maxf(0.0, magic) * 0.015
 
 
@@ -552,7 +627,8 @@ func to_data() -> Dictionary:
 	for slot in gear:
 		gear_data[slot] = _item_data(gear[slot])
 	return {
-		version = 1, class_id = class_id, home = home, travel = travel.duplicate(true), level = level, xp = xp, hp = hp, mp = mp,
+		version = 1, modifier_sources = modifiers.wire_temporary(), legacy_perks = legacy_perks.duplicate(), blessing = blessing.duplicate(true), active_effects = active_effects.duplicate(),
+		combat_age = [maxf(0.0, Net.now()-last_hurt), maxf(0.0, Net.now()-last_attack)], class_id = class_id, home = home, travel = travel.duplicate(true), level = level, xp = xp, hp = hp, mp = mp,
 		base = base.duplicate(), base_hp = base_hp, base_mp = base_mp, has_backpack = has_backpack, test_backpack_size = test_backpack_size,
 		gear = gear_data, backpack = backpack.map(_item_data), quick = quick.map(_item_data),
 	}
@@ -605,6 +681,14 @@ func _load_data(data: Dictionary) -> void:
 	var saved_quick: Array = data.get("quick", [])
 	for i in mini(saved_quick.size(), QUICKSLOTS):
 		quick[i] = _item_from(saved_quick[i])
+	set_identity(data.get("legacy_perks", []), data.get("blessing", {}))
+	modifiers.replace_temporary(data.get("modifier_sources", []))
+	var ages: Array = data.get("combat_age", [0.0, 0.0])
+	last_hurt = Net.now() - minf(86400.0, float(ages[0]))
+	last_attack = Net.now() - minf(86400.0, float(ages[1]))
+	for ability: String in data.get("active_effects", {}):
+		var expires := float(data.active_effects[ability])
+		if expires > Time.get_unix_time_from_system(): activate_legacy(ability, expires)
 	hp = clampf(float(data.get("hp", max_hp)), 1.0, max_hp)
 	mp = clampf(float(data.get("mp", max_mp)), 0.0, max_mp)
 	changed.emit()
@@ -631,6 +715,12 @@ func purge_story_items(include_keys := false) -> Array[Item]:
 
 ## A brand new character of its class: level 1, starting gear, nothing carried.
 func reset() -> void:
+	legacy_perks = []
+	blessing = {}
+	active_effects = {}
+	modifiers.sources.clear()
+	last_hurt = Net.now()
+	last_attack = Net.now()
 	test_backpack_size = 0
 	buffs.clear()
 	travel = {}

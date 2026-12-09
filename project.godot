@@ -26,6 +26,7 @@ driver/output_latency=60
 
 Net="*res://scripts/net/net.gd"
 Account="*res://scripts/net/account.gd"
+Legacy="*res://scripts/progression/legacy_client.gd"
 WorldServer="*res://scripts/server/world_server.gd"
 GameServer="*res://scripts/server/game_server.gd"
 Leisure="*res://scripts/leisure/leisure.gd"

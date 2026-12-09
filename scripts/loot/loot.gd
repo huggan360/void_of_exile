@@ -77,81 +77,108 @@ const GRADE_ROLLS := {
 static func roll(def: EnemyDef, damage_by: Dictionary, rng: RandomNumberGenerator, biome_stat: Variant = "magic",
 		max_hp := 0, modifiers: Dictionary = {}) -> Array[Dictionary]:
 	var bags: Array[Dictionary] = []
-	if damage_by.is_empty():
-		return bags
+	if damage_by.is_empty(): return bags
+	var seed_value := rng.randi()
 	var health := max_hp if max_hp > 0 else def.hp
-	var eligible := damage_by.keys().filter(func(p: int) -> bool:
-		return damage_by[p] >= health * def.loot_threshold)
+	var eligible := damage_by.keys().filter(func(p: int) -> bool: return damage_by[p] >= health * def.loot_threshold)
 	var top := 0
-	for p in eligible:
-		if top == 0 or damage_by[p] > damage_by[top]:
-			top = p
-	var share := {}  # player id -> share of each chance they roll with
+	for p in damage_by:
+		if top == 0 or damage_by[p] > damage_by[top]: top = p
+	var share := {}
 	for p in eligible:
 		share[p] = share_factor(def.loot_share_floor, float(damage_by[p]), health * def.loot_threshold, float(damage_by[top]))
-
-	# Public rolls use the highest contributor's bonus once, never once per player.
-	var public_owner := 0
-	for pid in damage_by:
-		if public_owner == 0 or damage_by[pid]>damage_by[public_owner]: public_owner = pid
-	var public_mod: Dictionary = modifiers.get(public_owner,{})
 	var public: Array[Item] = []
-	var personal := {}  # player id -> Array[Item]
+	var public_promotions := {}
+	var personal := {}
+	var baseline_personal := false
 	var pair: Array = BOSS_POTIONS.get(def.id, []) if def is BossDef else []
-	for entry: Dictionary in _with_special(def):
-		if not pair.is_empty() and str(entry.get("item", "")).begins_with("elixir_of_"):
-			continue
-		var sample := _make(entry, rng, biome_stat)
-		if sample == null or not _allowed(def, sample):
-			continue
+	var entries := _with_special(def)
+	for index in entries.size():
+		var entry: Dictionary = entries[index]
+		if not pair.is_empty() and str(entry.get("item", "")).begins_with("elixir_of_"): continue
+		var sample := _make(entry, _roll_rng(seed_value, "sample:%d" % index), biome_stat)
+		if sample == null or not _allowed(def, sample): continue
+		var base := Items.signature_chance(sample) if sample.is_legendary() or sample.is_artifact() else Items.divine_chance(sample, def.id) if sample.is_divine() else float(entry.chance)
+		var guaranteed := base >= 1.0 or sample.is_story() or sample.is_key() or sample.is_artifact()
 		if not sample.soulbound() and not def.is_god and not def is BossDef:
-			if rng.randf() < minf(1.0,float(entry.chance)*(1.0+float(public_mod.get("chance",0.0)))):
-				var upgraded := upgrade(sample,float(public_mod.get("tier",0.0)),rng)
-				if upgraded.soulbound():
-					if not personal.has(public_owner): personal[public_owner] = []
-					personal[public_owner].append(upgraded)
-				else: public.append(upgraded)
+			# Preserve the original public roll. Only the top contributor's additional
+			# chance can create a private reward; their fortune cannot change shared loot.
+			var u := _roll_rng(seed_value, "public:%d" % index).randf()
+			if u < base:
+				public.append(sample)
+				if not guaranteed: public_promotions[sample.get_instance_id()] = index
+			elif top in eligible and not guaranteed:
+				var bonus: Dictionary = modifiers.get(top, {})
+				if u < minf(1.0, base * (1.0 + _chance_bonus(sample, bonus))):
+					if not personal.has(top): personal[top] = []
+					personal[top].append(upgrade(sample, float(bonus.get("tier", 0.0)), _roll_rng(seed_value, "grade:%d:%d" % [index, top]), float(bonus.get("grade_two", 0.0))))
 			continue
 		for p in eligible:
-			var base_chance := Items.signature_chance(sample) if sample.is_legendary() or sample.is_artifact() else Items.divine_chance(sample, def.id) if sample.is_divine() else float(entry.chance)
-			var chance: float = base_chance * float(share[p])
-			var bonus: Dictionary = modifiers.get(p,{})
-			chance = minf(1.0,chance*(1.0+float(bonus.get("chance",0.0))))
-			if rng.randf() < chance:
-				if not personal.has(p):
-					personal[p] = []
-				personal[p].append(upgrade(_make(entry, rng, biome_stat),float(bonus.get("tier",0.0)),rng))
+			var bonus: Dictionary = modifiers.get(p, {})
+			var chance := base * float(share[p])
+			if not guaranteed: chance = minf(1.0, chance * (1.0 + _chance_bonus(sample, bonus)))
+			# Fixed independent streams mean changing an egg, grade or consumable
+			# bonus cannot consume equipment's randomness or displace its rolls.
+			var rolled := _roll_rng(seed_value, "chance:%d:%d" % [index, p]).randf()
+			if rolled < base * float(share[p]): baseline_personal = true
+			if rolled < chance:
+				if not personal.has(p): personal[p] = []
+				var item := _make(entry, _roll_rng(seed_value, "item:%d:%d" % [index, p]), biome_stat)
+				if not guaranteed:
+					item = upgrade(item, float(bonus.get("tier", 0.0)), _roll_rng(seed_value, "grade:%d:%d" % [index, p]), float(bonus.get("grade_two", 0.0)))
+				personal[p].append(item)
 	for p in eligible:
 		if pair.is_empty(): break
 		if not personal.has(p): personal[p] = []
-		personal[p].append(Items.stat_elixir(str(pair[rng.randi_range(0, 1)])))
+		baseline_personal = true
+		var potion_rng := _roll_rng(seed_value, "potion:%d" % p)
+		personal[p].append(Items.stat_elixir(str(pair[potion_rng.randi_range(0, 1)])))
 	if def.dungeon_reward and pair.is_empty():
 		for p in eligible:
-			if rng.randf() < 0.95:
-				if not personal.has(p): personal[p] = []
-				var count := 1
-				if def.dungeon_potion_max > 1:
-					var luck := clampf(0.15 * (1.0 + float(modifiers.get(p, {}).get("chance", 0.0))), 0.0, 0.75)
-					for extra in def.dungeon_potion_max - 1:
-						if rng.randf() < luck: count += 1
-				for potion in count:
-					personal[p].append(Items.stat_elixir(str(def.dungeon_potions[rng.randi_range(0, def.dungeon_potions.size() - 1)])))
-	# Eggs always belong to the top damage dealer, without loot bonuses.
-	if public_owner != 0 and rng.randf() < (0.02 if def is BossDef else 0.0015):
-		if not personal.has(public_owner): personal[public_owner] = []
-		personal[public_owner].append(Items.make("pet_egg"))
-	# Story items never compete with ordinary loot for a chest or tier.
+			var potion_rng := _roll_rng(seed_value, "dungeon_potion:%d" % p)
+			if potion_rng.randf() >= .95: continue
+			baseline_personal = true
+			if not personal.has(p): personal[p] = []
+			var count := 1
+			var potion_bonus: Dictionary = modifiers.get(p, {})
+			var luck := clampf(.15 * (1.0 + float(potion_bonus.get("consumable", potion_bonus.get("chance", 0.0)))), 0.0, .75)
+			for extra in def.dungeon_potion_max - 1:
+				if potion_rng.randf() < luck: count += 1
+			for potion in count:
+				personal[p].append(Items.stat_elixir(str(def.dungeon_potions[potion_rng.randi_range(0, def.dungeon_potions.size() - 1)])))
+	# The egg remains a separate roll for the top contributor. It never uses an equipment slot.
+	var egg_roll := _roll_rng(seed_value, "egg").randf()
+	var egg_base := .02 if def is BossDef else .0015
+	if top != 0 and egg_roll < egg_base: baseline_personal = true
+	if top != 0 and egg_roll < egg_base * (1.0 + clampf(float(modifiers.get(top, {}).get("egg", 0.0)), 0.0, .50)):
+		if not personal.has(top): personal[top] = []
+		personal[top].append(Items.make("pet_egg"))
 	var story := public.filter(func(item: Item) -> bool: return item.is_story())
 	public = public.filter(func(item: Item) -> bool: return not item.is_story())
 	_pack(bags, story, GameServer.PUBLIC)
-	if not personal.is_empty() and not public.is_empty():
-		if not personal.has(public_owner): personal[public_owner] = []
-		personal[public_owner].append_array(public)
+	if baseline_personal and not public.is_empty():
+		if not personal.has(top): personal[top] = []
+		var bonus: Dictionary = modifiers.get(top, {})
+		for item: Item in public:
+			if public_promotions.has(item.get_instance_id()):
+				var stream := "public_grade:%d:%d" % [int(public_promotions[item.get_instance_id()]), top]
+				personal[top].append(upgrade(item, float(bonus.get("tier", 0.0)), _roll_rng(seed_value, stream), float(bonus.get("grade_two", 0.0))))
+			else: personal[top].append(item)
 		public.clear()
 	_pack(bags, rarest_per_kind(public), GameServer.PUBLIC)
-	for p in personal:
-		_pack(bags, rarest_per_kind(personal[p]), p)
+	for p in personal: _pack(bags, rarest_per_kind(personal[p]), p)
 	return bags
+
+static func _roll_rng(seed_value: int, stream: String) -> RandomNumberGenerator:
+	var random := RandomNumberGenerator.new()
+	random.seed = (str(seed_value) + ":" + stream).hash()
+	return random
+
+static func _chance_bonus(item: Item, bonus: Dictionary) -> float:
+	if item.is_artifact() or item.is_story() or item.is_key(): return 0.0
+	var kind := "legendary" if item.is_legendary() else "divine" if item.is_divine() else "consumable" if item.is_consumable() else "equipment"
+	var cap := .25 if kind in ["legendary", "divine"] else .50 if kind == "consumable" else 1.0
+	return clampf(float(bonus.get(kind, bonus.get("chance", 0.0))), 0.0, cap)
 
 
 ## The share of an item's chance a contributor rolls with: `floor` just over
@@ -261,13 +288,16 @@ static func _pack(bags: Array[Dictionary], items: Array, viewer: int) -> void:
 
 
 ## Upgrade already-dropped graded gear one step. Never Divine, Legendary or consumables.
-static func upgrade(item: Item, chance: float, rng: RandomNumberGenerator) -> Item:
-	if item == null or item.is_consumable() or item.is_special() or item.tier>=8 or chance<=0.0:
+static func upgrade(item: Item, chance: float, rng: RandomNumberGenerator, two_chance := 0.0) -> Item:
+	if item == null or item.is_consumable() or item.is_special() or item.tier>=8 or (chance<=0.0 and two_chance<=0.0):
 		return item
-	if rng.randf()>=clampf(chance,0.0,1.0): return item
+	var u := rng.randf()
+	var two := clampf(two_chance, 0.0, .10)
+	var steps := 2 if u < two else 1 if u < two + clampf(chance, 0.0, 1.0-two) else 0
+	if steps == 0: return item
 	var prefix := "G%d_" % item.tier
 	if not item.id.begins_with(prefix): return item
-	var next_id := "G%d_" % (item.tier+1)+item.id.substr(prefix.length())
+	var next_id := "G%d_" % mini(8, item.tier+steps)+item.id.substr(prefix.length())
 	if not Items.exists(next_id): return item
 	var higher := Items.make(next_id)
 	higher.count = item.count

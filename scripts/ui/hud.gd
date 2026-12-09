@@ -68,6 +68,9 @@ var forge: ForgePanel
 ## A shopkeeper's wares, on the right while you talk to them.
 var shop: ShopPanel
 var fleet: FleetPanel
+var dossier: CharacterMenu
+var blessing_panel: BlessingPanel
+var legacy_cooldowns := LegacyCooldowns.new()
 var _center := CenterContainer.new()
 var _stack := VBoxContainer.new()  # backpack, and the loot bag under it
 var _quick: Array[ItemSlot] = []
@@ -228,6 +231,9 @@ func _ready() -> void:
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(top_spacer)
+	var legacy_counter := LegacyCounter.new()
+	legacy_counter.open_requested.connect(func() -> void: dossier.open(1))
+	top_row.add_child(legacy_counter)
 	top_row.add_child(account_bar.dots)
 	var stats_button := UIStyle.button("Stats")
 	_stats_button = stats_button
@@ -324,6 +330,23 @@ func _ready() -> void:
 	picker.position = Vector2(MARGIN, MARGIN)
 	root.add_child(picker)
 
+	legacy_cooldowns.player = player
+	legacy_cooldowns.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	legacy_cooldowns.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	legacy_cooldowns.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	legacy_cooldowns.offset_right = -230
+	legacy_cooldowns.offset_left = -430
+	legacy_cooldowns.offset_bottom = -MARGIN
+	root.add_child(legacy_cooldowns)
+	blessing_panel = BlessingPanel.new()
+	blessing_panel.player = player
+	add_centered(blessing_panel)
+	dossier = CharacterMenu.new()
+	dossier.hud = self
+	dossier.stats = stats
+	dossier.player = player
+	root.add_child(dossier)
+	Legacy.ensure_sandbox(stats)
 	_tooltip.stats = stats
 	_tooltip.z_index = 60
 	root.add_child(_tooltip)  # last, so it draws over everything
@@ -342,6 +365,9 @@ func _update_binding_hints() -> void:
 
 ## Bottom right normally; large and centred while the map is open.
 func _place_minimap() -> void:
+	if is_instance_valid(dossier) and dossier._map_embedded:
+		dossier.fit_map()
+		return
 	var span := minimap.custom_minimum_size
 	_map_backdrop.visible = minimap.expanded
 	_map_hint.visible = minimap.expanded
@@ -377,15 +403,9 @@ func _place_minimap() -> void:
 
 
 func toggle_map() -> void:
-	if is_instance_valid(player) and player.spatial_controller is SpaceTraversal:
-		(player.spatial_controller as SpaceTraversal).toggle_map()
-		return
-	if not minimap.expanded and not minimap.visible: return  # worlds without a planar map
-	var screen := minimap.get_parent_control().size if minimap.get_parent_control() else get_viewport().get_visible_rect().size
-	# Leave room for the account bar above and the health bars and hint below.
-	var art := floorf(minf(screen.x * 0.8, screen.y - MAP_RESERVED) / PixelArt.SCALE)
-	minimap.set_expanded(not minimap.expanded, maxf(Minimap.ART_PIXELS, art))
-	_place_minimap()
+	if dossier.visible and dossier.tab == 2: dossier.close()
+	elif dossier.visible: dossier.show_tab(2)
+	else: dossier.open(2)
 
 
 ## Top-left corner of the small minimap (the buff strip lines up with it).
@@ -406,6 +426,8 @@ func debug_show_tooltip(slot_id: String) -> void:
 
 
 func set_world(world: GameWorld, fog_of_war: FogOfWar) -> void:
+	if is_instance_valid(dossier) and dossier.visible: dossier.close()
+	if is_instance_valid(blessing_panel): blessing_panel.close()
 	interaction.set_world(world)
 	minimap.fog_of_war = fog_of_war
 	if minimap.expanded:
@@ -580,18 +602,18 @@ func _profile_process(_delta: float) -> void:
 		_bag_panel.show_bag(bag)
 	var flight := player.spatial_controller as SpaceTraversal
 	var tab := not player.controls_locked() and (flight==null or not flight.blocks_action("inventory")) and (Input.is_action_pressed("inventory") or (_inventory.visible and dragging and bag == null))
-	var open := tab or bag != null or forge.visible or shop.visible
+	var open := (tab or bag != null or forge.visible or shop.visible) and not dossier.visible and not blessing_panel.visible
 	if open != _inventory.visible:
 		_inventory.visible = open
 		if not open:
 			_tooltip.hide()
-	interaction.update_prompt(player, account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible)
+	interaction.update_prompt(player, dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible)
 	if social_panel and social_panel.visible:
 		social_panel.reset_size()
 		social_panel.global_position = Vector2(chat.button_row.global_position.x,
 				chat.button_row.global_position.y - social_panel.size.y - 4.0)
-	player.ui_blocked = tab or interaction.opened or account_bar.is_open()
-	player.map_open = minimap.expanded
+	player.ui_blocked = tab or interaction.opened or account_bar.is_open() or dossier.visible or blessing_panel.visible
+	player.map_open = dossier.visible or minimap.expanded
 	_boss_bar.track_list(Boss.active_near(player.global_position, 2))
 	# In a boss fight the boss bars take the account bar's place at the top
 	# (unless its drawer is open).
@@ -625,6 +647,31 @@ func debug_open_inventory() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(dossier) and dossier.visible:
+		if event.is_action_pressed("character") or event.is_action_pressed("menu") or event.is_action_pressed("map") and dossier.tab == 2:
+			dossier.close()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("map"):
+			dossier.show_tab(2)
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(blessing_panel) and blessing_panel.visible:
+		if event.is_action_pressed("menu") or event.is_action_pressed("interact"):
+			blessing_panel.close()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("character"):
+			blessing_panel.close()
+			dossier.open()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("character") and not player.frozen and not player.controls_locked():
+		dossier.open()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("legacy_dash"):
+		legacy_cooldowns.use("dash")
+	elif event.is_action_pressed("legacy_ability"):
+		legacy_cooldowns.use(str(Legacy.state.get("active", "")))
 	if account_bar.is_open():
 		_tooltip.hide()
 		if event.is_action_pressed("menu") or event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:

@@ -84,6 +84,8 @@ const TORCH_RANGE := 16.0
 const TORCH_HEIGHT := 1.4  # around chest height, lights the ground in a wide circle
 const TORCH_FADE_SPEED := 2.0
 
+var _legacy_dash_goal := Vector3.INF
+var _legacy_dash_left := 0.0
 var camera_yaw := 0.0
 var camera_distance := ZOOM_DEFAULT
 ## 0 = torch off (bright places), 1 = full; fades smoothly toward this.
@@ -382,6 +384,14 @@ func _physics_process(delta: float) -> void:
 	_update_zoom(delta)
 	_fall_guard()
 	if not frozen and Leisure.apply_seat(self, delta): return
+	if _legacy_dash_left > 0.0:
+		var step := minf(delta, _legacy_dash_left)
+		var motion := (_legacy_dash_goal - global_position) * step / maxf(.001, _legacy_dash_left)
+		var collision := move_and_collide(motion)
+		_legacy_dash_left = 0.0 if collision else maxf(0.0, _legacy_dash_left - delta)
+		if is_instance_valid(spatial_controller): spatial_controller.call("update_camera", delta)
+		else: _update_camera(delta)
+		return
 	if is_instance_valid(spatial_controller):
 		spatial_controller.physics_step(delta)
 		return
@@ -634,6 +644,7 @@ func shoot() -> void:
 
 
 func _fire() -> void:
+	stats.mark_attack()
 	if interacting(): return
 	if shield.active or stats.buffs.has_effect("quiet"): return
 	var weapon: Item = stats.gear.weapon
@@ -800,6 +811,7 @@ func _emit_charged(origin: Vector3, direction: Vector3, weapon: Item, mult: floa
 		mods: Dictionary) -> void:
 	if interacting(): return
 	mods["secondary"] = true
+	stats.mark_attack()
 	shot.emit(origin, direction, int(round(stats.roll_damage() * mult)), weapon, phase, mods)
 
 
@@ -1187,3 +1199,15 @@ func receive_attack_effects(attack: Dictionary) -> void:
 		if token>0: Net.client.send_action("status_hit",[token])
 	else:
 		GameServer.apply_effects(player_id,attack.get("effects",[]),str(attack.get("effect_source",attack.get("by","projectile"))))
+
+
+func start_legacy_dash(destination: Vector3) -> void:
+	if frozen or controls_locked() or interacting(): return
+	_legacy_dash_goal = destination
+	_legacy_dash_left = .16
+	_cancel_weapon_actions()
+	GameAudio.play("magic.shield_hit", global_position)
+	var glow := GearFX._motes(Color("b592e7"), 22, .35, Vector3.UP * .3, .45, .08)
+	get_parent().add_child(glow)
+	glow.global_position = global_position + up_direction * .7
+	get_tree().create_timer(.6).timeout.connect(glow.queue_free)

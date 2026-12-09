@@ -18,4 +18,4 @@ static func progress(total_xp: int) -> Dictionary:
 	while level < MAX_LEVEL and left >= xp_to_next(level):
 		left -= xp_to_next(level)
 		level += 1
-	return {xp = total_xp, level = level, into = left, needed = xp_to_next(level)}
+	return {xp = total_xp, level = level, into = left, needed = xp_to_next(level), legacy_points = LegacyDefs.earned(level)}

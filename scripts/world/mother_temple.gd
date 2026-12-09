@@ -72,6 +72,8 @@ func _ready() -> void:
 	_orb = WizardOrb.make(1.15, Color(0.75, 0.55, 1.0), Color(1.0, 0.8, 0.4))
 	_orb.position = Vector3(0, FLOOR + 3.2, 0)
 	add_child(_orb)
+	var shrine := CrystalShrine.attach(self, Vector3(0, FLOOR, 0))
+	shrine.mage_offset = Vector3(3.0, 0, 1.0)
 	# The way in: banners and braziers either side of the entrance (+Z faces the road).
 	for side in [-1.0, 1.0]:
 		var pole := Vector3(side * 4.2, 0.0, 14.6)

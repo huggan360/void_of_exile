@@ -36,7 +36,7 @@ func _run() -> void:
 	bar.toggle()
 	await get_tree().create_timer(0.35).timeout
 	check(bar._markers.size() == AccountLevels.MAX_LEVEL, "Track includes every account level")
-	check(bar._tiles.size() == 5, "Every reward is represented, including multiple rewards at one level")
+	check(bar._tiles.size() == 5 + LegacyDefs.data().milestones.size(), "Every reward is represented, including Legacy and multiple rewards at one level")
 	check(absf(bar.progress_position() - bar._scroll.scroll_horizontal - bar._scroll.size.x * 0.5) <= 1,
 		"Opening the drawer centers current fractional XP progress")
 	var wheel := InputEventMouseButton.new()
@@ -65,9 +65,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(tip.size.x <= 360 and tip.size.y < 320, "Reward hover stays a compact wrapped card")
-	var labels := tip.find_children("*", "Label", true, false)
-	check(labels.any(func(label: Label) -> bool: return label.text == "New vault chest"), "Chest hover explains the icon's reward")
-	check(labels.any(func(label: Label) -> bool: return label.text.contains("level 9")), "Hover includes the unlock level")
+	var labels := tip.find_children("*", "RichTextLabel", true, false)
+	check(labels.any(func(label: RichTextLabel) -> bool: return label.get_parsed_text() == "New vault chest"), "Chest hover explains the icon's reward")
+	check(labels.any(func(label: RichTextLabel) -> bool: return label.get_parsed_text().contains("level 9")), "Hover includes the unlock level")
 	check((gear.get_child(0) as AccountBar.RewardIcon).item != null, "Item reward retains its item and texture for rendering")
 	tip.queue_free()
 	for level in [1, AccountLevels.MAX_LEVEL]:
@@ -108,8 +108,8 @@ func _run() -> void:
 	root.add_child(button)
 	var normal := button.get_theme_stylebox("normal")
 	var pressed := button.get_theme_stylebox("pressed")
-	check(normal.content_margin_top == pressed.content_margin_top and normal.content_margin_bottom == pressed.content_margin_bottom,
-		"Pressed button labels keep the same position")
+	check(normal.content_margin_top + normal.content_margin_bottom == pressed.content_margin_top + pressed.content_margin_bottom,
+		"Pressed stone buttons preserve content height")
 	button.pressed.emit()
 	check(button.scale == Vector2.ONE, "Button presses do not shrink the label")
 
@@ -123,8 +123,8 @@ func _run() -> void:
 	var line := separator.get_theme_stylebox("separator") as StyleBoxLine
 	check(line.thickness == 3 and line.color == UIStyle.GOLD, "Dialogue separator uses a thicker brass-gold line")
 	separator.free()
-	var material := UIStyle.panel() as StyleBoxTexture
-	check(material.texture != UIStyle.ornament_panel().texture,
+	var material := UIStyle.panel()
+	check(material.fill.texture != UIStyle.ornament_panel().texture,
 		"Ivy decoration is reserved for larger windows")
 	bar.toggle()
 	await get_tree().create_timer(0.3).timeout

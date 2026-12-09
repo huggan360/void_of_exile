@@ -45,6 +45,7 @@ var travel := RealmTravel.new()
 var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
 var pets := PetServer.new()
+var progression := LegacyServer.new()
 ## The Skyward Launch Pad and the way between the Surface and Space.
 var surface_port := PortServer.new()
 var fleet := FleetServer.new()
@@ -117,6 +118,8 @@ func start(p_config: ServerConfig) -> Error:
 	campaigns.server = self
 	add_child(social)
 	add_child(campaigns)
+	progression.server = self
+	add_child(progression)
 	economy.server = self
 	add_child(economy)
 	pets.server = self
@@ -285,15 +288,23 @@ func on_hello(peer_id: int, protocol: int, token: String, character_id: int, acc
 	stats.consumed.connect(func(item: Item) -> void: _to_peer(peer_id, ["use", item.id]))
 	stats.xp_gained.connect(func(amount: int) -> void:
 		# The account earns every point its characters earn.
+		var effective := amount * (1.0 + stats.modifier("account_xp")) + float(p.get("legacy_xp_fraction", 0.0))
+		amount = floori(effective)
+		p.legacy_xp_fraction = effective - amount
 		p.acct_pending += amount
 		p.acct_xp += amount
+		var earned := LegacyDefs.earned(int(AccountLevels.progress(p.acct_xp).level))
+		if earned != int(p.legacy.get("earned", 0)):
+			p.legacy.earned = earned
+			p.legacy.available = maxi(0, earned - int(p.legacy.get("spent", 0)))
+			progression.send(p)
 		_to_peer(peer_id, ["acct", p.acct_xp]))
 	Net.c_welcome.rpc_id(peer_id, {
 		player_id = player_id, name = p.name, character_id = character_id, data = stats.to_data(),
 		server_name = config.value("server", "name"), motd = config.value("server", "motd"),
 		player_collision = config.value("gameplay", "player_collision", false),
 		tick_rate = config.value("network", "tick_rate", 20), account_xp = p.acct_xp,
-		singleplayer = config.singleplayer, dots = p.dots, developer = p.developer,
+		singleplayer = config.singleplayer, dots = p.dots, developer = p.developer, identity = progression.payload(p),
 	})
 	print("[server] %s joined with character #%d (%d online)" % [p.name, character_id, player_count()])
 
@@ -357,11 +368,15 @@ func _take_character(p: Dictionary, stats: PlayerStats, claim: Dictionary) -> vo
 	p.acct_xp = int(claim.account.get("progress", {}).get("xp", 0))
 	p.acct_pending = 0
 	economy.take_account(p, claim.account)
+	progression.take_character(p, stats, claim)
 
 
 ## The player picks another character (in the Tavern, or after dying): the
 ## one playing is saved and let go, the new one claimed in its place.
 func _switch_character(peer_id: int, p: Dictionary, token: String, character_id: int) -> void:
+	if p.get("identity_busy", false):
+		Net.c_events.rpc_id(peer_id, [[Net.now(), "switch_fail", "Wait for your progression change to finish saving."]])
+		return
 	if p.switching or character_id == p.character_id and not p.dead:
 		return
 	if not p.dead and not Campaigns.is_tavern(p.realm):
@@ -399,6 +414,7 @@ func _switch_character(peer_id: int, p: Dictionary, token: String, character_id:
 	campaigns._restore_items(p, campaigns._run_of(social.party_for(p.player_id)))
 	_send_character(peer_id)
 	_to_peer(peer_id, ["switched", character_id, stats.class_id, p.acct_xp, stats.to_data()])  # (after dying they ask to enter the Tavern)
+	progression.send(p)
 	print("[server] %s switched to character #%d (%s)" % [p.name, character_id, stats.class_id])
 
 
@@ -826,7 +842,7 @@ func on_move(peer_id: int, pos: Vector3, facing: float, speed: float, flags: int
 		var flat := pos.distance_to(p.pos) if spatial!=null else Vector2(pos.x-p.pos.x,pos.z-p.pos.z).length()
 		var limit := Player.BASE_SPEED * stats.move_speed_multiplier() * float(config.value("network", "max_speed_tolerance", 1.6)) \
 				+ Player.KNOCKBACK_MAX + (spatial.extra_speed(p.pos, pos) if spatial else 0.0)
-		if flat > limit * dt + 0.75 and not recovering:
+		if flat > limit * dt + 0.75 and not recovering and not progression.allows_dash_move(p, pos, t):
 			Net.c_correct.rpc_id(peer_id, p.pos)
 			p.grace = SNAP_BACK_GRACE
 			p.moved_at = t
@@ -880,6 +896,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 	if GameServer.interacting(pid) and kind in ["hit", "ring", "shield", "obstacle", "obstacle_hit"]: return
 	if GameServer.intro_locked(pid) and kind in ["hit","ring","shield","obstacle","obstacle_hit"]: return
 	match kind:
+		"legacy":
+			progression.action(p, args)
 		"tavern_escape":
 			if args.size() == 1 and args[0] is bool:
 				GameServer.set_tavern_escape(pid, args[0])
@@ -999,6 +1017,7 @@ func on_shot(peer_id: int, origin: Vector3, direction: Vector3, weapon_id: Strin
 		return
 	var stats := GameServer.character(p.player_id)
 	if stats == null or GameServer.intro_locked(p.player_id) or GameServer.interacting(p.player_id) or stats.buffs.has_effect("quiet"): return
+	stats.mark_attack()
 	var clean := {}
 	for key in ["speed", "size", "range", "spiral", "pierce", "wave_amp", "lift_amp", "up", "burst", "secondary", "style", "cone_deg", "delay"]:
 		if mods.has(key):
@@ -1524,7 +1543,7 @@ func _tick_peer(peer_id: int, p: Dictionary, t: float) -> void:
 	if not looks.is_empty():
 		Net.c_looks.rpc_id(peer_id, looks)
 	var stats := GameServer.character(p.player_id)
-	var me := [stats.hp, stats.mp, p.ack, GameServer.shield_up(p.player_id)] if stats else []
+	var me := [stats.hp, stats.mp, p.ack, GameServer.shield_up(p.player_id), maxf(0.0, Net.now()-stats.last_hurt), maxf(0.0, Net.now()-stats.last_attack)] if stats else []
 	# Send each component separately: combining enemy+player slices exceeds
 	# the MTU even when each slice is small. Intro admission is per viewer.
 	for boss_state: Array in bosses:
