@@ -60,17 +60,6 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 20)
 	margin.add_child(column)
-	var heading := HBoxContainer.new()
-	heading.add_child(UIStyle.heading("Your Exile", 38))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(spacer)
-	var counter := LegacyCounter.new()
-	heading.add_child(counter)
-	var close_button := UIStyle.button("Close  [" + AppSettings.binding_text("character") + "]")
-	close_button.pressed.connect(close)
-	heading.add_child(close_button)
-	column.add_child(heading)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 14)
 	for i in 3:
@@ -80,6 +69,13 @@ func _ready() -> void:
 		button.pressed.connect(show_tab.bind(i))
 		tabs.add_child(button)
 		_tabs.append(button)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_child(spacer)
+	tabs.add_child(LegacyCounter.new())
+	var close_button := UIStyle.button("Close  [" + AppSettings.binding_text("character") + "]")
+	close_button.pressed.connect(close)
+	tabs.add_child(close_button)
 	column.add_child(tabs)
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL

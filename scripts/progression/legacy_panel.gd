@@ -7,10 +7,16 @@ var _canvas := TreeCanvas.new()
 var _title := UIStyle.heading("Choose a constellation", 25)
 var _description := UIStyle.rich("", 18)
 var _requirements := UIStyle.rich("", 16)
-var _purchase := UIStyle.button("Inspect a perk")
+var _purchase := UIStyle.button("")
+var _purchase_label := UIStyle.heading("Inspect a perk", 21)
+var _cost_icon := TextureRect.new()
+var _cost := UIStyle.heading("", 30, UIStyle.GOLD)
 var _status := UIStyle.label("", 16, UIStyle.BAD)
-var _ability := OptionButton.new()
+var _ability_picker := HFlowContainer.new()
+var _ability_hint := UIStyle.label("", 16, UIStyle.TEXT_DIM)
 var _ability_ids: Array[String] = []
+var _ability_buttons: Dictionary = {}
+var _unequip := UIStyle.button("Clear")
 var _branch_buttons: Dictionary = {}
 var _cards: Dictionary = {}
 
@@ -18,79 +24,81 @@ class TreeCanvas extends Control:
 	var branch := "combat"
 	var selected: Array = []
 	var tint := UIStyle.BAD
-	func step() -> float: return maxf(202.0, (size.x - 206.0) / 4.0)
+	func step() -> float: return maxf(202.0, (size.x - 192.0) / 4.0)
+	func _path(points: PackedVector2Array, lit := false) -> void:
+		draw_polyline(points, Color(tint, .75 if lit else .23), 4.0 if lit else 2.0, false)
+		if lit: draw_polyline(points, Color(tint.lightened(.5), .7), 1.0, false)
 	func _draw() -> void:
+		# Three arms meet a shared spine, then split symmetrically to the next tier.
 		for tier in 4:
+			var start_x := 32 + tier * step() + 128
+			var end_x := 32 + (tier + 1) * step()
+			var merge_x := lerpf(start_x, end_x, .32)
+			var split_x := lerpf(start_x, end_x, .68)
 			var chosen := LegacyDefs.selected_at(selected, branch, tier + 1)
+			var next := LegacyDefs.selected_at(selected, branch, tier + 2)
 			var rows := LegacyDefs.branch_nodes(branch, tier + 1)
-			for i in rows.size():
-				if chosen != "" and str(rows[i].id) != chosen: continue
-				var start := Vector2(32 + tier * step() + 142, 64 + i * 184 + 67)
-				for j in 3:
-					var end := Vector2(32 + (tier + 1) * step(), 64 + j * 184 + 67)
-					var points := PackedVector2Array([start, Vector2(start.x + 30, start.y), Vector2(start.x + 30, end.y), end])
-					var next := LegacyDefs.selected_at(selected, branch, tier + 2)
-					var lit := chosen != "" and next != "" and str(LegacyDefs.branch_nodes(branch, tier + 2)[j].id) == next
-					draw_polyline(points, Color(tint, .65 if lit else .16), 5.0 if lit else 2.0, false)
-					if lit: draw_polyline(points, Color(tint.lightened(.5), .7), 1.0, false)
+			var next_rows := LegacyDefs.branch_nodes(branch, tier + 2)
+			_path(PackedVector2Array([Vector2(merge_x,160), Vector2(merge_x,528)]))
+			_path(PackedVector2Array([Vector2(split_x,160), Vector2(split_x,528)]))
+			_path(PackedVector2Array([Vector2(merge_x,344), Vector2(split_x,344)]), chosen != "")
+			for i in 3:
+				var y := 160.0 + i * 184
+				_path(PackedVector2Array([Vector2(start_x,y),Vector2(merge_x,y)]))
+				_path(PackedVector2Array([Vector2(split_x,y),Vector2(end_x,y)]))
+				if str(rows[i].id) == chosen:
+					_path(PackedVector2Array([Vector2(start_x,y),Vector2(merge_x,y),Vector2(merge_x,344)]), true)
+				if str(next_rows[i].id) == next:
+					_path(PackedVector2Array([Vector2(split_x,344),Vector2(split_x,y),Vector2(end_x,y)]), true)
 
 class PerkCard extends Button:
 	var perk: Dictionary = {}
 	var chosen := false
 	var locked := false
 	var _art := TextureRect.new()
-	var _caption := Label.new()
-	var _state := Label.new()
+	var _lock := TextureRect.new()
+	var _chosen := TextureRect.new()
+	var _paint := ShaderMaterial.new()
 	func _ready() -> void:
-		custom_minimum_size = Vector2(142, 168)
+		custom_minimum_size = Vector2(128,128)
+		flat = true
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 3)
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		column.offset_left = 5
-		column.offset_right = -5
-		column.offset_top = 5
+		for state in ["normal","hover","pressed","disabled","focus"]:
+			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var shader := Shader.new()
+		shader.code = "shader_type canvas_item; uniform float locked = 0.0; varying vec4 paint_tint; void vertex() { paint_tint = COLOR; } void fragment() { vec4 c = texture(TEXTURE, UV); float gray = dot(c.rgb, vec3(0.299,0.587,0.114)); COLOR = vec4(mix(c.rgb, vec3(gray)*0.55, locked), c.a) * paint_tint; }"
+		_paint.shader = shader
 		_art.texture = LegacyArt.perk(perk)
-		_art.custom_minimum_size = Vector2(112, 112)
+		_art.material = _paint
 		_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art.stretch_mode = TextureRect.STRETCH_SCALE
+		_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(_art)
-		UIStyle.text(_caption, 15, UIStyle.TEXT)
-		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_caption.text = str(perk.name)
-		column.add_child(_caption)
-		UIStyle.text(_state, 13, UIStyle.TEXT_DIM)
-		_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(_state)
-		add_child(column)
+		add_child(_art)
+		_lock.texture = LegacyArt.symbol("lock", UIStyle.TEXT_DIM)
+		_lock.position = Vector2(52,-27)
+		_lock.size = Vector2(24,24)
+		_lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_lock)
+		_chosen.texture = LegacyArt.symbol("check", UIStyle.GOLD)
+		_chosen.position = Vector2(101,101)
+		_chosen.size = Vector2(24,24)
+		_chosen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_chosen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_chosen)
+		mouse_entered.connect(_highlight.bind(true))
+		mouse_exited.connect(_highlight.bind(false))
+		focus_entered.connect(_highlight.bind(true))
+		focus_exited.connect(_highlight.bind(false))
 		refresh()
+	func _highlight(on: bool) -> void:
+		_art.modulate = Color(1.3,1.3,1.3) if on else Color.WHITE
 	func refresh() -> void:
-		var normal := UIStyle._skin_box("stone", Color.WHITE if chosen else Color(.6, .6, .6), 4)
-		add_theme_stylebox_override("normal", normal)
-		add_theme_stylebox_override("hover", UIStyle._skin_box("stone", Color(1.3,1.3,1.3), 4))
-		add_theme_stylebox_override("pressed", UIStyle._skin_box("stone_pressed", Color.WHITE, 4))
-		_art.modulate = Color.WHITE if chosen else Color(.44,.44,.49) if locked else Color(.8,.8,.85)
-		_state.text = "Chosen - locked" if chosen and locked else "Chosen - changeable" if chosen else "Locked" if locked else "%d point%s" % [int(perk.cost), "" if int(perk.cost) == 1 else "s"]
-		_state.add_theme_color_override("font_color", UIStyle.GOLD if chosen else UIStyle.TEXT_DIM)
-	func _make_custom_tooltip(_text: String) -> Object:
-		var panel := PanelContainer.new()
-		panel.custom_minimum_size.x = 340
-		panel.add_theme_stylebox_override("panel", UIStyle.popup_panel())
-		var box := VBoxContainer.new()
-		box.custom_minimum_size.x = 300
-		box.add_theme_constant_override("separation", 10)
-		box.add_child(UIStyle.heading(str(perk.name), 21))
-		var text := UIStyle.rich(str(perk.description), 17)
-		text.custom_minimum_size.x = 300
-		box.add_child(text)
-		box.add_child(UIStyle.label("Tier %d - %d Legacy Points" % [int(perk.tier), int(perk.cost)], 15, UIStyle.GOLD))
-		panel.add_child(box)
-		return panel
+		_paint.set_shader_parameter("locked", 1.0 if locked else 0.0)
+		_lock.visible = locked
+		_chosen.visible = chosen
+		tooltip_text = str(perk.name)
 
 class UnlockBurst extends Control:
 	var age := 0.0
@@ -118,7 +126,7 @@ func _ready() -> void:
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(space)
-	heading.add_child(UIStyle.label("Account-wide  |  One choice per tier  |  Latest tier can be changed", 16, UIStyle.TEXT_DIM))
+	heading.add_child(UIStyle.label("Your latest choice can be changed", 16, UIStyle.TEXT_DIM))
 	add_child(heading)
 	var ribbon := HBoxContainer.new()
 	ribbon.add_theme_constant_override("separation", 12)
@@ -137,38 +145,65 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_canvas.custom_minimum_size = Vector2(1030, 620)
+	_canvas.custom_minimum_size = Vector2(1000, 620)
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.resized.connect(_layout_tree)
 	scroll.add_child(_canvas)
 	content.add_child(scroll)
+	var sidebar := VBoxContainer.new()
+	sidebar.custom_minimum_size.x = 340
+	sidebar.add_theme_constant_override("separation", 20)
 	var detail := PanelContainer.new()
-	detail.custom_minimum_size.x = 330
-	detail.add_theme_stylebox_override("panel", UIStyle.content_panel(18))
+	detail.add_theme_stylebox_override("panel", UIStyle.framed(24,8))
 	var details := VBoxContainer.new()
 	details.add_theme_constant_override("separation", 18)
 	details.add_child(_title)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.custom_minimum_size.x = 294
+	_description.custom_minimum_size.x = 292
 	details.add_child(_description)
 	details.add_child(_requirements)
+	_purchase.custom_minimum_size.y = 62
+	var price := HBoxContainer.new()
+	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price.alignment = BoxContainer.ALIGNMENT_CENTER
+	price.add_theme_constant_override("separation", 10)
+	price.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for child in [_purchase_label, _cost_icon, _cost]: child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price.add_child(_purchase_label)
+	_cost_icon.texture = LegacyArt.symbol("card")
+	_cost_icon.custom_minimum_size = Vector2(28,28)
+	_cost_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cost_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	price.add_child(_cost_icon)
+	price.add_child(_cost)
+	_purchase.add_child(price)
 	_purchase.pressed.connect(func() -> void:
 		if _picked != "": Legacy.request("choose", {node = _picked}))
 	details.add_child(_purchase)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(_status)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	details.add_child(gap)
-	details.add_child(UIStyle.heading("Equipped ability", 21, UIStyle.SOULBOUND))
-	_ability.custom_minimum_size.y = 48
-	_ability.item_selected.connect(func(index: int) -> void:
-		if index < _ability_ids.size(): Legacy.request("equip", {ability = _ability_ids[index]}))
-	details.add_child(_ability)
-	var hint := UIStyle.rich("One active ability on %s.\nVoid Step uses %s separately.\nCooldowns follow your account." % [AppSettings.binding_text("legacy_ability"), AppSettings.binding_text("legacy_dash")], 15)
-	details.add_child(hint)
 	detail.add_child(details)
-	content.add_child(detail)
+	sidebar.add_child(detail)
+	var ability_card := PanelContainer.new()
+	ability_card.add_theme_stylebox_override("panel", UIStyle.framed(24,8))
+	var abilities := VBoxContainer.new()
+	abilities.add_theme_constant_override("separation", 14)
+	var ability_heading := HBoxContainer.new()
+	var label := UIStyle.heading("Equipped ability", 21, UIStyle.SOULBOUND)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ability_heading.add_child(label)
+	_unequip.add_theme_font_size_override("font_size", 14)
+	_unequip.tooltip_text = "Unequip active ability"
+	_unequip.pressed.connect(func() -> void: Legacy.request("equip", {ability = ""}))
+	ability_heading.add_child(_unequip)
+	abilities.add_child(ability_heading)
+	_ability_picker.add_theme_constant_override("h_separation", 12)
+	_ability_picker.add_theme_constant_override("v_separation", 12)
+	abilities.add_child(_ability_picker)
+	abilities.add_child(_ability_hint)
+	ability_card.add_child(abilities)
+	sidebar.add_child(ability_card)
+	content.add_child(sidebar)
 	add_child(content)
 	Legacy.changed.connect(refresh)
 	Legacy.unlocked.connect(_unlocked)
@@ -189,14 +224,12 @@ func show_branch(branch_id: String) -> void:
 		title.position = Vector2(32 + (tier-1)*202, 12)
 		_canvas.add_child(title)
 		title.set_meta("legacy_tier", tier)
-		var nodes := LegacyDefs.branch_nodes(_branch, tier)
-		for i in nodes.size():
-			var n: Dictionary = nodes[i]
+		for i in 3:
+			var n: Dictionary = LegacyDefs.branch_nodes(_branch, tier)[i]
 			var card := PerkCard.new()
 			card.perk = n
-			card.position = Vector2(32 + (tier-1)*202, 64+i*184)
-			card.size = Vector2(142,168)
-			card.tooltip_text = str(n.description)
+			card.position = Vector2(32 + (tier-1)*202, 96+i*184)
+			card.size = Vector2(128,128)
 			card.mouse_entered.connect(func() -> void: inspect(str(n.id)))
 			card.focus_entered.connect(func() -> void: inspect(str(n.id)))
 			card.pressed.connect(func() -> void: inspect(str(n.id)))
@@ -217,50 +250,85 @@ func inspect(id: String) -> void:
 func refresh() -> void:
 	if not is_node_ready(): return
 	var state := Legacy.state
-	_balance.text = "%d Legacy Points available    %d / %d allocated" % [Legacy.available(), int(state.get("spent", 0)), int(LegacyDefs.data().maximum)]
+	_balance.text = "%d Legacy Points available" % Legacy.available()
 	var selected: Array = state.get("selected", [])
 	_canvas.selected = selected
 	_canvas.queue_redraw()
+	var next_tier := 1
+	for id: String in selected:
+		var n := LegacyDefs.node(id)
+		if str(n.get("branch", "")) == _branch: next_tier = maxi(next_tier, int(n.tier)+1)
 	for id: String in _cards:
 		var card: PerkCard = _cards[id]
 		card.chosen = selected.has(id)
-		card.locked = LegacyDefs.selected_at(selected, _branch, int(card.perk.tier)+1) != "" or (not card.chosen and LegacyDefs.choice_error(selected, id, Legacy.available()) != "")
+		# Progression, not affordability or an immutable past choice, drives the padlock.
+		card.locked = int(card.perk.tier) > next_tier
 		card.refresh()
 	for id: String in _branch_buttons:
 		_branch_buttons[id].modulate = Color.WHITE if id == _branch else Color(.68, .68, .68)
-	_ability.clear()
-	_ability_ids = [""]
-	_ability.add_item("None equipped")
-	for ability: String in LegacyRules.unlocked_abilities(selected):
-		_ability_ids.append(ability)
-		_ability.add_item(str(LegacyDefs.data().abilities[ability].name))
-	_ability.select(maxi(0, _ability_ids.find(str(state.get("active", "")))))
-	_ability.disabled = Legacy.busy or _ability_ids.size() <= 1
+	_refresh_abilities(selected)
 	_refresh_detail()
+
+func _refresh_abilities(selected: Array) -> void:
+	var ids := LegacyRules.unlocked_abilities(selected)
+	if ids != _ability_ids:
+		_ability_ids.assign(ids)
+		for child in _ability_picker.get_children():
+			_ability_picker.remove_child(child)
+			child.queue_free()
+		_ability_buttons.clear()
+		for ability: String in ids:
+			var node: Dictionary = {}
+			for id: String in selected:
+				var n := LegacyDefs.node(id)
+				if str(n.get("ability", "")) == ability: node = n; break
+			var button := PerkCard.new()
+			button.perk = node
+			button.custom_minimum_size = Vector2(80,80)
+			button.pressed.connect(func() -> void: Legacy.request("equip", {ability = ability}))
+			_ability_picker.add_child(button)
+			button.custom_minimum_size = Vector2(80,80)
+			button._chosen.position = Vector2(53,53)
+			_ability_buttons[ability] = button
+	var active := str(Legacy.state.get("active", ""))
+	for ability: String in _ability_buttons:
+		var button: PerkCard = _ability_buttons[ability]
+		button.chosen = ability == active
+		button.disabled = Legacy.busy
+		button.refresh()
+	_unequip.visible = active != ""
+	_unequip.disabled = Legacy.busy
+	_ability_hint.text = "%s  [%s]" % [str(LegacyDefs.data().abilities[active].name), AppSettings.binding_text("legacy_ability")] if active != "" else "Choose an ability" if not ids.is_empty() else "Unlock an active ability"
 
 func _refresh_detail() -> void:
 	_status.text = Legacy.problem
+	_status.visible = _status.text != ""
 	_purchase.disabled = true
+	_cost_icon.hide()
+	_cost.hide()
 	if _picked == "":
-		_purchase.text = "Inspect a perk"
-		_requirements.text = "Choose one perk per tier. Buying the next tier locks the earlier choice."
+		_purchase_label.text = "Inspect a perk"
+		_requirements.text = "Buying the next tier locks your earlier choice."
 		return
 	var selected: Array = Legacy.state.get("selected", [])
 	var n := LegacyDefs.node(_picked)
 	var problem := LegacyDefs.choice_error(selected, _picked, Legacy.available())
 	var replacing := LegacyDefs.selected_at(selected, n.branch, int(n.tier)) != ""
-	_purchase.text = "Chosen" if selected.has(_picked) else "Change choice - free" if replacing else "Unlock - %d point%s" % [int(n.cost), "" if int(n.cost) == 1 else "s"]
+	var owned := selected.has(_picked)
+	_purchase_label.text = "Chosen" if owned else "Change choice" if replacing else "Unlock"
+	_cost_icon.visible = not owned and not replacing
+	_cost.visible = _cost_icon.visible
+	_cost.text = str(int(n.cost))
 	_purchase.disabled = Legacy.busy or problem != ""
-	_requirements.text = "Tier %d  /  %d Legacy Points\n%s" % [int(n.tier), int(n.cost), problem if problem != "" else "This is your latest tier, so you can change this choice until you buy its child." if replacing else "Requires the previous tier in this branch." if int(n.tier) > 1 else "Available to every character on your account."]
+	_requirements.text = problem if problem != "" else "Free to change until you unlock the next tier." if replacing else "Account-wide perk"
 
 func _unlocked(id: String) -> void:
 	if not is_visible_in_tree() or not _cards.has(id): return
 	var card: PerkCard = _cards[id]
 	var burst := UnlockBurst.new()
-	burst.position = card.position + Vector2(71, 61)
+	burst.position = card.position + Vector2(64,64)
 	burst.tint = _canvas.tint
 	_canvas.add_child(burst)
-
 
 func _layout_tree() -> void:
 	var step := _canvas.step()

@@ -12,6 +12,7 @@ func _ready() -> void:
 func _run() -> void:
 	check(LegacyDefs.data().nodes.size() == 75, "75 selectable perks")
 	check(LegacyDefs.earned(1) == 0 and LegacyDefs.earned(2) == 1 and LegacyDefs.earned(50) == 25 and LegacyDefs.earned(100) == 25, "25 retroactive milestone points")
+	check(LegacyDefs.earned(3, 25) == 25 and LegacyDefs.earned(4, 25) == 25 and LegacyDefs.earned(3, 100) == 25, "administrative grant survives gameplay XP without exceeding the cap")
 	var state := LegacyRules.initial(50)
 	for id in ["combat_sharpened_instinct", "combat_precision", "combat_battle_focus"]:
 		var result := LegacyRules.apply(state, "choose", {node = id, revision = int(state.revision)}, 1000.0)

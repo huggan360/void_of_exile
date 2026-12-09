@@ -20,8 +20,9 @@ static func blessing(id: String) -> Dictionary:
 		if str(offer.id) == id: return offer
 	return {}
 
-static func earned(level: int) -> int:
-	return data().milestones.filter(func(v: float) -> bool: return v <= level).size()
+static func earned(level: int, point_floor := 0) -> int:
+	var milestones: int = data().milestones.filter(func(v: float) -> bool: return v <= level).size()
+	return mini(int(data().maximum), maxi(milestones, point_floor))
 
 static func spent(selected: Array) -> int:
 	var total := 0

@@ -40,7 +40,7 @@ func _run() -> void:
 	if not check(await _wait(func() -> bool: return Net.is_client() and Net.client.connected and _settled(), 60.0), "connected to isolated service/server and Tavern loaded"):
 		get_tree().quit(1)
 		return
-	check(await _request("state") and Legacy.available()==25, "service awards 25 retroactive points")
+	check(await _request("state") and Legacy.available()==25, "service preserves 25 granted points below milestone level")
 	await get_tree().create_timer(8.2).timeout
 	for id in ["combat_sharpened_instinct", "combat_precision", "combat_battle_focus"]:
 		check(await _request("choose", {node=id}), "network purchase " + id)

@@ -293,7 +293,7 @@ func on_hello(peer_id: int, protocol: int, token: String, character_id: int, acc
 		p.legacy_xp_fraction = effective - amount
 		p.acct_pending += amount
 		p.acct_xp += amount
-		var earned := LegacyDefs.earned(int(AccountLevels.progress(p.acct_xp).level))
+		var earned := LegacyDefs.earned(int(AccountLevels.progress(p.acct_xp).level), int(p.legacy.get("point_floor", 0)))
 		if earned != int(p.legacy.get("earned", 0)):
 			p.legacy.earned = earned
 			p.legacy.available = maxi(0, earned - int(p.legacy.get("spent", 0)))

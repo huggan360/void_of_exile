@@ -29,7 +29,8 @@ def main():
   temp=Path(name)
   store=a.Store(str(temp/'accounts.db'))
   aid=store.create_account('p2','12345')
-  store.db().execute('UPDATE accounts SET xp=? WHERE id=?',(sum(a.xp_to_next(n) for n in range(1,50)),aid))
+  store.db().execute('UPDATE accounts SET xp=? WHERE id=?',(sum(a.xp_to_next(n) for n in range(1,3)),aid))
+  store.grant_legacy('p2',25)
   store.create_character(aid,'archer',5);store.create_character(aid,'wizard',5)
   a.Handler.store=store
   a.Handler.config=dict(a.DEFAULT_CONFIG,server_keys={'legacy-fixture':'Legacy fixture'},database=str(temp/'accounts.db'))
@@ -57,6 +58,8 @@ def main():
     print((LOG/'client.log').read_text())
     if result: return result
     state=store.legacy_state(aid)
+    assert state['point_floor']==25 and state['earned']==25
+    assert store.progress(aid,2)['level']<50
     assert 'void_void_step' in state['selected'] and state['cooldowns'].get('battle_focus',0)>0
     assert store.db().execute('SELECT COUNT(*) FROM character_blessings').fetchone()[0]==1
     print('Database verification passed: shared Legacy, persisted cooldown, one character blessing.')

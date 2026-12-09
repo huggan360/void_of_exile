@@ -65,7 +65,7 @@ func _run() -> void:
 	tree.inspect("combat_executioner")
 	check(tree._purchase.disabled, "locked parent remains inspectable but cannot be purchased")
 	tree.inspect("combat_desperate_strength")
-	check(not tree._purchase.disabled and tree._purchase.text.contains("free"), "last-tier alternatives offer free changes")
+	check(not tree._purchase.disabled and tree._purchase_label.text == "Change choice" and not tree._cost.visible, "last-tier alternatives offer free changes")
 	_hud.dossier.show_tab(2)
 	await get_tree().process_frame
 	check(_hud.minimap.get_parent()==_hud.dossier._map_host and _hud.minimap.expanded, "map tab embeds the same round map")
@@ -75,12 +75,42 @@ func _run() -> void:
 	check(_hud.legacy_cooldowns._cells.size()==2, "unlocked dash and equipped ability have separate cooldown cells")
 	check(_hud.legacy_cooldowns._cells.dash.timer.text.ends_with("s"), "cooldown timer is visible")
 	check(_hud.dossier._badge.visible, "Blessed badge is shown for a blessed character")
+	# Visual locking follows progression even if the player has no points.
+	var saved := Legacy.state.duplicate(true)
+	Legacy.state.selected = []
+	Legacy.state.available = 0
+	tree.refresh()
+	check(not tree._cards.combat_sharpened_instinct.locked and tree._cards.combat_precision.locked, "first tier stays in colour without points; future tier is locked")
+	Legacy.state.selected = ["combat_sharpened_instinct"]
+	tree.refresh()
+	check(not tree._cards.combat_precision.locked and tree._cards.combat_battle_focus.locked, "next tier stays in colour without points; only future tiers are grey")
+	Legacy.state.available = 25
+	tree.inspect("combat_precision")
+	check(not tree._purchase.disabled and tree._purchase_label.text == "Unlock" and tree._cost.text == "1" and tree._cost_icon.visible, "purchase shows Unlock with yellow card icon and numeric cost")
+	check(not tree._balance.text.contains("allocated") and tree._cards.combat_precision.tooltip_text == "Precision", "compact balance and names on hover")
+	Legacy.state = saved
+	if args.has("empty"):
+		Legacy.state.selected = []
+		Legacy.state.spent = 0
+		Legacy.state.available = 25
+		Legacy.state.active = ""
+	if args.has("picker"):
+		for branch in ["survival", "exploration"]:
+			for tier in range(1,4): Legacy.state.selected.append(str(LegacyDefs.branch_nodes(branch,tier)[0].id))
+		Legacy.state.spent = LegacyDefs.spent(Legacy.state.selected)
+		Legacy.state.available = 25-int(Legacy.state.spent)
+	Legacy.changed.emit()
+	tree.refresh()
+	check(tree._ability_buttons.size() == LegacyRules.unlocked_abilities(Legacy.state.selected).size(), "visual ability picker shows only unlocked abilities")
 	_hud.dossier.show_tab(int(args.get("tab", "0")))
-	if int(args.get("tab", "0")) == 1: tree.inspect("combat_battle_focus")
+	if int(args.get("tab", "0")) == 1: tree.inspect("combat_sharpened_instinct" if args.has("empty") else "combat_battle_focus")
 	if args.has("blessing"):
 		_hud.dossier.hide()
 		_hud.blessing_panel.show()
 		_hud.blessing_panel.refresh()
+		check(_hud.blessing_panel._bad.get_child_count()==2 and _hud.blessing_panel._good.get_child_count()==3, "blessing trade-offs show every cost and benefit as visual stat rows")
+		check(_hud.blessing_panel._claim.disabled and _hud.blessing_panel._remove.visible, "held current blessing can be removed but cannot be purchased twice")
+		check(_hud.blessing_panel._timer.text.count(":")==2, "global blessing countdown is visible")
 		_hud.blessing_panel.set_process(false)
 	await get_tree().create_timer(.7).timeout
 	if args.has("shot") and DisplayServer.get_name() != "headless":

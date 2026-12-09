@@ -3,6 +3,8 @@ extends RefCounted
 ## Authored pixel silhouettes, with individually seeded painted backgrounds.
 ## Kept in the native PixelArt system so icons remain sharp at game UI scales.
 const SYMBOLS := {
+	lock = ["....yyyy....", "...yw..wy...", "...y....y...", "...y....y...", ".yyyyyyyyyy.", ".ywwyyyyyyy.", ".yyyykkyyyy.", ".yyyykkyyyy.", ".yyyyyyyyyy.", ".yyyyyyyyyy.", "..yyyyyyyy..", "............"],
+	check = ["............", ".........ww.", "........wwy.", ".......wwy..", "......wwy...", ".ww..wwy....", ".ywwwwy.....", "..ywwy......", "...yy.......", "............", "............", "............"],
 	card = ["..kkkkkkkk..", ".kggggggggk.", "kgyyyyyyyygk", "kgywwyyyyygk", "kgywwyyyyygk", "kgyyyyyyyygk", "kgyywwyyyygk", "kgyywwyyyygk", "kgyyyyyyyygk", "kgyyyyyyyygk", ".kggggggggk.", "..kkkkkkkk.."],
 	sword = ["..........ww", ".........wwy", "........wwy.", ".......wwy..", "..y...wwy...", "...y.wwy....", "....ywy.....", "...yyy......", "..y.y.y.....", ".y..........", "y...........", "............"],
 	bow = ["...yyy......", "..y...y.....", ".y....wy....", "y.....w.y...", "y.....w..y..", "y.....wwwwyw", "y.....w..y..", "y.....w.y...", ".y....wy....", "..y...y.....", "...yyy......", "............"],
@@ -41,8 +43,6 @@ static func perk(node: Dictionary) -> Texture2D:
 			var radius := Vector2(x - 31.5, y - 28.0).length() / 44.0
 			var noise := float(posmod(x * 1747 + y * 3517 + seed_value, 19)) / 500.0
 			var c := Color("13111e").lerp(tint.darkened(.72), maxf(0.0, 1.0-radius) * .8 + noise)
-			if x < 3 or x > 60 or y < 3 or y > 60: c = Color("0b0c13")
-			if (x == 3 or x == 60 or y == 3 or y == 60) and posmod(x + y + seed_value, 9) > 2: c = tint.darkened(.58)
 			image.set_pixel(x, y, c)
 	# A painted constellation, individual to each perk.
 	for i in 16:

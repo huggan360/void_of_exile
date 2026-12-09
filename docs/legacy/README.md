@@ -1,6 +1,6 @@
 # Legacy and Crystal Blessings
 
-The implementation follows Hugo's current instructions over `Desktop/example_chatgpt.txt`: **25 points**, one global blessing every two hours, one blessing per character, and free changes only at a branch's latest purchased tier. This is a local implementation; no production deployment or release was performed.
+The implementation follows Hugo's current instructions over `Desktop/example_chatgpt.txt`: **25 points**, one global blessing every two hours, one blessing per character, and free changes only at a branch's latest purchased tier.
 
 ## Playing
 
@@ -8,7 +8,7 @@ The implementation follows Hugo's current instructions over `Desktop/example_cha
 - **M:** open the dossier's Map tab. The same round map keeps its markers, zoom and travel actions. The Astral chart remains available from that tab.
 - **Shift:** Void Step, after choosing it in Void Arts Tier III. It is separate from the equipped ability.
 - **Ctrl:** the equipped Legacy ability. Select it in the Legacy tab. One active ability can be equipped; unlocked dash and ability timers sit just left of the HP/mana bars.
-- Interact with a crystal using the normal NPC interaction key. Costs appear on the left, benefits on the right, and the next offer's countdown appears above them. Your backpack stays closed.
+- Interact with a crystal using the normal NPC interaction key. Costs appear on the left, benefits on the right, and a crystal countdown shows when the next offer arrives. Your backpack stays closed.
 
 The Character tab uses the real equipped model, four draggable equipment slots, real backpack capacity, effective stats, fortune bonuses, and a painted Blessed badge with the held blessing's effects.
 
@@ -16,7 +16,9 @@ The Character tab uses the real equipped model, four draggable equipment slots, 
 
 One point is earned at each even Account Level from 2 through 50: 25 in total. Existing accounts automatically receive credit for their level; nothing is awarded repeatedly on login or death. Account XP after level 50 retains its existing rewards.
 
-Each of the five branches has five tiers, with three alternatives per tier. Tier costs are **1, 1, 2, 2, 3**, totalling nine for a complete branch. All five branches cost 45 points; 25 allows two complete branches plus seven elsewhere. A choice needs the preceding tier in its branch.
+Each of the five branches has five tiers, with three alternatives per tier. Tier costs are **1, 1, 2, 2, 3**, totalling nine for a complete branch. All five branches cost 45 points; 25 allows two complete branches plus seven elsewhere. A choice needs the preceding tier in its branch. The first and next available tiers stay in colour, even when points are unavailable. Only future tiers are grey with padlocks. Hover the artwork for names and inspect details in the side card. The purchase button shows a gold point card and numeric cost.
+
+Unlocked active abilities appear as artwork in the equipped-ability card; only one can be selected.
 
 The latest purchased tier in each branch can be exchanged for another alternative for free. Buying the next tier locks its parent. There is no full reset that bypasses these locks. Choices and equipped abilities cannot change until eight seconds have passed without attacking or taking damage.
 
@@ -52,6 +54,8 @@ These additional systems remain design proposals for Hugo's review; no points ar
 
 The account service owns ten reviewed offers. A stable shuffled deck selects one per UTC two-hour window; adjacent offers always differ and a restart cannot reroll the offer. Every offer has explicit stat values and equal summed budget weights on its negative and positive sides. Weights are a tuning aid, not proof that every class/build values the trade equally.
 
+The crystal menu shows icon-led stat rows, large signed values, short conditional captions and a two-hour countdown ring. Full wording and the offer lore remain available on hover. The held blessing uses a compact icon strip for comparison.
+
 A character can hold one blessing. The old blessing does not expire with the offer. At any crystal the player can remove it, take the current offer instead, or reclaim it after removal. A claim includes the offer's window, so a rollover cannot silently grant an unseen offer. Dead characters retain the blessing in their archived record; living-character blessing state is deleted on death. Another character on the same account receives no blessing from it.
 
 Mira's Tavern crystal, the Rootwell orb, the Mother's Sanctum orb, the hand-placed pedestal orbs, all 19 Surface settlements with plazas, eight Astral town sites and Vesperis's three districts have authority anchors. Existing surface landmarks remain in place. Town sites are deterministic and avoid planned houses, props, trees and residents; magician feet follow the actual terrain. Magician models stream near the camera and advertise the current offer and changes. Willowmere, Fernhollow and Elderglen also have small native voxel travelling libraries.
@@ -77,7 +81,7 @@ Each entry/player/category has a deterministic random stream derived from the ki
 
 ## Authority, saves and maintenance
 
-The account service creates `legacy_progression` and `character_blessings` tables automatically. Point spending, prerequisite/choice checks, revisions, equipped ability and cooldown writes are transactional and require the owning live character lease. Singleplayer keys retain their account restriction. The game server additionally checks combat state, crystal reach, movement, ability restrictions and current character/world across asynchronous writes. Failed/stale writes do not predict a purchase, play its success animation or grant its effects. A stale revision fetches canonical state for a retry.
+The account service creates `legacy_progression` and `character_blessings` tables automatically. Its administrative `grant-legacy USER TOTAL` command raises the permanent earned-point floor up to 25 without changing XP or other rewards. Repeating a grant is safe; spent points stay spent. The game preserves that floor when gameplay XP changes. Point spending, prerequisite/choice checks, revisions, equipped ability and cooldown writes are transactional and require the owning live character lease. Singleplayer keys retain their account restriction. The game server additionally checks combat state, crystal reach, movement, ability restrictions and current character/world across asynchronous writes. Failed/stale writes do not predict a purchase, play its success animation or grant its effects. A stale revision fetches canonical state for a retry.
 
 `tools/legacy/build_catalog.py` authors the game and account-service JSON copies; edit it and regenerate both. Keep IDs stable or add an explicit migration. The tests compare the copies. Existing characters and other account rewards remain compatible.
 
