@@ -63,9 +63,23 @@ func _run() -> void:
 	var tree := _hud.dossier._pages[1] as LegacyPanel
 	check(tree._cards.size()==15, "branch shows all fifteen illustrated choices")
 	tree.inspect("combat_executioner")
-	check(tree._purchase.disabled, "locked parent remains inspectable but cannot be purchased")
+	check(tree._purchase.disabled and not tree._purchase.visible, "locked parent remains inspectable without a purchase button")
 	tree.inspect("combat_desperate_strength")
-	check(not tree._purchase.disabled and tree._purchase_label.text == "Change choice" and not tree._cost.visible, "last-tier alternatives offer free changes")
+	check(tree._purchase.visible and not tree._purchase.disabled and tree._purchase_label.text == "Change choice" and not tree._cost.visible, "last-tier alternatives offer free changes")
+	var changeable := 0
+	for perk: Dictionary in LegacyDefs.branch_nodes("combat",5):
+		tree.inspect(str(perk.id))
+		if tree._purchase.visible and not tree._purchase.disabled: changeable += 1
+	check(changeable == 2, "only the two unchosen alternatives at the latest tier offer a change")
+	tree._cards.combat_battle_focus.pressed.emit()
+	var inspected := tree._picked
+	var equipped := str(Legacy.state.active)
+	tree._cards.combat_executioner.mouse_entered.emit()
+	check(tree._picked == inspected and str(Legacy.state.active) == equipped, "hover leaves the inspected perk and equipped ability unchanged")
+	check(not tree._purchase.visible, "purchased perk has no buy button")
+	tree._cards.combat_desperate_strength.pressed.emit()
+	check(tree._picked == "combat_desperate_strength" and tree._cards.combat_desperate_strength.inspected and not tree._cards.combat_battle_focus.inspected, "click changes the selected artwork and purchase target together")
+	check(tree._cards.combat_executioner.muted and not tree._cards.combat_sharpened_instinct.muted, "chosen path stays vibrant while purchased-tier alternatives are muted")
 	_hud.dossier.show_tab(2)
 	await get_tree().process_frame
 	check(_hud.minimap.get_parent()==_hud.dossier._map_host and _hud.minimap.expanded, "map tab embeds the same round map")
@@ -104,6 +118,29 @@ func _run() -> void:
 	check(tree._ability_buttons.size() == LegacyRules.unlocked_abilities(Legacy.state.selected).size(), "visual ability picker shows only unlocked abilities")
 	_hud.dossier.show_tab(int(args.get("tab", "0")))
 	if int(args.get("tab", "0")) == 1: tree.inspect("combat_sharpened_instinct" if args.has("empty") else "combat_battle_focus")
+	# Overflow must stay inside the text viewport, with fixed footer geometry.
+	_hud.dossier.show_tab(1)
+	tree.inspect("combat_executioner" if args.has("empty") else "combat_desperate_strength")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var buy_before := tree._purchase.get_global_rect()
+	var dock_before := tree._ability_frame.get_global_rect()
+	var description_before := tree._description.text
+	tree._description.text = "Long description used to verify scrolling within the card. ".repeat(150)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar := tree._detail_scroll.get_v_scroll_bar()
+	check(bar.max_value > bar.page and tree._purchase.get_global_rect().is_equal_approx(buy_before), "long details scroll without moving the visible purchase button")
+	check(tree._ability_frame.get_global_rect().is_equal_approx(dock_before) and absf(dock_before.end.y-tree.get_global_rect().end.y)<1.0, "equipped ability stays docked to the bottom")
+	tree._detail_scroll.scroll_vertical = 500
+	await get_tree().process_frame
+	check(tree._detail_scroll.scroll_vertical>0 and tree._purchase.visible and tree._purchase.get_global_rect().is_equal_approx(buy_before), "scrolling the text leaves the action fixed and visible")
+	if not args.has("longtext"):
+		tree._description.text = description_before
+		tree._detail_scroll.scroll_vertical = 0
+		tree.inspect("combat_sharpened_instinct" if args.has("empty") else "combat_battle_focus")
+	_hud.dossier.show_tab(int(args.get("tab", "0")))
 	if args.has("blessing"):
 		_hud.dossier.hide()
 		_hud.blessing_panel.show()
