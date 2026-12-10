@@ -5,7 +5,7 @@ uniform float planet_radius = 1000.0;
 uniform float view_radius = 32.0;
 uniform float atlas_span = 58.0;
 uniform float art_pixels = 88.0;
-uniform float map_edge = 0.9090909;
+uniform float map_edge = 0.971591;
 uniform vec3 view_origin = vec3(0.0);
 uniform vec3 atlas_origin = vec3(0.0);
 uniform vec3 view_up = vec3(0,1,0);
@@ -17,10 +17,10 @@ uniform vec3 atlas_back = vec3(0,0,1);
 #include "res://shaders/minimap_frame.gdshaderinc"
 void fragment() {
 	vec2 cell = (floor(UV*art_pixels)+0.5)/art_pixels;
-	vec2 p = cell*2.0-1.0;
+	vec2 p = UV*2.0-1.0;
 	if (length(p)>1.0) discard;
 	vec3 color;
-	if (!minimap_rim(p,art_pixels,map_edge,color)) {
+	if (!minimap_rim(p,map_edge,SCREEN_UV,color)) {
 		if (!map_ready) {
 			color = vec3(0.07,0.10,0.12);
 		} else {
@@ -40,5 +40,6 @@ void fragment() {
 			color = texture(TEXTURE,clamp(coord,vec2(0.0),vec2(1.0))).rgb;
 		}
 	}
-	COLOR = vec4(color,1.0);
+	float r=length(p);
+	COLOR = vec4(color,1.0-smoothstep(1.0-fwidth(r),1.0,r));
 }

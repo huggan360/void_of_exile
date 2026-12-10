@@ -39,7 +39,9 @@ func _init(p_stats: PlayerStats) -> void:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	UIStyle.button_styles(_button, "ivy")
+	UIStyle.button_styles(_button, "selector")
+	_button.toggle_mode=true
+	_drop.visibility_changed.connect(func() -> void: _button.set_pressed_no_signal(_drop.visible))
 	_button.custom_minimum_size = Vector2(380, 106)
 	_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -137,6 +139,7 @@ func _refresh() -> void:
 
 func _toggle() -> void:
 	if not enabled:
+		_button.set_pressed_no_signal(false)
 		return
 	_drop.visible = not _drop.visible
 	if _drop.visible:
@@ -168,7 +171,7 @@ func _alive_row(c: Dictionary, playing: bool) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var b := Button.new()
-	UIStyle.button_styles(b, "ivy")
+	UIStyle.button_styles(b, "selector")
 	b.custom_minimum_size = Vector2(420, 108)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.disabled = playing
@@ -208,6 +211,7 @@ func _alive_row(c: Dictionary, playing: bool) -> Control:
 	b.add_child(inside)
 	row.add_child(b)
 	var x := UIStyle.button("×")
+	UIStyle.button_styles(x,"selector")
 	x.custom_minimum_size = Vector2(52, 108)
 	x.tooltip_text = "Delete this character"
 	x.disabled = playing
@@ -261,7 +265,7 @@ func _fill_fallen() -> void:
 		_fallen.add_child(UIStyle.label("Nobody has fallen yet.", 16, UIStyle.TEXT_DIM))
 	for d: Dictionary in dead:
 		var b := Button.new()
-		UIStyle.button_styles(b, "ivy")
+		UIStyle.button_styles(b, "selector")
 		b.custom_minimum_size = Vector2(400, 100)
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(func() -> void:

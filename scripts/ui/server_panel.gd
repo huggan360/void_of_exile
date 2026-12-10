@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func open() -> void:
 	show()
+	UIStyle.reveal(self)
 	clear_joining()
 	say("")
 	_show_page("servers")

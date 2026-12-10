@@ -34,12 +34,32 @@ func _run() -> void:
 	var menus := Menus.new()
 	add_child(menus)
 	menus.show_start()
+	menus._play_buttons[0].disabled=false
+	menus._play_buttons[1].disabled=false
+	await get_tree().create_timer(.25).timeout
+	var navigation := menus._start_nav
+	check((navigation[0].get_theme_stylebox("normal") as StyleBoxFlat).bg_color.g<.6,"Singleplayer has no default highlight")
+	check(menus._build_label.text=="v%s  /  Build %s" % [Net.VERSION,BuildInfo.build_id()],"Title footer displays the real version and build identity")
+	var motion := InputEventMouseMotion.new()
+	motion.position=navigation[1].get_global_transform_with_canvas()*(navigation[1].size*.5)
+	get_viewport().push_input(motion)
+	await get_tree().create_timer(.35).timeout
+	var selected := navigation[1].get_theme_stylebox("normal") as StyleBoxFlat
+	check(selected.bg_color.g>.8 and selected.skew.x<-.1,"Hover transforms the chosen title action into a filled angled button")
+	check((navigation[0].get_theme_stylebox("normal") as StyleBoxFlat).bg_color.g<.6,"Only one title action remains highlighted")
+	motion=InputEventMouseMotion.new()
+	motion.position=Vector2(800,160)
+	get_viewport().push_input(motion)
+	await get_tree().create_timer(.35).timeout
+	check(navigation.all(func(button: Button) -> bool: return (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color.g<.6),"Title actions return to gray when the pointer leaves navigation")
+	check((UIStyle.panel() as StyleBoxFlat).border_width_left==0 and UIStyle.button_box("normal").border_width_left==0,"Gray cards and buttons have no enclosing border")
+	menus._update_play()
 	menus.show_options()
 	var options := menus.options
 	await get_tree().process_frame
 	check(options.size.is_equal_approx(menus._ui_root.size),"Options fills its responsive parent canvas")
 	check(options.tabs.get_tab_count()==5,"Five requested options tabs exist")
-	for i in [0,1]: check(options.tabs.get_child(i).get_child_count()==0,"General and Audio remain empty")
+	for i in [0,1]: check(options.tabs.get_child(i).get_child_count()>0,"General and Audio expose their settings")
 	check(options._graphics_options.size()==GraphicsSettings.FEATURES.size(),"Graphics exposes every quality feature")
 	check(options._binding_buttons.size()==ControlBindings.ACTIONS.size(),"Mapper exposes every actual game action")
 	check(not menus.is_game_menu_open(),"Opening title Options preserves start-menu context")

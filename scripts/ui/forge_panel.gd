@@ -70,6 +70,7 @@ func open_for(target: InteractionTarget, forge_mouth: Node3D) -> void:
 	_slot.clear()
 	_waiting = false
 	show()
+	UIStyle.reveal(self)
 	_refresh()
 
 

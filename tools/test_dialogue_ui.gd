@@ -46,25 +46,9 @@ func _run() -> void:
 	motion.position = Vector2(-500, -500)
 	get_viewport().push_input(motion)
 	await get_tree().process_frame
-	hud._update_world_ui_fade(1.0, Vector2(-500, -500))
-	# Fade approaches its target exponentially; one second leaves a small remainder.
-	check(absf(hud.account_bar.modulate.a - Hud.WORLD_UI_ALPHA) < .02, "Account XP fades outside the Tavern")
-	check(absf(hud._equipment_column.modulate.a - Hud.WORLD_UI_ALPHA) < .02, "Stats button inherits the equipment column fade")
-	check(absf(hud.chat.modulate.a - Hud.WORLD_UI_ALPHA) < .02, "Friends and Party buttons inherit the chat fade")
-	check(hud._hp_bar.modulate.a == 1 and hud._mp_bar.modulate.a == 1 and hud.minimap.modulate.a == 1,
-		"Health, magic and minimap remain opaque")
-	motion = InputEventMouseMotion.new()
-	hud._update_world_ui_fade(1.0, hud._stats_button.get_global_rect().get_center())
-	check(is_equal_approx(hud._equipment_column.modulate.a, 1), "Hovered Stats button becomes fully opaque")
-	motion = InputEventMouseMotion.new()
-	motion.position = Vector2(-500, -500)
-	get_viewport().push_input(motion)
-	hud._update_world_ui_fade(1.0, Vector2(-500, -500))
-	check(absf(hud._equipment_column.modulate.a - Hud.WORLD_UI_ALPHA) < .02, "Stats fades again after the pointer leaves")
+	check(hud._hp_bar.modulate.a == 1 and hud._mp_bar.modulate.a == 1,
+		"Resource bars retain full visibility over the world")
 	world.realm_id = "ctav_2_test"
-	hud._update_world_ui_fade(1.0, Vector2(-500, -500))
-	check(is_equal_approx(hud.account_bar.modulate.a, 1) and is_equal_approx(hud._equipment_column.modulate.a, 1),
-		"Private Tavern restores full HUD opacity")
 	social.party = {leader = "", campaign = {id = "lily_thief", title = "The Lily Thief", status = "active",
 		step = Campaigns.step_index("lily_thief", "trail"), count = 1, side_step = 0, side_done = false, elapsed = 0.0}}
 	hud.quest_banner.place = "hall"

@@ -69,6 +69,7 @@ func _ready() -> void:
 					else:
 						while not data.is_presentation_ready(): await get_tree().process_frame
 					loader.retire(data)
+		await _check_fades(camera)
 		print("[portal] worker smoke complete, frames=",_frames)
 		get_tree().quit(1 if _failed else 0)
 		return
@@ -87,52 +88,43 @@ func _ready() -> void:
 		camera.size = 32
 		await get_tree().create_timer(1.5).timeout
 	await get_tree().create_timer(0.3).timeout
-	var fracture := PortalFracture.new()
-	add_child(fracture)
-	var mask := camera.cull_mask
-	await fracture.capture(camera,false)
-	await _snapshot("source",fracture,0.0)
-	await _snapshot("breakup",fracture,0.38)
-	fracture.clear()
-	_check(camera.cull_mask==mask,"departure restores camera mask")
-	await get_tree().process_frame
-	await fracture.capture(camera,true)
-	await _snapshot("arrival",fracture,0.48)
-	await _snapshot("handoff",fracture,0.94)
-	await _snapshot("settled",fracture,1.0)
-	fracture.clear()
-	_check(camera.cull_mask==mask,"arrival restores camera mask")
-	_check(camera.environment==null,"arrival restores camera environment")
 	var transition := Transition.new()
 	add_child(transition)
-	await transition.jump_in("Goblins Cave")
+	await transition.fade_in("Goblins Cave")
 	_check(transition.is_loading(),"loading visible after departure")
 	transition.set_progress(0.6)
 	await get_tree().create_timer(0.3).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/void_portal_loader.png")
-	await transition.jump_out()
+	await transition.reveal()
 	_check(not transition.is_loading() and not transition.is_animating(),"arrival releases overlay")
 	print("[portal] renderer smoke complete, frames=",_frames)
 	get_tree().quit(1 if _failed else 0)
-
-func _snapshot(label: String,fracture: PortalFracture,progress: float) -> void:
-	fracture.set_progress(progress)
-	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/tmp/void_portal_"+label+".png")
-	if label=="source":
-		_check(fracture._pieces.multimesh.instance_count>500,"native geometry produces volumetric voxels")
-	if label in ["handoff","settled"]:
-		var image := get_viewport().get_texture().get_image()
-		var visible := 0
-		for y in range(10,image.get_height(),30):
-			for x in range(10,image.get_width(),30):
-				if image.get_pixel(x,y).get_luminance()>0.04: visible += 1
-		_check(visible>40,"world stays visible during "+label)
 
 func _check(ok: bool,label: String) -> void:
 	if not ok:
 		_failed = true
 		push_error("[portal] FAIL "+label)
 	else: print("[portal] PASS ",label)
+
+func _check_fades(camera: Camera3D) -> void:
+	var transition := Transition.new()
+	add_child(transition)
+	var original := camera.global_transform
+	var mask := camera.cull_mask
+	var before := _frames
+	await transition.fade_in("The Surface")
+	_check(transition.is_loading() and not transition.is_animating(),"departure leaves a stable loader")
+	_check(_frames > before,"main loop advances during fade")
+	transition.set_progress(.65)
+	transition.set_progress(.2)
+	_check(is_equal_approx(transition._loading._progress,.65),"late progress cannot rewind loading")
+	await transition.reveal()
+	_check(not transition.is_loading() and not transition.is_animating(),"arrival releases the screen")
+	_check(camera.global_transform==original and camera.cull_mask==mask,"travel never captures or changes the camera")
+	await transition.fade_to_black(.01)
+	_check(transition.is_black(),"local ship-move fade still works")
+	await transition.fade_in("The Tavern")
+	_check(not transition.is_black() and transition.is_loading(),"loading clears an earlier black overlay")
+	await transition.reveal()
+	transition.queue_free()

@@ -33,10 +33,7 @@ func _ready() -> void:
 	holder.custom_minimum_size = LOG_SIZE
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(UIStyle.BG, 0.72)
-	back.border_color = UIStyle.OUTLINE
-	back.set_border_width_all(2)
+	var back := UIStyle.flat(UIStyle.SURFACE, Color.TRANSPARENT, 8, 8)
 	_back.add_theme_stylebox_override("panel", back)
 	_back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,7 +51,7 @@ func _ready() -> void:
 	_log.add_theme_font_override("bold_font", UIStyle.bold())
 	_log.add_theme_font_size_override("normal_font_size", UIStyle.SIZE_SMALL)
 	_log.add_theme_font_size_override("bold_font_size", UIStyle.SIZE_SMALL)
-	_log.add_theme_constant_override("outline_size", 4)
+	_log.add_theme_constant_override("outline_size", 0)
 	_log.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	holder.add_child(_log)
 	_input.custom_minimum_size = Vector2(LOG_SIZE.x, 30)
@@ -79,7 +76,7 @@ func _ready() -> void:
 		row.add_child(button)
 	social.line_added.connect(_on_line)
 	social.party_changed.connect(_redraw)
-	social.invited.connect(func(_l: String) -> void: _party.text = "Party  (!)")
+	social.invited.connect(func(_leader: String) -> void: _social_badges())
 	social.party_changed.connect(_social_badges)
 	Account.friends_changed.connect(_social_badges)
 	_social_badges()
@@ -87,8 +84,21 @@ func _ready() -> void:
 
 
 func _social_badges() -> void:
-	_party.text = "Party  (!)" if not social.invites.is_empty() or not Account.party_invites.is_empty() else "Party"
-	_friends.text = "Friends  (!)" if Account.friend_requests.any(func(r: Dictionary) -> bool: return not bool(r.outgoing)) else "Friends"
+	var inviters := {}
+	var accepted := {}
+	for invitation: Dictionary in Account.party_invites:
+		var key := str(invitation.username).to_lower()
+		if invitation.get("accepted",false): accepted[key]=true
+		else: inviters[key]=true
+	for leader: String in social.invites:
+		if not accepted.has(leader.to_lower()): inviters[leader.to_lower()]=true
+	var party_count := inviters.size()
+	var friend_count := Account.friend_requests.filter(func(r: Dictionary) -> bool: return not bool(r.get("outgoing",false))).size()
+	_party.text = "Party  [%d]" % party_count if party_count>0 else "Party"
+	_friends.text = "Friends  [%d]" % friend_count if friend_count>0 else "Friends"
+	for spec in [[_party,party_count],[_friends,friend_count]]:
+		(spec[0] as Button).add_theme_color_override("font_color",UIStyle.ACCENT if int(spec[1])>0 else UIStyle.TEXT)
+
 
 
 func is_open() -> bool:

@@ -1,7 +1,7 @@
 extends Node3D
 ## Runs the game: opens on a static start screen, then
-## travels between worlds through portals with a jump to lightspeed and the
-## loading screen in between, keeps the atmosphere and fog of war in step with
+## travels between worlds through a quick fade and loading screen,
+## keeps the atmosphere and fog of war in step with
 ## the biome, and connects the character's stats to the HUD (levels, XP, damage).
 ##
 ## Main is the client: it joins the server (GameServer) as a player, sends
@@ -39,7 +39,7 @@ extends Node3D
 ## clash; --ripple-damage=N sets the ripple's strength; needs a tier 4+ spell)
 ## [--title] [--menu] (the start screen / game menu) [--servers [--login=U:P]] (the server list) [--loading] (the loading
 ## screen) [--jump=SECONDS] [--jump-out=SECONDS] (partway into / out of
-## hyperspace) [--travel=DEST] (a whole trip, e.g. realm_1; shot on arrival)
+## the loading fade) [--travel=DEST] (a whole trip, e.g. realm_1; shot on arrival)
 ## [--boss[=blue|frost|lava|desert|dark]] (stand near that stronghold's boss;
 ## default Blue Dragon) [--boss-hp=N] (its base health, for quick tests)
 ## [--hatch] (break its shell at once) [--boss-phase=N] (skip to phase N: 1-3)
@@ -373,9 +373,8 @@ static func place_name(destination: String) -> String:
 	return "The Surface"
 
 
-## Goes to another place: a jump to lightspeed into the loading screen, the
-## new place loads, and we drop out of hyperspace into it (at `at`, when
-## set: a teleport to another player).
+## Travel fades directly through loading, then reveals the prepared destination.
+## An explicit `at` places the player at a teleport destination.
 ## A ship boarding or exit is under way behind a black screen: fade back up
 ## once we have moved (or after a moment, if the move was refused).
 var _ship_move_until := 0
@@ -432,8 +431,6 @@ func travel(destination: String, at := Vector3.INF, cinematic_departure := false
 		hud.toasts.push("The Chambers open when you play online or in Singleplayer.", UIStyle.HP_LIGHT, 3.0)
 		return
 	_traveling = true
-	var leaving_tavern := Campaigns.is_tavern(world.realm_id)
-	var entering_tavern := Campaigns.is_tavern(destination)
 	if Campaigns.is_tavern(destination):
 		GameServer.set_tavern_escape(player.player_id, true)
 		if Net.is_client(): Net.client.send_action("tavern_escape", [true])
@@ -452,8 +449,7 @@ func travel(destination: String, at := Vector3.INF, cinematic_departure := false
 		var camp := social.campaign_state()
 		if destination in ["realm_1", "campaign"] and str(camp.get("status", "")) == "active":
 			shown = CampaignClient.gate_world(camp)
-		if leaving_tavern: await transition.jump_in(place_name(shown))
-		else: await transition.fade_in(place_name(shown))
+		await transition.fade_in(place_name(shown))
 	if original_client!=Net.client or original_generation!=_world_generation: return
 	var record := {}
 	if Net.is_client():
@@ -505,7 +501,7 @@ func travel(destination: String, at := Vector3.INF, cinematic_departure := false
 		view._cockpit = bool(_ship_view_state.get("cockpit", true))
 	if port=="descend" and world is IslandWorld and is_instance_valid(world.surface_ships):
 		world.surface_ships.begin_arrival(player.player_id)
-	await _arrive(entering_tavern)
+	await _arrive()
 
 
 func _end_tavern_escape() -> void:
@@ -513,17 +509,16 @@ func _end_tavern_escape() -> void:
 	if Net.is_client(): Net.client.send_action("tavern_escape", [false])
 
 
-## Wait for presentation readiness, then assemble the Tavern or fade in.
-func _arrive(animate := true) -> void:
+## Wait for presentation readiness, then reveal the destination.
+func _arrive() -> void:
 	await get_tree().process_frame
 	while player.frozen or (is_instance_valid(world) and not world.is_presentation_ready()):
 		await get_tree().process_frame
 	await get_tree().create_timer(0.15).timeout  # a moment for the first frames to settle
-	# Portal capture is part of loading too; finish the bar only after it is ready.
+	# Complete progress only after terrain and presentation are ready.
 	transition.set_progress(0.95)
 	if not _args.has("qa-quick"):
-		if animate: await transition.jump_out()
-		else: await transition.reveal()
+		await transition.reveal()
 	_ship_travel = false
 	hud.visible = true
 	_async_world_build = false
@@ -1010,8 +1005,7 @@ func _switch_character(character_id: int) -> void:
 	hud.visible = false
 	var client := Net.client
 	if not _args.has("qa-quick"):
-		if Campaigns.is_tavern(world.realm_id): await transition.jump_in(place_name("hall"))
-		else: await transition.fade_in(place_name("hall"))
+		await transition.fade_in(place_name("hall"))
 	if not Net.is_client() or Net.client != client:
 		return
 	client.switch_character(character_id)
@@ -1237,7 +1231,7 @@ func _warp(at: Vector3) -> void:
 	var aboard := world is IslandWorld and SpaceLayout.pocket_at(at) >= 0 and is_instance_valid(world.surface_ships)
 	if aboard: player.set_spatial_world(world.surface_ships)
 	_place_player(at if world is SpatialWorld or aboard else Vector3(at.x, world.ground_height(at.x, at.z), at.z))
-	await _arrive(false)
+	await _arrive()
 	hud.visible = had_hud
 
 
@@ -1556,12 +1550,12 @@ func _take_screenshot() -> void:
 		await get_tree().create_timer(0.5).timeout
 	elif _args.has("jump"):
 		await get_tree().create_timer(3.0).timeout
-		transition.jump_in("The Surface")
+		transition.fade_in("The Surface")
 		await get_tree().create_timer(float(_args.jump)).timeout
 	elif _args.has("jump-out"):
 		await get_tree().create_timer(2.5).timeout
 		await transition.fade_in("Tavern")
-		transition.jump_out()
+		transition.reveal()
 		await get_tree().create_timer(float(_args["jump-out"])).timeout
 	elif _args.has("bags"):
 		await get_tree().create_timer(2.5).timeout

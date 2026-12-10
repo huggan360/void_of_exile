@@ -7,6 +7,9 @@ class NativeVoxelExport extends EditorExportPlugin:
 		return "NativeVoxelSources"
 
 	func _export_begin(_features: PackedStringArray, _debug: bool, _path: String, _flags: int) -> void:
+		# Stamp the source revision into every export, including manual builds.
+		var info := {build_id=preload("res://scripts/build_info.gd").source_build_id()}
+		add_file("res://build_info.json",JSON.stringify(info).to_utf8_buffer(),false)
 		# realm/: the Mother Tree's voxels (realm/surface/mother_tree), missing from exports before 2026-12-08.
 		for folder in ["res://creatures", "res://characters", "res://props", "res://obstacles", "res://realm"]:
 			_add_sources(folder)

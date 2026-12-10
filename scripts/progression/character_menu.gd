@@ -29,30 +29,27 @@ class PortraitStage extends Control:
 		var center := Vector2(size.x*.5, size.y*.70)
 		for i in 4:
 			var radius := minf(size.x*.42, 170.0) - i*12.0
-			draw_arc(center, radius, 0, TAU, 80, Color("b592e7", .07 + float(i)*.015), 2.0)
+			draw_arc(center, radius, 0, TAU, 80, Color(UIStyle.ACCENT, .04 + float(i)*.01), 2.0)
 		for i in 16:
 			var a := TAU*float(i)/16.0
 			var r := minf(size.x*.42, 170.0)
 			var p := center + Vector2.from_angle(a)*r
-			draw_rect(Rect2(p-Vector2.ONE*2.0, Vector2.ONE*4.0), Color("e8c777", .4))
+			draw_rect(Rect2(p-Vector2.ONE*2.0, Vector2.ONE*4.0), Color(UIStyle.ACCENT, .35))
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 30
-	var background := TextureRect.new()
-	background.texture = preload("res://assets/ui/legacy/soul_backdrop.png")
-	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	background.modulate = Color(.48,.48,.56)
+	var background := ColorRect.new()
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://shaders/menu_fields.gdshader")
+	background.material = glass
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	var shade := ColorRect.new()
-	shade.color = Color(.02,.025,.04,.48)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
+	var copy := BackBufferCopy.new()
+	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + edge, 48 if edge in ["left", "right"] else 26)
@@ -66,6 +63,8 @@ func _ready() -> void:
 		var button := UIStyle.button(["Character", "Legacy Tree", "Map"][i])
 		button.custom_minimum_size = Vector2(220, 54)
 		button.add_theme_font_size_override("font_size", 22)
+		UIStyle.button_styles(button,"tab")
+		button.toggle_mode = true
 		button.pressed.connect(show_tab.bind(i))
 		tabs.add_child(button)
 		_tabs.append(button)
@@ -185,6 +184,8 @@ func open(index := 0) -> void:
 	hud._tooltip.hide()
 	Legacy.ensure_sandbox(stats)
 	show()
+	modulate.a = 0.0
+	create_tween().tween_property(self,"modulate:a",1.0,.2)
 	show_tab(index)
 	refresh()
 	Legacy.request("state")
@@ -201,7 +202,7 @@ func show_tab(index: int) -> void:
 	tab = clampi(index, 0, 2)
 	for i in _pages.size():
 		_pages[i].visible = i == tab
-		_tabs[i].modulate = Color.WHITE if i == tab else Color(.6,.6,.65)
+		_tabs[i].set_pressed_no_signal(i == tab)
 	if tab == 2: _embed_map()
 	refresh()
 

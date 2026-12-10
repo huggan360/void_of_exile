@@ -97,6 +97,7 @@ func open_for(target: InteractionTarget) -> void:
 	_waiting = false
 	interaction.hide()
 	show()
+	UIStyle.reveal(self)
 	_render()
 	_request(["list"])
 

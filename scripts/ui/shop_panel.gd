@@ -88,8 +88,9 @@ func open_for(target: InteractionTarget, shop: String) -> void:
 	_shown_revision = ""
 	var def: Dictionary = Shops.DEFS.get(shop, {})
 	_title.text = str(def.get("name", "Shop"))
-	_title.add_theme_color_override("font_color", Color(str(def.get("color", "e5b96d"))))
+	_title.add_theme_color_override("font_color", UIStyle.ACCENT)
 	show()
+	UIStyle.reveal(self)
 	_rebuild()
 
 

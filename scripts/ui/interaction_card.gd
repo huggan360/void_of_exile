@@ -292,5 +292,5 @@ func _extra_pressed() -> void:
 
 
 func _exit_tree() -> void:
-	var player: Player = get_meta("player", null)
+	var player: Variant = get_meta("player", null)
 	if is_instance_valid(player): player.end_interaction(get_instance_id())

@@ -2,7 +2,7 @@ class_name LegacyPanel
 extends VBoxContainer
 var _branch := "combat"
 var _picked := ""
-var _balance := UIStyle.heading("", 23)
+var _balance := UIStyle.heading("", 23, UIStyle.LEGACY)
 var _canvas := TreeCanvas.new()
 var _title := UIStyle.heading("Choose a constellation", 25)
 var _description := UIStyle.rich("", 18)
@@ -10,7 +10,7 @@ var _requirements := UIStyle.rich("", 16)
 var _purchase := UIStyle.button("")
 var _purchase_label := UIStyle.heading("Inspect a perk", 21)
 var _cost_icon := TextureRect.new()
-var _cost := UIStyle.heading("", 30, UIStyle.GOLD)
+var _cost := UIStyle.heading("", 30, UIStyle.LEGACY)
 var _status := UIStyle.label("", 16, UIStyle.BAD)
 var _ability_picker := HFlowContainer.new()
 var _ability_hint := UIStyle.label("", 16, UIStyle.TEXT_DIM)
@@ -61,9 +61,9 @@ class PerkCard extends Button:
 	var muted := false
 	var locked := false
 	var pixels := 112
-	var _rim: StyleBoxTexture
-	var _hover_rim: StyleBoxTexture
-	var _selected_rim: StyleBoxTexture
+	var _rim: StyleBoxFlat
+	var _hover_rim: StyleBoxFlat
+	var _selected_rim: StyleBoxFlat
 	var _art := TextureRect.new()
 	var _lock := TextureRect.new()
 	var _chosen := TextureRect.new()
@@ -72,12 +72,14 @@ class PerkCard extends Button:
 		custom_minimum_size = Vector2.ONE * pixels
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		# Retain the shared buttons' clipped corners without their stone centre.
-		_rim = UIStyle.framed(0,3).frame.duplicate() as StyleBoxTexture
-		_rim.modulate_color = Color(.8,.8,.8)
-		_hover_rim = _rim.duplicate() as StyleBoxTexture
-		_hover_rim.modulate_color = Color(1.25,1.25,1.25)
-		_selected_rim = UIStyle.framed(0,6).frame.duplicate() as StyleBoxTexture
-		_selected_rim.modulate_color = Color(2.5,2.5,2.5)
+		_rim = UIStyle.framed(0,3).duplicate() as StyleBoxFlat
+		_rim.bg_color = UIStyle.SURFACE
+		_rim.set_border_width_all(0)
+		_hover_rim = _rim.duplicate() as StyleBoxFlat
+		_hover_rim.bg_color = UIStyle.ACCENT
+		_selected_rim = UIStyle.framed(0,6).duplicate() as StyleBoxFlat
+		_selected_rim.bg_color = UIStyle.ACCENT
+		_selected_rim.set_border_width_all(0)
 		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		var shader := Shader.new()
 		shader.code = "shader_type canvas_item; uniform float locked = 0.0; uniform float muted = 0.0; varying vec4 paint_tint; void vertex() { paint_tint = COLOR; } void fragment() { vec4 c = texture(TEXTURE, UV); float gray = dot(c.rgb, vec3(0.299,0.587,0.114)); COLOR = vec4(mix(mix(c.rgb, vec3(gray)*0.7, muted), vec3(gray)*0.55, locked), c.a) * paint_tint; }"
@@ -156,9 +158,11 @@ func _ready() -> void:
 	ribbon.add_theme_constant_override("separation", 12)
 	for branch: Dictionary in LegacyDefs.data().branches:
 		var button := UIStyle.button(str(branch.name))
+		UIStyle.button_styles(button,"tab")
+		button.toggle_mode=true
 		button.custom_minimum_size.y = 54
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_color_override("font_color", Color(str(branch.color)))
+		button.add_theme_color_override("font_color", UIStyle.TEXT)
 		button.pressed.connect(func() -> void: show_branch(str(branch.id)))
 		ribbon.add_child(button)
 		_branch_buttons[branch.id] = button
@@ -202,7 +206,7 @@ func _ready() -> void:
 	price.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for child in [_purchase_label, _cost_icon, _cost]: child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	price.add_child(_purchase_label)
-	_cost_icon.texture = LegacyArt.symbol("card")
+	_cost_icon.texture = LegacyArt.points_icon()
 	_cost_icon.custom_minimum_size = Vector2(28,28)
 	_cost_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_cost_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -304,7 +308,7 @@ func refresh() -> void:
 		card.locked = int(card.perk.tier) > next_tier
 		card.refresh()
 	for id: String in _branch_buttons:
-		_branch_buttons[id].modulate = Color.WHITE if id == _branch else Color(.68, .68, .68)
+		_branch_buttons[id].set_pressed_no_signal(id==_branch)
 	_refresh_abilities(selected)
 	_refresh_detail()
 

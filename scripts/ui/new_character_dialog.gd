@@ -50,9 +50,10 @@ func _ready() -> void:
 
 
 func _fit_cards() -> void:
-	var view := get_viewport_rect().size
+	var host := get_parent() as Control
+	var view := host.size if host else get_viewport_rect().size
 	var full := PlayerClasses.ORDER.size()*(CARD.x+GAP)+120.0
-	panel.custom_minimum_size.x = minf(full, maxf(320.0, view.x-40.0))
+	panel.custom_minimum_size.x = minf(full, maxf(320.0, view.x-64.0))
 	_cards_scroll.custom_minimum_size.y = clampf(view.y-260.0, 200.0, 540.0)
 
 
@@ -74,7 +75,7 @@ func _card(class_id: String) -> Control:
 	var avatar := CharacterAvatar.new(class_id, 120, true)
 	avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(avatar)
-	var title := UIStyle.heading(def.name, 26, accent)
+	var title := UIStyle.heading(def.name.to_upper(), 28, UIStyle.TEXT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	var playstyle := UIStyle.label(str(PLAYSTYLES.get(class_id, "")), 16, UIStyle.TEXT_DIM)
@@ -125,22 +126,17 @@ func _card(class_id: String) -> Control:
 	col.add_child(spacer)
 	var choose := UIModal.button("Choose", func() -> void: _create(class_id), 180)
 	choose.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	UIStyle.button_styles(choose, "primary")
 	choose.disabled = full
 	col.add_child(choose)
 	return card
 
 
 ## A plain dark card with a thin border in the class's colour (brighter on hover).
-func _card_style(accent: Color, hovered: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.06, 0.09, 0.92) if not hovered else Color(0.08, 0.09, 0.13, 0.95)
-	style.border_color = Color(accent, 0.85) if hovered else Color(accent.darkened(0.45), 0.7)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
+func _card_style(_accent: Color, _hovered: bool) -> StyleBoxFlat:
+	var style := UIStyle.framed(14)
+	style.content_margin_top = 18
+	style.content_margin_bottom = 18
 	return style
 
 

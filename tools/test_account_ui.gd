@@ -113,19 +113,16 @@ func _run() -> void:
 	button.pressed.emit()
 	check(button.scale == Vector2.ONE, "Button presses do not shrink the label")
 
-	check(UIStyle.font().get_font_name().contains("Bree Serif"), "Shared font uses Bree Serif")
-	check(not UIStyle._font_file().multichannel_signed_distance_field and UIStyle._font_file().oversampling >= 3,
-		"Emboldened serif uses oversampled raster rendering to avoid broken strokes")
-	check((UIStyle.bold() as FontVariation).variation_embolden > (UIStyle.font() as FontVariation).variation_embolden,
-		"Emphasized text is heavier than body copy")
-	check(UIStyle.dialogue_panel() is StyleBoxEmpty, "NPC conversations have no background")
+	check(UIStyle.font().get_font_name().contains("Rajdhani"), "Shared body font uses Rajdhani")
+	check(UIStyle.heading_font().get_font_name().contains("Barlow"), "Headings use the angular italic face")
+	check(UIStyle.dialogue_panel() is StyleBoxFlat, "Conversations provide a readable graphite backdrop")
 	var separator := UIStyle.dialogue_separator()
 	var line := separator.get_theme_stylebox("separator") as StyleBoxLine
-	check(line.thickness == 3 and line.color == UIStyle.GOLD, "Dialogue separator uses a thicker brass-gold line")
+	check(line.thickness == 1 and line.color == UIStyle.ACCENT, "Dialogue uses a restrained lime separator")
 	separator.free()
 	var material := UIStyle.panel()
-	check(material.fill.texture != UIStyle.ornament_panel().texture,
-		"Ivy decoration is reserved for larger windows")
+	check(material is StyleBoxFlat and UIStyle.ornament_panel() is StyleBoxFlat,
+		"Cards and windows remain resolution-independent geometry")
 	bar.toggle()
 	await get_tree().create_timer(0.3).timeout
 	check(not bar.is_open() and is_zero_approx(bar._clip.size.y), "Closed drawer clips away its content")

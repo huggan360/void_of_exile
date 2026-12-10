@@ -2,54 +2,47 @@ class_name BlessingPanel
 extends PanelContainer
 var player: Player
 var _shrine: CrystalShrine
-var _title := UIStyle.heading("Crystal Blessing", 30)
+var _title := UIStyle.heading("Crystal Blessing", 32, UIStyle.TEXT)
 var _timer := UIStyle.heading("", 28, UIStyle.GOLD)
 var _bad := VBoxContainer.new()
 var _good := VBoxContainer.new()
-var _current := HBoxContainer.new()
+var _current := HFlowContainer.new()
 var _claim := UIStyle.button("Claim blessing")
 var _remove := UIStyle.button("Remove")
 var _status := UIStyle.label("", 16, UIStyle.BAD)
 var _seal := CrystalSeal.new()
 var _revision := ""
 const STATS := {
-	"hp": ["heart", "Max health"], "mp": ["potion", "Max mana"],
-	"defense": ["shield", "Defence"], "defense_flat": ["shield", "Defence"],
-	"dexterity": ["bow", "Dexterity"], "magic": ["book", "Magic"],
-	"damage": ["sword", "Damage"], "fire_rate": ["flame", "Fire rate"],
-	"move_speed": ["boot", "Move speed"], "equipment_chance": ["coin", "Equipment drops"],
-	"grade_one": ["star", "Chance for +1 grade"], "grade_two": ["star", "Chance for +2 grades"],
-	"health_regen": ["heart", "Health regen"], "mana_regen": ["potion", "Mana regen"],
-	"account_xp": ["card", "Account XP"], "egg_chance": ["egg", "Egg drops"],
-	"consumable_chance": ["potion", "Consumable drops"]
+	"hp": "Max health", "mp": "Max mana",
+	"defense": "Defence", "defense_flat": "Defence",
+	"dexterity": "Dexterity", "magic": "Magic",
+	"damage": "Damage", "fire_rate": "Fire rate",
+	"move_speed": "Move speed", "equipment_chance": "Equipment drops",
+	"grade_one": "Chance for +1 grade", "grade_two": "Chance for +2 grades",
+	"health_regen": "Health regen", "mana_regen": "Mana regen",
+	"account_xp": "Account XP", "egg_chance": "Egg drops",
+	"consumable_chance": "Consumable drops"
 }
 
 class CrystalSeal extends Control:
-	var fraction := 1.0
-	var age := 0.0
 	func _ready() -> void:
-		custom_minimum_size = Vector2(150,240)
+		custom_minimum_size = Vector2(156,156)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _process(delta: float) -> void:
-		age += delta
-		queue_redraw()
-	func _draw() -> void:
-		var center := size * .5
-		var tint := UIStyle.SOULBOUND
-		draw_circle(center, 62, Color(tint,.045))
-		draw_arc(center, 65, 0, TAU, 96, Color(UIStyle.GOLD,.18), 2)
-		draw_arc(center, 65, -PI*.5, -PI*.5 + maxf(.001, fraction)*TAU, 96, Color(UIStyle.GOLD,.8), 3)
-		for i in 12:
-			var at := center + Vector2.from_angle(TAU*float(i)/12.0)*77
-			draw_rect(Rect2(at-Vector2.ONE*2, Vector2.ONE*4), Color(tint, .35+.2*sin(age+float(i))))
-		var offset := Vector2(0, sin(age*1.4)*4)
-		draw_texture_rect(LegacyArt.symbol("crystal", tint), Rect2(center-Vector2(39,39)+offset, Vector2(78,78)), false)
+		var orb := ColorRect.new()
+		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		orb.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var glass := ShaderMaterial.new()
+		glass.shader=preload("res://shaders/blessing_orb.gdshader")
+		glass.set_shader_parameter("crystal_color",UIStyle.ACCENT)
+		orb.material=glass
+		add_child(orb)
 
 class ModifierRow extends HBoxContainer:
+	var _face := UIStyle.flat(UIStyle.SURFACE,Color.TRANSPARENT,8,0)
+	func _ready() -> void:
+		UIStyle.add_glass(self,_face)
 	func _draw() -> void:
-		var tint := UIStyle.GOOD if bool(get_meta("positive",true)) else UIStyle.BAD
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, size.y)), Color(tint,.045))
-		draw_rect(Rect2(0,12,3,maxf(0,size.y-24)), Color(tint,.65))
+		draw_style_box(_face,Rect2(Vector2.ZERO,size))
 
 static func _value(entry: Dictionary) -> String:
 	var value := float(entry.value)
@@ -61,27 +54,15 @@ static func _condition(entry: Dictionary) -> String:
 	if when.has("unharmed"): return "After %ds unharmed" % int(when.unharmed)
 	return ""
 
-static func _icon(symbol: String, tint: Color, pixels: int) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = LegacyArt.symbol(symbol,tint)
-	icon.custom_minimum_size = Vector2(pixels,pixels)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return icon
-
 func _modifier(entry: Dictionary, positive: bool) -> Control:
 	var tint := UIStyle.GOOD if positive else UIStyle.BAD
 	var row := ModifierRow.new()
-	row.set_meta("positive", positive)
-	row.custom_minimum_size = Vector2(300,78)
+	row.custom_minimum_size = Vector2(300,70)
 	row.add_theme_constant_override("separation", 14)
 	row.tooltip_text = str(entry.text)
 	var inset := Control.new()
 	inset.custom_minimum_size.x = 10
 	row.add_child(inset)
-	var info: Array = STATS.get(str(entry.stat), ["crystal", str(entry.stat).capitalize()])
-	row.add_child(_icon(str(info[0]), tint, 38))
 	var number := UIStyle.heading(_value(entry), 30,tint)
 	number.custom_minimum_size.x = 88
 	row.add_child(number)
@@ -89,7 +70,10 @@ func _modifier(entry: Dictionary, positive: bool) -> Control:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("separation", 0)
-	words.add_child(UIStyle.label(str(info[1]), 17))
+	words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var description := UIStyle.label(str(STATS.get(str(entry.stat),str(entry.stat).capitalize())),17)
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(description)
 	var condition := _condition(entry)
 	if condition != "": words.add_child(UIStyle.label(condition, 13, UIStyle.GOLD))
 	row.add_child(words)
@@ -103,10 +87,14 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 20)
 	add_child(box)
 	var heading := HBoxContainer.new()
-	heading.add_child(_icon("crystal", UIStyle.SOULBOUND, 32))
 	heading.add_theme_constant_override("separation", 14)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(_title)
+	var title_column := VBoxContainer.new()
+	title_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title_column.add_theme_constant_override("separation",2)
+	title_column.add_child(UIStyle.label("CRYSTAL BLESSING",14,UIStyle.TEXT_DIM))
+	title_column.add_child(_title)
+	heading.add_child(title_column)
 	var close_button := UIStyle.button("Close")
 	close_button.pressed.connect(close)
 	heading.add_child(close_button)
@@ -121,16 +109,23 @@ func _ready() -> void:
 		column.add_child(pair[0])
 		pair[0].add_theme_constant_override("separation", 8)
 		sides.add_child(column)
-		if pair[0] == _bad: sides.add_child(_seal)
+		if pair[0] == _bad:
+			var center := VBoxContainer.new()
+			center.custom_minimum_size.x=156
+			center.alignment=BoxContainer.ALIGNMENT_CENTER
+			center.add_theme_constant_override("separation",3)
+			center.add_child(_seal)
+			var caption := UIStyle.label("NEXT BLESSING",13,UIStyle.TEXT_DIM)
+			caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			center.add_child(caption)
+			_timer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			center.add_child(_timer)
+			sides.add_child(center)
 	box.add_child(sides)
-	var refresh_row := HBoxContainer.new()
-	refresh_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	refresh_row.add_theme_constant_override("separation", 18)
-	refresh_row.add_child(UIStyle.label("Next blessing",16,UIStyle.TEXT_DIM))
-	refresh_row.add_child(_timer)
-	box.add_child(refresh_row)
 	box.add_child(HSeparator.new())
-	_current.add_theme_constant_override("separation", 14)
+	box.add_child(UIStyle.label("CURRENT BLESSING",14,UIStyle.TEXT_DIM))
+	_current.add_theme_constant_override("h_separation",14)
+	_current.add_theme_constant_override("v_separation",8)
 	box.add_child(_current)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation",18)
@@ -170,7 +165,6 @@ func _exit_tree() -> void:
 func _update_offer() -> void:
 	var left := maxi(0,ceili(float(Legacy.offer.get("ends",Legacy.now()))-Legacy.now()))
 	_timer.text = "%02d:%02d:%02d" % [left/3600,(left/60)%60,left%60] if left>0 else "Refreshing..."
-	_seal.fraction = clampf(float(left)/float(LegacyDefs.data().window_seconds),0,1)
 	var current: bool = Legacy.blessing.get("id","") == Legacy.offer.get("id","") and int(Legacy.blessing.get("window",-1)) == int(Legacy.offer.get("window",-2))
 	_claim.text = "Blessed" if current else "Replace blessing" if not Legacy.blessing.is_empty() else "Claim blessing"
 	_claim.disabled = Legacy.busy or left<=0 or Legacy.offer.is_empty() or current
@@ -205,14 +199,10 @@ func refresh() -> void:
 		_current.remove_child(child)
 		child.queue_free()
 	var held := LegacyDefs.blessing(str(Legacy.blessing.get("id","")))
-	_current.add_child(_icon("check" if not held.is_empty() else "crystal", UIStyle.GOLD,24))
-	_current.add_child(UIStyle.label(str(held.get("name","No blessing")),18,UIStyle.GOLD))
+	_current.add_child(UIStyle.heading(str(held.get("name","No blessing")),20,UIStyle.GOLD))
 	if not held.is_empty():
 		for entry: Dictionary in held.bad + held.good:
 			var tint := UIStyle.BAD if float(entry.value)<0 else UIStyle.GOOD
-			var chip := HBoxContainer.new()
-			chip.add_theme_constant_override("separation",4)
+			var chip := UIStyle.label("%s %s" % [_value(entry),str(STATS.get(str(entry.stat),str(entry.stat).capitalize()))],16,tint)
 			chip.tooltip_text = str(entry.text)
-			chip.add_child(_icon(str(STATS.get(str(entry.stat),["crystal"])[0]),tint,20))
-			chip.add_child(UIStyle.label(_value(entry),16,tint))
 			_current.add_child(chip)

@@ -17,8 +17,7 @@ func _ready() -> void:
 		for tick in 18:
 			loader._elapsed = tick*0.2
 			loader._show_frame(tick%6)
-			loader._footsteps.advance(0.2)
-			loader._vine.progress = float(tick+1)/18.0
+			loader._bar.value = float(tick+1)/18.0
 			for frame in 2: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var shot := get_viewport().get_texture().get_image()

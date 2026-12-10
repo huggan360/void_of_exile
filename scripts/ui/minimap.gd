@@ -18,7 +18,7 @@ const PATCH := 16
 const ZOOM_MIN := 16.0
 const ZOOM_MAX := 160.0
 const ART_PIXELS := 88.0  # pixel grid across the whole minimap (x3 screen pixels each)
-const MAP_EDGE := 1.0 - 8.0 / ART_PIXELS  # carved stone, brass and inner outline
+const MAP_EDGE := 1.0 - UIStyle.MINIMAP_RIM_ART_PIXELS / ART_PIXELS
 const MAX_JOBS := 4  # patches being painted in the background at once
 const UPLOAD_INTERVAL := 0.2  # seconds between sending newly painted map to the GPU
 
@@ -74,10 +74,7 @@ func _ready() -> void:
 	_material.shader = preload("res://shaders/minimap.gdshader")
 	_material.set_shader_parameter("art_pixels", ART_PIXELS)
 	_material.set_shader_parameter("map_edge", MAP_EDGE)
-	_material.set_shader_parameter("frame_color", Color("181818") if UIStyle.TEXTURE_SET=="black" else UIStyle.BG)
-	_material.set_shader_parameter("outline_color", Color("080808") if UIStyle.TEXTURE_SET=="black" else UIStyle.OUTLINE)
-	_material.set_shader_parameter("frame_tex", UIStyle._skin_texture("stone"))
-	_material.set_shader_parameter("brass_color", Color.WHITE if UIStyle.TEXTURE_SET=="black" else UIStyle.GOLD)
+	_material.set_shader_parameter("frame_surface", UIStyle.SURFACE)
 	_map_rect.material = _material
 	_map_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -150,12 +147,21 @@ func set_expanded(on: bool, art_pixels := ART_PIXELS) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 	_hover = {}
 	_art_pixels = art_pixels if on else ART_PIXELS
-	_map_edge = 1.0 - 8.0 / _art_pixels
+	_map_edge = 1.0 - UIStyle.MINIMAP_RIM_ART_PIXELS / _art_pixels
 	custom_minimum_size = Vector2(_art_pixels, _art_pixels) * PixelArt.SCALE
 	_material.set_shader_parameter("art_pixels", _art_pixels)
 	_material.set_shader_parameter("map_edge", _map_edge)
 	queue_redraw()
 
+
+func handle_zoom(event: InputEvent) -> bool:
+	if event.is_action_pressed("minimap_zoom_in"):
+		zoom(-1)
+		return true
+	if event.is_action_pressed("minimap_zoom_out"):
+		zoom(1)
+		return true
+	return false
 
 func zoom(steps: float) -> void:
 	var far := (_whole_radius() if _prebaked else ZOOM_MAX * 3.0) if expanded else ZOOM_MAX

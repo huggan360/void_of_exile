@@ -1,6 +1,6 @@
 class_name AccountBar
 extends Control
-## Ornate account XP meter and an icon-led, horizontally scrollable journey.
+## Compact account XP meter and an icon-led, horizontally scrollable journey.
 
 const BAR_ART_SIZE := Vector2(700, 110)
 const BAR_SCALE := 0.9
@@ -11,14 +11,16 @@ const DRAWER_HEIGHT := 380.0
 const TRACK_INSET := DRAWER_WIDTH * 0.5
 const CELL := 190.0
 const TRACK_HEIGHT := 190.0
-const YELLOW := Color("f9d882")
-const RED := Color("dc883e")
+const YELLOW := UIStyle.ACCENT
+const RED := UIStyle.ACCENT
 const INK := Color("10131f")
-const MUTED_GOLD := Color("886438")
+const MUTED_GOLD := Color("62705d")
 
-var _frame_texture: Texture2D
 var dots := DotsCounter.new()
 var _bar := Control.new()
+var _plate := Panel.new()
+const ROOTS := preload("res://assets/ui/tactical/silver_roots_xp_lime.png")
+var _level_pulse := 0.0
 var _drawer := PanelContainer.new()
 var _clip := Control.new()
 var _scroll := ScrollContainer.new()
@@ -60,7 +62,7 @@ class RewardIcon extends Control:
 			_art.size = extent
 			_art.show_item(item)
 		elif str(reward.get("type", "")) == "legacy":
-			draw_texture_rect(LegacyArt.symbol("card"), Rect2(c - Vector2.ONE * 25, Vector2.ONE * 50), false)
+			draw_texture_rect(LegacyArt.points_icon(), Rect2(c - Vector2.ONE * 25, Vector2.ONE * 50), false)
 		elif str(reward.get("type", "")) == "chest":
 			PixelArt.draw_rows(self, c - Vector2(6, 5.5) * art_scale, PackedStringArray([
 				"..oooooooo..", ".oggggggggo.", "ogYgYYgYYggo", "ogYgYYgYYggo",
@@ -162,14 +164,25 @@ static func reward_title(reward: Dictionary) -> String:
 
 func _ready() -> void:
 	custom_minimum_size = BAR_SIZE
-	_frame_texture = load(UIStyle.texture_path("account_xp_frame.png"))
-	_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# HUD normally hosts this counter. Standalone previews still own its nodes.
+	if dots.get_parent()==null:
+		add_child(dots)
+		dots.hide()
+	_bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	z_index = 10
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.size = BAR_SIZE
 	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_bar.tooltip_text = "Account journey"
+	_plate.position=Vector2(78,26)*BAR_SCALE
+	_plate.size=Vector2(544,48)*BAR_SCALE
+	_plate.show_behind_parent=true
+	_plate.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var surface := UIStyle.flat(UIStyle.SURFACE,Color.TRANSPARENT,4,0)
+	surface.skew=Vector2(-.14,0)
+	_plate.add_theme_stylebox_override("panel",surface)
+	_bar.add_child(_plate)
 	_bar.draw.connect(_draw_bar)
 	_bar.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -341,6 +354,7 @@ func _refresh() -> void:
 		if _fill_tween: _fill_tween.kill()
 		_fill_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_fill_tween.tween_property(self, "_shown_fill", _fill, 0.3).from(_shown_fill)
+	if previous_level>0 and level>previous_level: _level_pulse=1.0
 	_shown_level = level
 	_bar.queue_redraw()
 	_track.queue_redraw()
@@ -371,7 +385,7 @@ func _fill_track() -> void:
 		marker.position = Vector2(level_position(level) - 23, 29)
 		marker.size = Vector2(46, 46)
 		marker.level = level
-		marker.fill = Color("775128") if level <= current else Color("202638")
+		marker.unlocked = level <= current
 		marker.tooltip_text = "Account level %d" % level
 		_track.add_child(marker)
 		_markers.append(marker)
@@ -387,7 +401,10 @@ func _fill_track() -> void:
 	_track.queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _level_pulse>0:
+		_level_pulse=maxf(0,_level_pulse-delta*1.5)
+		_bar.queue_redraw()
 	if _fill_tween and _fill_tween.is_running(): _bar.queue_redraw()
 
 
@@ -408,35 +425,36 @@ func _draw_track() -> void:
 
 
 func _draw_bar() -> void:
-	if not _frame_texture: return
-	_bar.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * BAR_SCALE)
-	# The generated atlas preserves the supplied pixel-art frame; runtime
-	# XP and type stay independent of its decorative gold and blank badge.
-	_bar.draw_texture_rect_region(_frame_texture, Rect2(Vector2.ZERO, BAR_ART_SIZE), Rect2(64, 184, 2048, 320))
-	var inset := Rect2(52, 45, 512, 21)
-	var width := floorf(inset.size.x * _shown_fill)
-	if width > 0:
-		var steps := maxi(1, ceili(width / 4.0))
-		for i in steps:
-			var x0 := floorf(width * i / steps)
-			var x1 := floorf(width * (i + 1) / steps)
-			var color := YELLOW.lerp(RED, float(i) / maxf(1, steps - 1))
-			_bar.draw_rect(Rect2(inset.position + Vector2(x0, 0), Vector2(x1 - x0, inset.size.y)), color)
-		_bar.draw_rect(Rect2(inset.position, Vector2(width, 3)), Color("fff1b8"))
-		_bar.draw_rect(Rect2(inset.position + Vector2(0, 18), Vector2(width, 3)), Color("a95b28"))
-	var font := UIStyle.bold()
-	var fs := 22
-	var text_w := font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var pos := Vector2(inset.get_center().x - text_w * 0.5, 63)
-	_bar.draw_string_outline(font, pos, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color("0b0b12"))
-	_bar.draw_string(font, pos, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.TEXT)
-	var center := Vector2(621, 54)
-	var label := str(maxi(1, _shown_level))
-	var number_size := 32 if label.length() < 3 else 26
-	var number_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, number_size).x
-	_bar.draw_string_outline(font, center + Vector2(-number_w * 0.5, 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, number_size, 2, INK)
-	_bar.draw_string(font, center + Vector2(-number_w * 0.5, 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, number_size, YELLOW)
-	_bar.draw_string(font, center + Vector2(-10, -9), "Lv", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, YELLOW)
+	_bar.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*BAR_SCALE)
+	var content_left := 104.0
+	var content_right := 526.0
+	var track := Rect2(content_left,60,content_right-content_left,8)
+	_bar.draw_style_box(UIStyle.flat(Color(UIStyle.BG,.7),Color.TRANSPARENT,4,0),track)
+	var width := track.size.x*clampf(_shown_fill,0,1)
+	if width>.1:
+		_bar.draw_style_box(UIStyle.flat(UIStyle.ACCENT,Color.TRANSPARENT,mini(4,roundi(width*.5)),0),Rect2(track.position,Vector2(width,track.size.y)))
+	# Authored silver rootwork frames the live values without a rectangular rim.
+	var art_color := Color(1,1,1,.88+_level_pulse*.12)
+	var source_height := float(ROOTS.get_height())
+	_bar.draw_texture_rect_region(ROOTS,Rect2(18,-7,112,112),Rect2(0,0,source_height,source_height),art_color)
+	_bar.draw_texture_rect_region(ROOTS,Rect2(568,-3,108,108),Rect2(ROOTS.get_width()-source_height,0,source_height,source_height),art_color)
+	_bar.draw_string(UIStyle.heading_font(),Vector2(content_left,46),"ACCOUNT",HORIZONTAL_ALIGNMENT_LEFT,170,23,UIStyle.TEXT)
+	var readout := "MAX LEVEL" if _shown_level>=AccountLevels.MAX_LEVEL else _text.trim_suffix("  Account XP")
+	var readout_width := UIStyle.bold().get_string_size(readout,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	_bar.draw_string(UIStyle.bold(),Vector2(content_right-readout_width,46),readout,HORIZONTAL_ALIGNMENT_LEFT,-1,18,UIStyle.TEXT)
+	var number := str(maxi(1,_shown_level))
+	var font := UIStyle.heading_font()
+	var level_area := Rect2(548,26,66,48)
+	var font_size := 38
+	while font_size>20 and (font.get_height(font_size)>level_area.size.y-4 or font.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>level_area.size.x-12):
+		font_size-=1
+	var number_width := font.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	var number_center := level_area.get_center()
+	var baseline := number_center.y+font.get_ascent(font_size)-font.get_height(font_size)*.5
+	_bar.draw_string(font,Vector2(number_center.x-number_width*.5,baseline),number,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,UIStyle.TEXT)
+
+static func _slanted(rect: Rect2, cut: float) -> PackedVector2Array:
+	return PackedVector2Array([rect.position+Vector2(cut,0),Vector2(rect.end.x,rect.position.y),rect.end-Vector2(cut,0),Vector2(rect.position.x,rect.end.y)])
 
 
 static func _grouped(n: int) -> String:
@@ -449,4 +467,5 @@ static func _grouped(n: int) -> String:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(dots) and dots.get_parent()==null: dots.free()
 	if is_instance_valid(_backdrop): _backdrop.queue_free()

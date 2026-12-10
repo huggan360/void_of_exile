@@ -1,14 +1,11 @@
 class_name UIFrameBox
-extends StyleBox
-## A dark card with the buttons' bevelled stone edge drawn inside its own
-## rect (UIStyle.framed): the frame never makes a box larger.
+extends StyleBoxFlat
+## Resolution-independent graphite card. Geometry never depends on an atlas.
 
-@export var fill: StyleBox
-@export var frame: StyleBox
-@export var edge := 8.0
-
-
-func _draw(to_canvas_item: RID, rect: Rect2) -> void:
-	# The fill stops under the frame's band, so the bevelled corners stay open.
-	fill.draw(to_canvas_item, rect.grow(-edge * 0.4))
-	frame.draw(to_canvas_item, rect)
+func _init() -> void:
+	bg_color = Color("34393b", 0.68)
+	border_color = Color.TRANSPARENT
+	set_border_width_all(0)
+	set_corner_radius_all(8)
+	corner_detail = 8
+	anti_aliasing = true

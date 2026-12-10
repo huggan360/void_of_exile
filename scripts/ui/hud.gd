@@ -80,6 +80,7 @@ var event_banner := EventBanner.new()
 var interaction := InteractionCard.new()
 var chat: ChatPanel
 var social_panel: SocialPanel
+var party_invites: PartyInviteFeed
 var quest_banner := QuestBanner.new()
 ## Minimap markers for the campaign's objectives (CampaignClient.markers).
 var quest_markers := Callable()
@@ -112,7 +113,7 @@ func _ready() -> void:
 	var root := make_ui_root()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UIStyle.theme()
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # pixel frames stay crisp
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_fps_readout.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_fps_readout.position = Vector2(8, 4)
 	_fps_readout.z_index = 100
@@ -454,6 +455,10 @@ func add_social(social: SocialClient, body_of: Callable) -> void:
 	# Over the chat log, sitting right on its buttons (see _process).
 	_ui_root.add_child(social_panel)
 	chat.panel_requested.connect(social_panel.show_tab)
+	party_invites=PartyInviteFeed.new()
+	party_invites.social=social
+	toasts.add_child(party_invites)
+	toasts.move_child(party_invites,0)
 	quest_banner.social = social
 	quest_banner.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	quest_banner.offset_left = MARGIN
@@ -643,12 +648,19 @@ func debug_open_inventory() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if social_panel and social_panel.visible:
+		if social_panel.handle_input(event):
+			get_viewport().set_input_as_handled()
+			return
+		if social_panel.has_text_focus(): return
 	if is_instance_valid(dossier) and dossier.visible:
 		if event.is_action_pressed("character") or event.is_action_pressed("menu") or event.is_action_pressed("map") and dossier.tab == 2:
 			dossier.close()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("map"):
 			dossier.show_tab(2)
+			get_viewport().set_input_as_handled()
+		elif dossier.tab==2 and minimap.visible and minimap.handle_zoom(event):
 			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(blessing_panel) and blessing_panel.visible:
@@ -687,10 +699,8 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("map") or event.is_action_pressed("menu") or event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			toggle_map()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("minimap_zoom_in"):
-			minimap.zoom(-1)
-		elif event.is_action_pressed("minimap_zoom_out"):
-			minimap.zoom(1)
+		elif minimap.handle_zoom(event):
+			get_viewport().set_input_as_handled()
 		return
 	if player.controls_locked() or player.frozen: return
 	if player.spatial_controller is SpaceTraversal and (player.spatial_controller as SpaceTraversal).consumes_event(event): return
@@ -704,10 +714,8 @@ func _input(event: InputEvent) -> void:
 		var hovered := get_viewport().gui_get_hovered_control()
 		if hovered != null and hovered != minimap and not minimap.is_ancestor_of(hovered):
 			return
-	if event.is_action_pressed("minimap_zoom_in"):
-		minimap.zoom(-1)
-	elif event.is_action_pressed("minimap_zoom_out"):
-		minimap.zoom(1)
+	if minimap.handle_zoom(event):
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stats"):
 		toggle_stats()
 	elif event.is_action_pressed("map"):

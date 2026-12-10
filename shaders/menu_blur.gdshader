@@ -4,7 +4,7 @@ shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float blur = 3.0;  // mip level to sample (bigger = blurrier)
 uniform float dim = 0.55;  // how much darker
-uniform vec3 tint : source_color = vec3(0.12, 0.06, 0.25);
+uniform vec3 tint : source_color = vec3(0.065, 0.085, 0.075);
 
 void fragment() {
 	vec3 col = vec3(0.0);

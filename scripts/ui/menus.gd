@@ -1,17 +1,6 @@
 class_name Menus
 extends ResponsiveUILayer
-## The start screen and the in-game menu, both over a blurred, darkened view
-## of the game:
-##   start screen  the logo in the middle with Singleplayer, Servers,
-##                 Options and Quit Game under it, while the world turns
-##                 slowly behind; bottom left the account (AccountWidget).
-##                 Nothing can be played without logging in.
-##   game menu     (Escape) the logo in the top left, with Resume, Unstuck,
-##                 Options, Leave and Quit Game in the middle
-##   servers       the server list (ServerPanel)
-##   joining       "Joining Singleplayer" / a server, with Cancel (JoinScreen)
-## Options uses the same scaled canvas. Neither menu pauses anything: the world
-## (and the server) keep going, only your character's input is locked.
+## Side-aligned title navigation and character selection, plus the in-game menu.
 
 signal singleplayer_pressed
 signal closed
@@ -20,7 +9,7 @@ signal leave_pressed
 signal unstuck_pressed
 signal quit_pressed
 
-const LOGO := preload("res://assets/branding/logo.png")
+const LOGO := preload("res://assets/branding/void_lime_emblem.png")
 const FADE_TIME := 0.25
 
 var _backdrop := ColorRect.new()
@@ -38,6 +27,9 @@ var _leave: Button
 var _play_buttons: Array[Button] = []
 var _from_start := true
 var _root: Control
+var _lobby := CharacterLobby.new()
+var _start_nav: Array[Button] = []
+var _build_label := UIStyle.label("",16,UIStyle.TEXT_DIM)
 
 
 func _ready() -> void:
@@ -50,40 +42,76 @@ func _ready() -> void:
 	_backdrop.material = _backdrop_material
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_backdrop)
-	_start_background.texture = preload("res://assets/branding/launch_background_black.png")
+	_start_background.texture = preload("res://assets/ui/tactical/mother_tree_title.png")
 	_start_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_start_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_start_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_start_background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_start_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink := ShaderMaterial.new()
-	ink.shader = preload("res://shaders/startup_two_ink.gdshader")
+	ink.shader = preload("res://shaders/menu_atmosphere.gdshader")
 	_start_background.material = ink
 	root.add_child(_start_background)
 	_start_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Glass must sample the title artwork drawn after the menu's world backdrop.
+	var copy := BackBufferCopy.new()
+	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
+	root.add_child(copy)
 
-	# Start screen: the logo and the buttons under it, all centered.
 	_start.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_start.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_start)
-	var start_box := _column(_start)
-	var logo := _logo(LOGO, Vector2(340, 340))
+	var logo := _logo(LOGO, Vector2(110, 110))
+	logo.position = Vector2(50, 42)
 	_start_logo = logo
-	start_box.add_child(logo)
-	start_box.add_child(_spacer(12))
-	_play_buttons.append(_button("Singleplayer", func() -> void: singleplayer_pressed.emit()))
-	_play_buttons.append(_button("Servers", show_servers))
-	for b in _play_buttons:
-		start_box.add_child(b)
-	start_box.add_child(_button("Options", show_options))
-	start_box.add_child(_button("Quit Game", func() -> void: quit_pressed.emit()))
+	_start.add_child(logo)
+	var title := UIStyle.heading("VOID OF EXILE", 56, UIStyle.TEXT)
+	title.position = Vector2(174, 54)
+	_start.add_child(title)
+	_start_actions.append(title)
+	var start_box := _column(_start)
+	start_box.add_child(UIStyle.label("MAIN MENU", 16, UIStyle.TEXT_DIM))
+	_play_buttons.append(_button("PLAY SINGLEPLAYER", func() -> void: singleplayer_pressed.emit()))
+	_play_buttons[0].add_theme_font_override("font", UIStyle.heading_font())
+	_play_buttons[0].add_theme_font_size_override("font_size", 28)
+	_play_buttons.append(_button("FIND A SERVER", show_servers))
+	for b in _play_buttons: start_box.add_child(b)
+	start_box.add_child(_button("OPTIONS", show_options))
+	start_box.add_child(_button("QUIT GAME", func() -> void: quit_pressed.emit()))
 	for child: Control in start_box.get_children():
-		if child != logo: _start_actions.append(child)
+		_start_actions.append(child)
+		if child is Button:
+			child.set_meta("title_nav",true)
+			_start_nav.append(child)
+			child.mouse_entered.connect(_queue_start_highlight)
+			child.mouse_exited.connect(_queue_start_highlight)
+			child.focus_entered.connect(_queue_start_highlight)
+			child.focus_exited.connect(_queue_start_highlight)
+	_sync_start_highlight()
+	_lobby.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_lobby.offset_left = -388
+	_lobby.offset_right = -64
+	_lobby.offset_top = -170
+	_lobby.offset_bottom = 170
+	_lobby.login_requested.connect(func() -> void: show_login())
+	_lobby.new_requested.connect(func() -> void:
+		var dialog := NewCharacterDialog.new()
+		add_dialog(dialog)
+		dialog.created.connect(func(id: int) -> void: Account.choose(id)))
+	_start.add_child(_lobby)
+	_start_actions.append(_lobby)
+	_build_label.text="v%s  /  Build %s" % [Net.VERSION,BuildInfo.build_id()]
+	_build_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_build_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_build_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_label.offset_right = -64
+	_build_label.offset_bottom = -32
+	_start.add_child(_build_label)
 	# Bottom left: the account.
 	account.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	account.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	account.offset_left = 22
-	account.offset_bottom = -22
-	account.offset_top = -22
+	account.offset_left = 64
+	account.offset_bottom = -32
+	account.offset_top = -32
 	account.login_requested.connect(func() -> void: show_login())
 	_start.add_child(account)
 	Account.changed.connect(_update_play)
@@ -94,10 +122,13 @@ func _ready() -> void:
 	_pause.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_pause)
 	var corner := _logo(LOGO, Vector2(150, 150))
-	corner.position = Vector2(18, 12)
+	corner.position = Vector2(50, 32)
 	_pause.add_child(corner)
 	var pause_box := _column(_pause)
-	pause_box.add_child(_button("Resume", close))
+	pause_box.add_child(UIStyle.heading("FIELD MENU", 36, UIStyle.TEXT))
+	var resume := _button("RESUME", close)
+	UIStyle.button_styles(resume, "primary")
+	pause_box.add_child(resume)
 	pause_box.add_child(_button("Unstuck", func() -> void: unstuck_pressed.emit()))
 	pause_box.add_child(_button("Options", show_options))
 	_leave = _button("Leave Server", func() -> void: leave_pressed.emit())
@@ -131,7 +162,8 @@ func add_dialog(dialog: Control) -> void:
 func _update_play() -> void:
 	for b in _play_buttons:
 		b.disabled = not Account.is_logged_in()
-		b.tooltip_text = "" if Account.is_logged_in() else "Log in first (bottom left)"
+		b.tooltip_text = "" if Account.is_logged_in() else "Sign in to play"
+	_queue_start_highlight()
 
 
 ## Lay out the final menu without showing a second logo or its actions yet.
@@ -251,14 +283,13 @@ func _show(page: Control, dim: float, blur: float) -> void:
 
 
 func _column(parent: Control) -> VBoxContainer:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(center)
 	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	box.offset_left = 64
+	box.offset_top = -135
+	box.offset_right = 404
 	box.add_theme_constant_override("separation", 12)
-	center.add_child(box)
+	parent.add_child(box)
 	return box
 
 
@@ -276,8 +307,11 @@ func _logo(texture: Texture2D, logo_size: Vector2) -> TextureRect:
 
 func _button(caption: String, action: Callable) -> Button:
 	var b := UIStyle.button(caption)
-	b.custom_minimum_size = Vector2(280, 52)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(340, 58)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", UIStyle.heading_font())
+	b.add_theme_font_size_override("font_size", 26)
 	b.pressed.connect(action)
 	return b
 
@@ -286,3 +320,23 @@ func _spacer(height: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, height)
 	return c
+
+func _queue_start_highlight() -> void:
+	_sync_start_highlight.call_deferred()
+
+func _sync_start_highlight() -> void:
+	if _start_nav.is_empty(): return
+	var active: Button=null
+	var hovered := false
+	for button in _start_nav:
+		if button.is_hovered() and not button.disabled: active=button; hovered=true; break
+	if not hovered:
+		for button in _start_nav:
+			if button.has_focus() and not button.disabled: active=button; break
+	for button in _start_nav:
+		var selected := button==active
+		if button.has_meta("title_selected") and bool(button.get_meta("title_selected"))==selected: continue
+		button.set_meta("title_selected",selected)
+		UIStyle.button_styles(button,"primary" if selected else "stone")
+		button.add_theme_font_override("font",UIStyle.heading_font())
+		button.add_theme_font_size_override("font_size",28)

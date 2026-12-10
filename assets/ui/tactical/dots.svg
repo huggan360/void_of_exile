@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff1cd"/><stop offset=".5" stop-color="#dfbd83"/><stop offset="1" stop-color="#a9814e"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#efffd5"/><stop offset=".45" stop-color="#c6f566"/><stop offset="1" stop-color="#548637"/>
+    </linearGradient>
+  </defs>
+  <path d="M49 8H79L104 24 120 49V79L104 104 79 120H49L24 104 8 79V49L24 24Z" fill="#292d25"/>
+  <path d="M49 8H79L104 24 120 49V79L104 104 79 120H49L24 104 8 79V49L24 24Z M51 20 33 33 20 51V77L33 95 51 108H77L95 95 108 77V51L95 33 77 20Z" fill="url(#metal)" fill-rule="evenodd"/>
+  <path d="M49 29H79L99 49V79L79 99H49L29 79V49Z" fill="url(#jade)"/>
+  <path d="M49 29H79L74 43H54L43 54 29 49Z" fill="#f2ffdc"/>
+  <path d="M29 49 43 54V74L54 85 49 99 29 79Z" fill="#a8d765"/>
+  <path d="M79 29 99 49V79L85 74V54L74 43Z" fill="#72a847"/>
+  <path d="M49 99 54 85H74L85 74 99 79 79 99Z" fill="#467732"/>
+  <path d="M54 43H74L85 54V74L74 85H54L43 74V54Z" fill="#c6f566"/>
+  <path d="m61 57 3-10 3 10 10 7-10 4-3 10-3-10-10-4Z" fill="#fff7e2"/>
+  <path d="M31 31 39 26 M97 97 89 102" stroke="#fff0c8" stroke-width="3" stroke-linecap="round"/>
+</svg>

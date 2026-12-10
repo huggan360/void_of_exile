@@ -60,9 +60,14 @@ func push(message: String, accent := UIStyle.ACCENT, lifetime := LIFETIME) -> vo
 	row.add_child(gem)
 	row.add_child(UIStyle.label(message, UIStyle.SIZE_NORMAL))
 	toast.add_child(row)
+	toast.set_meta("transient_notice",true)
 	add_child(toast)
-	while get_child_count() > MAX_TOASTS:
-		get_child(0).free()
+	# Actionable invitations and pinned notices survive bursts of ordinary messages.
+	var transient := get_children().filter(func(node: Node) -> bool: return node.has_meta("transient_notice"))
+	while transient.size() > MAX_TOASTS:
+		var oldest: Node=transient.pop_front()
+		remove_child(oldest)
+		oldest.queue_free()
 
 	toast.modulate.a = 0.0
 	var t := toast.create_tween()

@@ -81,13 +81,15 @@ func _process(_delta: float) -> void:
 
 func _add(id: String) -> void:
 	var button := Button.new()
+	button.set_meta("ui_keep_rectangular",true)
 	button.custom_minimum_size = Vector2.ONE*CELL_SIZE
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var rim := UIStyle.framed(0,3).frame.duplicate() as StyleBoxTexture
-	var hover := rim.duplicate() as StyleBoxTexture
-	hover.modulate_color = Color(1.6,1.6,1.6)
-	for state in ["normal","pressed","disabled"]: button.add_theme_stylebox_override(state,rim)
+	var rim := UIStyle.framed(0,3).duplicate() as StyleBoxFlat
+	rim.set_corner_radius_all(UIStyle.BUTTON_RADIUS)
+	var hover := rim.duplicate() as StyleBoxFlat
+	hover.bg_color = UIStyle.ACCENT
+	for state in ["normal","pressed","hover_pressed","disabled"]: button.add_theme_stylebox_override(state,rim)
 	button.add_theme_stylebox_override("hover",hover)
 	var art := TextureRect.new()
 	for node: Dictionary in LegacyDefs.data().nodes:

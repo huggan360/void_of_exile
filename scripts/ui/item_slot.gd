@@ -137,7 +137,9 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 func _draw() -> void:
 	var accepting := _hover and get_viewport().gui_is_dragging() \
 			and _can_drop_data(Vector2.ZERO, get_viewport().gui_get_drag_data())
-	draw_style_box(_frame_style(accepting), Rect2(Vector2.ZERO, size))
+	var style := _frame_style(accepting or _hover)
+	set_meta("ui_glass_style",style)
+	draw_style_box(style, Rect2(Vector2.ZERO, size))
 	if unusable():
 		draw_rect(Rect2(Vector2.ONE * 4, size - Vector2.ONE * 8), Color(0.95, 0.12, 0.1, 0.22))
 	elif item != null and item.is_story():  # story items read yellow, like the story chests
@@ -158,13 +160,12 @@ func _draw() -> void:
 			var glow := Color(UIStyle.grade_color(item).lerp(Color.WHITE, 0.15 + 0.1 * sin(t * 6.3)), shimmer)
 			draw_texture_rect(item.glow_mask(), Rect2(icon_pos - Vector2.ONE * ICON_SCALE, icon_size + Vector2.ONE * ICON_SCALE * 2), false, glow)
 	elif item == null:
-		# Dotted outline where an item would go.
-		var c := Color(UIStyle.TEXT_DIM, 0.35)
-		for i in range(0, int(icon_size.x), PixelArt.SCALE * 2):
-			draw_rect(Rect2(icon_pos + Vector2(i, 0), Vector2.ONE * PixelArt.SCALE), c)
-			draw_rect(Rect2(icon_pos + Vector2(i, icon_size.y - PixelArt.SCALE), Vector2.ONE * PixelArt.SCALE), c)
-			draw_rect(Rect2(icon_pos + Vector2(0, i), Vector2.ONE * PixelArt.SCALE), c)
-			draw_rect(Rect2(icon_pos + Vector2(icon_size.x - PixelArt.SCALE, i), Vector2.ONE * PixelArt.SCALE), c)
+		var c := Color(UIStyle.TEXT_DIM, .22)
+		var r := Rect2(icon_pos + Vector2.ONE * 5, icon_size - Vector2.ONE * 10)
+		for corner in [r.position, Vector2(r.end.x,r.position.y), r.end, Vector2(r.position.x,r.end.y)]:
+			var direction: Vector2 = (r.get_center()-corner).sign()
+			draw_line(corner,corner+Vector2(direction.x*6,0),c,1,true)
+			draw_line(corner,corner+Vector2(0,direction.y*6),c,1,true)
 
 	_labels.queue_redraw()
 
@@ -173,17 +174,17 @@ func _draw() -> void:
 func _draw_labels(canvas: Control) -> void:
 	if item != null and not artwork_hidden():
 		var badge := item.badge()
-		PixelArt.draw_tiny(canvas,size-Vector2(PixelArt.tiny_width(badge)+8,16),badge,UIStyle.grade_color(item))
+		canvas.draw_string(UIStyle.bold(),size-Vector2(UIStyle.bold().get_string_size(badge,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+7,7),badge,HORIZONTAL_ALIGNMENT_LEFT,-1,14,UIStyle.grade_color(item))
 		if item.stack_max>1 and item.count>1:
 			var count_text := str(item.count)
-			PixelArt.draw_tiny(canvas,Vector2(size.x-PixelArt.tiny_width(count_text)-8,8),count_text,UIStyle.TEXT)
+			canvas.draw_string(UIStyle.bold(),Vector2(size.x-UIStyle.bold().get_string_size(count_text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x-7,18),count_text,HORIZONTAL_ALIGNMENT_LEFT,-1,16,UIStyle.TEXT)
 	if key_hint != "":
 		var hint_size := 16
 		if UIStyle.font().get_string_size(key_hint,HORIZONTAL_ALIGNMENT_LEFT,-1,hint_size).x>size.x-16: hint_size = 11
 		canvas.draw_string(UIStyle.font(),Vector2(8,18),key_hint,HORIZONTAL_ALIGNMENT_LEFT,size.x-16,hint_size,UIStyle.TEXT_DIM)
 
 
-func _frame_style(highlighted: bool) -> StyleBoxTexture:
+func _frame_style(highlighted: bool) -> StyleBoxFlat:
 	return UIStyle.slot(highlighted)
 
 
@@ -199,6 +200,7 @@ func _ready() -> void:
 	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_labels)
 	UIStyle.add_shadow(self)
+	UIStyle.add_glass(self,_frame_style(false))
 
 
 class SlotLabels extends Control:

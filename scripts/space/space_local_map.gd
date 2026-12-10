@@ -5,7 +5,7 @@ extends Control
 ## only meaningful live markers and the player arrow are drawn every frame.
 const ContactsScript = preload("res://scripts/ui/minimap_contacts.gd")
 const MapArt = preload("res://scripts/space/space_map_geometry.gd")
-const MAP_EDGE := 1.0-8.0/88.0
+const MAP_EDGE := 1.0-UIStyle.MINIMAP_RIM_ART_PIXELS/88.0
 var contacts: Array[Dictionary] = []
 var extra_markers: Array[Dictionary] = []
 var diner := false
@@ -31,9 +31,7 @@ var _image := TextureRect.new()
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skin.shader = preload("res://shaders/space_local_map.gdshader")
-	_skin.set_shader_parameter("frame_tex",UIStyle._skin_texture("stone"))
-	_skin.set_shader_parameter("outline_color",Color("080808") if UIStyle.TEXTURE_SET=="black" else UIStyle.OUTLINE)
-	_skin.set_shader_parameter("brass_color",Color.WHITE if UIStyle.TEXTURE_SET=="black" else UIStyle.GOLD)
+	_skin.set_shader_parameter("frame_surface",UIStyle.SURFACE)
 	_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

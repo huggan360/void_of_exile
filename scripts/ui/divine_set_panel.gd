@@ -19,14 +19,7 @@ func _ready() -> void:
 	# the strip so the brush's feathered edges don't thin out the body.
 	var header := PanelContainer.new()
 	header.custom_minimum_size.y = 26
-	var stroke := StyleBoxTexture.new()
-	stroke.texture = STROKE
-	stroke.expand_margin_left = 6
-	stroke.expand_margin_right = 6
-	stroke.expand_margin_top = 6
-	stroke.expand_margin_bottom = 6
-	stroke.content_margin_left = 8
-	stroke.content_margin_right = 10
+	var stroke := UIStyle.flat(Color(UIStyle.DIVINE_COLOR,.12),Color(UIStyle.DIVINE_COLOR,.3),4,6)
 	header.add_theme_stylebox_override("panel", stroke)
 	header.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(header)

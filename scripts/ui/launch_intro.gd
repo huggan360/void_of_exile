@@ -23,12 +23,12 @@ func _ready() -> void:
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink := ShaderMaterial.new()
-	ink.shader = preload("res://shaders/startup_two_ink.gdshader")
+	ink.shader = preload("res://shaders/menu_atmosphere.gdshader")
 	_background.material = ink
-	_background.texture = preload("res://assets/branding/launch_background_black.png")
+	_background.texture = preload("res://assets/ui/tactical/mother_tree_title.png")
 	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_background)
 	_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_logo_group.modulate.a = 0.0
 	for is_shadow in [true, false]:
 		var logo := TextureRect.new()
-		logo.texture = preload("res://assets/branding/logo.png")
+		logo.texture = preload("res://assets/branding/void_lime_emblem.png")
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -66,17 +66,17 @@ func play(menu: Menus = null) -> void:
 	_resize()
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(_background, "modulate:a", 1.0, 1.2)
-	tween.tween_property(_logo_group, "modulate:a", 1.0, 1.0)
-	tween.tween_interval(0.35)
+	tween.tween_property(_background, "modulate:a", 1.0, 0.6)
+	tween.tween_property(_logo_group, "modulate:a", 1.0, 0.5)
+	tween.tween_interval(0.15)
 	await tween.finished
 	if is_instance_valid(menu):
 		var move := create_tween().set_parallel(true)
 		move.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		move.tween_method(func(weight: float) -> void:
 			_move_progress = weight
-			_place_logo(), 0.0, 1.0, 0.85)
-		move.tween_property(_logo_shadow, "modulate:a", 0.0, 0.85)
+			_place_logo(), 0.0, 1.0, 0.6)
+		move.tween_property(_logo_shadow, "modulate:a", 0.0, 0.6)
 		await move.finished
 		# Identical background and logo geometry: hand over without fading either.
 		hide()

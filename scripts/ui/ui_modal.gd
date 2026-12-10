@@ -1,6 +1,6 @@
 class_name UIModal
 extends Control
-## A dialog over everything: the screen dims and a gold-framed panel sits in
+## A dialog over everything: the screen dims and a glass panel sits in
 ## the middle. Put the content in `body`; close() fades it away.
 
 signal closed
@@ -11,9 +11,10 @@ var panel := PanelContainer.new()
 
 func _init(title := "", min_width := 560.0) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UIStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.06, 0.72)
+	dim.color = Color(0.025, 0.035, 0.033, 0.66)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -29,11 +30,11 @@ func _init(title := "", min_width := 560.0) -> void:
 
 
 func _ready() -> void:
-	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+	UIStyle.reveal(self)
 
 
 func close() -> void:
+	GameAudio.play("ui.close",Vector3.INF,{cooldown=.12})
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.12)
 	await tw.finished

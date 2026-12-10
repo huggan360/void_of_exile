@@ -62,15 +62,14 @@ static func _show_message(anchor_ref: WeakRef, text: String, kind: String, heigh
 	tween.tween_callback(bubble.queue_free)
 
 
+func _ready() -> void:
+	UIStyle.add_glass(self,UIStyle.flat(UIStyle.SURFACE,Color.TRANSPARENT,8,0))
+
 func _build(content: String, kind: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	match kind:
-		"tell": _background = Color("b8e6bc")
-		"party": _background = Color("d7c4f4")
-		"system": _background = UIStyle.GOLD
-		"shop": _background = Color("fff4dc")
-	_border = _background.darkened(0.72)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_background = UIStyle.SURFACE
+	_border = Color(UIStyle.ACCENT,.65) if kind in ["shop","system"] else Color(UIStyle.TEXT_DIM,.4)
 	var shown := content.strip_edges().replace("\n", " ").replace("\r", " ").replace("\t", " ")
 	if kind == "shop":
 		_build_rich(shown)
@@ -80,7 +79,7 @@ func _build(content: String, kind: String) -> void:
 	var label := Label.new()
 	label.text = shown
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIStyle.text(label, UIStyle.SIZE_NORMAL, UIStyle.OUTLINE)
+	UIStyle.text(label, UIStyle.SIZE_NORMAL, UIStyle.TEXT)
 	label.add_theme_constant_override("shadow_offset_x", 0)
 	label.add_theme_constant_override("shadow_offset_y", 0)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -119,7 +118,7 @@ func _build_rich(markup: String) -> void:
 	label.add_theme_font_override("bold_font", UIStyle.bold())
 	label.add_theme_font_size_override("normal_font_size", font_size)
 	label.add_theme_font_size_override("bold_font_size", font_size)
-	label.add_theme_color_override("default_color", UIStyle.OUTLINE)
+	label.add_theme_color_override("default_color", UIStyle.TEXT)
 	label.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.04))
 	label.text = markup
 	label.position = Vector2(12, 8)
@@ -154,18 +153,9 @@ func _follow() -> void:
 
 
 func _draw() -> void:
-	var center := size.x * 0.5
-	draw_colored_polygon(PackedVector2Array([Vector2(center - 9, size.y - 2), Vector2(center, size.y + 9), Vector2(center + 9, size.y - 2)]), _border)
-	draw_colored_polygon(_corners(Vector2.ZERO, size, 5), _border)
-	draw_colored_polygon(_corners(Vector2(2, 2), size - Vector2(4, 4), 3), _background)
-	draw_colored_polygon(PackedVector2Array([Vector2(center - 6, size.y - 3), Vector2(center, size.y + 6), Vector2(center + 6, size.y - 3)]), _background)
-
-
-func _corners(origin: Vector2, extent: Vector2, cut: float) -> PackedVector2Array:
-	return PackedVector2Array([origin + Vector2(cut, 0), origin + Vector2(extent.x - cut, 0),
-		origin + Vector2(extent.x, cut), origin + Vector2(extent.x, extent.y - cut),
-		origin + Vector2(extent.x - cut, extent.y), origin + Vector2(cut, extent.y),
-		origin + Vector2(0, extent.y - cut), origin + Vector2(0, cut)])
+	var center := size.x * .5
+	draw_style_box(UIStyle.flat(_background,_border,8,0),Rect2(Vector2.ZERO,size))
+	draw_colored_polygon(PackedVector2Array([Vector2(center-6,size.y-1),Vector2(center,size.y+6),Vector2(center+6,size.y-1)]),_background)
 
 
 func _exit_tree() -> void:

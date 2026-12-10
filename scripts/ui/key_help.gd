@@ -45,10 +45,10 @@ func _cap(text: String) -> Control:
 	var cap := PanelContainer.new()
 	if _cap_box==null:
 		_cap_box = StyleBoxFlat.new()
-		_cap_box.bg_color = Color(UIStyle.BG, 0.88)
+		_cap_box.bg_color = UIStyle.SURFACE
 		_cap_box.border_color = UIStyle.BEVEL_LIGHT
-		_cap_box.set_border_width_all(1)
-		_cap_box.border_width_bottom = 3
+		_cap_box.set_border_width_all(0)
+		_cap_box.border_width_bottom = 0
 		_cap_box.set_corner_radius_all(3)
 		_cap_box.content_margin_left = 7
 		_cap_box.content_margin_right = 7

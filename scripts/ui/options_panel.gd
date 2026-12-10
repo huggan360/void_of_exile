@@ -45,6 +45,16 @@ var _audio_status: Label
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	var background := ColorRect.new()
+	var fields := ShaderMaterial.new()
+	fields.shader=preload("res://shaders/menu_fields.gdshader")
+	background.material=fields
+	background.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var copy := BackBufferCopy.new()
+	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
@@ -333,6 +343,7 @@ func open_page() -> void:
 	_refresh_bindings()
 	_refresh_graphics()
 	show()
+	UIStyle.reveal(self)
 	_fit_panel()
 
 func _refresh_video() -> void:

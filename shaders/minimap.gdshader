@@ -14,7 +14,7 @@ uniform float view_radius = 40.0;  // blocks from the middle to the map's edge
 uniform float rotation = 0.0;
 uniform float art_pixels = 70.0;   // pixel grid across the whole minimap
 uniform vec3 unexplored : source_color = vec3(0.04, 0.045, 0.08);
-uniform float map_edge = 0.954545;  // two art pixels reserved for the frame
+uniform float map_edge = 0.971591;  // narrow glass rim
 // Past the map's edge: the open sea carries on (the Surface), else dark.
 uniform bool sea_outside = false;
 uniform vec3 sea_color : source_color = vec3(0.13, 0.3, 0.5);
@@ -23,14 +23,14 @@ uniform vec3 sea_color : source_color = vec3(0.13, 0.3, 0.5);
 void fragment() {
 	// Frame: snap to the minimap's own pixel grid, then work in -1..1.
 	vec2 cell = (floor(UV * art_pixels) + 0.5) / art_pixels;
-	vec2 p = cell * 2.0 - 1.0;
+	vec2 p = UV * 2.0 - 1.0;
 	vec2 p_smooth = UV * 2.0 - 1.0;
 	float r = length(p);
 	if (r > 1.0) {
 		discard;
 	}
 	vec3 color;
-	if (!minimap_rim(p, art_pixels, map_edge, color)) {
+	if (!minimap_rim(p, map_edge, SCREEN_UV, color)) {
 		float c = cos(rotation);
 		float s = sin(rotation);
 		vec2 q = p_smooth / map_edge;
@@ -47,5 +47,5 @@ void fragment() {
 			color = sea_color;
 		}
 	}
-	COLOR = vec4(color, 1.0);
+	COLOR = vec4(color, 1.0-smoothstep(1.0-fwidth(r),1.0,r));
 }

@@ -1,12 +1,12 @@
 class_name InkLoadingScreen
 extends Control
-## Pure 2D ink-on-black travel: six authored firing poses played at five FPS.
+## Authored game landscape, retained weapon loops and a measured bottom-edge loader.
 const WEAPONS := ["bow", "wand", "trident"]
 const FPS := 5.0
 var _where := Label.new()
 var _art := TextureRect.new()
-var _vine := LoadingVine.new()
-var _footsteps := LoadingFootsteps.new()
+var _bar := ProgressBar.new()
+var _percent := Label.new()
 var _progress := 0.0
 var _shown := 0.0
 var _elapsed := 0.0
@@ -20,40 +20,59 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UIStyle.theme()
-	var background := ColorRect.new()
-	background.color = Color("080808")
+	var background := TextureRect.new()
+	background.texture = preload("res://assets/ui/tactical/mother_tree_loading.png")
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	add_child(_footsteps)
-	_footsteps.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 640
-	box.add_theme_constant_override("separation", 10)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(box)
-	_art.custom_minimum_size = Vector2(480,300)
-	_art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var shade := ColorRect.new()
+	shade.color = Color("0b1112", .35)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	var info := VBoxContainer.new()
+	info.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	info.offset_left = 64
+	info.offset_top = -170
+	info.offset_right = 900
+	info.offset_bottom = -68
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(info)
+	info.add_child(UIStyle.label("TRAVELLING TO",16,UIStyle.ACCENT))
+	UIStyle.text(_where,48,UIStyle.TEXT)
+	_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_where.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(_where)
+	_art.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_art.offset_left = -290
+	_art.offset_top = -220
+	_art.offset_right = -48
+	_art.offset_bottom = -70
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/loading_stipple.gdshader")
 	_art.material = ink
-	box.add_child(_art)
-	UIStyle.text(_where,48,Color.WHITE)
-	_where.add_theme_font_override("font",UIStyle.bold())
-	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_where.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_where)
-	_vine.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_vine)
+	add_child(_art)
+	_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_bar.offset_top = -4
+	_bar.offset_bottom = 0
+	_bar.max_value = 1.0
+	_bar.show_percentage = false
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_theme_stylebox_override("background",UIStyle.flat(Color("17201b"),Color.TRANSPARENT,0,0))
+	_bar.add_theme_stylebox_override("fill",UIStyle.flat(UIStyle.ACCENT,Color.TRANSPARENT,0,0))
+	add_child(_bar)
+	_percent.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_percent.position = Vector2(64,-44)
+	_percent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIStyle.text(_percent,16,UIStyle.TEXT_DIM)
+	add_child(_percent)
 	_build_frames()
 	_select_variant(_rng.randi_range(0,2))
 	visibility_changed.connect(_visibility_changed)
@@ -93,9 +112,8 @@ func set_destination(place_name: String) -> void:
 	set_destination_name(place_name)
 	_progress = 0.0
 	_shown = 0.0
-	_vine.progress = 0.0
+	_bar.value = 0.0
 	_select_variant(_rng.randi_range(0,2))
-	_footsteps.reset_trails()
 
 func set_destination_name(place_name: String) -> void:
 	_where.text = place_name
@@ -110,5 +128,5 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	_show_frame(int(floor(_elapsed*FPS))%6)
 	_shown = move_toward(_shown,1.0,delta*2.0) if _progress==1.0 else lerpf(_shown,_progress,1.0-exp(-delta*7.0))
-	_vine.progress = _shown
-	_footsteps.advance(delta)
+	_bar.value = _shown
+	_percent.text = "LOADING  /  %02d%%" % int(_shown*100.0)

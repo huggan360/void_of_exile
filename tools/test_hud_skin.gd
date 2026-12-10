@@ -43,28 +43,26 @@ func _run() -> void:
 	buffs._process(0.0)
 	check(hp._label.text == "42/80" and mana._label.text == "18/100",
 		"Health and mana pills retain readable numeric values")
-	check(hp._value_pill.get_theme_stylebox("panel") is StyleBoxTexture
-		and mana._value_pill.get_theme_stylebox("panel") is StyleBoxTexture,
-		"Resource values use opaque blue-stone pills")
+	check(hp._value_pill.get_theme_stylebox("panel") is StyleBoxEmpty
+		and mana._value_pill.get_theme_stylebox("panel") is StyleBoxEmpty,
+		"Resource numbers stay free of a separate mismatched frame")
 	check(hp._label.get_theme_color("font_color") == UIStyle.TEXT
 		and mana._label.get_theme_color("font_color") == UIStyle.TEXT,
 		"Resource numbers keep a bright text contrast")
 	check(xp.level == 12 and xp._level_label.text == "12" and xp.size == xp.custom_minimum_size,
 		"XP ring keeps the level number legible and preserves its footprint")
-	check(backpack.get_theme_stylebox("panel").texture == UIStyle.ornament_panel().texture,
-		"Backpack uses the shared illustrated panel skin")
-	check(slot.custom_minimum_size == Vector2(20, 20) * PixelArt.SCALE
-		and slot._frame_style(false).texture == UIStyle.slot().texture
-		and slot._frame_style(false).texture != UIStyle.panel().texture,
-		"Item slots retain their size and use their dedicated texture")
-	check(UIStyle.panel().axis_stretch_horizontal == StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-		and UIStyle.panel().axis_stretch_vertical == StyleBoxTexture.AXIS_STRETCH_MODE_TILE,
-		"Expandable panel surfaces tile at a fixed detail size")
-	check(buffs._badges.has("speed:preview"), "Active buffs produce a badge")
-	var badge: Control = buffs._badges.get("speed:preview")
-	check(badge.get_node("Stone").get_theme_stylebox("panel").texture == UIStyle.panel().texture
-		and badge.get_node("TimerPill").get_theme_stylebox("panel").texture == UIStyle.panel_outlined(UIStyle.ACCENT).texture,
-		"Buff badges and timers use the shared stone skin")
+	check(backpack.get_theme_stylebox("panel") is UIFrameBox,
+		"Backpack uses the shared glass card")
+	check(slot.custom_minimum_size == Vector2.ONE * ItemSlot.SLOT_SIZE
+		and slot._frame_style(false) is StyleBoxFlat,
+		"Item slots retain their gameplay footprint")
+	check(slot._frame_style(true).bg_color != slot._frame_style(false).bg_color,
+		"Drop/hover state remains visibly distinguishable")
+	check(buffs._badges.has("speed"), "Active buffs produce a badge")
+	var badge: Control = buffs._badges.get("speed")
+	check(badge.get_node("Stone").get_theme_stylebox("panel") is StyleBoxFlat
+		and badge.get_node("TimerPill").get_theme_stylebox("panel") is StyleBoxFlat,
+		"Buff status and timer both retain their backplates")
 
 	var loading = transition._loading
 	loading.set_destination("The Ember Bastion")
@@ -72,12 +70,15 @@ func _run() -> void:
 	await get_tree().process_frame
 	check(transition.is_loading() and loading._where.text == "The Ember Bastion",
 		"Loading screen remains visible and names its destination")
-	check(loading.find_child("PixelLoader", true, false) != null,
-		"Loading animation retains the pixel tunnel loader")
-	check(loading.find_children("*", "ProgressBar", true, false).is_empty(),
-		"Ambient rune animation does not imply false loading progress")
-	check(loading.get_child(0) is ColorRect and loading.get_child(0).material is ShaderMaterial,
-		"Loading backdrop remains a full-screen dark shader layer")
+	loading.set_progress(.8)
+	loading.set_progress(.4)
+	check(is_equal_approx(loading._progress,.8), "Stale loader updates never move progress backwards")
+	loading.set_destination("The Surface")
+	check(is_zero_approx(loading._progress) and is_zero_approx(loading._bar.value), "Each trip resets measured progress")
+	check(loading._frames.size()==3 and loading._frames[0].size()==6,
+		"All three original six-pose weapon animations remain available")
+	check((loading._bar.get_theme_stylebox("fill") as StyleBoxFlat).corner_radius_top_left==0,
+		"Bottom screen loader has square corners")
 
 	print("HUD SKIN: %d checks, %d failures" % [checks, failures])
 	transition.queue_free()

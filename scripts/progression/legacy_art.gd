@@ -24,7 +24,7 @@ const SYMBOLS := {
 }
 static var _cache: Dictionary = {}
 
-static func symbol(id: String, tint := UIStyle.GOLD) -> Texture2D:
+static func symbol(id: String, tint := UIStyle.LEGACY) -> Texture2D:
 	var key := id + tint.to_html()
 	if not _cache.has(key):
 		_cache[key] = ImageTexture.create_from_image(PixelArt.image_from_rows(PackedStringArray(SYMBOLS.get(id, SYMBOLS.crystal)), {k = Color("100f19"), g = tint.darkened(.4), y = tint, w = tint.lightened(.55)}))
@@ -72,3 +72,6 @@ static func blessed_badge() -> Texture2D:
 			image.set_pixel(x,y, Color("b99a61").lerp(Color("4f735b"), float(posmod(x*3+y*17,13))/24.0))
 	_cache.blessed_badge = ImageTexture.create_from_image(image)
 	return _cache.blessed_badge
+
+static func points_icon() -> Texture2D:
+	return preload("res://assets/ui/tactical/legacy_points.svg")

@@ -1,68 +1,61 @@
 class_name DotsCounter
 extends HBoxContainer
-## The account's Dots at the top right of the HUD: a green dot and the
+## The account's Dots at the top right of the HUD: a faceted token and the
 ## amount. Whenever Dots come in, green dots burst out from where they came
 ## from (the forge's mouth, or the player), swoop up into the counter and
 ## each one lands with a pop that ticks the number up.
 
-const ICON := 32.0
+const ICON := 34.0
 const MIN_FLYERS := 7
 const MAX_FLYERS := 30
-const ICON_ROWS := [
-	"..GGGG..",
-	".GMMMMG.",
-	"GMMMMMMG",
-	"GMMWWMMG",
-	"GMMWWMMG",
-	"GMMMMMMG",
-	".GMMMMG.",
-	"..GGGG..",
-]
+const ICON_PATH := "res://assets/ui/tactical/dots.svg"
+static var _icon_texture: Texture2D
 
 ## Where the next gain's dots start, in screen pixels (the forge sets it
 ## just before dismantling). INF = from the middle of the screen.
 var next_origin := Vector2.INF
 var _icon := TextureRect.new()
-var _label := UIStyle.label("0", 30, Color.WHITE)
+var _label := UIStyle.heading("0", 28, UIStyle.DOTS)
 var _shown := 0
 var _target := 0
 var _pending := 0  # dots still in the air
 var _flash := 0.0
-static var _icon_texture: ImageTexture
 
 
-## The dot icon itself (pixel art), shared by every price in the game.
-static func icon_texture() -> ImageTexture:
-	if _icon_texture == null:
-		_icon_texture = ImageTexture.create_from_image(PixelArt.image_from_rows(PackedStringArray(ICON_ROWS), {
-			"G": Dots.COLOR_DARK,
-			"M": Dots.COLOR,
-			"W": Color(0.9, 1.0, 0.82),
-		}))
+## Scalable green gemstone token, shared by the HUD, every price and gain flights.
+static func icon_texture() -> Texture2D:
+	if _icon_texture: return _icon_texture
+	if ResourceLoader.exists(ICON_PATH,"Texture2D"):
+		_icon_texture=load(ICON_PATH) as Texture2D
+	else:
+		# Direct source launches can precede the editor's asset import. Render
+		# the same SVG in memory instead of breaking every HUD/shop dependency.
+		var image := Image.new()
+		if image.load_svg_from_string(FileAccess.get_file_as_string(ICON_PATH),2.0)==OK:
+			image.generate_mipmaps()
+			_icon_texture=ImageTexture.create_from_image(image)
 	return _icon_texture
 
 
-## An amount of Dots as the number and the dot icon (never the word): white,
+## An amount of Dots with the token before the number (never the word): white,
 ## or green when it is a sale price. Set it again with set_amount().
 static func amount(value: int, font_size := 18, sale := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("separation", 7)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := UIStyle.label("", font_size, Color.WHITE)
+	var label := UIStyle.heading("", font_size, UIStyle.TEXT)
 	label.name = "Amount"
-	label.add_theme_font_override("font", UIStyle.bold())
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06))
-	label.add_theme_constant_override("outline_size", 4)
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(label)
 	var icon := TextureRect.new()
 	icon.texture = icon_texture()
-	icon.custom_minimum_size = Vector2.ONE*roundf(font_size*0.9)
+	icon.custom_minimum_size = Vector2.ONE*roundf(font_size*ICON/28.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_SCALE
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)
+	row.add_child(label)
 	set_amount(row, value, sale)
 	return row
 
@@ -70,32 +63,28 @@ static func amount(value: int, font_size := 18, sale := false) -> HBoxContainer:
 static func set_amount(row: HBoxContainer, value: int, sale := false) -> void:
 	var label := row.get_node("Amount") as Label
 	label.text = Dots.format(value)
-	label.add_theme_color_override("font_color", UIStyle.GOOD if sale else Color.WHITE)
+	label.add_theme_color_override("font_color", UIStyle.GOOD if sale else UIStyle.TEXT)
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 7)
+	custom_minimum_size.y=38
 	tooltip_text = "Dots: dismantle items at the forge, finish campaigns for the first time"
 	alignment = BoxContainer.ALIGNMENT_END
 	_icon.texture = icon_texture()
 	_icon.custom_minimum_size = Vector2(ICON, ICON)
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.stretch_mode = TextureRect.STRETCH_SCALE
-	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_icon.pivot_offset = Vector2(ICON, ICON) / 2.0
 	_icon.mouse_filter = Control.MOUSE_FILTER_PASS
-	_label.add_theme_font_override("font", UIStyle.bold())
-	_label.add_theme_font_size_override("font_size", 30)
-	_label.add_theme_color_override("font_color", Color.WHITE)
-	_label.add_theme_color_override("font_outline_color", Color(0.02, 0.1, 0.04))
-	_label.add_theme_constant_override("outline_size", 6)
 	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label.pivot_offset = Vector2(0, 18)
-	add_child(_label)
 	add_child(_icon)
+	add_child(_label)
 	Account.dots_changed.connect(_on_dots)
 	Account.changed.connect(func() -> void:
 		if _pending == 0:
@@ -107,6 +96,11 @@ func _set_now(total: int) -> void:
 	_target = total
 	_shown = total
 	_label.text = Dots.format(total)
+	_balance_tint()
+
+func _balance_tint() -> void:
+	_label.add_theme_color_override("font_color",UIStyle.DOTS if _shown>0 else UIStyle.TEXT_DIM)
+	_icon.modulate=Color.WHITE if _shown>0 else Color(.6,.6,.6)
 
 
 func _on_dots(total: int, gained: int, _source: String) -> void:
@@ -139,7 +133,7 @@ func fly(from: Vector2, gained: int) -> void:
 		dot.texture = _icon.texture
 		dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dot.stretch_mode = TextureRect.STRETCH_SCALE
-		dot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		dot.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var flyer_size := float(randi_range(2, 3) * 8)
 		dot.size = Vector2.ONE * flyer_size
 		add_child(dot)
@@ -176,6 +170,7 @@ func _land(value: int) -> void:
 		_pending = 0
 		_shown = _target
 	_label.text = Dots.format(_shown)
+	_balance_tint()
 	_icon.scale = Vector2.ONE * 1.55
 	_label.scale = Vector2.ONE * 1.18
 	_flash = 0.8
@@ -209,10 +204,9 @@ func _burst(at: Vector2, strength: float) -> void:
 
 
 func _float_text(at: Vector2, text: String) -> void:
-	var label := UIStyle.label(text, 30, Dots.COLOR)
-	label.add_theme_font_override("font", UIStyle.bold())
+	var label := UIStyle.heading(text, 28, UIStyle.DOTS)
 	label.add_theme_color_override("font_outline_color", Color(0.02, 0.1, 0.04))
-	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_constant_override("outline_size", 1)
 	label.top_level = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)

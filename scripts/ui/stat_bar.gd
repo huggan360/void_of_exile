@@ -1,10 +1,6 @@
 class_name StatBar
 extends Control
-## A resource bar (health, magic...) in pixel art, with no box around it: a
-## pixel icon, then a row of little gem-like sections. Filled sections have a
-## bright top edge and shaded bottom; empty ones are dark sockets. A shine
-## sweeps across now and then, lost sections flash white, and the value sits
-## in a small recessed box at the end.
+## Smooth segmented resource rail with a delayed damage trail and crisp values.
 
 const PX := PixelArt.SCALE
 const SECTION_W := 6  # art pixels per section (inside the outline)
@@ -27,7 +23,8 @@ var _shine := -1.0
 var _shine_timer := 0.0
 var _label := Label.new()
 var _value_pill := PanelContainer.new()
-var _rail: StyleBox
+var _track := ColorRect.new()
+var _material := ShaderMaterial.new()
 var _caption := Label.new()
 
 
@@ -51,6 +48,12 @@ func _resize() -> void:
 
 
 func _ready() -> void:
+	_material.shader=preload("res://shaders/resource_bar.gdshader")
+	_track.material=_material
+	_track.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(_track)
+	resized.connect(_layout_track)
+	_layout_track()
 	_value_pill.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	_value_pill.offset_top = -(section_h + 2 + RAIL_PAD * 2) * PX * 0.5
 	_value_pill.offset_bottom = (section_h + 2 + RAIL_PAD * 2) * PX * 0.5
@@ -62,6 +65,8 @@ func _ready() -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UIStyle.text(_label, UIStyle.SIZE_SMALL, UIStyle.TEXT)
+	_label.add_theme_constant_override("outline_size",1)
+	_label.add_theme_color_override("font_outline_color",Color(0,0,0,.65))
 	_label.add_theme_font_override("font", UIStyle.bold())
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_value_pill.add_child(_label)
@@ -81,20 +86,19 @@ func restyle(p_color: Color, p_light: Color, caption: String) -> void:
 	if p_color == color and p_light == light: return
 	color = p_color
 	light = p_light
-	_rail = null
 	_value_pill.add_theme_stylebox_override("panel", _pill_style())
 	queue_redraw()
 
 
 func _pill_style() -> StyleBox:
-	return UIStyle.framed(2, 4)
+	return StyleBoxEmpty.new()
 
-
-## The stone rail with a frame thin enough for the short bar.
-func _rail_style() -> StyleBox:
-	if _rail == null: _rail = UIStyle.framed(0, PX)  # the rail shows one art pixel round the sockets
-	return _rail
-
+func _layout_track() -> void:
+	var icon_width := 0.0 if icon_rows.is_empty() else float((icon_rows[0].length()+2)*PX)
+	var h := float(section_h*PX)
+	_track.position=Vector2(icon_width,(size.y-h)*.5)
+	_track.size=Vector2(float((sections*(SECTION_W+GAP)-GAP)*PX),h)
+	_material.set_shader_parameter("bar_size",_track.size)
 
 func set_values(p_value: float, p_max: float) -> void:
 	value = clampf(p_value, 0.0, p_max)
@@ -113,43 +117,15 @@ func _process(delta: float) -> void:
 		_shine += delta * 30.0  # sections per second
 		if _shine > sections + 3:
 			_shine = -1.0
+	_material.set_shader_parameter("progress",_shown/maxf(1,max_value))
+	_material.set_shader_parameter("trail",_ghost/maxf(1,max_value))
+	_material.set_shader_parameter("fill_color",color)
+	_material.set_shader_parameter("highlight_color",light)
+	_material.set_shader_parameter("shine",_shine/float(sections) if _shine>=0 else -1.0)
 	queue_redraw()
 
 
-func _px(x: float, y: float, w: float, h: float, c: Color) -> void:
-	draw_rect(Rect2(Vector2(x, y) * PX, Vector2(w, h) * PX), c)
-
-
 func _draw() -> void:
-	var x0 := 0
-	var y0 := 1
-	if not icon_rows.is_empty():
-		var iy := (size.y / PX - icon_rows.size()) * 0.5
-		PixelArt.draw_rows(self, Vector2(0, floor(iy) * PX), icon_rows, icon_palette)
-		x0 = icon_rows[0].length() + 2
-		y0 = int(floor((size.y / PX - section_h) * 0.5))
-	# A quiet blue-stone rail keeps the small segments legible over any scene.
-	var pad := 1 + RAIL_PAD
-	draw_style_box(_rail_style(), Rect2(Vector2(x0 - pad, y0 - pad) * PX,
-		Vector2(sections * (SECTION_W + GAP) - GAP + pad * 2, section_h + pad * 2) * PX))
-	var per := max_value / sections if sections > 0 else 1.0
-	for i in sections:
-		var x := x0 + i * (SECTION_W + GAP)
-		var fill := clampf((_shown - i * per) / per, 0.0, 1.0)
-		var ghost := clampf((_ghost - i * per) / per, 0.0, 1.0)
-		# Outline, then the empty socket.
-		_px(x - 1, y0 - 1, SECTION_W + 2, section_h + 2, Color(0.02, 0.02, 0.05, 0.9))
-		_px(x, y0, SECTION_W, section_h, Color(0.035, 0.055, 0.085, 1.0))
-		_px(x, y0 + section_h - 1, SECTION_W, 1, Color(0.13, 0.18, 0.25, 1.0))
-		if ghost > fill:
-			_px(x, y0, ceilf(SECTION_W * ghost), section_h, Color(1, 1, 1, 0.55))
-		if fill <= 0.0:
-			continue
-		var w := ceilf(SECTION_W * fill)
-		var c := color
-		if _shine >= 0.0 and absf(_shine - i) < 1.5:
-			c = color.lerp(Color.WHITE, 0.35)  # the shine passing over
-		_px(x, y0, w, section_h, c)
-		_px(x, y0, w, 1, light)  # bright top edge
-		_px(x, y0 + 1, mini(int(w), 2), 1, light.lerp(Color.WHITE, 0.5))  # glint
-		_px(x, y0 + section_h - 1, w, 1, color.darkened(0.35))  # shaded bottom
+	if icon_rows.is_empty(): return
+	var y := floorf((size.y/PX-float(icon_rows.size()))*.5)*PX
+	PixelArt.draw_rows(self,Vector2(0,y),icon_rows,icon_palette)

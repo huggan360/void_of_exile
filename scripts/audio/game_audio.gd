@@ -106,8 +106,8 @@ func _warm_audio() -> void:
 func _customize_events() -> void:
 	events["combat.enemy_death"] = {paths=["res://assets/audio/sfx/enemiy_die_sound_1.wav"],gain_db=-3.0,pitch_variance=.025}
 	events["combat.small_enemy_death"] = {paths=["res://assets/audio/sfx/smalle_enemy_die.wav"],gain_db=-3.0,pitch_variance=.025}
-	for ui_event in ["ui.click","ui.hover"]:
-		if events.has(ui_event): events[ui_event].pitch_variance = .015
+	for cue in ["click", "hover", "open", "close"]:
+		events["ui."+cue] = {paths=["res://assets/audio/sfx/tactical/"+cue+".wav"],gain_db=-13.0 if cue=="hover" else -9.0,pitch_variance=.015,positional=false,loop=false}
 	# Similar filenames describe different surfaces, not random alternatives.
 	for entry in [["arrow_impact","arrow_projectile_hit_wall_or_object.wav"],["trident_impact","trident_projectile_hit_wall_or_object.wav"],["wand_impact","wand_projectile_hit_wall_or_object.wav"],["shield_hit","hit_shield.wav"],["boss_dragon_hurt","boss_dragon_hurt_sound.wav"],["forge","forge.wav"],["forge_dismantle","forge_dismantle.wav"]]:
 		events[entry[0]] = {paths=["res://assets/audio/sfx/"+entry[1]],gain_db=-8.0,pitch_variance=.035}
@@ -257,8 +257,10 @@ func _node_added(node: Node) -> void:
 	if node is BaseButton:
 		var button := node as BaseButton
 		button.pressed.connect(func() -> void: play("ui_click",Vector3.INF,{cooldown=.04}))
+		button.focus_entered.connect(func() -> void:
+			if button.is_visible_in_tree() and not button.disabled: play("ui_hover",Vector3.INF,{cooldown=.075}))
 		button.mouse_entered.connect(func() -> void:
-			if button.is_visible_in_tree() and not button.disabled: play("ui_hover",Vector3.INF,{volume_db=-10,cooldown=.09}))
+			if button.is_visible_in_tree() and not button.disabled: play("ui_hover",Vector3.INF,{cooldown=.075}))
 	elif node is VoxelFire or node is Portal or node is DungeonPortal:
 		_attach_fire.call_deferred(node)
 
