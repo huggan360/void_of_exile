@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // One sheet of flame (FireFX): a teardrop body licking upwards in tongues,
 // driven by domain-warped rising noise, swaying as it climbs. The sheet turns
 // to the camera around `axis` (straight up for a fire, backwards along the
@@ -27,7 +27,8 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 to_cam = normalize(INV_VIEW_MATRIX[3].xyz - origin);
 	vec3 up = normalize(axis);
-	if (up.y > 0.95) up = normalize(mix(up, INV_VIEW_MATRIX[1].xyz, lean));
+	// Upright flames lean a little to a high camera; ones blown sideways (GearMotion) ease out of it.
+	up = normalize(mix(up, INV_VIEW_MATRIX[1].xyz, lean * smoothstep(0.85, 0.98, up.y)));
 	vec3 right = cross(up, to_cam);
 	right = length(right) < 0.001 ? INV_VIEW_MATRIX[0].xyz : normalize(right);
 	vec3 front = cross(right, up);
@@ -64,4 +65,8 @@ void fragment() {
 	view.xyz /= view.w;
 	float soft = clamp((VERTEX.z - view.z) / soft_depth, 0.0, 1.0);
 	ALBEDO = col * alpha * intensity * soft;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

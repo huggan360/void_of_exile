@@ -1,6 +1,11 @@
 extends CanvasLayer
-## Reveal the branding, then move the same logo into the prepared start menu.
+## Reveal the branding, prepare every shader and effect (PipelineWarmup) with
+## a loading bar under the logo, then move the same logo into the prepared
+## start menu once the bar has gone.
 signal finished
+
+## Main's PipelineWarmup; null skips the loading step.
+var warmup: Node
 
 var _root := Control.new()
 var _background := TextureRect.new()
@@ -70,6 +75,7 @@ func play(menu: Menus = null) -> void:
 	tween.tween_property(_logo_group, "modulate:a", 1.0, 0.5)
 	tween.tween_interval(0.15)
 	await tween.finished
+	await _load_shaders()
 	if is_instance_valid(menu):
 		var move := create_tween().set_parallel(true)
 		move.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -83,6 +89,66 @@ func play(menu: Menus = null) -> void:
 		await menu.reveal_startup()
 	finished.emit()
 	queue_free()
+
+
+## The loading bar at the bottom while the shaders compile; gone before the logo moves.
+func _load_shaders() -> void:
+	if not is_instance_valid(warmup) or warmup.get("_done") or DisplayServer.get_name() == "headless": return
+	var box := VBoxContainer.new()
+	box.anchor_left = 0.3
+	box.anchor_right = 0.7
+	box.anchor_top = 0.86
+	box.anchor_bottom = 0.86
+	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	box.add_theme_constant_override("separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.modulate.a = 0.0
+	_root.add_child(box)
+	var title := Label.new()
+	title.text = "Loading"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UIStyle.TEXT)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	title.add_theme_font_size_override("font_size", 22)
+	box.add_child(title)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 8
+	bar.max_value = 1.0
+	bar.step = 0.0
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(UIStyle.BG, 0.75)
+	back.border_color = UIStyle.OUTLINE
+	back.set_border_width_all(1)
+	back.set_corner_radius_all(4)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = UIStyle.ACCENT
+	fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bar)
+	var count := Label.new()
+	count.text = "Shaders"
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
+	count.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	count.add_theme_font_size_override("font_size", UIStyle.SIZE_SMALL)
+	box.add_child(count)
+	var shown := func(done: int, total: int) -> void:
+		count.text = "Shaders %d of %d" % [done, total]
+		bar.value = float(done) / maxf(1.0, float(total))
+	warmup.connect("progressed", shown)
+	create_tween().tween_property(box, "modulate:a", 1.0, 0.25)
+	await warmup.prepare(func(_p: float) -> void: pass)
+	warmup.disconnect("progressed", shown)
+	title.text = "Ready"
+	bar.value = 1.0
+	var out := create_tween()
+	out.tween_interval(0.2)
+	out.tween_property(box, "modulate:a", 0.0, 0.3)
+	await out.finished
+	box.queue_free()
 
 
 func _resize() -> void:

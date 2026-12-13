@@ -182,7 +182,7 @@
       "tier": 3,
       "cost": 2,
       "name": "Battle Focus",
-      "description": "Activate to gain 15% fire rate for 5 seconds. Cooldown: 75 seconds.",
+      "description": "Activate to gain 15% fire rate for 10 seconds. Cooldown: 25 seconds.",
       "icon": "sword",
       "modifiers": [],
       "ability": "battle_focus"
@@ -463,7 +463,7 @@
       "tier": 3,
       "cost": 2,
       "name": "Purification",
-      "description": "Activate to remove one removable harmful status effect. Does not remove boss mechanics or blessing costs. Cooldown: 100 seconds.",
+      "description": "Activate to remove one removable harmful status effect. Does not remove boss mechanics or blessing costs. Cooldown: 20 seconds.",
       "icon": "shield",
       "modifiers": [],
       "ability": "purification"
@@ -748,7 +748,7 @@
       "tier": 3,
       "cost": 2,
       "name": "Phantom Trail",
-      "description": "Activate for 20% movement speed for up to 6 seconds outside combat. Attacking or taking damage ends it. Cooldown: 45 seconds.",
+      "description": "Activate for 20% movement speed for up to 12 seconds outside combat. Attacking or taking damage ends it. Cooldown: 20 seconds.",
       "icon": "boot",
       "modifiers": [],
       "ability": "phantom_trail"
@@ -1307,7 +1307,7 @@
       "tier": 3,
       "cost": 2,
       "name": "Void Step",
-      "description": "Unlock a separate forward dash on Shift. Travel up to 2.5 metres using collision checks. No invulnerability. Cooldown: 12 seconds.",
+      "description": "Unlock a separate forward dash on Shift. Travel up to 6 metres using collision checks. Costs 100 MP with no cooldown. No invulnerability.",
       "icon": "flame",
       "modifiers": [],
       "ability": "dash"
@@ -1419,7 +1419,7 @@
       "tier": 5,
       "cost": 3,
       "name": "Void Ascendant",
-      "description": "Your Void Step travels up to 4 metres and its cooldown becomes 10 seconds. Also gain 8% mana regeneration. Requires the Void Step choice at Tier III.",
+      "description": "Your Void Step travels up to 9 metres for 100 MP with no cooldown. Also gain 8% mana regeneration. Requires the Void Step choice at Tier III.",
       "icon": "crystal",
       "modifiers": [
         {
@@ -1870,8 +1870,8 @@
     "battle_focus": {
       "name": "Battle Focus",
       "icon": "sword",
-      "cooldown": 75,
-      "duration": 5,
+      "cooldown": 25,
+      "duration": 10,
       "modifiers": [
         {
           "stat": "fire_rate",
@@ -1883,15 +1883,15 @@
     "purification": {
       "name": "Purification",
       "icon": "leaf",
-      "cooldown": 100,
+      "cooldown": 20,
       "duration": 0,
       "modifiers": []
     },
     "phantom_trail": {
       "name": "Phantom Trail",
       "icon": "boot",
-      "cooldown": 45,
-      "duration": 6,
+      "cooldown": 20,
+      "duration": 12,
       "modifiers": [
         {
           "stat": "move_speed",
@@ -1903,8 +1903,11 @@
     "dash": {
       "name": "Void Step",
       "icon": "crystal",
-      "cooldown": 12,
-      "duration": 0.16,
+      "cooldown": 0,
+      "duration": 0.24,
+      "mana_cost": 100,
+      "distance": 6.0,
+      "ascended_distance": 9.0,
       "modifiers": []
     }
   },

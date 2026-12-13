@@ -135,6 +135,23 @@ func _ready() -> void:
 	check(legacy.pending_talk.step == legacy.step, "Pending handover follows migrated step")
 	campaigns._migrate_run(legacy)
 	check(legacy.step == Campaigns.step_index("lily_thief", "necklace"), "Migration is idempotent")
+	for index in 8:
+		var old_ids := ["gate", "aurelian", "castle", "knights", "champions", "king", "heart", "deliver"]
+		var saved := {id = "hollow_castle", revision = 1, step = index, pending_talk = {step = index}, status = "paused"}
+		campaigns._migrate_run(saved)
+		var expected := "rootstep" if old_ids[index] == "aurelian" else str(old_ids[index])
+		check(saved.step == Campaigns.step_index(saved.id, expected), "Summit ascent preserves old " + str(old_ids[index]) + " progress")
+		check(saved.pending_talk.step == saved.step, "Summit migration updates pending conversation " + str(old_ids[index]))
+		campaigns._migrate_run(saved)
+		check(saved.step == Campaigns.step_index(saved.id, expected), "Summit migration is idempotent for " + str(old_ids[index]))
+	var finished := {id = "hollow_castle", revision = 1, step = 8, status = "done", stars_best = 5}
+	campaigns._migrate_run(finished)
+	check(finished.status == "done" and finished.stars_best == 5, "Summit migration preserves completed tales and stars")
+	var old_world := {opened_gates = [[0, 0]], cleared_packs = ["old_fort"], fog = [12]}
+	var fitted := CampaignServer.fit_world_progress(old_world)
+	check(not fitted.has("opened_gates") and not fitted.has("cleared_packs") and not fitted.has("fog"), "Old campaign world coordinates cannot bypass the rebuilt gates or fog")
+	check(fitted.legacy_campaign_layout == old_world and fitted.layout_version == WorldServer.LAYOUT_VERSION, "Old campaign world progress is archived without changing the source")
+	check(CampaignServer.fit_world_progress(fitted) == fitted, "Campaign world layout migration is idempotent")
 	GameServer.remove_player(a)
 	GameServer.remove_player(b)
 	for component in [server.api, server.social, server.dungeons, server.campaigns, server.economy]: component.free()

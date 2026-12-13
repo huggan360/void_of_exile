@@ -32,6 +32,10 @@ var stats: PlayerStats
 var player: Player
 var toasts := ToastFeed.new()
 var minimap := Minimap.new()
+## The 3D world map in the U menu's Map tab (M) where there is a 2D map; space keeps its star chart.
+var world_map := WorldMap3D.new()
+## A player's card, from a name clicked in the chat.
+var player_card: PlayerCard
 ## The keys for what you are doing now, right above the minimap (KeyHelp).
 var key_help := KeyHelp.new()
 var _map_backdrop := ColorRect.new()
@@ -343,6 +347,11 @@ func _ready() -> void:
 	dossier.stats = stats
 	dossier.player = player
 	root.add_child(dossier)
+	world_map.hud = self
+	world_map.minimap = minimap
+	world_map.player = player
+	world_map.travelled.connect(dossier.close)
+	minimap.world_map = world_map
 	Legacy.ensure_sandbox(stats)
 	_tooltip.stats = stats
 	_tooltip.z_index = 60
@@ -432,6 +441,10 @@ func set_world(world: GameWorld, fog_of_war: FogOfWar) -> void:
 		_place_minimap()
 	minimap.setup(world)
 	_world = world
+	# The world map gets ready in the background shortly after arriving.
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+		if world_map.get_parent() == null: dossier._map_host.add_child(world_map)
+		if is_instance_valid(world) and _world == world: world_map.prepare(world))
 	refresh_markers()
 
 
@@ -455,6 +468,12 @@ func add_social(social: SocialClient, body_of: Callable) -> void:
 	# Over the chat log, sitting right on its buttons (see _process).
 	_ui_root.add_child(social_panel)
 	chat.panel_requested.connect(social_panel.show_tab)
+	player_card = PlayerCard.new()
+	player_card.social = social
+	player_card.chat = chat
+	player_card.tooltip = _tooltip
+	_ui_root.add_child(player_card)
+	chat.name_clicked.connect(player_card.show_for)
 	party_invites=PartyInviteFeed.new()
 	party_invites.social=social
 	toasts.add_child(party_invites)
@@ -509,6 +528,12 @@ func add_centered(panel: Control) -> void:
 	center.add_child(panel)
 	panel.tree_exited.connect(center.queue_free)
 	_ui_root.add_child(center)
+
+
+## A full-screen menu over the HUD (the Chronicler's book).
+func add_fullscreen(panel: Control) -> void:
+	_ui_root.add_child(panel)
+	_ui_root.move_child(_tooltip, -1)
 
 
 ## Where you are (kept for debugging; the top of the screen shows the account bar).
@@ -660,7 +685,9 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("map"):
 			dossier.show_tab(2)
 			get_viewport().set_input_as_handled()
-		elif dossier.tab==2 and minimap.visible and minimap.handle_zoom(event):
+		elif dossier.tab==2 and world_map.handle_key(event):
+			get_viewport().set_input_as_handled()
+		elif dossier.tab==2 and not dossier.map_takes_wheel() and minimap.visible and minimap.handle_zoom(event):
 			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(blessing_panel) and blessing_panel.visible:

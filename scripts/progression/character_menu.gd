@@ -18,6 +18,9 @@ var _map_page := VBoxContainer.new()
 var _map_note := UIStyle.label("", 18, UIStyle.TEXT_DIM)
 var _map_saved_visible := false
 var _map_embedded := false
+var _map_3d := false  # the tab shows WorldMap3D, not the round minimap
+var _star_chart: SpaceMap  # in space: the tab holds the star chart
+var _chart_parent: Node
 var _inventory: InventoryPanel
 var _stats: StatsPanel
 var _character_flow := HFlowContainer.new()
@@ -172,7 +175,7 @@ func _make_map() -> Control:
 	chart.pressed.connect(func() -> void:
 		close()
 		if player.spatial_controller is SpaceTraversal: (player.spatial_controller as SpaceTraversal).toggle_map())
-	chart.visible = player.spatial_controller is SpaceTraversal
+	chart.visible = false  # the star chart now fills the tab in space
 	_map_page.add_child(chart)
 	return _map_page
 
@@ -208,6 +211,27 @@ func show_tab(index: int) -> void:
 
 func _embed_map() -> void:
 	if _map_embedded: return
+	# The 3D world map fills the tab where there is a 2D map; in space the
+	# star chart does; the round minimap stays for the rest.
+	if hud.world_map.can_open():
+		if hud.world_map.get_parent() != _map_host: _map_host.add_child(hud.world_map)
+		_map_3d = true
+		_map_embedded = true
+		_map_saved_visible = hud.minimap.visible
+		hud.minimap.visible = false  # under the menu, still painting
+		_map_note.text = WorldMap3D.HINT
+		hud.world_map.open()
+		return
+	if player.spatial_controller is SpaceTraversal and is_instance_valid((player.spatial_controller as SpaceTraversal).map):
+		_star_chart = (player.spatial_controller as SpaceTraversal).map
+		_chart_parent = _star_chart.get_parent()
+		_star_chart.reparent(_map_host, false)
+		_star_chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_star_chart.embedded = true
+		_star_chart.show()
+		_map_embedded = true
+		_map_note.text = "Drag: turn the chart   -   Wheel: zoom"
+		return
 	_map_saved_visible = hud.minimap.visible
 	_map_embedded = true
 	hud.minimap.reparent(_map_host, false)
@@ -218,13 +242,25 @@ func _embed_map() -> void:
 func _unembed_map() -> void:
 	if not _map_embedded: return
 	_map_embedded = false
+	if is_instance_valid(_star_chart):
+		_star_chart.hide()
+		_star_chart.embedded = false
+		if is_instance_valid(_chart_parent): _star_chart.reparent(_chart_parent, false)
+		_star_chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_star_chart = null
+		return
+	if _map_3d:
+		_map_3d = false
+		hud.world_map.close()
+		hud.minimap.visible = _map_saved_visible
+		return
 	hud.minimap.reparent(hud._ui_root, false)
 	hud.minimap.set_expanded(false)
 	hud.minimap.visible = _map_saved_visible
 	hud._place_minimap()
 
 func fit_map() -> void:
-	if not _map_embedded or not _map_saved_visible: return
+	if not _map_embedded or not _map_saved_visible or _map_3d or is_instance_valid(_star_chart): return
 	var diameter := maxf(264.0, minf(_map_host.size.x - 24, _map_host.size.y - 16))
 	hud.minimap.set_expanded(true, floorf(diameter / PixelArt.SCALE))
 	var span := hud.minimap.custom_minimum_size
@@ -235,6 +271,10 @@ func fit_map() -> void:
 	hud.minimap.offset_bottom = span.y*.5
 	hud._map_backdrop.hide()
 	hud._map_hint.hide()
+
+## The tab's map handles its own mouse wheel (the 3D world map, the star chart).
+func map_takes_wheel() -> bool:
+	return _map_3d or is_instance_valid(_star_chart)
 
 func _fit_layout() -> void:
 	if _inventory == null or not _inventory.is_node_ready(): return

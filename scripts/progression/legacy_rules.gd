@@ -30,9 +30,8 @@ static func apply(state: Dictionary, operation: String, body: Dictionary, now: f
 		"activate", "dash":
 			activated = "dash" if operation == "dash" else str(s.active)
 			if activated == "" or not selected.any(func(id: Variant) -> bool: return LegacyDefs.node(str(id)).get("ability", "") == activated): return {error = "Unlock an ability first."}
-			if float(s.cooldowns.get(activated, 0.0)) > now: return {error = "This ability is still cooling down."}
+			if activated != "dash" and float(s.cooldowns.get(activated, 0.0)) > now: return {error = "This ability is still cooling down."}
 			var cooldown := float(LegacyDefs.data().abilities[activated].cooldown)
-			if activated == "dash" and selected.has("void_void_ascendant"): cooldown = 10.0
 			s.cooldowns[activated] = now + cooldown
 	s.revision = int(s.revision) + 1
 	return {legacy = s, activated = activated}

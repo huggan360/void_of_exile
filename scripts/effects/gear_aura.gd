@@ -3,7 +3,9 @@ extends Node3D
 ## Voxel particles drifting around the character, built from the equipped
 ## gear: better gear means more, brighter particles in the items' colors, so
 ## high tiers and Divine items look powerful. Some Divine cloaks add their own
-## trail (burning footprints, gold sparkle, rainbow madness).
+## trail (burning footprints, gold sparkle, rainbow madness): it follows how the
+## wearer moves, kicked up from the feet with some of their momentum while
+## running and settling to a few sparks standing still.
 
 var _orbit := GPUParticles3D.new()
 var _trail := GPUParticles3D.new()
@@ -13,6 +15,8 @@ var _crown := Node3D.new()
 var _showoff_light := OmniLight3D.new()
 var _showoff := false
 var _time := 0.0
+var _last := Vector3.INF
+var _velocity := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -33,13 +37,19 @@ func _ready() -> void:
 	_orbit.position.y = 0.9
 	_orbit.local_coords = true  # circles the character as they move
 
-	_trail_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	_trail_mat.emission_sphere_radius = 0.3
+	_trail_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	_trail_mat.emission_ring_axis = Vector3.UP
+	_trail_mat.emission_ring_radius = 0.35
+	_trail_mat.emission_ring_inner_radius = 0.1
+	_trail_mat.emission_ring_height = 0.1
 	_trail_mat.direction = Vector3.UP
-	_trail_mat.spread = 25.0
+	_trail_mat.spread = 35.0
 	_trail_mat.initial_velocity_min = 0.4
 	_trail_mat.initial_velocity_max = 1.2
 	_trail_mat.gravity = Vector3(0, 0.5, 0)
+	_trail_mat.inherit_velocity_ratio = 0.45  # kicked along by the stride, then left behind
+	_trail_mat.damping_min = 1.5
+	_trail_mat.damping_max = 3.0
 	_trail_mat.scale_curve = _shrink_curve()
 	_setup(_trail, _trail_mat, 1.0, 0.09)
 	_trail.position.y = 0.1
@@ -123,6 +133,17 @@ func refresh(stats: PlayerStats) -> void:
 
 
 func _process(delta: float) -> void:
+	if _trail.emitting and delta > 0.0:
+		var here := global_position
+		if _last.is_finite():
+			var moved := (here - _last) / delta
+			if moved.length() > 40.0: moved = Vector3.ZERO
+			moved.y = 0.0
+			_velocity = _velocity.lerp(moved, 1.0 - exp(-delta * 8.0))
+		_last = here
+		var run := clampf(_velocity.length() / 6.0, 0.0, 1.0)
+		_trail.amount_ratio = lerpf(0.15, 1.0, run)
+		_trail_mat.gravity = Vector3(0, 0.5 + run * 0.6, 0) - _velocity * 0.15
 	if not _showoff: return
 	_time += delta
 	_crown.rotation.y += delta * 0.8

@@ -77,6 +77,8 @@ extends Resource
 @export var indoor := false
 ## A clear night sky with stars and the moon drawn at the light (shaders/night_sky.gdshader).
 @export var night_sky := false
+## Underground areas keep the Surface sky visible through their entrances.
+@export var retain_day_sky := false
 ## Outdoors, how strongly this biome's own sky, light and fog override plain
 ## daylight (0 = the gentle default mix, 1 = its whole look: the Deep Dark).
 @export_range(0.0, 1.0) var mood := 0.0

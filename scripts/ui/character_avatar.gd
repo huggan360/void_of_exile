@@ -22,6 +22,11 @@ func _init(p_class_id := "archer", size_px := 56, live := false) -> void:
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live = live
+	# The picture is premultiplied: gear glows (GearFX) add light without alpha, so
+	# they shine over whatever is behind the portrait instead of on a dark square.
+	var composite := CanvasItemMaterial.new()
+	composite.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	material = composite
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
 	_viewport.size = Vector2i(size_px, size_px) * 2

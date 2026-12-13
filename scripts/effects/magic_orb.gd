@@ -27,6 +27,9 @@ var color_a := Color(0.4, 0.7, 1.0)
 var color_b := Color(0.85, 0.95, 1.0)
 var element := Element.ARCANE
 var size := 0.3
+## Held on gear (a wand's tip): no flight streaks or projectile pack, which
+## would drag behind the wearer as a stiff comet (GearMotion moves it instead).
+var held := false
 var _tail_mat: ShaderMaterial
 var _tail: MeshInstance3D
 var _flight: Node3D  # turned so its +Y points back along the flight
@@ -78,14 +81,15 @@ static func for_item(item: Item, p_size := 0.3, lit := false) -> Node3D:
 	return make(a, b, el, p_size, lit)
 
 
-static func make(a: Color, b: Color, p_element: int, p_size := 0.3, lit := false) -> MagicOrb:
+static func make(a: Color, b: Color, p_element: int, p_size := 0.3, lit := false, p_held := false) -> MagicOrb:
 	var orb := MagicOrb.new()
+	orb.held = p_held
 	orb.color_a = a
 	orb.color_b = b.lerp(Color.WHITE, 0.2)
 	orb.element = p_element
 	orb.size = p_size
 	if not shows(): return orb
-	if PACK_SHOTS.has(p_element) and orb._build_pack(): return orb
+	if not p_held and PACK_SHOTS.has(p_element) and orb._build_pack(): return orb
 	orb._build(lit)
 	return orb
 
@@ -124,16 +128,17 @@ func _build(lit: bool) -> void:
 	add_child(ball)
 	_billboard(size * 4.2, color_a, 1.2)  # the soft halo
 	_flare = _billboard(size * 3.2, color_b, 3.5)  # the star
-	# Laid along the flight: flame bodies, the tail and the spiral streaks.
-	_flight = Node3D.new()
-	_flight.visible = false
-	add_child(_flight)
-	var bright := color_b.lerp(Color.WHITE, 0.35)
-	var deep := Color(color_a.r * 0.3, color_a.g * 0.3, color_a.b * 0.35)
-	_stretched(FLAME, size * 0.75, size * 5.5, size * 1.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value})
-	_stretched(FLAME, size * 0.5, size * 7.0, size * 2.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value + 3.0, twist = -1.0})
-	_stretched(TRAIL, size * 0.55, size * 11.0, size * 4.2, {primary_color = bright, secondary_color = color_a, seed = seed_value})
-	_stretched(SPIRAL, size * 1.2, size * 8.0, size * 2.8, {primary_color = color_b})
+	# Laid along the flight: flame bodies, the tail and the spiral streaks (shots only).
+	if not held:
+		_flight = Node3D.new()
+		_flight.visible = false
+		add_child(_flight)
+		var bright := color_b.lerp(Color.WHITE, 0.35)
+		var deep := Color(color_a.r * 0.3, color_a.g * 0.3, color_a.b * 0.35)
+		_stretched(FLAME, size * 0.75, size * 5.5, size * 1.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value})
+		_stretched(FLAME, size * 0.5, size * 7.0, size * 2.6, {primary_color = bright, secondary_color = color_a, tertiary_color = deep, seed = seed_value + 3.0, twist = -1.0})
+		_stretched(TRAIL, size * 0.55, size * 11.0, size * 4.2, {primary_color = bright, secondary_color = color_a, seed = seed_value})
+		_stretched(SPIRAL, size * 1.2, size * 8.0, size * 2.8, {primary_color = color_b})
 	var trail := _sparkles(24, 0.55, size)
 	trail.local_coords = false
 	trail.emitting = true

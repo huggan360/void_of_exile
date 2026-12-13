@@ -6,6 +6,10 @@ extends PanelContainer
 var expanded_notes := false
 var stats: PlayerStats
 var _rows := VBoxContainer.new()
+## Changed while hidden: rebuilt when shown. Every XP dot changes the stats,
+## and a rebuild costs 6-8 ms (tools/probe/xp_pickup_probe), which dropped the
+## frame rate while collecting dots with the panel closed.
+var _stale := false
 
 
 func _init(p_stats: PlayerStats) -> void:
@@ -26,10 +30,15 @@ func _ready() -> void:
 	_rows.add_theme_constant_override("separation", 6)
 	box.add_child(_rows)
 	stats.changed.connect(refresh)
+	visibility_changed.connect(func() -> void: if _stale and is_visible_in_tree(): refresh())
 	refresh()
 
 
 func refresh() -> void:
+	if not is_visible_in_tree():
+		_stale = true
+		return
+	_stale = false
 	for child in _rows.get_children():
 		child.queue_free()
 	_add_row("Level", TextMarkup.color(str(stats.level), UIStyle.XP), "MAX" if stats.level >= PlayerStats.MAX_LEVEL else "%d / %d XP" % [stats.xp, stats.xp_to_next()], UIStyle.XP)

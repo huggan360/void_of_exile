@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled;
 // Binbun Retro Digital (CC0), quieter scanlines and a stepped pixel palette.
 
 group_uniforms Color;
@@ -87,6 +87,9 @@ void fragment() {
 	color = mix(tertiary_color, color, radius);
 	
 	
-	ALBEDO = floor(color * 8.0) / 8.0 * min(emission, 1.6);
-	ALPHA = value;
+	ALBEDO = floor(color * 8.0) / 8.0 * min(emission, 1.6) * value;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

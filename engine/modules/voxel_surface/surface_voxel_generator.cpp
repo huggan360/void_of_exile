@@ -404,19 +404,12 @@ void SurfaceVoxelGenerator::fill_column(VoxelBuffer &buf, Vector3i origin, int l
 	fill_overlays(buf, origin, lx, lz, fx, fz);
 }
 
-SurfaceVoxelGenerator::Result SurfaceVoxelGenerator::generate_block(VoxelQueryData input) {
-	Result result;
-	if (!_configured || input.lod != 0) {
-		return result;
-	}
-	VoxelBuffer &out = input.voxel_buffer;
-	const Vector3i origin = input.origin_in_voxels;
-	const Vector3i size = out.get_size();
+int SurfaceVoxelGenerator::block_kind(Vector3i origin, Vector3i size, bool &featured, int &deep) const {
 	const int64_t mx0 = int64_t(origin.x) >> 2;
 	const int64_t mz0 = int64_t(origin.z) >> 2;
 	const int64_t mx1 = (int64_t(origin.x) + size.x - 1) >> 2;
 	const int64_t mz1 = (int64_t(origin.z) + size.z - 1) >> 2;
-	bool featured = false;
+	featured = false;
 	for (int64_t cz = mz0 >> FEATURE_CELL_SHIFT; cz <= (mz1 >> FEATURE_CELL_SHIFT) && !featured; ++cz) {
 		for (int64_t cx = mx0 >> FEATURE_CELL_SHIFT; cx <= (mx1 >> FEATURE_CELL_SHIFT); ++cx) {
 			if (_features.has(Vector2i(int(cx), int(cz)))) {
@@ -430,11 +423,50 @@ SurfaceVoxelGenerator::Result SurfaceVoxelGenerator::generate_block(VoxelQueryDa
 		span = Vector2i(0, _max_height_voxels);
 	}
 	if (origin.y >= span.y + (featured ? 100 : 0)) {
-		return result; // all air
+		return 1; // all air
 	}
 	const int deep_entry = _deep[cell_biome(mx0 + 2, mz0 + 2) & 255];
-	const int deep = deep_entry < 0 ? _b_strata_grey : deep_entry;
+	deep = deep_entry < 0 ? _b_strata_grey : deep_entry;
 	if (!featured && origin.y + size.y <= span.x) {
+		return 2;
+	}
+	return 0;
+}
+
+bool SurfaceVoxelGenerator::get_uniform_block_hint(
+		Vector3i origin_in_voxels, Vector3i size, int lod, uint64_t &out_value) const {
+	if (!_configured || lod != 0) {
+		return false;
+	}
+	bool featured = false;
+	int deep = 0;
+	switch (block_kind(origin_in_voxels, size, featured, deep)) {
+		case 1:
+			out_value = 0;
+			return true;
+		case 2:
+			out_value = uint64_t(deep);
+			return true;
+		default:
+			return false;
+	}
+}
+
+SurfaceVoxelGenerator::Result SurfaceVoxelGenerator::generate_block(VoxelQueryData input) {
+	Result result;
+	if (!_configured || input.lod != 0) {
+		return result;
+	}
+	VoxelBuffer &out = input.voxel_buffer;
+	const Vector3i origin = input.origin_in_voxels;
+	const Vector3i size = out.get_size();
+	bool featured = false;
+	int deep = 0;
+	const int kind = block_kind(origin, size, featured, deep);
+	if (kind == 1) {
+		return result; // all air
+	}
+	if (kind == 2) {
 		out.fill(deep, VoxelBuffer::CHANNEL_TYPE);
 		return result;
 	}

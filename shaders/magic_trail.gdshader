@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The tail streaming behind a magic shot (MagicOrb), on a long sphere laid
 // along the flight (its top behind): racing noise eaten away towards the end,
 // with a crisp stylised edge. After Binbun's Elemental Magic FX (CC0).
@@ -18,4 +18,8 @@ void fragment() {
 	value = smoothstep(0.0, 0.5, max(value, 0.0));
 	float cut = smoothstep(0.05, 0.25, value);
 	ALBEDO = mix(secondary_color, primary_color, value) * emission * cut * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

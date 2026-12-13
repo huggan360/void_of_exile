@@ -74,8 +74,9 @@ vec4 planet(int i, vec3 d, vec3 light_dir, vec3 sky, float day, inout vec3 glow)
 	float angle = acos(clamp(cosd, -1.0, 1.0));
 	vec3 across = normalize(d - p * cosd + vec3(1e-6));
 	float lit_side = 0.35 + 0.65 * smoothstep(-0.4, 0.7, dot(across, light_dir));
-	// Hazy air round it, glowing on the lit side.
-	glow += mix(planet_light[i], planet_accent[i], 0.2) * exp(-max(angle - r, 0.0) / (r * 0.35)) * 0.32 * lit_side * smoothstep(r * 0.9, r * 1.02, angle);
+	// A thin atmospheric limb, not a luminous bubble. Daylight scatters
+	// through our own atmosphere; planets become distinct after sunset.
+	glow += mix(planet_light[i], sky, day * 0.8) * exp(-max(angle - r, 0.0) / (r * 0.035)) * mix(0.13, 0.018, day) * lit_side * smoothstep(r * 0.995, r * 1.015, angle);
 	float rr = r * r;
 	float disc = cosd * cosd - (1.0 - rr);
 	vec4 res = vec4(0.0);
@@ -127,12 +128,16 @@ vec4 planet(int i, vec3 d, vec3 light_dir, vec3 sky, float day, inout vec3 glow)
 		col = mix(col, planet_light[i], smoothstep(0.5, 1.0, v));
 		col = mix(col, planet_accent[i], clamp(accent, 0.0, 1.0));
 		col = mix(col, vec3(0.96, 0.97, 1.0), clouds * 0.85);
-		col *= 0.1 + 0.95 * lit;
-		col += planet_accent[i] * lights * (1.0 - lit * 0.7) * 1.4;
+		col *= 0.04 + 0.86 * max(dot(n, light_dir), 0.0);
+		col += planet_accent[i] * lights * (1.0 - lit) * 0.8 * (1.0 - day);
 		// Air at the limb: soft and bright on the lit side.
-		col += planet_light[i] * limb * (0.15 + 0.85 * lit) * 0.8;
+		col += planet_light[i] * limb * (0.02 + 0.22 * lit);
 		// Seen through our own air: hazier by day.
-		col = mix(col, sky, mix(0.1, 0.34, day));
+		float transmission = mix(0.9, 0.16, day) * mix(0.65, 1.0, smoothstep(0.12, 0.6, p.y));
+		// The unlit hemisphere dissolves into daytime sky rather than drawing
+		// a dark, opaque disc. At night the phase and surface regain contrast.
+		transmission *= mix(1.0, lit, day * 0.96);
+		col = mix(sky, col, transmission);
 		res = vec4(col, smoothstep(0.0, rr * 0.12, disc));
 	}
 	if (ring != 0.0) {
@@ -148,9 +153,9 @@ vec4 planet(int i, vec3 d, vec3 light_dir, vec3 sky, float day, inout vec3 glow)
 				float band = smoothstep(1.3, 1.55, far) * (1.0 - smoothstep(2.0, 2.4, far));
 				band *= 0.75 + 0.25 * sin(far * 9.0);
 				vec3 rc = mix(planet_light[i], planet_accent[i], 0.4) * (0.45 + 0.55 * abs(dot(rn, light_dir)));
-				rc = mix(rc, sky, mix(0.12, 0.42, day));
-				float ra = band * 0.6;
-				res.rgb = mix(res.rgb, rc, ra * (1.0 - res.a) + ra * res.a);
+				rc = mix(rc, sky, mix(0.18, 0.91, day));
+				float ra = band * mix(0.55, 0.25, day);
+				res.rgb = res.a > 0.0 ? mix(res.rgb, rc, ra) : rc;
 				res.a = max(res.a, ra);
 			}
 		}
@@ -216,9 +221,9 @@ void sky() {
 		for (int i = 0; i < PLANETS; i++) {
 			if (i >= planet_count) break;
 			vec4 pl = planet(i, d, light_dir, sky_col, day, glow);
-			if (pl.a > 0.0) col = mix(col, pl.rgb, pl.a * above * mix(1.0, 0.8, day));
+			if (pl.a > 0.0) col = mix(col, pl.rgb, pl.a * above * mix(1.0, 0.65, day));
 		}
-		col += glow * above * mix(1.0, 0.45, day);
+		col += glow * above * mix(1.0, 0.15, day);
 	}
 
 	if (LIGHT0_ENABLED) {

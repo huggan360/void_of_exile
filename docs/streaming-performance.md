@@ -13,8 +13,12 @@ Clients retain the existing extra chunk of hysteresis to prevent border
 thrashing. Servers rebuild their desired set only when occupied chunk centers
 change and prioritize chunks nearest to any player.
 
-The voxel engine's main thread budget is 3 ms (the installed engine default
-was 8 ms). VoxelViewer continues to bound terrain residency by view distance.
+The voxel engine's main thread budget is 4 ms. Completed worker results use
+at most half of it; mesh and collision installation uses the remaining time.
+Previously the result stage could use twice the configured budget and then
+mesh installation another full budget (12 ms at a 4 ms setting). The clock
+is now checked after every result rather than every eight results.
+VoxelViewer continues to bound terrain residency by view distance.
 Navigation caches have fixed limits: 16,384 columns and 128 obstacle-box
 chunks. Column eviction uses a circular insertion-order queue. Box geometry
 and its spatial index are evicted together. Immutable shared prefab meshes
@@ -46,3 +50,150 @@ Check that terrain keeps ahead of the player, memory stabilizes after leaving
 an area, remote players stop during sustained packet loss, and large
 teleports do not slide through intervening geometry. The two existing quest
 scenes currently report resource/RID cleanup warnings on headless exit.
+
+Surface frame pacing (2026-12-10)
+--------------------------------
+The Surface generator already runs in native C++. A GPU walking trace showed
+VoxelEngineUpdater taking 11-13 ms on long frames, while GPU work averaged
+about 7.5 ms. Pausing voxel streaming reduced the long frames substantially.
+The shared engine budget fixes that result/installation overrun without
+changing terrain generation or the collision priority added on December 9.
+
+Near trees now gather sites and trunk collision in 8 m areas, then upload one
+species at a time. Species still share one set of draw batches per whole
+chunk: splitting work does not multiply the mesh draw calls. FarForest fills
+instance buffers on workers even for a newly encountered species and uploads
+species under a cooperative 1 ms budget, instead of uploading a whole tile.
+Forest batch visibility is swept 64 batches per frame instead of checking
+every batch on the same half-second frame.
+
+First arrival renders the 115 project spatial shaders on representative mesh
+and MultiMesh instances in an offscreen viewport behind the loading screen.
+The material resources remain alive for the session; subsequent arrivals only
+wait for arriving pipelines to settle. Headless servers skip warmup. This
+covers common spatial shader variants, not every possible particle, mesh
+format, graphics setting or third-party effect variant. Shader resources
+alone do not warm draw pipelines: see Godot's pipeline compilation guide:
+https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html
+
+The shoulder camera reach increases from 4.6 m to 5.5 m. Tavern volumetric
+haze drops from 0.0012 to 0.0002; the separate sunlight haze is reduced by
+roughly 73-75% at each quality level. Outdoor atmospheric fog is reduced by 60%
+and horizon ranges retain more colour. Rootwell lighting now has an explicit
+retain_day_sky flag: cave lighting stays dark while the outdoor sky continues
+using the Surface palette and clock, instead of switching to a night sky.
+
+Additional checks:
+
+    /home/hugo/Godot/godot.sh --headless --path . tools/test_tree_streaming.tscn
+    /home/hugo/Godot/godot.sh --path . tools/test_render_arrival.tscn
+    /home/hugo/Godot/godot.sh --headless --path . tools/probe/surface_movement.tscn -- --assert
+    /home/hugo/Godot/godot.sh --headless --path . tools/probe/collision_lag_probe.tscn -- --speeds=24,30 --seconds=10
+
+The tree check compares exact sites and draw batch counts. Arrival checks
+cover cave entry at noon, the clock advancing underground, local cave light,
+Tavern haze and warmup completion. The movement probe passed its slope,
+stair, headroom and wall checks. With the shared budget split equally,
+collision remained under the feet in every sampled tick at both 24 m/s and
+30 m/s; minimum solid lead was 4 m and 0 m respectively. These are short
+stress routes, not a guarantee for every biome or machine. Existing isolated
+probe teardown can report resource/RID cleanup warnings.
+
+Measured GPU route on this machine (RTX 5060, High, 1600 x 900): before,
+12 frames exceeded 25 ms in the eight-second walking sample (p99 26.0 ms,
+worst 34.3 ms). After the shared budget and forest changes, one exceeded
+25 ms (p99 18.3 ms, worst 28.6 ms). That remaining frame had NPC/player
+physics work and no pending voxel tasks. These runs are indicative rather
+than controlled benchmarks: the shared day/night clock and background work
+can vary. Logs are retained under /home/hugo/tmp/void-smooth-before and
+/home/hugo/tmp/void-smooth-verify-gpu.log.
+
+Town walkers (2026-12-10)
+-------------------------
+Visible TownNPC bodies now move every physics tick and interpolate their
+visuals at the display rate. The former three-tick distance batching and
+one-frame pause at each path point are removed. Acceleration, arrival braking
+and walk cycles follow actual displacement; standing shopkeepers skip ground
+rays and sliding once settled. Threat scans are staggered and share spatial
+buckets instead of scanning every creature for each person.
+
+TownNavigation includes native natural-tree sites and generated Tavern market
+footprints. Authored stations resolve to nearby open cells connected to the
+plaza when new obstacles cover them. Paths simplify only across segments with
+body clearance. Residents choose shorter local errands, prefer street goals,
+pause between trips, steer round nearby people and replan around temporary
+obstructions rather than repeatedly running into the same prop. Only terrain
+can be stepped up, with landing/headroom checks; counters cannot be climbed.
+Story actor authority and conversation facing remain separate.
+
+`tools/test_town_npc_motion.tscn` checks a real obstacle detour, uninterrupted
+walking beyond the previous distance threshold, dialogue facing and spatial
+threat lookup. `tools/test_town_npc_placement.tscn` checks the current 135
+residents (752 placement/reachability/collision checks), using each settlement's
+planned steward count, including hamlets without a steward.
+
+Streaming pass (2026-12-11)
+---------------------------
+Ideas taken from Minecraft's performance mods (Sodium: never build or draw
+what has nothing in it; Lithium: skip work whose result is known; Paper: keep
+the server's main thread free of chunk work) and from voxel engines generally:
+
+- Terrain collision shapes are built on the meshing workers, Jolt's BVH
+  included (engine/patches/voxel_threaded_collision.patch,
+  godot_jolt_threaded_shape_build.patch). The main thread only attaches them.
+  Servers gain the most: they build collision round every moving player.
+- All-air and all-rock blocks skip the task queues, and all-one-value mesh
+  blocks skip meshing (voxel_uniform_blocks.patch).
+- The castle's terrain is C++ (CastleVoxelGenerator).
+- Far forest impostor materials (atlas decode, mipmaps, texture upload) are
+  made on the tile's worker; a new species stalled a frame by up to ~75 ms.
+- The minimap's contact discovery does its biome and fog lookups twice a
+  second for nearby creatures only, not for every loaded creature every frame.
+- The first falling leaves (a particle process shader) are drawn during the
+  arrival warmup.
+
+Probes (headless, debug build):
+
+    godot --headless --path . res://tools/probe/collision_lag_probe.tscn -- --speeds=18,24,30 --seconds=10
+    godot --headless --path . res://tools/probe/castle_stream_probe.tscn -- --speed=16 [--gd]
+    godot --headless --path . res://tools/probe/stream_hitch_probe.tscn -- --seconds=25
+    godot --headless --path . res://tools/probe/realm_open_probe.tscn
+
+Before -> after: collision ahead at 18 m/s 0.5 m -> 40 m, at 30 m/s ground
+missing 71% -> 0% of ticks (generation queue ~34k -> 0); castle first area
+4.5 s -> 0.9 s; walking p99 107 ms -> 27 ms, worst 214 -> 43 ms, frames with
+3+ physics steps 154 -> 0 (the "before" ran beside an engine build).
+Opening a second Surface realm still holds the server's main thread ~0.65 s
+(debug); the first one is built at server start.
+
+Depth of field and haze (same day): depth of field was off in every
+free-look view (over the shoulder, first person, shoulder zones), so most play
+had none; those views now focus on what the crosshair is on (far blur only)
+and the overhead blur is stronger (0.028 -> 0.06). The sun haze is back near
+its old strength (0.002-0.0035 -> 0.0055-0.009 per quality), shafts 0.45 ->
+0.55, biome volumetric fog keeps 40% instead of 20% (plain fog stays at 20%),
+the Tavern's haze 0.0002 -> 0.0008.
+
+Effect warmup (2026-12-11)
+--------------------------
+PipelineWarmup (scripts/effects/pipeline_warmup.gd) now compiles, in a hidden
+32 x 32 viewport with a shadowed sun and lamp: every spatial and particle shader
+in the project (not only res://shaders: the Binbun packs, props, creatures),
+the falling leaves, and every combat effect via EffectWarmup
+(scripts/effects/effect_warmup.gd): fire in all palettes, fireballs,
+explosions, space warps, hazards, ripples, every spell's cast/hit/ring/shield,
+healing, summoning, the beam, orbs, every weapon's projectile, every distinct
+enemy and boss bullet (themed bosses, thrown bombs), special gear auras,
+status auras, level-up, damage numbers and the Binbun scenes the game uses.
+Materials are kept for the session (generated shaders die with their last
+material). About 1,270 pipeline compilations move out of play.
+
+It costs ~49 s on a cold cache and ~13 s warm (RTX 5060, with vsync; it now
+turns vsync off between its frames). It runs at launch: the logo fades in,
+a loading bar under it counts "Shaders N of total", the bar fades out and
+only then does the logo move into the menu (scripts/ui/launch_intro.gd).
+Effect sounds stay silent meanwhile (GameAudio.effects_muted). Paths that
+skip the menu warm on arrival instead (user://shader_warmup.cfg decides
+whether an arrival waits for a run already under way).
+Checks: tools/test_effect_warmup.tscn (headless: code paths; with a display:
+the real warmup, timed).

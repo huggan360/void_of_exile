@@ -36,6 +36,7 @@ static func atlas_image(kind: String) -> Image:
 
 ## A kind's impostor material (null when it has no captures). `atlas`: its
 ## image already decoded on a worker (atlas_image), else it is read here.
+## Worker-safe once load_index() has run (FarForest makes them on workers).
 static func material(kind: String, atlas: Image = null) -> ShaderMaterial:
 	_lock.lock()
 	var known: ShaderMaterial = _materials.get(kind)
@@ -54,7 +55,9 @@ static func material(kind: String, atlas: Image = null) -> ShaderMaterial:
 		frames.append(Vector4(float(frame[0]), float(frame[1]), float(frame[2]), float(frame[3])))
 	material.set_shader_parameter("frames", frames)
 	_lock.lock()
-	_materials[kind] = material
+	# Two workers may make the same kind at once: the first one kept wins.
+	if _materials.has(kind): material = _materials[kind]
+	else: _materials[kind] = material
 	_lock.unlock()
 	return material
 

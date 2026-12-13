@@ -62,7 +62,10 @@ Stages (CastleEncounter.stage): WOODS, BRIDGE, ENTRANCE, KNIGHTS, CHAMPIONS, KEY
   narrows), Last Coronation (40-0%). Every arrow-bank volley shows its lane across the floor 1.2 s before firing.
 - **Morgrave's death** always opens the Reliquary portal (120 s). In the campaign the Reliquary (Ysolde) and the
   Hollow Heart (Veyl) are an optional side quest; Morgrave and his heart finish the tale.
-- The campaign enters through Aurelian's crowned gate (DungeonPortal style crown_gate). Realm close shows
+- The campaign climbs the Mother Mount through Rootstep, Highbough, Lumenrise and Petalfall, then enters
+  through Aurelian's crowned gate beside the Mother's Sanctum on the Mother Tree's summit apron
+  (DungeonPortal style crown_gate). The return gate brings the party back to that summit for the heart
+  handover. See [campaign Surface routes](campaign_surface.md). Realm close shows
   "THE SURFACE IS CLOSED".
 Checks: tools/boss_watch/check_castle.tscn (the run), tools/castle_review/check_castle_map.gd (grid connectivity),
 tools/castle_review/castle_review.tscn (stills), watcher tools/boss_watch/watch_king.sh.

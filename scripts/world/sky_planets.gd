@@ -19,9 +19,9 @@ const SHOWN := {
 	pale_eye = [5, 13.0, 0.0, 0.0],
 }
 ## How much bigger than life they are drawn, and the limits (degrees of radius).
-const SIZE_SCALE := 3.0
-const SIZE_MIN := 5.0
-const SIZE_MAX := 10.0
+const SIZE_SCALE := 1.0
+const SIZE_MIN := 1.8
+const SIZE_MAX := 8.0
 
 
 static func apply(mat: ShaderMaterial) -> void:

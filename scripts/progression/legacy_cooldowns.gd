@@ -65,18 +65,18 @@ func _process(_delta: float) -> void:
 		var def: Dictionary = LegacyDefs.data().abilities[id]
 		var left := maxf(0.0,float(Legacy.state.get("cooldowns",{}).get(id,0.0))-Legacy.now())
 		var duration := float(def.cooldown)
-		if id == "dash" and Legacy.state.get("selected",[]).has("void_void_ascendant"): duration = 10.0
+		if id == "dash": left = 0.0
 		var expires := float(player.stats.active_effects.get(id,0.0)) if is_instance_valid(player) else 0.0
 		var using := expires > Time.get_unix_time_from_system() or Time.get_ticks_msec() < int(_flashes.get(id,0))
 		if id == "dash" and is_instance_valid(player): using = player._legacy_dash_left > 0.0
 		cell.timer.text = "%ds" % ceili(left) if left > 0.0 else ""
 		cell.key.text = AppSettings.binding_text("legacy_dash" if id == "dash" else "legacy_ability")
 		cell.art.modulate = Color(.65,.65,.68) if left>0.0 and not using else Color.WHITE
-		cell.button.disabled = left>0.0 or Legacy.busy
+		cell.button.disabled = left>0.0 or Legacy.busy or (id == "dash" and player.stats.mp < float(def.mana_cost))
 		cell.ring.fraction = clampf(left/maxf(1.0,duration),0,1)
 		cell.ring.active = using
 		cell.ring.queue_redraw()
-		cell.button.tooltip_text = "%s  [%s]\n%s" % [def.name,cell.key.text,"Active" if using else "%ds cooldown" % ceili(left) if left>0 else "Ready"]
+		cell.button.tooltip_text = "%s  [%s]\n%s" % [def.name,cell.key.text,"Active" if using else "100 MP  -  No cooldown" if id == "dash" else "%ds cooldown" % ceili(left) if left>0 else "Ready"]
 	_place()
 
 func _add(id: String) -> void:
@@ -135,6 +135,10 @@ func use(id: String) -> void:
 		var flight := player.spatial_controller as SpaceTraversal
 		if flight.seat != "" or flight.city_seat != "" or flight.spacewalk or flight.jetpack_attached or flight.cinematic: return
 	if id == "dash":
+		if player._legacy_dash_left > 0.0: return
+		if player.stats.mp < float(LegacyDefs.data().abilities.dash.mana_cost):
+			failed.emit("Void Step requires 100 MP.")
+			return
 		var input := Input.get_vector("move_left","move_right","move_forward","move_back")
 		var basis := player.global_basis if is_instance_valid(player.spatial_controller) else Basis.IDENTITY
 		var direction := basis*Basis(Vector3.UP,player.camera_yaw)*Vector3(input.x,0,input.y)
@@ -142,9 +146,9 @@ func use(id: String) -> void:
 		if Net.is_client(): Legacy.request("dash",{direction=direction})
 		else:
 			var world := GameServer.environment(GameServer.player_realm(player.player_id))
-			var to := LegacyDash.destination(world,player.global_position,direction,4.0 if player.stats.legacy_perks.has("void_void_ascendant") else 2.5)
+			var to := LegacyDash.destination(world,player.global_position,direction,LegacyDash.distance_for(player.stats))
 			if to.is_finite() and to.distance_to(player.global_position)>.25:
 				Legacy.request("dash")
-				if Legacy.problem == "" and player.start_legacy_dash(to): Legacy.activated.emit("dash")
+				if Legacy.problem == "" and LegacyDash.pay_cost(player.stats) and player.start_legacy_dash(to): Legacy.activated.emit("dash")
 			else: failed.emit("The way is blocked.")
 	else: Legacy.request("activate")

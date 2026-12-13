@@ -335,7 +335,7 @@ func biome() -> BiomeDef:
 	if _biome == null:
 		_biome = Biomes.get_biome(Biomes.WOODS).duplicate() as BiomeDef
 		_biome.biome_name = "The Rootwell"
-		_biome.night_sky = true
+		_biome.retain_day_sky = true
 		_biome.indoor = true
 		_biome.mood = 1.0
 		_biome.sun_energy = 0.0
@@ -351,6 +351,10 @@ func biome() -> BiomeDef:
 		_biome.particle_hue_variation = 0.0
 		_biome.torch_energy = 1.0
 		_biome.exposure = 1.2
+		# No SDFGI under the mountain: it re-scans the whole chamber as you go in
+		# (heavy, and an NVIDIA RTX 50 driver threw a GPU exception there,
+		# 2026-12-08); the cave is lit by its own lanterns, crystals and water.
+		_biome.set_meta("no_gi", true)
 	return _biome
 
 

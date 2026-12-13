@@ -75,4 +75,4 @@ lod_eye={
 [voxel]
 
 threads/count/margin_below_max=2
-threads/main/time_budget_ms=2
+threads/main/time_budget_ms=4

@@ -83,7 +83,7 @@ func _set_shader_param(key : String, value : Variant) -> void:
 		m.set_shader_parameter(key, value)
 
 func open() -> void:
-	anim.play("open")
+	if anim: anim.play("open")
 
 func close() -> void:
-	anim.play("close")
+	if anim: anim.play("close")  # null when closed before it entered the tree

@@ -13,6 +13,18 @@ things, cleared packs, opened/forced-open gates, fog) is saved in the leader's b
 (unlocking the next) and a copy of the world. The party stays in the world afterwards.
 `coming_soon = true` shows a locked card.
 
+## The Chronicler's book (`scripts/ui/campaign_browser.gd`)
+Full screen like the dossier (U). The shelf shows each pack as a tall art card (`PACK_ORDER`
+first); a pack opens its timeline: tales as cards in `campaigns` order above a line lit as far
+as the party has told it, scrolled sideways (wheel, drag, arrows). Choosing a tale shows a grey
+tab under it (Play / Resume / Start over) and its page on the left (blurb, level, length from the
+`time` stars, XP, stars, time played so far from the run's `elapsed`). Hidden tales show as "?"
+until the one before is told. Card art: `assets/ui/chronicler/packs/<pack>.jpg` and
+`tales/<id>.jpg` (720x1080, mipmaps on; a missing tale falls back to its pack's art, then to a
+shader nebula). Cards are `ChronicleCard` (`shaders/chronicle_card.gdshader`); the backdrop
+and the line are `chronicle_backdrop` / `chronicle_spine`. Stills: `tools/tales_preview.tscn
+-- --shots=<dir>`.
+
 ## A campaign
 `{id, pack, requires, title, level, blurb, intro (cinematic), xp, stars (5), steps, side}`.
 Stars: `complete`, `time` (seconds), `no_deaths`, `no_wipes`, `side`.
@@ -45,7 +57,12 @@ CampaignServer while their campaign plays (from step `from` on, or once revealed
 The party summary carries their authoritative positions, model and yaw; clients mirror that roster.
 Offline previews still resolve the same authored anchors locally. Anchors: `{village,
 offset}`, `{cabin: village}` (flat foot of the nearest mountain), `{summit: village}`,
-`{stronghold: biome}`.
+`{stronghold: biome}`, `{glade: village}`, `{beacon: name}`, `{rootwell: mouth_index}`
+and `{mother: "aurelian" | "castle_gate"}`. Stronghold offsets with `approach = true`
+use fortress-local axes, with negative Z toward its actual entrance. Town offsets
+remain inside the town; use a glade or beacon anchor for encounters outside it.
+Placement checks terrain, water, hazards, houses, obstacles, the Mother Tree's
+baked collision capsules, the Sanctum, beacons and planned props before streaming.
 
 ## Story items
 `Items.STORY_ITEMS` (slot "story", icons in ~/Documents/Voidrealm_textures/story). Double-click
@@ -69,7 +86,7 @@ chest. Ambient goblins are held back in a pack world until The Lily Thief is don
   castle close and are deleted from this server (they stay in every member's book to replay), then the campaign card
   shows, and the first time an account finishes the pack a "Campaign pack complete" card (+15000 XP, a G7 item).
 - Worlds of a run: realm `camp_`, Tavern `ctav_`, and the Hollow Castle `cst_<account>_<pack>` (CastleWorld, entered
-  through Aurelian's white portal; destination "castle"). Steps can use `world = "castle"`; its encounter (iron gate,
+  through Aurelian's crowned summit gate by the Mother's Sanctum; destination "castle"). Steps can use `world = "castle"`; its encounter (iron gate,
   guardian waves, throne key and door) is CastleWorld's (scenes/castle/README.md), the campaign counts its kills.
 
 ## Conversations, recovery and navigation
@@ -89,10 +106,53 @@ through the current world's next portal, with matching world badges and minimap 
 including encore chains and the castle return. Lily Thief revision 2 maps old numeric progress
 to step ids before resuming, preserving saves across its inserted trail step.
 
+## The rebuilt Surface (2026-12-08)
+
+The seven Hidden Power tales use the 4096 m Surface described in
+[`docs/WORLD.md`](../../docs/WORLD.md). The story, six map fragments, choices,
+bosses and rewards remain intact. The Lily Thief now starts around Willowmere,
+hunts goblins west of Maplewick and enters their burrow at the southern Rootwell
+mouth. Hearthwick is the capital and the Stranger's meeting place. Highway and
+beacon directions replace the old small-world directions; desert encounters sit
+outside Sunveil, and fortress objectives follow each fortress's real entrance.
+
+The Hollow Castle revision 2 follows Aurelian's wards through Rootstep,
+Highbough, Lumenrise and Petalfall, then up the last stone flights to the Mother
+Tree. Aurelian and the crowned gate share a constrained, clear apron outside the
+Mother's Sanctum, away from the tree roots. The gate appears after his dialogue;
+its server check requires the open-gate step and a player physically beside it.
+The castle return lands at that same summit gate for the heart handover.
+Navigation recognizes the crowned DungeonPortal. Proximity checks include height.
+
+Existing unfinished finale saves map by old step id: a save awaiting Aurelian
+starts the new ascent; castle combat and heart handovers retain their progress.
+Completed records and stars are preserved. Other Surface missions retain their
+step order and revisions. World saves now retain their layout version; progress
+from an older Surface is archived, and death-based recovery uses the current
+mission anchor. See [the route audit](../../docs/campaign_surface.md)
+for per-mission locations and live verification notes.
+
+Headless, account-free checks (use the project's voxel-enabled editor):
+
+```
+~/Godot/godot_voxel_editor --headless --path . --import
+~/Godot/godot_voxel_editor --headless --path . tools/check_campaign_qa.tscn
+~/Godot/godot_voxel_editor --headless --path . tools/check_campaign_spawns.tscn
+~/Godot/godot_voxel_editor --headless --path . tools/check_campaign_surface.tscn
+~/Godot/godot_voxel_editor --headless --path . tools/check_campaign_balance.tscn
+~/Godot/godot_voxel_editor --headless --path . tools/check_astral_campaign.tscn
+~/Godot/godot_voxel_editor --headless --path . tools/check_reach_campaigns.tscn
+```
+
+The Surface check resolves campaign and film anchors against the bake and tests
+an on-foot route from a foothill stone flight to the summit. The spawn check
+also exercises NPC/marker bounds, guaranteed quest-pack counts, summit gate
+authority and client routing. No check opens a game window or starts a server.
+
 ## The Astral Frontier
 
-`theory_of_everything` is the first tale in a separate, independently available
-pack. It uses the same Realm 1 island as the other campaigns. Only this pack's
+`theory_of_everything` is the first tale in a separate pack, unlocked by
+`hollow_castle`. It uses the same Surface as the other campaigns. Only this pack's
 private realm carries `astral_station` in its realm record (including the client
 entry record); ordinary public realms and The Hidden Power are unchanged.
 `AstralStation.plan()` chooses one woodland clearing before terrain streaming:
@@ -133,7 +193,8 @@ Its optional `--preview` captures the launch station without using account data.
 
 The five tales after the Theory of Everything (`first_light`, `lantern_road`,
 `shardfield`, `hollowmoon`, `pale_eye`, all `reach = true`) are told by
-`ReachCampaign` in the shared `SpaceWorld` (realm `astral`). Their extra step
+`ReachCampaign` in party-private `SpaceWorld` instances derived from the campaign
+realm by `PortServer.space_for`. Their extra step
 kinds are listed as a comment above `Campaigns.LIST`: `reach_ship`, `reach_fly`,
 `reach_land` (any landing on that planet counts, pad or free landing),
 `reach_dock`, `reach_kill` (ambushes are moved out of a planet's air, where the
@@ -152,7 +213,7 @@ at the tutorial's ship-order step.
 
 The server sends the party to a **private** `astral_camp_<account>_astral_frontier`
 world using `PortServer.space_for(party.campaign.realm)`. The existing private
-world access checks apply. Other Reach tales still use the shared `astral`.
+world access checks apply. All five Reach tales now use party-private Space.
 All native ship/fortress logic continues to work in either kind of world.
 
 Tutorial sequence:
@@ -191,7 +252,7 @@ service's lease still requires successful heartbeats; it cannot be extended
 locally without the account service.
 
 Static contract check (needs the project's voxel-enabled Godot build):
-`godot --headless --path . --script res://tools/check_space_travels.gd`.
+`~/Godot/godot_voxel_editor --headless --path . tools/check_reach_campaigns.tscn`.
 For end-to-end verification, use a test account on a `--test` server and
 check fleet deployment, the moving skiff marker, both cinematic shots, native
 repairs, Petalgate-only landing, the key, the fortress victory, and the full
@@ -207,7 +268,7 @@ arrival objective when migrated.
 
 Like Space Travels, Vesperis uses a party-private Reach through
 `PortServer.space_for(party.campaign.realm)`. Fleet persistence in private
-campaign worlds is unchanged. The remaining Reach tales use the shared Reach.
+campaign worlds is unchanged. The remaining Reach tales also use a party-private Reach.
 
 ### Seven mission objectives
 
@@ -239,7 +300,7 @@ campaign worlds is unchanged. The remaining Reach tales use the shared Reach.
 
 After importing with the project's voxel-enabled Godot build, run:
 
-`/home/hugo/godot/engine/godot_voxel_editor --headless --path . --script res://tools/check_vesperis_campaign.gd`
+`~/Godot/godot_voxel_editor --headless --path . tools/check_reach_campaigns.tscn`
 
 This script validates the authored assets, real shop/pub and farm positions,
 the boss definition, private realm selection, quest steps and rewards.
@@ -305,7 +366,7 @@ the Vesperis chest remains recoverable using the original payment.
 
 For a headless contract test with the project's custom voxel Godot build:
 
-`godot --headless --path . --script res://tools/check_shardfield_parts_campaign.gd`
+`~/Godot/godot_voxel_editor --headless --path . tools/check_reach_campaigns.tscn`
 
 The test checks definitions, NPCs, actual planets, the three shots,
 key/boss pairing, price, story items and final objective. It is not a
@@ -357,7 +418,7 @@ host**, Dot, to complete the quest. Mission 6 (`pale_eye`) is unchanged.
 
 Contract check with the project's custom voxel-enabled Godot build:
 
-`godot --headless --path . --script res://tools/check_lastlight_restaurant_campaign.gd`
+`~/Godot/godot_voxel_editor --headless --path . tools/check_reach_campaigns.tscn`
 
 A full multiplayer playthrough is still required: verify the seer and
 cutscene, yellow search sphere with no precise point, real discovery,

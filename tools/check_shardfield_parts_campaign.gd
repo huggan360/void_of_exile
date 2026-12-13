@@ -61,7 +61,7 @@ func _run() -> void:
 	var party := {campaign = {id = "shardfield", realm = "camp_999_shardfield"}}
 	check(ReachCampaign.space_realm(party)==PortServer.space_for("camp_999_shardfield"),
 		"mission 4 uses a party-private Reach world")
-	check(ReachCampaign.space_realm({campaign = {id = "hollowmoon", realm = "camp_999_hollowmoon"}})==SpaceWorld.REALM,
-		"mission 5 still uses existing shared Space behavior")
+	check(ReachCampaign.space_realm({campaign = {id = "hollowmoon", realm = "camp_999_hollowmoon"}})==PortServer.space_for("camp_999_hollowmoon"),
+		"mission 5 retains its party-private Reach")
 	print("[starwright] complete, failures=", failures)
 	quit(1 if failures>0 else 0)

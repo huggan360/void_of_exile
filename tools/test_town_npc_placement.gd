@@ -33,7 +33,7 @@ func _run() -> void:
 			npc.set_physics_process(false)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
-		var nav: TownNavigation = world._town_navigation[town.display_name]
+		var nav: TownNavigation = world.town_navigation(town.display_name)
 		var plaza := nav._node(Vector3(town.center.x + 0.5, 0, town.center.y + 0.5))
 		var stewards := 0
 		var before := count
@@ -60,7 +60,8 @@ func _run() -> void:
 			check(hits.is_empty(), "No building/obstacle collider overlap: " + label)
 			if npc.spec.role == "steward":
 				check(Vector2(at.x - town.center.x, at.z - town.center.y).length() <= town.plaza_radius + 1, "Steward stays at plaza: " + label)
-		check(stewards == 1, "Exactly one steward in " + town.display_name)
+		var planned_stewards := town.residents.filter(func(r: Dictionary) -> bool: return r.role == "steward").size()
+		check(stewards == planned_stewards, "Every planned steward instantiated in " + town.display_name)
 		check(count - before == town.residents.size(), "Every planned NPC instantiated in " + town.display_name)
 	_test_facing(world)
 	print("TOWN NPC PLACEMENT: %d NPCs, %d checks, %d failures" % [count, checks, failures])

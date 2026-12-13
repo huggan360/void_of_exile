@@ -34,6 +34,9 @@ const UNSCORED_DUNGEONS := ["saltbone_wreck", "jade_ziggurat", "glass_labyrinth"
 ## Space is big: a sound out there carries this far (m) from the ship.
 const SPACE_REACH := 1400.0
 var events := {}
+## PipelineWarmup sets this while it spawns every effect in its hidden
+## viewport (in the menu): their sounds stay silent, the menu's do not.
+var effects_muted := false
 var voices: Array[Dictionary] = []
 var _streams := {}
 var _loop_offsets := {}
@@ -266,7 +269,7 @@ func _node_added(node: Node) -> void:
 
 func _attach_fire(node: Variant) -> void:
 	# A portal can close before its deferred audio registration executes.
-	if is_instance_valid(node) and node is Node3D and not Net.is_server(): _emitters[node.get_instance_id()] = {source=weakref(node),voice={}}
+	if is_instance_valid(node) and node is Node3D and not Net.is_server() and not effects_muted: _emitters[node.get_instance_id()] = {source=weakref(node),voice={}}
 
 func canonical(event: String) -> String: return str(ALIASES.get(event,event))
 
@@ -303,6 +306,7 @@ func _synth_stream(event: String, looping: bool) -> AudioStreamWAV:
 func play(event: String, at: Vector3 = Vector3.INF, options: Dictionary = {}) -> Dictionary:
 	if _disabled and not Net.is_server(): return {}
 	var key := canonical(event)
+	if effects_muted and not key.begins_with("ui"): return {}
 	var now := Time.get_ticks_msec()/1000.0
 	var bucket := key+":"+str(options.get("source_id",0))
 	var cooldown := float(options.get("cooldown",.055 if at.is_finite() else .025))

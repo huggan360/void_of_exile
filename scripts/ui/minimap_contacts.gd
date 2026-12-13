@@ -44,8 +44,10 @@ func update(world: GameWorld, player: Player, social: SocialClient, delta: float
 		var enemy := ref.get_ref() as Enemy
 		if not is_instance_valid(enemy) or not enemy.is_alive() or not enemy.is_visible_in_tree() or not is_instance_valid(enemy.model) or not enemy.model.visible: continue
 		var id: int = enemy.get_instance_id()
-		var explored: bool = not is_instance_valid(fog) or not world.biome_at(enemy.global_position).fog_of_war_enabled or fog.explored_at(enemy.global_position)
-		if explored and discover_now and not discovered.has(id) and enemy.global_position.distance_to(player.global_position)<32.0:
+		# Discovery runs twice a second and only close by: the biome and fog
+		# lookups ran for every loaded creature every frame before.
+		if discover_now and not discovered.has(id) and enemy.global_position.distance_squared_to(player.global_position)<1024.0 \
+				and (not is_instance_valid(fog) or not world.biome_at(enemy.global_position).fog_of_war_enabled or fog.explored_at(enemy.global_position)):
 			var from: Vector3 = player.global_position+player.up_direction*1.0
 			var to: Vector3 = enemy.global_position+enemy.up_direction*0.8
 			var ray := PhysicsRayQueryParameters3D.create(from,to,Player.TERRAIN_LAYER|Player.OBSTACLE_LAYER)

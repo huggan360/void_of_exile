@@ -2,9 +2,9 @@
 class_name DayNight
 extends RefCounted
 ## The time of day on the Surface, the realms and the Tavern. Everyone shares
-## one clock (the computer's own, which the internet keeps in step), so all
-## players see the same dusk and the same stars without the server sending
-## anything. One day lasts CYCLE seconds: a long day, golden dusk and dawn,
+## one clock: online it is the server's (its wall time arrives on joining and
+## the client keeps `clock_offset` to it), so all players in a world see the
+## same dusk and the same stars; offline it is the computer's own. One day lasts CYCLE seconds: a long day, golden dusk and dawn,
 ## and a shorter starry night.
 ##   time()   0..1 through the day: 0 midnight, 0.25 dawn, 0.5 noon, 0.75 dusk
 ##   sun()    the sun's height, -1 (midnight) .. 1 (noon)
@@ -16,6 +16,8 @@ const DAY_BIAS := 0.3
 ## Debug / gallery: a fixed time of day (0..1), or -1 for the real clock.
 ## Also `-- --time=0.8` on the command line.
 static var forced := -1.0
+## Seconds to add to this computer's clock to get the server's (online).
+static var clock_offset := 0.0
 static var _arg_read := false
 
 
@@ -25,7 +27,7 @@ static func time() -> float:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--time="): forced = float(arg.trim_prefix("--time="))
 	if forced >= 0.0: return fposmod(forced, 1.0)
-	return fposmod(Time.get_unix_time_from_system() / CYCLE, 1.0)
+	return fposmod((Time.get_unix_time_from_system() + clock_offset) / CYCLE, 1.0)
 
 
 static func sun(t := -1.0) -> float:

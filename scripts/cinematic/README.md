@@ -40,7 +40,7 @@ Where the camera stands (one of):
 
 | form | meaning |
 |---|---|
-| `place = <anchor>`, `from`, `to`, `look`, `look_to` | the Surface: any `Campaigns.resolve` anchor (`{village}`, `{stronghold = biome}`, `{summit}`, `{cabin}`, `{glade}`, `{astral = "rocket"}`, with `offset`). Offsets are metres from it, heights above its ground; `turn` rotates them (degrees). |
+| `place = <anchor>`, `from`, `to`, `look`, `look_to` | the Surface: any `Campaigns.resolve` anchor (`{village}`, `{stronghold = biome}`, `{summit}`, `{cabin}`, `{glade}`, `{beacon}`, `{rootwell = 0}`, `{mother = "aurelian"}`, `{astral = "rocket"}`). Offsets are metres from it, heights above its ground; `turn` rotates them (degrees). Stronghold anchors with `approach = true` rotate their anchor offset toward the actual gate. |
 | `space = {at, planet, place, from, to, look, look_to}` | the Reach: `at` = `orbit` (the planet's centre), `town` (+`spot`), `dock`, `pad`, `fort`, `place` (a `SpaceLayout.PLACES` name in `place`), `nexus` or `diner` |
 | `stage_at = {from, to, look}` | offsets on the stage |
 | `from_marker`, `to_marker`, `look_marker` | the stage scene's Marker3D names |

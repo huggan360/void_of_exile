@@ -88,10 +88,13 @@ func _run() -> void:
 					var angle := TAU * k / float(step.guards.count)
 					check(center + Vector3(cos(angle), 0, sin(angle)) * (12.0 + k * 5.0), id + "/guard/" + str(k))
 		if id == "frozen_whisper":
-			var cabin := Campaigns.open_spot(Campaigns.resolve({cabin = "Snowbell"}, world) + Vector3(-3, 0, -3), world, 3.3, 4.0)
+			var cabin := Campaigns.resolve({cabin = "Snowbell"}, world)
 			checked += 1
 			if not Campaigns.spawn_clear(cabin, world, 3.3, 4.0): failures += 1
-		if id == "hollow_castle": check({village = "Hearthwick", offset = Vector3(-6, 0, 14)}, id + "/white_portal")
+		if id == "hollow_castle":
+			check(Campaigns.CASTLE_GATE, id + "/summit_gate")
+			var gate := Campaigns.resolve(Campaigns.CASTLE_GATE, world)
+			verify(Campaigns.spawn_clear(gate, world, 2.2, 5.0), "Whole summit gate footprint is clear")
 		print("CAMPAIGN SPAWNS ", id, ": ", checked - before, " checked, ", failures - bad, " failed")
 	var authority := NetServer.new()
 	authority.campaigns.server = authority
@@ -100,6 +103,19 @@ func _run() -> void:
 	authority.realms[world.realm_id] = instance
 	var party := {campaign = {realm = world.realm_id}}
 	var run := authority.campaigns._fresh_run("lily_thief")
+	var checkpoint := authority.campaigns._fresh_run("lily_thief")
+	checkpoint.step = Campaigns.step_index("lily_thief", "necklace")
+	checkpoint.last_death = {realm = world.realm_id, pos = [-225, 0, 115]}
+	authority.campaigns._fit_surface_checkpoint(checkpoint, world)
+	var recovery := Campaigns.resolve({rootwell = 0}, world)
+	verify(checkpoint.dungeon_origin == [recovery.x, recovery.y, recovery.z], "Old dungeon recovery moves to the rebuilt Rootwell entrance")
+	verify(checkpoint.last_death.pos == checkpoint.dungeon_origin, "Old Surface death coordinates move with the checkpoint")
+	checkpoint.erase("surface_layout")
+	checkpoint.step = Campaigns.step_index("lily_thief", "thief")
+	checkpoint.count = 3
+	checkpoint.gathered = "thief"
+	authority.campaigns._fit_surface_checkpoint(checkpoint, world)
+	verify(checkpoint.count == 0 and not checkpoint.has("gathered"), "Relocated encounters restart their partial pack and party gathering")
 	var roster := authority.campaigns._sync_npcs(party, run)
 	verify(roster.has("wren") and not roster.has("maribel"), "Server hides unrevealed story actors")
 	var actor: Node3D = authority.campaigns._actors[world.realm_id].wren
@@ -121,6 +137,16 @@ func _run() -> void:
 	authority.campaigns.book(account_id).runs.lily_thief = active_run
 	verify(authority.campaigns.home_for({player_id = player_id}) == private_tavern,
 		"Active campaign hall returns resolve to the private Tavern during a realm step")
+	private_party.campaign.id = "hollow_castle"
+	var finale := authority.campaigns._fresh_run("hollow_castle")
+	authority.campaigns.book(account_id).runs.hollow_castle = finale
+	var gate_pos := Campaigns.resolve(Campaigns.CASTLE_GATE, world)
+	var visitor := {player_id = player_id, realm = world.realm_id, pos = gate_pos}
+	verify(not authority.campaigns.can_use_castle_gate(visitor), "Castle gate stays sealed before Aurelian's conversation")
+	finale.step = Campaigns.step_index("hollow_castle", "castle")
+	verify(authority.campaigns.can_use_castle_gate(visitor), "Castle gate accepts a player on the summit after the conversation")
+	visitor.pos -= Vector3(0, 100, 0)
+	verify(not authority.campaigns.can_use_castle_gate(visitor), "Castle gate rejects a player below the summit")
 	instance._bag_spots.free()
 	instance.free()
 	for component in [authority.api, authority.social, authority.dungeons, authority.campaigns, authority.economy]: component.free()
@@ -130,6 +156,9 @@ func _run() -> void:
 		{from = "dng_route", to = world.realm_id, pos = Vector3(0, 1, 4)}]}
 	verify(client._route_points("dng_route", route) == [Vector3(50, 11, 50)], "Realm route marks the dungeon entrance")
 	verify(not client._route_points("hall", route).is_empty(), "Realm route marks the Tavern exit")
+	client._spawn_white_portal()
+	verify(client._route_points("castle", route) == [Campaigns.resolve(Campaigns.CASTLE_GATE, world)],
+		"Castle objective follows the actual summit crowned gate")
 	var hall: HallWorld = load("res://scenes/home/tavern.tscn").instantiate()
 	add_child(hall)
 	for destination: String in ["realm_1", "chambers"]:
@@ -154,17 +183,18 @@ func _run() -> void:
 	client._world = private_hall
 	verify(client._route_points(world.realm_id, route) == [private_hall.realm_portal.global_position],
 		"Private Tavern realm gate leads to the campaign realm")
-	var castle: CastleWorld = load("res://scenes/castle/hollow_castle.tscn").instantiate()
+	var castle := CastleWorld.new({id = "cst_campaign_qa", seed = 7})
 	castle.server_build = true
 	add_child(castle)
+	route.castle = castle.realm_id
 	client._world = castle
 	client._spawn_castle_exit(route)
 	verify(not client._route_points(world.realm_id, route).is_empty(), "Castle route marks its return portal")
 	for step: Dictionary in Campaigns.get_def("hollow_castle").steps:
 		if step.world == "castle" and step.kind == "kill":
 			client._objective_points(step, {}, false) # staged actors have no `at`
-	for spec in [["castle_knight", -7.0], ["castle_champion", -9.0]]:
-		castle.encounter._spawn_pair(spec[0], spec[1])
+	for spec in [["castle_knight", [Vector3(-8, 0, -80), Vector3(8, 0, -80)]], ["castle_champion", CastleMap.ALCOVES]]:
+		castle.encounter._spawn_pair(spec[0], spec[1], 0.0)
 		for enemy: Enemy in castle.encounter._living:
 			check_world_point(castle, enemy.global_position, "hollow_castle/" + str(spec[0]))
 	check_world_point(castle, CastleWorld.THRONE_SEAT, "hollow_castle/throne", true)

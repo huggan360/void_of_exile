@@ -55,9 +55,10 @@ func _update_first_person_shield() -> void:
 
 ## Depth of field (Graphics setting) for the ground cameras: the character is
 ## in focus; the distance, and whatever stands between the camera and them
-## (treetops seen from overhead), go a little soft. A null camera or `off`
-## takes it away again.
-func _update_focus(camera: Camera3D, delta: float, off := false) -> void:
+## (treetops seen from overhead), go soft. Free-look views (over the shoulder,
+## first person) pass `target`, what the crosshair is on: that stays sharp and
+## only what lies well beyond it softens. A null camera or `off` takes it away.
+func _update_focus(camera: Camera3D, delta: float, off := false, target := Vector3.INF) -> void:
 	if camera != _focus_camera and is_instance_valid(_focus_camera) and _focus_camera.attributes == _focus:
 		_focus_camera.attributes = null
 	_focus_camera = camera
@@ -69,21 +70,30 @@ func _update_focus(camera: Camera3D, delta: float, off := false) -> void:
 		if _focus == null:
 			_focus = CameraAttributesPractical.new()
 			_focus.dof_blur_far_enabled = true
-			_focus.dof_blur_near_enabled = true
-			_focus.dof_blur_amount = 0.028
 		camera.attributes = _focus
-	# Eased, so the blur bands don't breathe with every step, shake or hill.
-	var aim := camera.global_position.distance_to(player.global_position + player.up_direction)
-	if _focus_distance < 0.0 or absf(aim - _focus_distance) > 20.0:
+	var aimed := target.is_finite()
+	# Overhead the band round the character is narrow and soft edges show; the
+	# shoulder view looks far along the ground, so less blur keeps it readable.
+	_focus.dof_blur_amount = 0.04 if aimed else 0.06
+	_focus.dof_blur_near_enabled = not aimed  # the near band would blur your own character
+	var character := camera.global_position.distance_to(player.global_position + player.up_direction)
+	var aim := character
+	if aimed: aim = clampf(camera.global_position.distance_to(target), character + 2.0, 160.0)
+	# Eased, so the blur bands don't breathe with every step, shake, hill or
+	# the crosshair crossing a tree.
+	if _focus_distance < 0.0 or (not aimed and absf(aim - _focus_distance) > 20.0):
 		_focus_distance = aim
 	else:
-		_focus_distance = lerpf(_focus_distance, aim, 1.0 - exp(-4.0 * delta))
+		_focus_distance = lerpf(_focus_distance, aim, 1.0 - exp(-(2.5 if aimed else 4.0) * delta))
 	var focus := _focus_distance
+	if aimed:
+		_focus.dof_blur_far_distance = focus + maxf(14.0, focus * 0.5)
+		_focus.dof_blur_far_transition = maxf(24.0, focus * 0.8)
+		return
 	# Overhead (focus ~38 m) the treetops a few meters above the character
-	# already soften and the top of the screen blurs; over the shoulder the
-	# same rules leave a few meters around the character sharp.
-	_focus.dof_blur_far_distance = focus + maxf(26.0, focus * 0.6)
-	_focus.dof_blur_far_transition = maxf(30.0, focus)
+	# already soften and the top of the screen blurs.
+	_focus.dof_blur_far_distance = focus + maxf(18.0, focus * 0.45)
+	_focus.dof_blur_far_transition = maxf(22.0, focus * 0.8)
 	_focus.dof_blur_near_distance = maxf(focus - maxf(4.0, focus * 0.15), focus * 0.5)
 	_focus.dof_blur_near_transition = maxf(3.0, focus * 0.3)
 

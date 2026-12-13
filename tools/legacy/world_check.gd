@@ -25,8 +25,8 @@ func _run() -> void:
 	await get_tree().physics_frame
 	var end := LegacyDash.destination(fixture, Vector3.ZERO, Vector3.RIGHT, 4.0)
 	check(end.is_finite() and end.x >= 0.0 and end.x < .95, "dash capsule stops before a wall")
-	end = LegacyDash.destination(fixture, Vector3.ZERO, Vector3.LEFT, 2.5)
-	check(end.is_finite() and end.x < -2.0 and end.x >= -2.5, "dash travels requested distance on clear ground")
+	end = LegacyDash.destination(fixture, Vector3.ZERO, Vector3.LEFT, 6.0)
+	check(end.is_finite() and end.x < -5.5 and end.x >= -6.0, "dash travels requested distance on clear ground")
 	check(not LegacyDash.destination(fixture, Vector3.ZERO, Vector3.ZERO, 4.0).is_finite(), "zero direction is rejected")
 	check(LegacyDash.on_validated_path(Vector3.ZERO, Vector3(2.5,0,0), Vector3(1,0,0)), "dash movement allows its validated segment")
 	check(not LegacyDash.on_validated_path(Vector3.ZERO, Vector3(2.5,0,0), Vector3(100,0,0)), "dash does not grant an unrestricted teleport grace period")

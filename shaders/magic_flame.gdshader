@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // The body of a magic shot (MagicOrb), on a sphere stretched along the flight:
 // churning noise that wobbles the surface, burns from a deep tertiary colour
 // through the spell's colour to near white, brightens at the rim, and is cut
@@ -39,4 +39,8 @@ void fragment() {
 	col = mix(col, primary_color, smoothstep(0.0, 1.0, value));
 	float cut = smoothstep(edge, edge + 0.08, n + 0.25);
 	ALBEDO = col * emission * cut * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

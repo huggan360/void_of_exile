@@ -11,13 +11,15 @@ static func world_of(node: Node) -> GameWorld:
 		cursor = cursor.get_parent()
 	return null
 
-static func target(parent: Node3D, id: String, kind: String, frame: Transform3D, drink := "beer") -> LeisureTarget:
+## props: LeisureTarget fields set before it joins the tree (seat_height, stand, portable...).
+static func target(parent: Node3D, id: String, kind: String, frame: Transform3D, drink := "beer", props := {}) -> LeisureTarget:
 	var point := LeisureTarget.new()
 	point.key = id
 	point.kind = kind
 	point.drink = drink
 	point.place = world_of(parent)
 	point.transform = frame
+	for field: String in props: point.set(field, props[field])
 	parent.add_child(point)
 	return point
 
@@ -49,13 +51,39 @@ static func chair(parent: Node3D, id: String, frame: Transform3D, server: bool, 
 	return point
 
 ## Add two independent places to existing bench art, without drawing another bench.
-static func bench_targets(parent: Node3D, id: String, frame: Transform3D, height := 0.65, width := 2.2) -> void:
+## portable: the seats' keys carry their spot (see LeisureTarget.portable).
+static func bench_targets(parent: Node3D, id: String, frame: Transform3D, height := 0.65, width := 2.2, portable := false) -> void:
 	for slot in 2:
 		var at := frame*Transform3D(Basis.IDENTITY, Vector3((slot-0.5)*width*0.48, 0, -0.08))
-		var point := target(parent, id+":"+str(slot), "seat", at)
-		point.bench = true
-		point.seat_height = height
-		point.stand = Vector3(0, 0.05, -1.25)
+		target(parent, id+":"+str(slot), "seat", at, "beer", {bench = true, seat_height = height, stand = Vector3(0, 0.05, -1.25), portable = portable})
+
+
+## "<key>@<kind>;<drink>;numbers": a seat's place, facing and where you stand
+## up to; a tap's or tabletop's place. Rounded so every peer writes the same key.
+static func portable_key(key: String, spec: Dictionary) -> String:
+	var at: Vector3 = spec.pos
+	var numbers := [at.x, at.y, at.z]
+	if spec.kind == "seat":
+		var facing: Vector3 = (spec.basis as Basis) * Vector3.FORWARD
+		var stand: Vector3 = spec.stand
+		numbers.append_array([atan2(-facing.x, -facing.z), stand.x, stand.y, stand.z])
+	return "%s@%s;%s;%s" % [key, spec.kind, spec.drink, ",".join(numbers.map(func(v: float) -> String: return "%.2f" % (snappedf(v, 0.01) + 0.0)))]
+
+
+## The spec a portable key describes ({} if it is not one).
+static func from_portable_key(key: String) -> Dictionary:
+	var at := key.rfind("@")
+	if at < 0: return {}
+	var parts := key.substr(at + 1).split(";")
+	if parts.size() != 3 or not parts[0] in ["seat", "tap", "table"]: return {}
+	var n := parts[2].split_floats(",")
+	if n.size() < 3 or (parts[0] == "seat" and n.size() < 7): return {}
+	var spec := {kind = parts[0], key = key, pos = Vector3(n[0], n[1], n[2]), basis = Basis.IDENTITY, drink = parts[1]}
+	if parts[0] == "seat":
+		spec.basis = Basis(Vector3.UP, n[3])
+		spec.yaw = 0.0
+		spec.stand = Vector3(n[4], n[5], n[6])
+	return spec
 
 static func table_spot(parent: Node3D, id: String, frame: Transform3D) -> LeisureTarget:
 	return target(parent, id, "table", frame)

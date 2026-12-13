@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Glowing sparks and embers for boss blasts (HazardLook): camera-facing soft
 // dots, faded by the particle colour's alpha over their life.
 
@@ -19,4 +19,8 @@ void fragment() {
 	float dot_ = 1.0 - smoothstep(0.15, 1.0, d);
 	float core = 1.0 - smoothstep(0.0, 0.35, d);
 	ALBEDO = (tint.rgb * hot * dot_ + vec3(1.0) * core * 1.5) * COLOR.a;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

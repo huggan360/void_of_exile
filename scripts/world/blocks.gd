@@ -91,6 +91,7 @@ const TEXTURES := {
 const GLOWING := [EMBER, BLUE_GLOW, WARM_GLOW, LAVA]
 
 static var _mesher: VoxelMesherBlocky
+static var _tavern_mesher: VoxelMesherBlocky
 
 
 ## Blocks that burn whoever stands on them (lava pits).
@@ -106,8 +107,30 @@ static func is_hazard(id: int) -> bool:
 
 
 static func mesher() -> VoxelMesherBlocky:
-	if _mesher:
-		return _mesher
+	if _mesher == null: _mesher = _build_mesher({})
+	return _mesher
+
+
+static func tavern_mesher() -> VoxelMesherBlocky:
+	if _tavern_mesher == null:
+		var overrides := {}
+		# Quiet limestone squares at plazas, darker coping, worn cobbles on
+		# lanes. Normal and ORM textures give stone grain rather than noise.
+		for entry in [[HALL_FLOOR, "stone_tiles", Color(0.94, 0.92, 0.87)],
+			[HALL_TRIM, "stone_wall", Color(0.68, 0.69, 0.68)],
+			[PAVING, "cobble", Color(1.05, 1.04, 1.0)],
+			[HALL_WALL, "stone_wall", Color(0.92, 0.9, 0.85)],
+			[TIMBER, "wood_boards", Color(0.8, 0.74, 0.64)]]:
+			var material := WorldMaterials.get_material(entry[1], entry[2]).duplicate() as StandardMaterial3D
+			material.vertex_color_use_as_albedo = true  # voxel ambient occlusion
+			material.normal_scale = 0.55
+			material.metallic_specular = 0.25
+			overrides[entry[0]] = material
+		_tavern_mesher = _build_mesher(overrides)
+	return _tavern_mesher
+
+
+static func _build_mesher(overrides: Dictionary) -> VoxelMesherBlocky:
 	var lib := VoxelBlockyLibrary.new()
 	var shader := preload("res://shaders/voxel_terrain.gdshader")
 	for id in COUNT:
@@ -125,10 +148,11 @@ static func mesher() -> VoxelMesherBlocky:
 		mat.set_shader_parameter("roughness", tex[3] if tex.size() > 3 else 0.9)
 		var cube := VoxelBlockyModelCube.new()
 		cube.color = Color.WHITE  # the mesher's AO darkens this; the shader reads it
-		cube.set_material_override(0, mat)
+		cube.set_material_override(0, overrides.get(id, mat))
 		lib.add_model(cube)
 	lib.bake()
-	_mesher = VoxelMesherBlocky.new()
-	_mesher.library = lib
-	_mesher.occlusion_enabled = true
-	return _mesher
+	var result := VoxelMesherBlocky.new()
+	result.library = lib
+	result.occlusion_enabled = true
+	if "edge_mask_enabled" in result: result.set("edge_mask_enabled", true)  # rounded open edges (voxel_bevel)
+	return result

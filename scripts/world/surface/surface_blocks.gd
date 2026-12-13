@@ -255,6 +255,7 @@ static func mesher() -> VoxelMesherBlocky:
 	_mesher = VoxelMesherBlocky.new()
 	_mesher.library = lib
 	_mesher.occlusion_enabled = true
+	if "edge_mask_enabled" in _mesher: _mesher.set("edge_mask_enabled", true)  # rounded open edges (voxel_bevel)
 	return _mesher
 
 

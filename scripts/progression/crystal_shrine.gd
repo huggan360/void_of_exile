@@ -6,6 +6,9 @@ var magician := true
 var library := false
 var _library: Node3D
 var mage_offset := Vector3(1.8, 0, -.8)
+var mage_yaw := -.45
+## Where the bookcase stands, from the magician (towns with a library).
+var library_offset := Vector3(0, 0, -1.6)
 var reach := 4.5
 var target: InteractionTarget
 var _model: CreatureModel
@@ -47,7 +50,7 @@ func _ready() -> void:
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(2.9, 3.1, .65)
 		collision.shape = shape
-		collision.position = mage_offset + Vector3(0, 1.55, -1.6)
+		collision.position = mage_offset + library_offset + Vector3(0, 1.55, 0)
 		body.add_child(collision)
 		add_child(body)
 	_timer = randf_range(3.0, 9.0)
@@ -59,11 +62,11 @@ func _process(delta: float) -> void:
 	if magician and near and _model == null:
 		_model = CreatureModel.new("npc_magician")
 		_model.position = mage_offset
-		_model.rotation.y = -.45
+		_model.rotation.y = mage_yaw
 		add_child(_model)
 		if library:
 			_library = make_library()
-			_library.position = mage_offset + Vector3(0, 0, -1.6)
+			_library.position = mage_offset + library_offset
 			add_child(_library)
 	elif not near and is_instance_valid(_model):
 		_model.queue_free()
@@ -91,33 +94,58 @@ static func near_player(tree: SceneTree, realm: String, at: Vector3) -> bool:
 		if Net.realm_of(shrine) == realm and shrine.global_position.distance_to(at) <= 5.0: return true
 	return false
 
-## Pick a compact footprint inside a plaza, clear of houses, props and residents.
-## Returns the same location on clients and servers; no physics timing dependency.
+## Town layout: the crystal faces the plaza; its magician stands just behind
+## it and to one side, facing the plaza too, and a town library stands at his back.
+const TOWN_MAGE := Vector3(1.0, 0, 1.2)
+const TOWN_LIBRARY := Vector3(0, 0, 1.5)
+
+## A spot on the plaza's edge, between the streets that leave it, with the
+## crystal facing the middle and room behind for its magician (and library):
+## a stall at the side of the square instead of a figure in the middle of it.
+## Clear of houses, props, trees and residents; the same on clients and servers.
 static func town_site(world: IslandWorld, town: Dictionary) -> Transform3D:
 	var center := Vector2(float(town.center[0]), float(town.center[1]))
+	var plaza := float(town.get("plaza_radius", 6.0))
+	var exits: Array = town.get("exits", [])
 	var keep: Array = []
 	for h: Dictionary in town.get("houses", []) + town.get("props", []):
 		var s: Array = h.get("solid", [2.0, 2.0, 2.0])
 		keep.append([Vector2(float(h.pos[0]), float(h.pos[2])), maxf(float(s[0]), float(s[2])) * .5 + 3.7])
 	var village: VillageFeature = world._village_plans.get(str(town.name))
 	if village:
+		for stall: Dictionary in village.props:
+			if not str(stall.asset).ends_with("/market"): continue
+			var pos: Vector3 = stall.pos
+			keep.append([Vector2(pos.x, pos.z), 3.6])
 		for tree: Dictionary in village.trees:
 			var pos: Vector3 = tree.pos
 			keep.append([Vector2(pos.x, pos.z), 4.0])
 		for npc: Dictionary in village.residents:
 			var pos: Vector3 = npc.pos
 			keep.append([Vector2(pos.x, pos.z), 3.2])
-	for radius: float in [6.0, 9.0, 12.0, 16.0, 21.0]:
-		for i in 32:
-			var at := center + Vector2.from_angle(PI * .7 + TAU * float(i) / 32.0) * radius
-			if keep.any(func(k: Array) -> bool: return at.distance_to(k[0]) < float(k[1])): continue
-			var y := world.ground_height(at.x, at.y)
-			var good := true
-			for offset: Vector2 in [Vector2.ZERO, Vector2(2.4, 0), Vector2(-2.4, 0), Vector2(0, 2.4), Vector2(0, -2.4)]:
-				var p := at + offset
-				if absf(world.ground_height(p.x, p.y) - y) > .65 or not world.is_walkable(Vector3(p.x, y, p.y)): good = false
-			if not good: continue
-			return Transform3D(Basis(Vector3.UP, atan2(at.x - center.x, at.y - center.y)), Vector3(at.x, y, at.y))
+	# The plaza's rim first (just inside, then just outside it), the old open rings
+	# last; then the same without the room behind or the streets kept clear.
+	for strict: bool in [true, false]:
+		for radius: float in [plaza - 1.6, plaza + 1.2, plaza + 3.0, plaza - 3.4, plaza + 5.0, 9.0, 12.0, 16.0, 21.0]:
+			if radius < 4.0: continue
+			for i in 48:
+				var a := PI * .7 + TAU * float(i) / 48.0
+				# Not on a street leaving the plaza.
+				if strict and exits.any(func(e: Variant) -> bool: return absf(angle_difference(a, float(e))) < 0.32 + 2.4 / radius): continue
+				var at := center + Vector2.from_angle(a) * radius
+				if keep.any(func(k: Array) -> bool: return at.distance_to(k[0]) < float(k[1])): continue
+				var out := Vector2.from_angle(a)  # behind the crystal: where the magician and library stand
+				var back := at + out * (TOWN_MAGE.z + TOWN_LIBRARY.z)
+				if strict and keep.any(func(k: Array) -> bool: return back.distance_to(k[0]) < float(k[1]) - 1.0): continue
+				var y := world.ground_height(at.x, at.y)
+				var good := true
+				var probes: Array[Vector2] = [Vector2.ZERO, Vector2(2.0, 0), Vector2(-2.0, 0), Vector2(0, 2.0), Vector2(0, -2.0)]
+				if strict: probes.append_array([out * 2.7, out * 2.7 + out.orthogonal() * 1.4])
+				for offset: Vector2 in probes:
+					var p := at + offset
+					if absf(world.ground_height(p.x, p.y) - y) > .65 or not world.is_walkable(Vector3(p.x, y, p.y)): good = false
+				if not good: continue
+				return Transform3D(Basis(Vector3.UP, atan2(at.x - center.x, at.y - center.y)), Vector3(at.x, y, at.y))
 	return Transform3D(Basis.IDENTITY, Vector3.INF)
 
 static func build_surface(world: IslandWorld) -> void:
@@ -134,7 +162,11 @@ static func build_surface(world: IslandWorld) -> void:
 		orb.name = "Crystal_" + str(town.name).replace(" ", "_")
 		orb.transform = frame
 		for child in orb.get_children():
-			if child is CrystalShrine: child.library = str(town.name) in ["Willowmere", "Fernhollow", "Elderglen"]
+			if child is CrystalShrine:
+				child.library = str(town.name) in ["Willowmere", "Fernhollow", "Elderglen"]
+				child.mage_offset = TOWN_MAGE
+				child.mage_yaw = 0.25
+				child.library_offset = TOWN_LIBRARY
 		root.add_child(orb)
 	# Client artwork already contains the hand-placed and summit orbs.
 	# Their server anchors must exist even when decorative geometry is omitted.

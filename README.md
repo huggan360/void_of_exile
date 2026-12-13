@@ -10,6 +10,7 @@ https://void.plainshow.se
 | [docs/RELEASING.md](docs/RELEASING.md) | How to release, and the rules for pushing to prod |
 | [docs/DEVELOPING.md](docs/DEVELOPING.md) | Paths, commands, checks and ground rules |
 | [docs/WORLD.md](docs/WORLD.md) | The Surface and the Astral Reach |
+| [docs/campaign_surface.md](docs/campaign_surface.md), [scripts/campaign/README.md](scripts/campaign/README.md) | Campaign routes on the rebuilt Surface and campaign authoring |
 | [docs/NETWORKING.md](docs/NETWORKING.md) | Accounts, servers, characters and admin commands |
 | [docs/combat_balance.md](docs/combat_balance.md), [docs/STATUS_EFFECTS.md](docs/STATUS_EFFECTS.md), [docs/BURNING.md](docs/BURNING.md) | Combat |
 | [docs/legacy/README.md](docs/legacy/README.md) | Legacy Points, character dossier, abilities and Crystal Blessings |

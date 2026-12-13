@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // A billowing puff of fire for particles (FireFX): camera-facing, a soft lumpy
 // ball whose heat comes from the particle colour's alpha (young puffs burn
 // white-hot, old ones cool to red and vanish).
@@ -27,4 +27,8 @@ void fragment() {
 	float puff = 1.0 - smoothstep(0.35 + 0.35 * n, 1.0, r);
 	float heat = clamp(puff * (COLOR.a * 1.15 + n * 0.35 - 0.1), 0.0, 1.0);
 	ALBEDO = fx_fire_ramp(heat, edge_color, fire_color, core_color) * smoothstep(0.03, 0.25, heat) * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

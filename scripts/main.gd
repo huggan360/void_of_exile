@@ -60,6 +60,7 @@ const DEMO_ALL_ITEMS := true
 var world: GameWorld
 var player := Player.new()
 var fog_of_war := FogOfWar.new()
+var _pipeline_warmup := preload("res://scripts/effects/pipeline_warmup.gd").new()
 var atmosphere := Atmosphere.new()
 var arrows := Arrows.new()
 var stats: PlayerStats  # our character, as the server has it (read only)
@@ -169,6 +170,7 @@ func _ready() -> void:
 	social.join_requested.connect(join_friend)
 	add_child(transition)
 	add_child(_world_loader)
+	add_child(_pipeline_warmup)
 	_world_loader.progress_changed.connect(transition.set_progress)
 	menus.singleplayer_pressed.connect(_start_singleplayer)
 	menus.join_requested.connect(_join_server)
@@ -231,7 +233,10 @@ func _ready() -> void:
 		return
 	# The start menu is entirely 2D. Build a world only after joining a game.
 	_set_menu_only(true)
+	# The intro compiles every shader and effect (PipelineWarmup) behind a
+	# loading bar before the logo moves into the menu.
 	var intro := preload("res://scripts/ui/launch_intro.gd").new()
+	intro.warmup = _pipeline_warmup
 	add_child(intro)
 	menus.prepare_startup()
 	intro.play(menus)
@@ -514,7 +519,8 @@ func _arrive() -> void:
 	await get_tree().process_frame
 	while player.frozen or (is_instance_valid(world) and not world.is_presentation_ready()):
 		await get_tree().process_frame
-	await get_tree().create_timer(0.15).timeout  # a moment for the first frames to settle
+	await _pipeline_warmup.prepare(transition.set_progress)
+	await _pipeline_warmup.settle()
 	# Complete progress only after terrain and presentation are ready.
 	transition.set_progress(0.95)
 	if not _args.has("qa-quick"):
@@ -1124,6 +1130,7 @@ func _return_offline(message: String, color := UIStyle.TEXT_DIM) -> void:
 	if not Net.is_client():
 		return
 	var was_singleplayer: bool = Net.client.info.get("singleplayer", false)
+	print("[client] back to the main menu: ", message)
 	Net.leave()
 	_switching = false
 	_death_record = {}
@@ -1637,7 +1644,7 @@ func _social_test() -> void:
 			get_viewport().get_texture().get_image().save_png(str(_args["social-shots"]) + "/" + file)
 	if _args.has("social-shots"):
 		var book := CampaignBrowser.new(social)
-		hud.add_centered(book)
+		hud.add_fullscreen(book)
 		hud.social_panel.show_tab("friends")
 		await pause.call(1.5)
 		await shot.call("layout.png")

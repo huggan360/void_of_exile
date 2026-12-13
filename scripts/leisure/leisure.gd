@@ -82,7 +82,8 @@ func resolve(place: GameWorld, id: String) -> Dictionary:
 				var frame: Transform3D = venue.frame
 				frame.origin += CityLayout.planet().center as Vector3
 				return {kind = "tap", key = id, pos = frame*Vector3(-2.5, 1.3, 4.1), drink = "coffee" if venue.kind in ["cafe", "teahouse"] else "beer"}
-	return {}
+	# Furniture drawn only on clients (Surface street benches, town bars) names its own spot.
+	return LeisureFurniture.from_portable_key(id)
 
 func seat_spec(pid: int, place: GameWorld = null) -> Dictionary:
 	var s := state(pid)

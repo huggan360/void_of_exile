@@ -37,7 +37,7 @@ func _run() -> void:
 		"campaign ends only after whole party returns")
 	var private_party := {campaign = {id = "first_light", realm = "camp_22_astral_frontier"}}
 	check(ReachCampaign.space_realm(private_party)=="astral_camp_22_astral_frontier", "private Space is derived from party realm")
-	check(ReachCampaign.space_realm({campaign = {id = "lantern_road", realm = "camp_22_astral_frontier"}}) 		==SpaceWorld.REALM, "later missions still use existing shared space")
+	check(ReachCampaign.space_realm({campaign = {id = "lantern_road", realm = "camp_22_astral_frontier"}}) 		==PortServer.space_for("camp_22_astral_frontier"), "later missions retain their party-private Reach")
 	check(str(Campaigns.get_def("lantern_road").requires)=="first_light", "next campaign's prerequisite is preserved")
 	print("[space-travels] completed; failures=", failures)
 	quit(1 if failures>0 else 0)

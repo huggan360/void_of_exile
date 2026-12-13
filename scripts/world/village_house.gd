@@ -58,8 +58,10 @@ func _ready() -> void:
 		mesh.visibility_range_end = 320.0
 		add_child(mesh)
 	if folder.ends_with("/bench"):
-		LeisureFurniture.bench_targets(self, "bench:town:"+str(spec.pos), Transform3D.IDENTITY, 0.8, 2.7)
-	if spec.has("bar") and not Net.is_server(): _furnish_bar()
+		LeisureFurniture.bench_targets(self, "bench:town:"+str(spec.pos), Transform3D.IDENTITY, 0.8, 2.7, true)
+	if spec.has("bar"):
+		_bar_service()
+		if not Net.is_server(): _furnish_bar()
 	if spec.has("colliders"):
 		var walls := StaticBody3D.new()
 		walls.collision_layer = Player.OBSTACLE_LAYER
@@ -85,6 +87,27 @@ func _ready() -> void:
 	collider.position = spec.get("solid_offset", Vector3(0, shape.size.y * 0.5, 0))
 	body.add_child(collider)
 	add_child(body)
+
+
+## What you can use at a town bar, on every peer: the beer taps, a stool in
+## front of each, and a spot on the counter beside it for your mug. Portable
+## keys, so the server finds them even where only clients draw the bar.
+func _bar_service() -> void:
+	var bar: Dictionary = spec.bar
+	var x: float = bar.counter_x
+	var length: float = maxf(1.6, float(bar.length))
+	var id := "townbar:%d:%d" % [roundi(float(spec.pos.x)), roundi(float(spec.pos.z))]
+	var service := Node3D.new()
+	service.name = "BarService"
+	add_child(service)
+	for k in 3:
+		var z := -0.3 - length * 0.3 + k * length * 0.3
+		var portable := {portable = true}
+		LeisureFurniture.target(service, "%s:tap%d" % [id, k], "tap", Transform3D(Basis.IDENTITY, Vector3(x + 0.2, 1.3, z)), "beer", portable)
+		LeisureFurniture.target(service, "%s:mug%d" % [id, k], "table", Transform3D(Basis.IDENTITY, Vector3(x + 0.3, 1.16, z + length * 0.12)), "beer", portable)
+		# The stool faces the counter (-X); you stand up behind it.
+		LeisureFurniture.target(service, "%s:stool%d" % [id, k], "seat", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x + 0.85, 0, z)), "beer",
+			{portable = true, seat_height = 0.76, stand = Vector3(0, 0.05, 0.95)})
 
 
 ## A town bar inside a walk-in house: a counter along the left wall with beer

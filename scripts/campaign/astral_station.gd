@@ -68,11 +68,24 @@ static func _glade_site(generator: IslandGenerator, home: Vector2i) -> Vector3:
 ## diagonal road, a small ruin or a creek between the corners. `max_rise`
 ## also asks for fairly level ground.
 static func _footprint_clear(generator: IslandGenerator, x: int, z: int, max_rise := INF) -> bool:
+	# Large rebuilt towns can have a barn or house extending beyond their
+	# feature radius. Reserve the actual building footprints as well.
+	var footprint := Rect2(Vector2(x, z) - HALF - Vector2.ONE * 2.0, HALF * 2.0 + Vector2.ONE * 4.0)
+	for town: VillageFeature in generator.villages:
+		for building: Dictionary in town.houses + town.props:
+			var factor := float(building.get("scale", 1.0))
+			var size: Vector3 = building.solid_size * factor
+			var yaw := float(building.get("yaw", -float(building.get("turn", 0)) * PI * 0.5))
+			var center: Vector3 = building.pos + (building.get("solid_offset", Vector3.ZERO) as Vector3).rotated(Vector3.UP, yaw) * factor
+			var half := Vector2(absf(cos(yaw)) * size.x + absf(sin(yaw)) * size.z,
+				absf(sin(yaw)) * size.x + absf(cos(yaw)) * size.z) * 0.5
+			if footprint.intersects(Rect2(Vector2(center.x, center.z) - half, half * 2.0)): return false
 	var low := INF
 	var high := -INF
 	for dz in range(-8,9,2):
 		for dx in range(-9,10,2):
 			var col := generator.column(x+dx,z+dz)
+			if generator.ground_y(x+dx, z+dz) < IslandGenerator.SEA_LEVEL + 1.0: return false
 			if col.y!=Biomes.WOODS or generator.feature_at(x+dx,z+dz)!=null or generator.map.cell_flags(x+dx,z+dz)&IslandGenerator.BUSY or generator.map.cell_water(x+dx,z+dz)>0:
 				return false
 			low = minf(low,col.x)

@@ -843,7 +843,11 @@ func _start_chunk(c: Vector2i) -> void:
 	for z in range(0, CHUNK, BUILD_TILE):
 		for x in range(0, CHUNK, BUILD_TILE):
 			_build_steps.append(_build_obstacles.bind(root, Rect2i(area.position + Vector2i(x, z), Vector2i(BUILD_TILE, BUILD_TILE))))
-	_build_steps.append(_build_trees.bind(root, area))
+	var trees := {groups = {}, sites = [], glowing = PackedVector3Array()}
+	for z in range(0, CHUNK, BUILD_TILE):
+		for x in range(0, CHUNK, BUILD_TILE):
+			_build_steps.append(_build_trees.bind(root, Rect2i(area.position + Vector2i(x, z), Vector2i(BUILD_TILE, BUILD_TILE)), trees))
+	_build_steps.append(_finish_trees.bind(root, trees))
 	_build_steps.append(_build_lamps.bind(root, c))
 	for building: Dictionary in _buildings_by_chunk.get(c, []):
 		_build_steps.append(_build_house.bind(root, building))
@@ -901,6 +905,12 @@ func _build_town_magic(root: Node3D, village: VillageFeature) -> void:
 	magic.village = village
 	magic.ground = ground_height
 	root.add_child(magic)
+	# Market stall keepers (VillageFeature.markets): buying needs no server-side keeper.
+	for market: Dictionary in village.markets:
+		var at: Vector3 = market.pos
+		at.y = ground_height(at.x, at.z)
+		var keeper := ShopKeeper.place(root, str(market.shop), Transform3D(Basis(Vector3.UP, float(market.yaw)), at))
+		keeper.target.reach = 4.5  # over the counter
 
 
 func _build_resident(root: Node3D, resident: Dictionary) -> void:
@@ -1022,8 +1032,17 @@ func _finish_decor(root: Node3D, groups: Dictionary) -> void:
 
 
 ## Trees: trunk collision everywhere, meshes on clients.
-func _build_trees(root: Node3D, area: Rect2i) -> void:
-	SurfaceFlora.build_trees(self, root, area, not server_build)
+func _build_trees(root: Node3D, area: Rect2i, staged: Dictionary = {}) -> void:
+	SurfaceFlora.build_trees(self, root, area, not server_build, staged)
+
+
+func _finish_trees(root: Node3D, staged: Dictionary) -> void:
+	if server_build: return
+	SurfaceFlora._falling_leaves(root, staged.sites)
+	if deep_dark_glow: deep_dark_glow.register_points(root, staged.glowing)
+	# Keep one MultiMesh per species in the whole chunk while spreading uploads.
+	for kind: String in staged.groups:
+		_build_steps.push_front(SurfaceFlora.build_tree_kind.bind(root, kind, staged.groups[kind]))
 
 
 ## Rivers, lakes (built on a worker) and waterfalls in this chunk.

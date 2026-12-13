@@ -1,0 +1,109 @@
+diff --git a/engine/voxel_engine.h b/engine/voxel_engine.h
+index e21ef5e..a00efde 100644
+--- a/engine/voxel_engine.h
++++ b/engine/voxel_engine.h
+@@ -5,6 +5,7 @@
+ #include "../util/containers/slot_map.h"
+ #include "../util/containers/std_vector.h"
+ #include "../util/godot/classes/rendering_device.h"
++#include "../util/godot/classes/shape_3d.h"
+ #include "../util/io/file_locker.h"
+ #include "../util/memory/memory.h"
+ #include "../util/string/std_string.h"
+@@ -65,6 +66,10 @@ public:
+ 		bool has_mesh_resource;
+ 		// Tells if the meshing task was required to build a rendering mesh if possible.
+ 		bool visual_was_required;
++		// Collision shape built in the meshing task (worker thread), so the main thread only attaches it.
++		// Only used if `has_collision_shape` is true. Can be null (empty block).
++		Ref<Shape3D> collision_shape;
++		bool has_collision_shape = false;
+ #ifdef VOXEL_ENABLE_SMOOTH_MESHING
+ 		// Can be null. Attached to meshing output so it is tracked more easily, because it is baked asynchronously
+ 		// starting from the mesh task, and it might complete earlier or later than the mesh.
+diff --git a/meshers/mesh_block_task.cpp b/meshers/mesh_block_task.cpp
+index 1a9a7bc..fe01e51 100644
+--- a/meshers/mesh_block_task.cpp
++++ b/meshers/mesh_block_task.cpp
+@@ -1,6 +1,7 @@
+ #include "mesh_block_task.h"
+ #include "../storage/voxel_data.h"
+ #include "../terrain/voxel_mesh_block.h"
++#include "../util/godot/classes/concave_polygon_shape_3d.h"
+ #include "../util/dstack.h"
+ #include "../util/godot/classes/mesh.h"
+ #include "../util/io/log.h"
+@@ -598,6 +599,14 @@ void MeshBlockTask::build_mesh() {
+ 		_has_mesh_resource = false;
+ 	}
+ 
++	if (collision_hint) {
++		// Build the collision shape here rather than on the main thread when the block is applied. With Jolt the
++		// shape's BVH is built as its data is set from a non-main thread (engine patch), which costs ~2 ms for a
++		// 32^3 block of 0.25 m voxels: on the main thread it limited how fast ground could appear under a player.
++		_collision_shape = make_collision_shape_from_mesher_output(_surfaces_output, **mesher);
++		_has_collision_shape = true;
++	}
++
+ 	_has_run = true;
+ }
+ 
+@@ -639,6 +648,8 @@ void MeshBlockTask::apply_result() {
+ 			o.shadow_occluder_mesh = _shadow_occluder_mesh;
+ 			o.mesh_material_indices = std::move(_mesh_material_indices);
+ 			o.has_mesh_resource = _has_mesh_resource;
++			o.collision_shape = _collision_shape;
++			o.has_collision_shape = _has_collision_shape;
+ 			o.visual_was_required = require_visual;
+ #ifdef VOXEL_ENABLE_SMOOTH_MESHING
+ 			o.detail_textures = _detail_textures;
+diff --git a/meshers/mesh_block_task.h b/meshers/mesh_block_task.h
+index f478a4d..dba651b 100644
+--- a/meshers/mesh_block_task.h
++++ b/meshers/mesh_block_task.h
+@@ -90,6 +90,7 @@ private:
+ 	bool _has_run = false;
+ 	bool _too_far = false;
+ 	bool _has_mesh_resource = false;
++	bool _has_collision_shape = false;
+ #ifdef VOXEL_ENABLE_GPU
+ 	uint8_t _stage = 0;
+ #endif
+@@ -97,6 +98,7 @@ private:
+ 	VoxelMesher::Output _surfaces_output;
+ 	Ref<Mesh> _mesh;
+ 	Ref<Mesh> _shadow_occluder_mesh;
++	Ref<Shape3D> _collision_shape;
+ 	StdVector<uint16_t> _mesh_material_indices; // Indexed by mesh surface
+ #ifdef VOXEL_ENABLE_SMOOTH_MESHING
+ 	std::shared_ptr<DetailTextureOutput> _detail_textures;
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index 1e972da..d3f5090 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -2079,7 +2079,9 @@ void VoxelTerrain::apply_mesh_update(const VoxelEngine::BlockMeshOutput &ob) {
+ 
+ 	const bool gen_collisions = _generate_collisions && block->collision_viewers.get() > 0;
+ 	if (gen_collisions) {
+-		Ref<Shape3D> collision_shape = make_collision_shape_from_mesher_output(ob.surfaces, **_mesher);
++		Ref<Shape3D> collision_shape = ob.has_collision_shape
++				? ob.collision_shape
++				: Ref<Shape3D>(make_collision_shape_from_mesher_output(ob.surfaces, **_mesher));
+ 
+ 		bool debug_collisions = false;
+ 		if (is_inside_tree()) {
+diff --git a/terrain/variable_lod/voxel_lod_terrain.cpp b/terrain/variable_lod/voxel_lod_terrain.cpp
+index 5f65822..5ed6498 100644
+--- a/terrain/variable_lod/voxel_lod_terrain.cpp
++++ b/terrain/variable_lod/voxel_lod_terrain.cpp
+@@ -2103,7 +2103,9 @@ void VoxelLodTerrain::apply_mesh_update(VoxelEngine::BlockMeshOutput &ob) {
+ 		if (_collision_update_delay == 0 ||
+ 			static_cast<int>(now - block->last_collider_update_time) > _collision_update_delay) {
+ 			ZN_ASSERT(_mesher.is_valid());
+-			Ref<Shape3D> collision_shape = make_collision_shape_from_mesher_output(ob.surfaces, **_mesher);
++			Ref<Shape3D> collision_shape = ob.has_collision_shape
++					? ob.collision_shape
++					: Ref<Shape3D>(make_collision_shape_from_mesher_output(ob.surfaces, **_mesher));
+ 			set_block_collision_shape(*this, *block, collision_shape, now);
+ 			block->set_collision_enabled(collision_active);
+ 

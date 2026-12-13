@@ -25,6 +25,19 @@ func _run() -> void:
 	check(str(result.legacy.active) == "", "swapping away an ability unequips it")
 	var stats := PlayerStats.new()
 	stats.reset()
+	stats.mp = 250.0
+	check(LegacyDash.pay_cost(stats) and is_equal_approx(stats.mp, 150.0), "dash spends exactly 100 MP")
+	check(LegacyDash.pay_cost(stats) and is_equal_approx(stats.mp, 50.0), "dash can be paid again without cooldown")
+	check(not LegacyDash.pay_cost(stats) and is_equal_approx(stats.mp, 50.0), "insufficient MP is rejected without spending")
+	check(is_equal_approx(LegacyDash.distance_for(stats), 6.0), "base dash travels six metres")
+	check(float(LegacyDefs.data().abilities.battle_focus.duration) >= 10 and float(LegacyDefs.data().abilities.battle_focus.cooldown) == 25, "Battle Focus duration and cooldown are balanced")
+	var dash_state := LegacyRules.initial(50)
+	dash_state.selected = ["void_void_blood", "void_void_absorption", "void_void_step"]
+	dash_state.cooldowns = {dash = 99999.0}
+	var dash_result := LegacyRules.apply(dash_state, "dash", {}, 1000.0)
+	check(not dash_result.has("error"), "an old saved dash cooldown no longer blocks movement")
+	check(not LegacyRules.apply(dash_result.legacy, "dash", {}, 1000.0).has("error"), "dash has no cooldown in sandbox rules")
+	stats.reset()
 	var health := stats.max_hp
 	stats.set_identity(["survival_healthy_spirit"], {id = "blood_pact"})
 	check(stats.max_hp == roundi(health * .91), "independent health sources add without changing permanent stats")

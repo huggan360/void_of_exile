@@ -52,6 +52,7 @@ func receive(data: Dictionary) -> void:
 		Net.client.stats.set_identity(state.get("selected", []), blessing)
 		if data.has("effect"):
 			Net.client.stats.activate_legacy(str(data.effect), Time.get_unix_time_from_system() + float(data.get("effect_left", 0.0)))
+		if data.has("dash_mp"): Net.client.stats.mp = clampf(float(data.dash_mp), 0.0, Net.client.stats.max_mp)
 		if confirmed and problem == "" and data.has("dash_to") and is_instance_valid(Net.client.player):
 			if Net.client.player.start_legacy_dash(data.dash_to): activated.emit("dash")
 	if confirmed and problem == "" and data.has("effect"):

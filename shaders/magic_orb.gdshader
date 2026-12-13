@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // A ball of magic energy (MagicOrb: wand shots, spell bolts, enemy magic),
 // after the energy-ball concept art: a bright rim, energy swirling inside,
 // a star-bright core, and a look per element.
@@ -58,4 +58,8 @@ void fragment() {
 			+ mix(color_b, vec3(1.0), 0.7) * core * 3.5;
 	if (element == 3) col += color_a * pow(rim, 3.0) * 3.0;
 	ALBEDO = col * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

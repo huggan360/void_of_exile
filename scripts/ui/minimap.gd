@@ -1,12 +1,12 @@
 class_name Minimap
 extends Control
-## Round pixel-art map in the bottom-right corner. It turns with the camera,
+## Round see-through map in the bottom-right corner. It turns with the camera,
 ## so "up" on the map is "up" on screen; a smooth white arrow shows where the
-## character is and which way they face.
+## character is and which way they face. Resting the mouse on players lists
+## them with a Teleport button (PlayerPickList).
 ##
-## The map is a picture of the world, one pixel per block, that slides and
-## turns underneath the arrow (so turning the camera shows its pixels at an
-## angle). Patches are painted on background threads (the world's map colors
+## The map is a picture of the world, one texel per block, drawn smooth, that
+## slides and turns underneath the arrow. Patches are painted on background threads (the world's map colors
 ## are safe to read from any thread) and copied in when ready, so exploring
 ## never stalls the game. It's painted lazily from the
 ## world's colors in 16 x 16 block patches as you get near them; areas you
@@ -33,6 +33,8 @@ var fog_of_war: FogOfWar
 var view_radius := 32.0
 ## Extra markers: [{pos: Vector3, color: Color}]
 var markers: Array[Dictionary] = []
+## Planned realm destinations, independent of streamed enemies and HUD markers.
+var _realm_markers: Array[Dictionary] = []
 var main_route := PackedVector3Array()
 var side_route := PackedVector3Array()
 var expanded := false
@@ -62,12 +64,19 @@ var _material := ShaderMaterial.new()
 var _map_rect := TextureRect.new()
 ## The big map's pointer: what it rests on ({label, art, beacon | player}) for the label and a click.
 var _hover := {}
+## Players under the mouse, with a Teleport button (both map sizes).
+var pick_list := PlayerPickList.new()
+## The world map (Hud): in a town it gives the minimap its city picture and people.
+var world_map: WorldMap3D
+var _town := {}
+var _city_fade := 0.0
+var _town_people: Array = []
 const PLAYER_DOT := Color("ffe9a8")
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(ART_PIXELS, ART_PIXELS) * PixelArt.SCALE
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS  # hovering players shows their list
 
 
 func _ready() -> void:
@@ -86,6 +95,7 @@ func _ready() -> void:
 	_map_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map_rect.show_behind_parent = true  # markers and the arrow draw on top
 	add_child(_map_rect)
+	add_child(pick_list)
 
 
 ## Starts a fresh map for a world.
@@ -99,6 +109,11 @@ func setup(p_world: GameWorld) -> void:
 		_space_local = null
 	_map_rect.show()
 	world = p_world
+	_town = {}
+	_town_people = []
+	_city_fade = 0.0
+	_material.set_shader_parameter("city_fade", 0.0)
+	_setup_realm_markers()
 	if world is SpaceWorld and not world is SurfaceShipWorld:
 		_space_local = LocalMapScript.new()
 		_space_local.world = world
@@ -127,11 +142,37 @@ func setup(p_world: GameWorld) -> void:
 	_material.set_shader_parameter("map_tex", _map_tex)
 	_material.set_shader_parameter("map_origin", _origin)
 	_material.set_shader_parameter("map_size", float(_size))
-	# The Surface's picture is ringed by sea: past its edge the sea carries on.
-	_material.set_shader_parameter("sea_outside", _prebaked)
+	# The Surface's picture is ringed by sea (and the Tavern's island): past its edge the sea carries on.
+	var sea_round := _prebaked or world is HallWorld
+	_material.set_shader_parameter("sea_outside", sea_round)
 	if _prebaked: _material.set_shader_parameter("sea_color", _map.get_pixel(1, 1))
+	elif sea_round: _material.set_shader_parameter("sea_color", GameWorld.WATER_COLOR)
 	var fog_on := world.biome_at(world.spawn_point).fog_of_war_enabled and not _prebaked
 	_material.set_shader_parameter("explored_tex", fog_of_war.explored_texture() if fog_on else _all_explored)
+
+
+## The full-screen world map (WorldMap3D) can open here: a 2D map, not space.
+func has_world_map() -> bool:
+	return is_instance_valid(world) and not is_instance_valid(_space_local) and not world is SpatialWorld and _map_tex != null
+
+func map_texture() -> Texture2D: return _map_tex
+func map_image() -> Image: return _map
+func is_prebaked() -> bool: return _prebaked
+func explored_texture() -> Texture2D: return _material.get_shader_parameter("explored_tex")
+func realm_markers() -> Array: return _realm_markers
+## Everyone else in this realm: [id, name, x, z, level, class] each.
+func others() -> Array: return _roster()
+
+
+func _setup_realm_markers() -> void:
+	_realm_markers.clear()
+	if not world is IslandWorld: return
+	var island := world as IslandWorld
+	for feature: RealmFeature in island.generator.features:
+		if feature.type != "lord_den": continue
+		_realm_markers.append({pos = Vector3(feature.center.x, 0, feature.center.y), kind = "lord"})
+	for fort: StrongholdFeature in island.generator.strongholds:
+		_realm_markers.append({pos = Vector3(fort.center.x, 0, fort.center.y), kind = "stronghold", center = fort.center})
 
 
 ## Large mode: `art_pixels` across (x3 screen pixels each), showing further.
@@ -143,9 +184,10 @@ func set_expanded(on: bool, art_pixels := ART_PIXELS) -> void:
 	elif not on and expanded:
 		view_radius = _small_radius
 	expanded = on
-	# The big map takes clicks (beacons, players); the small one lets them through.
-	mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	# The big map takes clicks (beacons); the small one only hovers players.
+	mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_PASS
 	_hover = {}
+	pick_list.close()
 	_art_pixels = art_pixels if on else ART_PIXELS
 	_map_edge = 1.0 - UIStyle.MINIMAP_RIM_ART_PIXELS / _art_pixels
 	custom_minimum_size = Vector2(_art_pixels, _art_pixels) * PixelArt.SCALE
@@ -208,9 +250,35 @@ func visible_route_pixels() -> Dictionary:
 
 
 func _draw_routes() -> void:
-	var pixels := visible_route_pixels()
-	for p: Vector2i in pixels.side: _art_px(Vector2(p), QuestGuide.SIDE_COLOR)
-	for p: Vector2i in pixels.main: _art_px(Vector2(p), QuestGuide.MAIN_COLOR)
+	_draw_route(side_route, QuestGuide.SIDE_COLOR)
+	_draw_route(main_route, QuestGuide.MAIN_COLOR)
+
+
+## A route as a smooth line, cut where it leaves the map's circle.
+func _draw_route(path: PackedVector3Array, color: Color) -> void:
+	if path.size() < 2: return
+	if is_instance_valid(world) and Dungeons.is_dungeon(world.realm_id): return
+	var radius := _art_pixels * 0.5 * _map_edge - 2.0
+	var run := PackedVector2Array()
+	for i in range(path.size() - 1):
+		var a := _to_art(Vector2(path[i].x, path[i].z) - _center)
+		var b := _to_art(Vector2(path[i + 1].x, path[i + 1].z) - _center)
+		if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b).length() > radius + 1:
+			_flush_route(run, color)
+			continue
+		var steps := maxi(1, ceili(a.distance_to(b) / 2.0))
+		for step in range(steps + 1):
+			var at := a.lerp(b, float(step) / steps)
+			if at.length() <= radius: run.append(_screen(at))
+			else: _flush_route(run, color)
+	_flush_route(run, color)
+
+
+func _flush_route(run: PackedVector2Array, color: Color) -> void:
+	if run.size() >= 2:
+		draw_polyline(run, Color(0.02, 0.03, 0.05, 0.55), 5.0, true)
+		draw_polyline(run, color, 2.6, true)
+	run.clear()
 
 
 func _process(delta: float) -> void:
@@ -254,12 +322,31 @@ func _profile_process(delta: float) -> void:
 		if FrameTrace.enabled: FrameTrace.record("minimap/upload",profile_started)
 		_dirty = false
 		_upload_timer = UPLOAD_INTERVAL
+	_update_city(delta, pos)
 	_rotation = -player.camera_yaw  # screen-up on the map = the camera's forward
 	_center = Vector2(pos.x, pos.z)
 	_material.set_shader_parameter("center", _center)
 	_material.set_shader_parameter("view_radius", view_radius)
 	_material.set_shader_parameter("rotation", _rotation)
 	queue_redraw()
+
+
+## In a town (always in the Tavern) its buildings come in over the map, and its people as badges.
+func _update_city(delta: float, pos: Vector3) -> void:
+	var town := world_map.town_near(world, Vector2(pos.x, pos.z)) if is_instance_valid(world_map) else {}
+	var same := str(town.get("name", "")) == str(_town.get("name", ""))
+	if not same and _city_fade <= 0.0:
+		# The last town has faded out: switch to the new one (or none).
+		_town = town
+		same = true
+		if not town.is_empty():
+			var picture := world_map.city_picture(town)
+			_material.set_shader_parameter("city_tex", picture.texture)
+			_material.set_shader_parameter("city_origin", picture.origin)
+			_material.set_shader_parameter("city_size", picture.size)
+	_city_fade = move_toward(_city_fade, 1.0 if same and not _town.is_empty() else 0.0, delta * 2.5)
+	_material.set_shader_parameter("city_fade", _city_fade)
+	_town_people = world_map.town_people(_town) if _city_fade > 0.0 and not _town.is_empty() else []
 
 
 ## Starts background painting for patches near the player (nearest first).
@@ -346,10 +433,12 @@ func _to_art(world_offset: Vector2) -> Vector2:
 	return Vector2(rel.x * c - rel.y * s, rel.x * s + rel.y * c) * map_radius_art
 
 
-func _art_px(art: Vector2, color: Color) -> void:
-	var px := PixelArt.SCALE
-	var mid := (size / px * 0.5).floor()
-	draw_rect(Rect2((mid + art.floor()) * px, Vector2.ONE * px), color)
+## Art units (the old pixel grid, PixelArt.SCALE screen pixels each) from the middle -> screen.
+func _screen(art: Vector2) -> Vector2:
+	return size * 0.5 + art * PixelArt.SCALE
+
+
+const INK := Color(0.02, 0.03, 0.05, 0.9)
 
 
 func _draw() -> void:
@@ -359,82 +448,64 @@ func _draw() -> void:
 	_draw_routes()
 	var map_radius_art := _art_pixels * 0.5 * _map_edge - 2.0
 	var ordered := markers.duplicate()
+	ordered.append_array(_realm_markers)
 	ordered.append_array(live_markers)
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("kind", "") == "quest") < int(b.get("kind", "") == "quest"))
 	for m in ordered:
 		var a := _to_art(Vector2(m.pos.x - _center.x, m.pos.z - _center.y))
 		var kind: String = m.get("kind", "")
-		# Towns show on the small map only once they are in view (the big map shows them all).
-		if kind == "town" and not expanded and a.length() >= map_radius_art - 2.0: continue
-		if kind not in ["", "contact", "beacon"] and a.length() >= map_radius_art - 3.0:
-			a = a.normalized() * (map_radius_art - 3.0)  # towns stay on the rim, pointing the way
+		# Destinations show locally only when in view; the big map keeps all of them.
+		var landmark := kind in ["lord", "stronghold"]
+		var inset := 5.0 if landmark else 3.0
+		if kind in ["town", "lord", "stronghold"] and not expanded and a.length() >= map_radius_art - (inset if landmark else 2.0): continue
+		if kind not in ["", "contact", "beacon"] and a.length() >= map_radius_art - inset:
+			a = a.normalized() * (map_radius_art - inset)  # distant destinations stay inside the rim
 		if a.length() < map_radius_art - 1.0 or kind not in ["", "contact", "beacon"]:
-			match kind:
-				"beacon":  # a little obelisk with a crystal in its biome's colour
-					for y in range(-4, 3):
-						for x in range(-2, 3):
-							if absi(x) == 2 and y < -2: continue
-							_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06))
-					for y in range(-1, 2):
-						_art_px(a + Vector2(0, y), Color("4a4c58"))
-						_art_px(a + Vector2(-1, y), Color("4a4c58"))
-						_art_px(a + Vector2(1, y), Color("4a4c58"))
-					for px: Vector2 in [Vector2(0, -3), Vector2(0, -2), Vector2(-1, -2), Vector2(1, -2)]:
-						_art_px(a + px, m.color)
-				"contact":
-					var point: Vector2 = size*0.5+a*PixelArt.SCALE
-					draw_circle(point, 4.0, Color("101522"))
-					draw_circle(point, 2.8, m.color)
-				"home":  # a little house
-					for px: Vector2 in [Vector2(0, -3), Vector2(-1, -2), Vector2(0, -2), Vector2(1, -2), Vector2(-2, -1),
-							Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(2, -1), Vector2(-1, 0), Vector2(1, 0),
-							Vector2(-1, 1), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)]:
-						_art_px(a + px + Vector2(1, 0), Color(0.03, 0.03, 0.06))
-					for px: Vector2 in [Vector2(0, -2), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0),
-							Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 1)]:
-						_art_px(a + px, m.color)
-					_art_px(a, Color(1, 1, 1))
-				"quest", "side":  # gold main objectives and green side objectives
-					var r := 3 if kind == "quest" else 2
-					for y in range(-r - 1, r + 2):
-						for x in range(-r - 1, r + 2):
-							var d := absi(x) + absi(y)
-							if d <= r + 1:
-								_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06) if d > r else m.color if d > 0 else Color(1, 1, 1))
-				"rocket":  # the launch pad: a little rocket, nose up
-					_draw_rocket(a)
-				"town":  # a small square in the town's color
-					for y in range(-1, 2):
-						for x in range(-1, 2):
-							_art_px(a + Vector2(x, y), Color(0.03, 0.03, 0.06) if absi(x) == 1 and absi(y) == 1 else m.color)
-				_:
-					for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-						_art_px(a + d, Color(0.03, 0.03, 0.06))
-					_art_px(a, m.color)
+			var dim := 1.0
+			if kind == "stronghold":
+				var island := world as IslandWorld
+				if is_instance_valid(island) and island.gates.entries.has(m.center) and not island.gates.is_sealed(m.center): dim = 0.55
+			MapIcons.draw(self, kind, _screen(a), m.get("color", Color.WHITE), 1.0, dim)
+	_draw_town_people(map_radius_art)
 	_draw_roster(map_radius_art)
 	if expanded and not _hover.is_empty():
-		var at: Vector2 = size * 0.5 + (_hover.art as Vector2) * PixelArt.SCALE + Vector2(10, -10)
+		var at: Vector2 = _screen(_hover.art as Vector2) + Vector2(12, -10)
 		var text: String = _hover.label
 		var font := UIStyle.font()
-		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_rect(Rect2(at + Vector2(-6, -20), Vector2(width + 12, 28)), Color(0.04, 0.05, 0.08, 0.85))
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIStyle.GOLD)
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_style_box(UIStyle.flat(Color(UIStyle.BG, 0.82), Color.TRANSPARENT, 6, 0), Rect2(at + Vector2(-8, -20), Vector2(width + 16, 28)))
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.TEXT)
 	# North marker just inside the thin rim.
-	var north := _to_art(Vector2(0, -1)).normalized() * (_art_pixels * 0.5 * _map_edge - 3.0)
-	PixelArt.draw_tiny(self, ((size / PixelArt.SCALE * 0.5).floor() + north.floor() - Vector2(1, 2)) * PixelArt.SCALE,
-			"N", UIStyle.GOLD, PixelArt.SCALE)
+	var north := _screen(_to_art(Vector2(0, -1)).normalized() * (_art_pixels * 0.5 * _map_edge - 4.0))
+	var bold := UIStyle.bold()
+	draw_circle(north, 7.5, INK)
+	draw_string(bold, north + Vector2(-4.5, 4.5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.ACCENT)
 	_draw_facing_arrow()
 
 
-## Everyone else on this Surface (RealmTravel's roster), as small gold dots.
+## The town's people as small badges (smith, wizard, barkeep, stalls...).
+func _draw_town_people(map_radius_art: float) -> void:
+	if _town_people.is_empty(): return
+	var scale := clampf(48.0 / view_radius, 0.55, 0.8)
+	for m: Dictionary in _town_people:
+		var pos: Vector3 = m.pos
+		var a := _to_art(Vector2(pos.x - _center.x, pos.z - _center.y))
+		if a.length() >= map_radius_art - 3.0: continue
+		MapIcons.badge(self, str(m.kind), _screen(a), _city_fade, scale)
+
+
+## Everyone else in this realm (RealmTravel's roster), as small gold dots.
 func _draw_roster(map_radius_art: float) -> void:
+	var picked := {}
+	for e: Array in _picked_players: picked[str(e[1])] = true
 	for entry: Array in _roster():
 		var a := _to_art(Vector2(float(entry[2]) - _center.x, float(entry[3]) - _center.y))
 		if a.length() >= map_radius_art - 1.0: continue
-		var point: Vector2 = size * 0.5 + a * PixelArt.SCALE
-		draw_circle(point, 4.5, Color("101522"))
-		draw_circle(point, 3.2, PLAYER_DOT)
+		var point := _screen(a)
+		if picked.has(str(entry[1])): draw_circle(point, 8.0, Color(PLAYER_DOT, 0.3))
+		draw_circle(point, 4.8, INK)
+		draw_circle(point, 3.4, PLAYER_DOT)
 
 
 func _roster() -> Array:
@@ -443,25 +514,55 @@ func _roster() -> Array:
 	return Net.client.roster.filter(func(e: Array) -> bool: return str(e[1]) != me)
 
 
-## The big map: rest on a beacon or a player to see its name, click to go there.
+## Rest the mouse on players (both maps) for their list with a Teleport
+## button; on the big map, rest on a beacon to see it and click to travel.
+var _picked_players: Array = []
+
 func _gui_input(event: InputEvent) -> void:
-	if not expanded: return
 	if event is InputEventMouseMotion:
+		var mouse := (event as InputEventMouseMotion).position
+		var near := _players_near(mouse)
+		if near != _picked_players:
+			_picked_players = near
+			queue_redraw()
+		if not near.is_empty(): pick_list.offer(near, get_global_transform() * mouse)
+		else: pick_list.release()
+		if not expanded: return
 		var was := _hover.duplicate()
-		_hover = _pick((event as InputEventMouseMotion).position)
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not _hover.is_empty() else Control.CURSOR_ARROW
+		_hover = {} if not near.is_empty() else _pick_beacon(mouse)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not _hover.is_empty() or not near.is_empty() else Control.CURSOR_ARROW
 		if _hover != was: queue_redraw()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var pick := _pick((event as InputEventMouseButton).position)
+	elif expanded and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var pick := _pick_beacon((event as InputEventMouseButton).position)
 		accept_event()
 		if pick.is_empty() or not Net.is_client() or Net.client == null: return
-		if pick.has("beacon"): Net.client.send_action("beacon", [int(pick.beacon)])
-		elif pick.has("player"): Net.client.send_action("map_tp", [str(pick.player)])
+		Net.client.send_action("beacon", [int(pick.beacon)])
 
 
-func _pick(mouse: Vector2) -> Dictionary:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		pick_list.release()
+		if not _picked_players.is_empty():
+			_picked_players = []
+			queue_redraw()
+
+
+## The players within a few pixels of the mouse, nearest first.
+func _players_near(mouse: Vector2) -> Array:
+	var art_at := (mouse - size * 0.5) / PixelArt.SCALE
+	if art_at.length() > _art_pixels * 0.5 * _map_edge: return []
+	var found := []
+	for entry: Array in _roster():
+		var a := _to_art(Vector2(float(entry[2]) - _center.x, float(entry[3]) - _center.y))
+		var d := a.distance_to(art_at)
+		if d < 6.0: found.append([d, entry])
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	return found.map(func(x: Array) -> Array: return x[1])
+
+
+func _pick_beacon(mouse: Vector2) -> Dictionary:
 	var best := {}
-	var best_d := 6.0  # art pixels
+	var best_d := 6.0  # art units
 	var art_at := (mouse - size * 0.5) / PixelArt.SCALE
 	for m: Dictionary in markers:
 		if str(m.get("kind", "")) != "beacon": continue
@@ -469,47 +570,13 @@ func _pick(mouse: Vector2) -> Dictionary:
 		if a.distance_to(art_at) < best_d:
 			best_d = a.distance_to(art_at)
 			best = {label = "%s - click to travel" % str(m.get("label", "Beacon")), art = a, beacon = m.beacon}
-	for entry: Array in _roster():
-		var a := _to_art(Vector2(float(entry[2]) - _center.x, float(entry[3]) - _center.y))
-		if a.distance_to(art_at) < best_d:
-			best_d = a.distance_to(art_at)
-			best = {label = "%s - click to teleport" % str(entry[1]), art = a, player = str(entry[1])}
 	return best
-
-
-## The rocket marker: red nose and fins, white body, a blue porthole and a
-## flame, outlined in the map's ink.
-const ROCKET := [
-	"..R..",
-	".RRR.",
-	".WWW.",
-	".WBW.",
-	".WWW.",
-	"RWWWR",
-	"RRWRR",
-	".YOY.",
-	"..O..",
-]
-const ROCKET_COLORS := {R = Color("e4553f"), W = Color("f4efe4"), B = Color("6ec8ff"), Y = Color("ffd25a"), O = Color("ff8a3a")}
-
-func _draw_rocket(at: Vector2) -> void:
-	var ink := Color(0.03, 0.03, 0.06)
-	var lit := {}
-	for y in ROCKET.size():
-		for x in 5:
-			var c: String = ROCKET[y][x]
-			if c != ".": lit[Vector2(x - 2, y - 4)] = ROCKET_COLORS[c]
-	for px: Vector2 in lit:
-		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			if not lit.has(px + d): _art_px(at + px + d, ink)
-	for px: Vector2 in lit:
-		_art_px(at + px, lit[px])
 
 
 ## Smooth white arrow at the character's spot, pointing the way they face.
 func _draw_facing_arrow() -> void:
 	var here := _to_art(Vector2(player.global_position.x, player.global_position.z) - _center)
-	var mid := size * 0.5 + here * PixelArt.SCALE
+	var mid := _screen(here)
 	var forward := Vector2(-sin(player.facing), -cos(player.facing))  # world x/z
 	var dir := _to_art(forward).normalized()
 	var side := dir.orthogonal()

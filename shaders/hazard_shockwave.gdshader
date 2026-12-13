@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // A ring of light racing outwards along the floor where a blast went off.
 // `wave` is the ring's radius as a share of the quad's half size.
 
@@ -15,4 +15,8 @@ void fragment() {
 	float ring = exp(-pow((r - wave) / thickness, 2.0));
 	float inner = (1.0 - smoothstep(0.0, wave, r)) * 0.2;
 	ALBEDO = (tint.rgb * (ring * 2.4 + inner) + vec3(1.0) * ring * 0.8) * intensity * keep;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

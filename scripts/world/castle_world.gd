@@ -90,7 +90,7 @@ func _ready() -> void:
 	var f := CastleTerrain.FINE
 	var lo := Vector3i(floori(CastleMap.MIN.x * f / 32.0) * 32, -128, floori(CastleMap.MIN.y * f / 32.0) * 32)
 	var hi := Vector3i(ceili(CastleMap.MAX.x * f / 32.0) * 32, 96, ceili(CastleMap.MAX.y * f / 32.0) * 32)
-	_add_terrain(CastleTerrain.new(map), AABB(Vector3(lo), Vector3(hi - lo)), "", [], SurfaceBlocks.mesher())
+	_add_terrain(CastleTerrain.new(map).terrain_generator(), AABB(Vector3(lo), Vector3(hi - lo)), "", [], SurfaceBlocks.mesher())
 	terrain.scale = Vector3.ONE / f
 	terrain.mesh_block_size = 32
 	terrain.max_view_distance = 256  # voxels: 64 m round the player

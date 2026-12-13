@@ -8,8 +8,11 @@ func verify(ok: bool, message: String) -> void:
 
 func check_damage(value: Variant) -> void:
 	if value is Dictionary:
+		# Later combat tuning added explicitly lobbed bombs after the ordinary
+		# god-shot clamp. Keep the 80 limit on normal shots and nested bursts.
+		var limit := 260 if value.has("lob") else 80
 		for key in value:
-			if key in ["damage_min", "damage_max"]: verify(value[key] <= 80, "God damage exceeds 80")
+			if key in ["damage_min", "damage_max"]: verify(value[key] <= limit, "God attack exceeds its ordinary-shot or lobbed-bomb budget")
 			else: check_damage(value[key])
 	elif value is Array:
 		for part in value: check_damage(part)
@@ -41,13 +44,11 @@ func _ready() -> void:
 	var cabin := Campaigns.resolve({cabin = "Snowbell"}, world)
 	var mountain := world.generator._mountain_center
 	verify(summit.is_finite() and summit.y >= world.ground_height(mountain.x, mountain.y), "Chest must be at the mountain summit")
-	# The stronghold cuts through the nominal center; compare against real terrain.
-	var highest := 0.0
-	for z in range(floori(mountain.y - 128), ceili(mountain.y + 128)):
-		for x in range(floori(mountain.x - 128), ceili(mountain.x + 128)):
-			if Vector2(x + 0.5, z + 0.5).distance_to(mountain) <= 128:
-				highest = maxf(highest, world.ground_height(x + 0.5, z + 0.5))
-	verify(summit.y == highest, "Chest must sit on the actual highest mountain terrain")
+	# A camera may use the northern summit, but the guarded ice chest now
+	# explicitly uses the open tundra past the cabin, never a structure roof.
+	verify(Campaigns.spawn_clear(summit, world), "Northern summit anchor must be clear")
+	var shrine := Campaigns.resolve(Campaigns.step_def("frozen_whisper", Campaigns.step_index("frozen_whisper", "summit")).at, world)
+	verify(Campaigns.spawn_clear(shrine, world), "Ice shrine chest must be on clear ground")
 	verify(cabin.is_finite() and Vector2(cabin.x, cabin.z).distance_to(mountain) < world.generator._mountain_radius * 1.3, "Cabin must be at the mountain foot")
 	verify(Campaigns.spawn_clear(cabin, world, 3.3, 4.0), "Cabin footprint must be clear and level")
 	verify(Campaigns.spawn_clear(Campaigns.resolve(Campaigns.NPCS.halvard.at, world), world), "Halvard must have a clear spot beside the cabin")

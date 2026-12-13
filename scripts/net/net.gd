@@ -36,6 +36,18 @@ const VERSION := "26.6-beta"  # the release version (release/release.json)
 const DEFAULT_PORT := 24565
 ## UDP status queries (server list pings) go to the game port + this.
 const STATUS_PORT_OFFSET := 1
+## How long either end waits for the other to answer before giving up on the
+## connection (ms; ENetPacketPeer.set_timeout). ENet's own 5 s dropped players
+## whenever a world took longer to build on the main thread: a Singleplayer
+## server builds the Surface (~11 s in debug builds) when you first step in.
+const STALL_TIMEOUT_MIN := 30000
+const STALL_TIMEOUT_MAX := 60000
+
+
+## Lets the connection to `packet_peer` survive a long load at either end.
+static func be_patient(packet_peer: ENetPacketPeer) -> void:
+	if packet_peer != null: packet_peer.set_timeout(32, STALL_TIMEOUT_MIN, STALL_TIMEOUT_MAX)
+
 ## Servers announce themselves on the local network on this port.
 const LAN_BEACON_PORT := 24564
 ## Clients show the world this far in the past, to move smoothly between

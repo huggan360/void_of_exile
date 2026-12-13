@@ -7,6 +7,8 @@ extends VBoxContainer
 ## Speech bubbles float over whoever spoke (SpeechBubble).
 
 signal panel_requested(tab: String)
+## A player's name was clicked in the log (Hud opens their PlayerCard).
+signal name_clicked(player_name: String, at: Vector2)
 
 const LOG_SIZE := Vector2(440, 196)
 const FADE_AFTER := 14.0  # seconds without news before the log dims
@@ -46,7 +48,10 @@ func _ready() -> void:
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.fit_content = false
-	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE  # clickable while awake (see _process)
+	_log.meta_underlined = false
+	_log.meta_clicked.connect(func(meta: Variant) -> void:
+		name_clicked.emit(str(meta), get_global_mouse_position()))
 	_log.add_theme_font_override("normal_font", UIStyle.font())
 	_log.add_theme_font_override("bold_font", UIStyle.bold())
 	_log.add_theme_font_size_override("normal_font_size", UIStyle.SIZE_SMALL)
@@ -149,6 +154,8 @@ func _process(_delta: float) -> void:
 	var target := 1.0 if is_open() or not idle else 0.4
 	_log.modulate.a = move_toward(_log.modulate.a, target, _delta * 2.0)
 	_back.modulate.a = move_toward(_back.modulate.a, 1.0 if is_open() else 0.0, _delta * 6.0)
+	# Names can be clicked while the log is awake; a dimmed log lets shots through.
+	_log.mouse_filter = Control.MOUSE_FILTER_PASS if _log.modulate.a > 0.7 else Control.MOUSE_FILTER_IGNORE
 	if is_open() and (player.frozen or player.input_locked):
 		close()
 
@@ -174,7 +181,7 @@ func _redraw() -> void:
 
 
 func _name(player_name: String) -> String:
-	return "[color=#%s][b]%s[/b][/color]" % [social.name_color(player_name).to_html(false), _escape(player_name)]
+	return "[url=%s][color=#%s][b]%s[/b][/color][/url]" % [player_name.replace("]", ""), social.name_color(player_name).to_html(false), _escape(player_name)]
 
 
 func _format(line: Dictionary) -> String:

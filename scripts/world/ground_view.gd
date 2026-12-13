@@ -54,7 +54,7 @@ func update_camera(delta: float) -> void:
 	player.status_visuals.visible = not fp and alive
 	player.aura.visible = not fp and alive
 	_update_first_person_shield()
-	player.camera.fov = (78.0 if fp else 72.0) if free_look() else Player.CAMERA_FOV
+	player.camera.fov = (78.0 if fp else ShoulderCameraSmoothing.FOV) if free_look() else Player.CAMERA_FOV
 	if not free_look():
 		_head_y = NAN
 		_shoulder_camera.reset()
@@ -72,16 +72,10 @@ func update_camera(delta: float) -> void:
 	var at := head
 	var pose := Transform3D(view, at)
 	if not fp:
-		at += view * Vector3(0.35, 1.05, 4.6)  # over the head: the crosshair sits mid-screen
+		at += view * ShoulderCameraSmoothing.OFFSET
 		if not player.camera.current: _shoulder_camera.reset()
 		pose = _shoulder_camera.follow(Transform3D(view, at), head, delta)
-		# Recheck the eased position so smoothing cannot put the camera through
-		# a dungeon wall. Outdoor trees and houses keep their see-through window.
-		var mask := Player.TERRAIN_LAYER | Player.OBSTACLE_LAYER if world is DungeonWorld else Player.TERRAIN_LAYER
-		var ray := PhysicsRayQueryParameters3D.create(head, pose.origin, mask)
-		ray.exclude = [player.get_rid()]
-		var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
-		if not hit.is_empty(): pose.origin = hit.position - (pose.origin-head).normalized() * 0.25
+		pose = ShoulderCameraSmoothing.constrain(player.get_world_3d().direct_space_state, head, pose, [player.get_rid()])
 		player.model.visible = alive and pose.origin.distance_to(head) > 0.65
 	else:
 		_shoulder_camera.reset()
@@ -111,7 +105,9 @@ func _process(delta: float) -> void:
 	# Films and other cinematics film with their own camera: no window, their own focus.
 	var own := camera == player.camera and not world.first_person_at(player.global_position)
 	_update_see_through(camera, delta, (0.2 if camera_mode == 0 else 0.3) if own else 0.0)
-	_update_focus(camera, delta, not own)
+	# Overhead the character is in focus; free-look views focus on what the
+	# crosshair is on (it was off there, so most play had no depth of field).
+	_update_focus(camera, delta, not own, player._aim_point if free_look() else Vector3.INF)
 
 
 func _exit_tree() -> void:

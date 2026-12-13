@@ -15,6 +15,8 @@ func check(ok: bool,message: String) -> void:
 		failures+=1
 
 func _ready() -> void:
+	WorldServer.save_dir = "/tmp/voxel-campaign-astral-realms/"
+	DirAccess.make_dir_recursive_absolute(WorldServer.save_dir)
 	if "--preview" in OS.get_cmdline_user_args():
 		await _preview()
 		return
@@ -37,9 +39,11 @@ func _ready() -> void:
 	server.peers={20:p,30:q};server.by_player={a:20,b:30}
 	var party := social.ensure_party(p)
 	party.members.append(b);social.party_of[b]=party.id
+	# This pack now unlocks after the Hidden Power finale.
+	campaigns.book(p.account_id).runs.hollow_castle = {status = "done"}
 	campaigns.start(p,AstralCampaign.ID)
 	var run := campaigns._run_of(party)
-	check(run.step==0 and Campaigns.world_key(run.id)=="astral_frontier","independent campaign pack begins at Realm 1")
+	check(run.step==0 and Campaigns.world_key(run.id)=="astral_frontier","unlocked Astral campaign pack begins on the Surface")
 	var realm := campaigns.open_realm(party)
 	var island: IslandWorld=realm.world
 	check(island.astral_site.is_finite() and island.biome_at(island.astral_site).id==Biomes.WOODS,"launch station has a woodland clearing")
@@ -84,7 +88,8 @@ func _ready() -> void:
 	check(campaigns._step(run).id=="repairs","reaching wreck starts all five repair objectives")
 	for index in range(5,10):
 		var at: Vector3=TheoryLayout.ELECTRICAL_POSITIONS[index]
-		check(at.y<2 and absf(at.x)<7,"wreck cabinet is visible from the lower central corridor")
+		var approach := at + Vector3(-signf(at.x) * 2.0, 0, 0)
+		check(at.y<2 and space.is_walkable(approach),"wreck cabinet has a walkable lower-deck approach in its room")
 		space._operate_electrical_box(index,a,at)
 	campaigns.astral.tick(party,run)
 	check(campaigns._step(run).id=="unravelling","all five shared repairs unlock the final crossing")

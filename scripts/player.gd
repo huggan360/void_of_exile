@@ -457,6 +457,11 @@ func _physics_process(delta: float) -> void:
 	_smooth_ok = true
 
 
+func _place_riders(offset: Vector3) -> void:
+	for rider: Node3D in [status_visuals, shield, aura]:
+		if is_instance_valid(rider) and rider.get_parent() == self: rider.position = offset
+
+
 ## Streaming can leave a walkway's collision a moment behind a fast walker:
 ## the body is held on the deck instead of dropping through it.
 func _hold_on_deck() -> void:
@@ -476,10 +481,14 @@ func _smooth_render() -> void:
 	if not _smooth_ok or not is_instance_valid(camera):
 		model.position.x = 0.0
 		model.position.z = 0.0
+		_place_riders(Vector3.ZERO)
 		return
 	var lag := _phys_prev.lerp(global_position, Engine.get_physics_interpolation_fraction()) - global_position
 	if lag.length() > 2.0: lag = Vector3.ZERO  # a teleport
 	model.position = Vector3(lag.x, _visual_offset + lag.y, lag.z)
+	# The name plate, status flags, shield and gear aura glide with the model
+	# (left on the body they stepped at the physics rate and seemed to lag).
+	_place_riders(Vector3(lag.x, _visual_offset + lag.y, lag.z))
 	if camera.current: camera.global_transform = _cam_base.translated(lag)
 
 
@@ -1202,9 +1211,9 @@ func receive_attack_effects(attack: Dictionary) -> void:
 
 
 func start_legacy_dash(destination: Vector3) -> bool:
-	if not destination.is_finite() or frozen or controls_locked() or interacting(): return false
+	if not destination.is_finite() or frozen or controls_locked() or interacting() or _legacy_dash_left > 0.0: return false
 	_legacy_dash_goal = destination
-	_legacy_dash_left = .16
+	_legacy_dash_left = float(LegacyDefs.data().abilities.dash.duration)
 	_cancel_weapon_actions()
 	GameAudio.play("legacy.dash")
 	var glow := GearFX._motes(Color("b592e7"), 22, .35, Vector3.UP * .3, .45, .08)

@@ -22,6 +22,8 @@ signal scene(ev: Array)  # ["camp_scene", ...], ["camp_scene_page", n], ["camp_s
 
 ## Local manual-play checkpoints can handle campaign actions without an account.
 signal local_campaign_requested(args: Array)
+## A player's card came back (RealmTravel.inspect): {name, level, class_id, gear, here}.
+signal inspected(card: Dictionary)
 
 const MAX_LINES := 80
 ## Name colors: you, your party, your friends, everyone else.
@@ -157,6 +159,8 @@ func _on_event(ev: Array) -> void:
 		"shops":
 			if ev[1] is Dictionary: Shops.set_state(ev[1])
 		"warp": warp.emit(ev[1])
+		"inspect":
+			if ev[1] is Dictionary: inspected.emit(ev[1])
 		"camp_scene", "camp_scene_page", "camp_scene_end", "camp_answer": scene.emit(ev)
 
 
@@ -200,6 +204,11 @@ func party_op(op: String, player_name := "") -> void:
 			party_changed.emit()
 	if Net.is_client():
 		Net.client.send_action("party", [op, player_name])
+
+
+## Asks for a player's card (answered by `inspected`).
+func inspect(player_name: String) -> void:
+	if Net.is_client(): Net.client.send_action("inspect", [player_name])
 
 
 func teleport(player_name: String) -> void:

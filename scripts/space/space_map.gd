@@ -12,6 +12,9 @@ var player: Player
 var yaw := 0.0
 var tilt := 0.95
 var zoom := 0.032  # pixels per metre
+## Inside the U menu's Map tab (CharacterMenu): the menu shows the keys and closes it.
+var embedded := false
+var _zoom_goal := 0.032
 var _dragging := false
 var _miniatures := {}
 var _stars: Array = []  # [unit position, size, brightness]: a fixed backdrop
@@ -44,8 +47,9 @@ func _ready() -> void:
 	_surface_material.set_shader_parameter("radius", SpaceLayout.WORLD_RADIUS*1.1)
 	_surface.material = _surface_material
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible: return
+	zoom = exp(lerpf(log(zoom), log(_zoom_goal), 1.0 - exp(-10.0 * delta)))
 	# Build one preview per frame, starting nearby, rather than stalling map opening.
 	var order: Array = SpaceLayout.PLANETS.duplicate()
 	var center := _center()
@@ -63,8 +67,8 @@ func _process(_delta: float) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
-		if button.button_index==MOUSE_BUTTON_WHEEL_UP and button.pressed: zoom = clampf(zoom*1.2, ZOOM_MIN, ZOOM_MAX)
-		elif button.button_index==MOUSE_BUTTON_WHEEL_DOWN and button.pressed: zoom = clampf(zoom/1.2, ZOOM_MIN, ZOOM_MAX)
+		if button.button_index==MOUSE_BUTTON_WHEEL_UP and button.pressed: _zoom_goal = clampf(_zoom_goal*1.2, ZOOM_MIN, ZOOM_MAX)
+		elif button.button_index==MOUSE_BUTTON_WHEEL_DOWN and button.pressed: _zoom_goal = clampf(_zoom_goal/1.2, ZOOM_MIN, ZOOM_MAX)
 		elif button.button_index==MOUSE_BUTTON_LEFT: _dragging = button.pressed
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
@@ -103,8 +107,11 @@ func _draw() -> void:
 	for p: Dictionary in order: _planet(p, center, font, bold)
 	# The Nexus on its rock.
 	var nexus := _point(SpaceLayout.NEXUS, center)
-	draw_colored_polygon(PackedVector2Array([nexus+Vector2(0, -9), nexus+Vector2(8, 0), nexus+Vector2(0, 9), nexus+Vector2(-8, 0)]), UIStyle.GOLD)
-	draw_string(bold, nexus+Vector2(12, 5), "The Nexus", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UIStyle.GOLD)
+	draw_circle(nexus, 16.0, Color(UIStyle.GOLD, 0.12))
+	var diamond := PackedVector2Array([nexus+Vector2(0, -9), nexus+Vector2(8, 0), nexus+Vector2(0, 9), nexus+Vector2(-8, 0)])
+	draw_polyline(diamond+PackedVector2Array([diamond[0]]), MapIcons.INK, 4.0, true)
+	draw_colored_polygon(diamond, UIStyle.GOLD)
+	_label(bold, nexus+Vector2(13, 5), "The Nexus", 15, UIStyle.GOLD)
 	# The way down to the Surface (painted below), kept on screen at every zoom.
 	var surface := Vector3(SpaceLayout.ASCENT.x,SpaceLayout.SURFACE_FLOOR,SpaceLayout.ASCENT.z)
 	var surface_at := _point(surface,center).clamp(Vector2(50,105),size-Vector2(210,85))
@@ -145,10 +152,18 @@ func _draw() -> void:
 		draw_string(font, at+Vector2(10, 14), ship.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE if ship==mine else ship.tint)
 	if mine==null and is_instance_valid(player) and SpaceLayout.pocket_at(player.global_position)<0:
 		draw_circle(_point(player.global_position, center), 5.0, Color.WHITE)
-	# Title, legend and controls.
-	draw_string(bold, Vector2(28, 44), "STAR CHART OF THE ASTRAL REACH", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIStyle.GOLD)
-	draw_string(font, Vector2(28, 70), "Your ship  %s" % SpaceLayout.region_name(SpaceLayout.region_at(center)), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
-	draw_string(font, Vector2(0, size.y-24), "M: close  -  drag: turn the chart  -  wheel: zoom", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UIStyle.TEXT)
+	# Title and where you are; the keys (the menu shows them when it holds the chart).
+	draw_string(UIStyle.heading_font(), Vector2(40, 58), "The Astral Reach", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIStyle.TEXT)
+	draw_line(Vector2(40, 68), Vector2(40 + UIStyle.heading_font().get_string_size("The Astral Reach", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x, 68), UIStyle.ACCENT, 3.0, true)
+	draw_string(font, Vector2(40, 94), SpaceLayout.region_name(SpaceLayout.region_at(center)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.TEXT_DIM)
+	if not embedded:
+		draw_string(font, Vector2(0, size.y-24), "M: close  -  drag: turn the chart  -  wheel: zoom", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UIStyle.TEXT)
+
+
+## Text with a soft dark outline, readable over planets and stars.
+func _label(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0, 0, 0, 0.7 * color.a))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _depth(at: Vector3, center: Vector3) -> float:
 	var rel := (at-center).rotated(Vector3.UP, yaw)
@@ -161,11 +176,25 @@ func _ellipse(at: Vector3, radius: float, center: Vector3, color: Color, width: 
 		points.append(_point(at+Vector3(sin(a), 0, cos(a))*radius, center))
 	draw_polyline(points, color, width, true)
 
-## The night sky behind the chart (drawn by the _sky layer).
+## The night sky behind the chart (drawn by the _sky layer): deep blue, soft
+## nebula clouds and stars (with a few brighter ones that glow).
+const NEBULAE := [[Vector2(0.22, 0.3), 0.42, Color(0.35, 0.2, 0.6)], [Vector2(0.78, 0.65), 0.5, Color(0.1, 0.35, 0.55)],
+	[Vector2(0.55, 0.15), 0.3, Color(0.5, 0.2, 0.45)], [Vector2(0.15, 0.85), 0.35, Color(0.15, 0.4, 0.45)]]
+
 func _draw_sky() -> void:
-	_sky.draw_rect(Rect2(Vector2.ZERO, size), Color(0.008, 0.01, 0.025, 0.98))
+	_sky.draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.014, 0.035, 0.98 if not embedded else 0.92))
+	var span := size.length()
+	for cloud: Array in NEBULAE:
+		var at: Vector2 = (cloud[0] as Vector2) * size
+		for k in 6:
+			var r: float = float(cloud[1]) * span * (1.0 - k * 0.14)
+			_sky.draw_circle(at, r, Color(cloud[2] as Color, 0.022))
 	for star: Array in _stars:
-		_sky.draw_circle((star[0] as Vector2)*size, star[1], Color(0.8, 0.86, 1.0, star[2]))
+		var at := (star[0] as Vector2)*size
+		var bright: float = star[2]
+		if bright > 0.62:
+			_sky.draw_circle(at, float(star[1]) * 3.2, Color(0.75, 0.85, 1.0, 0.08))
+		_sky.draw_circle(at, star[1], Color(0.82, 0.88, 1.0, bright))
 
 ## An actual terrain miniature with a height guide down to the chart plane.
 func _planet(p: Dictionary, center: Vector3, font: Font, bold: Font) -> void:
@@ -175,17 +204,29 @@ func _planet(p: Dictionary, center: Vector3, font: Font, bold: Font) -> void:
 	draw_circle(foot, 2.0, Color(0.7, 0.8, 1.0, 0.3))
 	var r := maxf(6.0, float(p.radius)*zoom)
 	var text_radius := r
-	if _miniatures.has(str(p.id)):
+	# Far out a planet is a glowing disc in its own colours; close up its real
+	# terrain miniature takes over (they cross-fade in between).
+	var close := clampf((r - 14.0) / 14.0, 0.0, 1.0)
+	var ground := Color(str(p.palette[0]))
+	var sky := Color(str(p.palette[1])) if (p.palette as Array).size() > 1 else ground.lightened(0.3)
+	if close < 1.0:
+		var disc := maxf(r, 5.0)
+		draw_circle(at, disc * 2.2, Color(sky, 0.06 * (1.0 - close)))
+		draw_circle(at, disc * 1.45, Color(sky, 0.12 * (1.0 - close)))
+		draw_circle(at, disc, Color(ground, 1.0 - close))
+		draw_circle(at + Vector2(-disc * 0.3, -disc * 0.3), disc * 0.55, Color(ground.lightened(0.35), 0.55 * (1.0 - close)))
+		draw_arc(at, disc, 0, TAU, 32, Color(sky.lightened(0.4), 0.8 * (1.0 - close)), 1.5, true)
+	if close > 0.0 and _miniatures.has(str(p.id)):
 		var miniature: MiniatureScript = _miniatures[str(p.id)]
 		miniature.update_view(yaw,tilt)
 		var half := maxf(6.0,float(p.radius)*zoom)*miniature.extent/float(p.radius)
 		text_radius = half
-		draw_texture_rect(miniature.texture(),Rect2(at-Vector2.ONE*half,Vector2.ONE*half*2.0),false)
-	else: draw_circle(at,r,Color(str(p.palette[0])))
+		draw_texture_rect(miniature.texture(),Rect2(at-Vector2.ONE*half,Vector2.ONE*half*2.0),false,Color(1, 1, 1, close))
+	elif close > 0.0: draw_circle(at,r,Color(ground, close))
 	if r>=40.0: _ports(p,center,font)
 	var danger: String = ["", "  -  wary", "  -  dangerous", "  -  deadly"][int(p.danger)]
-	draw_string(bold, at+Vector2(text_radius+8, -2), str(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-	if danger!="": draw_string(font, at+Vector2(text_radius+8, 15), danger.trim_prefix("  -  "), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.55, 0.55) if int(p.danger)>=2 else INK)
+	_label(bold, at+Vector2(text_radius+8, -2), str(p.name), 16, Color.WHITE)
+	if danger!="" and r >= 9.0: _label(font, at+Vector2(text_radius+8, 15), danger.trim_prefix("  -  "), 12, Color(1, 0.55, 0.55) if int(p.danger)>=2 else INK)
 
 ## Ports use their real world positions, including the three numbered city pads.
 ## Farside ports stay dim and labelled so turning the chart can reveal them.

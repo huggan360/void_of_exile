@@ -130,7 +130,7 @@ func campaign_test(id: String) -> void:
 	await shot("book_tale")
 	if not args.has("campaign-resume") and press_button(browser, "Start over"):
 		pass
-	elif not press_button(browser, "Begin") and not press_button(browser, "Resume"):
+	elif not press_button(browser, "Play") and not press_button(browser, "Play again") and not press_button(browser, "Resume"):
 		fail("no Begin/Resume button")
 		return
 	await pause(2.0)

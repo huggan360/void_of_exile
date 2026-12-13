@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Spiral streaks whirling round a magic shot (MagicOrb): bands winding along
 // a sphere stretched over the flight, thinning away from the head.
 // After Binbun's Elemental Magic FX (CC0).
@@ -20,4 +20,8 @@ void fragment() {
 	spiral = max(spiral - gradient, 0.0);
 	spiral = smoothstep(0.0, 0.1, spiral);
 	ALBEDO = primary_color * emission * spiral * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

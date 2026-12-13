@@ -120,14 +120,14 @@ tier('void',5,[
  ('Beyond the Veil','Gain 8% maximum mana and 15% health regeneration below 35% health, with 3% less damage.','eye',[mod('mp',.08),mod('health_regen',.15,hp_below=.35),mod('damage',-.03)])])
 # Approved active abilities replace one passive choice in each appropriate tier.
 for branch, old, name, description, ability in [
- ('combat','combat_measured_force','Battle Focus','Activate to gain 15% fire rate for 5 seconds. Cooldown: 75 seconds.','battle_focus'),
- ('survival','survival_soul_mantle','Purification','Activate to remove one removable harmful status effect. Does not remove boss mechanics or blessing costs. Cooldown: 100 seconds.','purification'),
- ('exploration','exploration_long_stride','Phantom Trail','Activate for 20% movement speed for up to 6 seconds outside combat. Attacking or taking damage ends it. Cooldown: 45 seconds.','phantom_trail'),
- ('void','void_void_hunger','Void Step','Unlock a separate forward dash on Shift. Travel up to 2.5 metres using collision checks. No invulnerability. Cooldown: 12 seconds.','dash')]:
+ ('combat','combat_measured_force','Battle Focus','Activate to gain 15% fire rate for 10 seconds. Cooldown: 25 seconds.','battle_focus'),
+ ('survival','survival_soul_mantle','Purification','Activate to remove one removable harmful status effect. Does not remove boss mechanics or blessing costs. Cooldown: 20 seconds.','purification'),
+ ('exploration','exploration_long_stride','Phantom Trail','Activate for 20% movement speed for up to 12 seconds outside combat. Attacking or taking damage ends it. Cooldown: 20 seconds.','phantom_trail'),
+ ('void','void_void_hunger','Void Step','Unlock a separate forward dash on Shift. Travel up to 6 metres using collision checks. Costs 100 MP with no cooldown. No invulnerability.','dash')]:
  node=next(n for n in nodes if n['id']==old)
  node.update(id=branch+'_'+name.lower().replace(' ','_'),name=name,description=description,modifiers=[],ability=ability)
 node=next(n for n in nodes if n['id']=='void_void_ascendant')
-node['description']='Your Void Step travels up to 4 metres and its cooldown becomes 10 seconds. Also gain 8% mana regeneration. Requires the Void Step choice at Tier III.'
+node['description']='Your Void Step travels up to 9 metres for 100 MP with no cooldown. Also gain 8% mana regeneration. Requires the Void Step choice at Tier III.'
 node['requires']='void_void_step'
 node['modifiers']=[mod('mana_regen',.08)]
 # Weight points are design budgets, not a random stat generator. Each reviewed
@@ -167,10 +167,10 @@ b('quiet_moon','Quiet Moon','The quiet rewards those who can keep it.',
  [('25% more health regeneration after 8 seconds unharmed',2,mod('health_regen',.25,unharmed=8)),('8% more maximum mana',1,mod('mp',.08))])
 catalog=dict(version=1,milestones=list(range(2,51,2)),costs=[1,1,2,2,3],maximum=25,
  branches=branches,nodes=nodes,blessings=blessings,window_seconds=7200,
- abilities=dict(battle_focus=dict(name='Battle Focus',icon='sword',cooldown=75,duration=5,modifiers=[mod('fire_rate',.15)]),
- purification=dict(name='Purification',icon='leaf',cooldown=100,duration=0,modifiers=[]),
- phantom_trail=dict(name='Phantom Trail',icon='boot',cooldown=45,duration=6,modifiers=[mod('move_speed',.20)]),
- dash=dict(name='Void Step',icon='crystal',cooldown=12,duration=.16,modifiers=[])),
+ abilities=dict(battle_focus=dict(name='Battle Focus',icon='sword',cooldown=25,duration=10,modifiers=[mod('fire_rate',.15)]),
+ purification=dict(name='Purification',icon='leaf',cooldown=20,duration=0,modifiers=[]),
+ phantom_trail=dict(name='Phantom Trail',icon='boot',cooldown=20,duration=12,modifiers=[mod('move_speed',.20)]),
+ dash=dict(name='Void Step',icon='crystal',cooldown=0,duration=.24,mana_cost=100,distance=6.0,ascended_distance=9.0,modifiers=[])),
  legacy_caps=dict(equipment_chance=.20,legendary_chance=.10,divine_chance=.10,egg_chance=.20,dismantle=.15,account_xp=.25,move_speed=.20,damage=.25,fire_rate=.20),
  total_caps=dict(hp=.35,mp=.40,health_regen=1.0,mana_regen=1.0,defense_flat=20.0,equipment_chance=1.0,legendary_chance=.25,divine_chance=.25,egg_chance=.50,consumable_chance=.50,dismantle=.15,grade_one=.50,grade_two=.10,move_speed=.30,damage=.35,fire_rate=.30,account_xp=.50))
 for offer in blessings:

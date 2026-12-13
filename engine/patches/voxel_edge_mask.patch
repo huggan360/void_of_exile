@@ -1,0 +1,138 @@
+diff --git a/meshers/blocky/voxel_mesher_blocky.cpp b/meshers/blocky/voxel_mesher_blocky.cpp
+index 7aea4bb..657ae72 100644
+--- a/meshers/blocky/voxel_mesher_blocky.cpp
++++ b/meshers/blocky/voxel_mesher_blocky.cpp
+@@ -47,7 +47,8 @@ void generate_mesh(
+ 		const BakedLibrary &library,
+ 		const bool bake_occlusion,
+ 		const float baked_occlusion_darkness,
+-		const TintSampler tint_sampler
++		const TintSampler tint_sampler,
++		const bool bake_edge_mask
+ ) {
+ 	// TODO Optimization: not sure if this mandates a template function. There is so much more happening in this
+ 	// function other than reading voxels, although reading is on the hottest path. It needs to be profiled. If
+@@ -279,6 +280,32 @@ void generate_mesh(
+ 					// Subtracting 1 because the data is padded
+ 					const Vector3f pos(x - 1, y - 1, z - 1);
+ 
++					// Convex edges of this face: the voxel's own face across that edge is visible too (nothing
++					// continues the surface flat or folds it inward there). Bits in world axes: for a face along
++					// axis a, b is the first other axis and c the second (X face: Y, Z; Y face: X, Z; Z face: X, Y);
++					// bit 0 = -b, 1 = +b, 2 = -c, 3 = +c. Alpha = (mask * 8 + 4) / 255, below 0.5 (a full alpha
++					// means no mask). Only full cubes: other shapes don't fill their cell.
++					float edge_alpha = -1.f;
++					if (bake_edge_mask && model.empty_sides_mask == 0) {
++						const Vector3i fn = Cube::g_side_normals[side];
++						const int a = fn.x != 0 ? 0 : (fn.y != 0 ? 1 : 2);
++						const int b = a == 0 ? 1 : 0;
++						const int c = a == 2 ? 1 : 2;
++						uint32_t edge_mask = 0;
++						for (unsigned int other = 0; other < Cube::SIDE_COUNT; ++other) {
++							if ((visible_sides_mask & (1 << other)) == 0) {
++								continue;
++							}
++							const Vector3i on = Cube::g_side_normals[other];
++							if (on[b] != 0) {
++								edge_mask |= on[b] < 0 ? 1 : 2;
++							} else if (on[c] != 0) {
++								edge_mask |= on[c] < 0 ? 4 : 8;
++							}
++						}
++						edge_alpha = static_cast<float>(edge_mask * 8 + 4) / 255.f;
++					}
++
+ 					// TODO Move this into a function
+ 					for (unsigned int surface_index = 0; surface_index < model_surface_count; ++surface_index) {
+ 						const BakedModel::Surface &surface = model_surfaces[surface_index];
+@@ -370,6 +397,11 @@ void generate_mesh(
+ 									w[i] = modulate_color;
+ 								}
+ 							}
++							if (edge_alpha >= 0.f) {
++								for (unsigned int i = 0; i < vertex_count; ++i) {
++									w[i].a = edge_alpha;
++								}
++							}
+ 						}
+ 
+ 						const StdVector<int> &side_indices = side_surface.indices;
+@@ -528,6 +560,16 @@ void VoxelMesherBlocky::set_occlusion_enabled(bool enable) {
+ 	_parameters.bake_occlusion = enable;
+ }
+ 
++void VoxelMesherBlocky::set_edge_mask_enabled(bool enable) {
++	RWLockWrite wlock(_parameters_lock);
++	_parameters.bake_edge_mask = enable;
++}
++
++bool VoxelMesherBlocky::get_edge_mask_enabled() const {
++	RWLockRead rlock(_parameters_lock);
++	return _parameters.bake_edge_mask;
++}
++
+ bool VoxelMesherBlocky::get_occlusion_enabled() const {
+ 	RWLockRead rlock(_parameters_lock);
+ 	return _parameters.bake_occlusion;
+@@ -662,7 +704,8 @@ void VoxelMesherBlocky::build(VoxelMesher::Output &output, const VoxelMesher::In
+ 						library_baked_data,
+ 						params.bake_occlusion,
+ 						baked_occlusion_darkness,
+-						tint_sampler
++						tint_sampler,
++						params.bake_edge_mask
+ 				);
+ 				if (input.lod_index > 0) {
+ 					blocky::append_skirts(
+@@ -681,7 +724,8 @@ void VoxelMesherBlocky::build(VoxelMesher::Output &output, const VoxelMesher::In
+ 						library_baked_data,
+ 						params.bake_occlusion,
+ 						baked_occlusion_darkness,
+-						tint_sampler
++						tint_sampler,
++						params.bake_edge_mask
+ 				);
+ 				if (input.lod_index > 0) {
+ 					blocky::append_skirts(model_ids, block_size, arrays_per_material, library_baked_data, tint_sampler);
+@@ -888,6 +932,9 @@ void VoxelMesherBlocky::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("set_occlusion_enabled", "enable"), &VoxelMesherBlocky::set_occlusion_enabled);
+ 	ClassDB::bind_method(D_METHOD("get_occlusion_enabled"), &VoxelMesherBlocky::get_occlusion_enabled);
+ 
++	ClassDB::bind_method(D_METHOD("set_edge_mask_enabled", "enable"), &VoxelMesherBlocky::set_edge_mask_enabled);
++	ClassDB::bind_method(D_METHOD("get_edge_mask_enabled"), &VoxelMesherBlocky::get_edge_mask_enabled);
++
+ 	ClassDB::bind_method(D_METHOD("set_occlusion_darkness", "value"), &VoxelMesherBlocky::set_occlusion_darkness);
+ 	ClassDB::bind_method(D_METHOD("get_occlusion_darkness"), &VoxelMesherBlocky::get_occlusion_darkness);
+ 
+@@ -914,6 +961,7 @@ void VoxelMesherBlocky::_bind_methods() {
+ 			"get_library"
+ 	);
+ 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "occlusion_enabled"), "set_occlusion_enabled", "get_occlusion_enabled");
++	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "edge_mask_enabled"), "set_edge_mask_enabled", "get_edge_mask_enabled");
+ 	ADD_PROPERTY(
+ 			PropertyInfo(Variant::FLOAT, "occlusion_darkness", PROPERTY_HINT_RANGE, "0,1,0.01"),
+ 			"set_occlusion_darkness",
+diff --git a/meshers/blocky/voxel_mesher_blocky.h b/meshers/blocky/voxel_mesher_blocky.h
+index 5404c0f..6b3a935 100644
+--- a/meshers/blocky/voxel_mesher_blocky.h
++++ b/meshers/blocky/voxel_mesher_blocky.h
+@@ -32,6 +32,11 @@ public:
+ 	void set_occlusion_enabled(bool enable);
+ 	bool get_occlusion_enabled() const;
+ 
++	// Void of Exile: writes which edges of each full-cube face are convex (the voxel's face on that side is
++	// visible too) into the vertex colour's alpha, for shaders that round them. See bake_edge_mask in the cpp.
++	void set_edge_mask_enabled(bool enable);
++	bool get_edge_mask_enabled() const;
++
+ 	enum Side {
+ 		SIDE_NEGATIVE_X = 0,
+ 		SIDE_POSITIVE_X,
+@@ -111,6 +116,7 @@ private:
+ 	struct Parameters {
+ 		float baked_occlusion_darkness = 0.8;
+ 		bool bake_occlusion = true;
++		bool bake_edge_mask = false;
+ 		uint8_t shadow_occluders_mask = 0;
+ 		Ref<VoxelBlockyLibraryBase> library;
+ 		TintMode tint_mode = TINT_NONE;

@@ -107,6 +107,7 @@ func start(p_address: String, p_port: int, p_token: String, p_character_id: int,
 
 
 func stop() -> void:
+	DayNight.clock_offset = 0.0  # offline: this computer's clock again
 	clear_world()
 	if _peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
 		_peer.close()
@@ -115,6 +116,7 @@ func stop() -> void:
 
 
 func _on_connected() -> void:
+	Net.be_patient(_peer.get_peer(1))
 	Net.s_hello.rpc_id(1, Net.PROTOCOL, token, character_id, account_name)
 
 
@@ -317,6 +319,9 @@ func _sync_clock(t: float) -> void:
 	else:
 		# Packets that arrive quickly say more about the true offset than slow ones.
 		_offset = lerpf(_offset, sample, 0.3 if sample > _offset else 0.03)
+	# The time of day follows the server's clock, not this computer's.
+	if info.has("unix_minus_clock"):
+		DayNight.clock_offset = server_time() + float(info.unix_minus_clock) - Time.get_unix_time_from_system()
 
 
 static func _push(buffer: Array, entry: Array) -> void:

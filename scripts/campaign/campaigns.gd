@@ -64,9 +64,9 @@ const NPCS := {
 		at={astral="mechanic"},model="npc_smith",
 		greeting="Welcome to Starfall Launchworks. The Starling runs on aether, copper, and a very unreasonable amount of hope."},
 	gerald = {name = "Gerald the Gardener", world = "hall", pos = Vector3(3, 10, 36)},
-	wren = {name = "Old Wren", world = "campaign", campaign = "lily_thief", at = {village = "Bramblebrook", offset = Vector3(-7, 0, 9)}},
+	wren = {name = "Old Wren", world = "campaign", campaign = "lily_thief", at = {village = "Willowmere", offset = Vector3(-7, 0, 9)}},
 	maribel = {name = "Maribel the Weaver", world = "campaign", campaign = "lily_thief", from = "maribel",
-		at = {village = "Bramblebrook", offset = Vector3(6, 0, -9)}, model = "npc_baker"},
+		at = {village = "Willowmere", offset = Vector3(6, 0, -9)}, model = "npc_baker"},
 	ottar = {name = "Ottar the Forgehand", world = "campaign", campaign = "lily_thief", from = "forge",
 		at = {village = "Hearthwick", offset = Vector3(10, 0, -8)}, model = "npc_smith"},
 	tobias = {name = "Tobias the Trapper", world = "campaign", campaign = "frozen_whisper", from = "tobias",
@@ -78,17 +78,17 @@ const NPCS := {
 	nadim = {name = "Nadim the Blind", world = "campaign", campaign = "sunken_court", from = "nadim",
 		at = {village = "Sunveil", offset = Vector3(-9, 0, -7)}, model = "npc_traveler"},
 	mirela = {name = "Mirela of the Tides", world = "campaign", campaign = "drowned_choir",
-		at = {stronghold = "Bluelay", offset = Vector3(0, 0, 62)}, model = "npc_magician"},
+		at = {stronghold = "Bluelay", approach = true, offset = Vector3(0, 0, -62)}, model = "npc_magician"},
 	oskar = {name = "Oskar the Diver", world = "campaign", campaign = "drowned_choir",
-		at = {stronghold = "Bluelay", offset = Vector3(-24, 0, 66)}, model = "npc_traveler"},
+		at = {stronghold = "Bluelay", approach = true, offset = Vector3(-24, 0, -66)}, model = "npc_traveler"},
 	wick = {name = "Old Wick the Lamplighter", world = "campaign", campaign = "hollow_hour",
-		at = {stronghold = "The Deep Dark", offset = Vector3(0, 0, 64)}, model = "npc_traveler"},
+		at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(0, 0, -64)}, model = "npc_traveler"},
 	stranger = {name = "The Stranger", world = "campaign", campaign = "hollow_hour", from = "stranger",
 		at = {village = "Hearthwick", offset = Vector3(4, 0, 6)}, model = "npc_magician"},
 	aurelian = {name = "Aurelian the Old Wizard", world = "campaign", campaign = "hollow_castle",
-		at = {village = "Hearthwick", offset = Vector3(-6, 0, 8)}, model = "npc_magician"},
+		at = {mother = "aurelian"}, model = "npc_magician"},
 	kael = {name = "Brother Kael", world = "campaign", campaign = "ember_oath",
-		at = {stronghold = "Doom", offset = Vector3(0, 0, 58)}, model = "npc_smith"},
+		at = {stronghold = "Doom", approach = true, offset = Vector3(0, 0, -58)}, model = "npc_smith"},
 }
 
 ## Step kinds (see README): talk, enter, interact, collect, kill, chest,
@@ -342,32 +342,32 @@ const LIST := {
 		],
 		steps = [
 			{id = "gerald", kind = "talk", npc = "gerald", world = "hall", text = "Talk to Gerald in the Tavern garden",
-				say = "Gone! The last of my moon-lilies, [b]gone[/b]!|Something with [enemy]teeth[/enemy] drags them off at night, out past the realm gate.|The meadow beyond [place]Bramblebrook[/place], I'd wager. Please, find it, and bring me back one living lily!"},
+				say = "Gone! The last of my moon-lilies, [b]gone[/b]!|Something with [enemy]teeth[/enemy] drags them off at night, out past the realm gate.|Follow the highway to [place]Willowmere[/place], then search its woodland clearing. Please, find it, and bring me back one living lily!"},
 			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern"},
-			{id = "trail", kind = "interact", world = "campaign", text = "Follow the stolen lilies through the eastern meadow (%d/%d)", verb = "Examine",
+			{id = "trail", kind = "interact", world = "campaign", text = "Follow the stolen lilies from Willowmere into the woodland clearing (%d/%d)", verb = "Examine",
 				objects = [
-					{id = "lily_tracks", name = "Dragged lily stems", at = {glade = "Bramblebrook", along = 0.45}, found = "Chewed stems lead farther into the meadow."},
-					{id = "lily_petals", name = "Scattered moon-lily petals", at = {glade = "Bramblebrook", along = 0.8}, found = "The petals end at a clearing. Something huge is feeding here."},
+					{id = "lily_tracks", name = "Dragged lily stems", at = {glade = "Willowmere", along = 0.45}, found = "Chewed stems lead farther into the meadow."},
+					{id = "lily_petals", name = "Scattered moon-lily petals", at = {glade = "Willowmere", along = 0.8}, found = "The petals end at a clearing. Something huge is feeding here."},
 				]},
-			{id = "bloom", kind = "kill", world = "campaign", text = "Find what eats the lilies in the meadow beyond Bramblebrook", count = 1,
-				enemies = ["thornmaw_bloom"], pack = "thornmaw", gather = true, at = {glade = "Bramblebrook"}},
+			{id = "bloom", kind = "kill", world = "campaign", text = "Find what eats the lilies in the meadow beyond Willowmere", count = 1,
+				enemies = ["thornmaw_bloom"], pack = "thornmaw", gather = true, at = {glade = "Willowmere"}},
 			{id = "bloom_chest", kind = "chest", world = "campaign", text = "Open the story chest the Thornmaw left behind",
 				at = "death", items = ["story_moon_lily", "story_clue"], until = "story_moon_lily"},
 			{id = "lily", kind = "hand_over", npc = "gerald", world = "hall", item = "story_moon_lily", text = "Bring the moon-lily back to Gerald",
 				lack = "If only I had my moon-lily back... Whoever carries it, bring it to me!",
-				say = "My lily! Alive, and still smelling of moonlight!|And what's this scrap of paper? A [b]map[/b], torn... with a mark like a crown.|Old [place]Bramblebrook[/place] folk know these hills. Ask around there: someone will know what it means."},
-			{id = "ask", kind = "ask_around", world = "campaign", village = "Bramblebrook", chance = 0.5, reveal = "maribel",
-				text = "Ask the people of Bramblebrook about the torn map",
+				say = "My lily! Alive, and still smelling of moonlight!|And what's this scrap of paper? A [b]map[/b], torn... with a mark like a crown.|Old [place]Willowmere[/place] folk know these hills. Ask around there: someone will know what it means."},
+			{id = "ask", kind = "ask_around", world = "campaign", village = "Willowmere", chance = 0.5, reveal = "maribel",
+				text = "Ask the people of Willowmere about the torn map",
 				yes = "The map? You want [npc]Maribel[/npc] the weaver, she collects old things. She's by her loom.",
 				no = "A map? Can't say I've seen one. Ask someone else."},
-			{id = "maribel", kind = "talk", npc = "maribel", world = "campaign", text = "Talk to Maribel the weaver in Bramblebrook",
-				say = "That mark... I've seen it before, on my grandmother's [b]necklace[/b].|A [enemy]goblin[/enemy] snatched it from my window last night! Its master camps across the forest, southwest of the city.|Bring it back, and I'll tell you everything I know."},
-			{id = "thief", kind = "kill", world = "campaign", text = "Defeat the Goblin Master's pack across the forest (%d/%d)", count = 6,
-				enemies = ["goblin_master", "goblin_thief", "goblin"], pack = "story_goblin", gather = true, at = Vector3(-225, 0, 115),
+			{id = "maribel", kind = "talk", npc = "maribel", world = "campaign", text = "Talk to Maribel the weaver in Willowmere",
+				say = "That mark... I've seen it before, on my grandmother's [b]necklace[/b].|A [enemy]goblin[/enemy] snatched it from my window last night! Its master camps in the clearing west of [place]Maplewick[/place], on the road to the [place]Rootwell[/place].|Bring it back, and I'll tell you everything I know."},
+			{id = "thief", kind = "kill", world = "campaign", text = "Defeat the Goblin Master's pack west of Maplewick (%d/%d)", count = 6,
+				enemies = ["goblin_master", "goblin_thief", "goblin"], pack = "story_goblin", gather = true, at = {glade = "Maplewick"},
 				formation = {members = [{enemy = "goblin", min = 4, max = 4}, {enemy = "goblin_thief", min = 1, max = 1}],
 					leader = {enemy = "goblin_master", min_members = 0}, respawn_time = -1.0, activate_radius = 40.0}},
-			{id = "cave", kind = "dungeon", world = "campaign", dungeon = "goblins_cave", at = "death",
-				text = "The pack guarded a cave. Follow it down and defeat the Goblin King"},
+			{id = "cave", kind = "dungeon", world = "campaign", dungeon = "goblins_cave", at = {rootwell = 0},
+				text = "Follow the foothill road to the southern Rootwell mouth and enter the Goblin King's burrow"},
 			{id = "necklace", kind = "chest", world = "dungeon", text = "Take the necklace from the story chest", at = "death",
 				items = ["story_necklace"], until = "story_necklace"},
 			{id = "vote", kind = "vote", world = "campaign", item = "story_necklace", text = "Return to the realm with the necklace",
@@ -378,21 +378,21 @@ const LIST := {
 				lack = "Bring me whatever it is you want melted, friend.",
 				say = "Silver and an old stone. I'll melt it down, no questions asked.|There. Nobody will ever know it was a necklace."},
 			{id = "lie", kind = "talk", npc = "maribel", world = "campaign", shared = true, next = "farewell",
-				text = "Go back to Maribel in Bramblebrook",
+				text = "Go back to Maribel in Willowmere",
 				say = "You couldn't find it? Oh...|Well. You were brave to chase a goblin for an old woman's trinket."},
 			{id = "give", kind = "hand_over", npc = "maribel", world = "campaign", item = "story_necklace", shared = true, next = "farewell",
-				text = "Give the necklace back to Maribel in Bramblebrook",
+				text = "Give the necklace back to Maribel in Willowmere",
 				lack = "Whoever carries my necklace, please...",
 				say = "My grandmother's necklace! Thank you, thank you all!"},
 			{id = "farewell", kind = "talk", npc = "maribel", world = "campaign", shared = true, reward = "dexterity", final = true, cutscene = "realm_history",
 				text = "Hear what Maribel knows",
-				say = "Your torn map... my grandmother wore that crown mark until the day she died.|She said a [b]secret force[/b] lives up in the [place]mountains[/place], and that we must never speak of it.|I've said too much already. Take these for your trouble... and forget my name!"},
+				say = "Your torn map... my grandmother wore that crown mark until the day she died.|She said a [b]secret force[/b] lives beneath the [place]Mother Mount[/place], and that we must never speak of it.|I've said too much already. Take these for your trouble... and forget my name!"},
 		],
 		side = [
-			{id = "wren", kind = "talk", npc = "wren", world = "campaign", text = "Talk to Old Wren in Bramblebrook",
+			{id = "wren", kind = "talk", npc = "wren", world = "campaign", text = "Talk to Old Wren in Willowmere",
 				say = "Never mind lilies, I've lost my good bell!|The [enemy]hoppers[/enemy] knocked it off my gate and rolled it somewhere by the well. Would you look?"},
 			{id = "bell", kind = "collect", world = "campaign", text = "Find Old Wren's bell", verb = "Pick up",
-				objects = [{id = "wren_bell", name = "Old Wren's bell", at = {village = "Bramblebrook", offset = Vector3(-15, 0, 18)},
+				objects = [{id = "wren_bell", name = "Old Wren's bell", at = {village = "Willowmere", offset = Vector3(-15, 0, 18)},
 					found = "%s found Old Wren's bell."}]},
 		],
 	},
@@ -408,7 +408,7 @@ const LIST := {
 			{id = "no_wipes", text = "Win the stronghold on the first try"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and travel north to Snowbell"},
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and follow the northern highway to Snowbell and the Fosen beacon"},
 			{id = "ask", kind = "ask_around", world = "campaign", village = "Snowbell", chance = 0.15, flee = true, reveal = "tobias",
 				text = "Ask the people of Snowbell about the crown mark",
 				yes = "Shh! Not so loud. [npc]Tobias[/npc] the trapper. Talk to him, not me.",
@@ -444,11 +444,11 @@ const LIST := {
 			{id = "no_wipes", text = "Never lose the whole party"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and travel south to Sunveil"},
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and follow the southwestern highway to Sunveil and the Sunreach beacon"},
 			{id = "zahra", kind = "talk", npc = "zahra", world = "campaign", text = "Find Zahra the caravan master in Sunveil",
 				say = "Two map pieces and a crown mark? Then you're hunting the [place]Sunken Court[/place].|My caravan carried its old [b]sun seal[/b] until [enemy]dune raiders[/enemy] took it last night, out in the dunes.|Get it back and I'll tell you what it opens."},
 			{id = "raiders", kind = "kill", world = "campaign", text = "Defeat the dune raiders in the dunes (%d/%d)", count = 5,
-				enemies = ["sand_scorpion", "dune_crawler"], pack = "dune_raiders", gather = true, at = {village = "Sunveil", offset = Vector3(-44, 0, 30)}},
+				enemies = ["sand_scorpion", "dune_crawler"], pack = "dune_raiders", gather = true, at = {beacon = "The Sunreach", offset = Vector3(52, 0, 58)}},
 			{id = "seal_chest", kind = "chest", world = "campaign", text = "Take the sun seal from the raiders' chest", at = "death",
 				items = ["story_sun_seal"], until = "story_sun_seal"},
 			{id = "seal", kind = "hand_over", npc = "zahra", world = "campaign", item = "story_sun_seal", shared = true,
@@ -459,9 +459,9 @@ const LIST := {
 				yes = "Nadim? He sits behind the well, listening to the sand. Be polite.", no = "Nadim? Never heard of him. Move along."},
 			{id = "nadim", kind = "talk", npc = "nadim", world = "campaign", shared = true,
 				text = "Talk to Nadim the Blind",
-				say = "You carry the sun seal. I can hear it humming.|The scarabs dance on the great dune east of here. Hold the seal up there and the sand will open.|The court below never ended. Its [enemy]Gilded Vizier[/enemy] keeps the key to the [place]Court of the Sun[/place], where the [enemy]Scarab Regent[/enemy] still holds the third edge of your map."},
-			{id = "court", kind = "dungeon", world = "campaign", dungeon = "sunken_court", at = {village = "Sunveil", offset = Vector3(62, 0, -26)},
-				text = "Open the Sunken Court on the great dune and defeat the Gilded Vizier"},
+				say = "You carry the sun seal. I can hear it humming.|The scarabs dance on the dune northeast of the [place]Sunreach travel beacon[/place]. Hold the seal up there and the sand will open.|The court below never ended. Its [enemy]Gilded Vizier[/enemy] keeps the key to the [place]Court of the Sun[/place], where the [enemy]Scarab Regent[/enemy] still holds the third edge of your map."},
+			{id = "court", kind = "dungeon", world = "campaign", dungeon = "sunken_court", at = {beacon = "The Sunreach", offset = Vector3(38, 0, -26)},
+				text = "Open the Sunken Court northeast of the Sunreach beacon and defeat the Gilded Vizier"},
 			{id = "court_key", kind = "chest", world = "dungeon", text = "Take the Vizier's key to the Court of the Sun", at = "death",
 				items = ["key_court_of_the_sun"], until = "key_court_of_the_sun"},
 			{id = "regent", kind = "kill", world = "campaign", text = "Unlock the Court of the Sun and defeat the Aureate Scarab Regent", count = 1,
@@ -486,17 +486,17 @@ const LIST := {
 			{id = "side", text = "Brave the burning Encore"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and head for the lands of Doom"},
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and follow the eastern highway to the Doom beacon and Cinder Bastion"},
 			{id = "kael", kind = "talk", npc = "kael", world = "campaign", gather = true, text = "Find Brother Kael outside the Cinder Bastion",
 				say = "Pilgrims, with a map that burns in my hands. Hm.|The fourth edge lies with [enemy]Vharok[/enemy] in the [place]Cinder Bastion[/place]. Its key sleeps beneath the mountain of fire, with the [enemy]Warden[/enemy].|Beyond the Warden burns a forest that never stops burning. Walk into it only if you are brave.|First, prove you mean no harm: relight the three [b]oath-braziers[/b] the cultists put out."},
 			{id = "braziers", kind = "interact", world = "campaign", text = "Relight the oath-braziers around the Bastion (%d/%d)", verb = "Relight",
 				objects = [
-					{id = "brazier_1", name = "Cold oath-brazier", at = {stronghold = "Doom", offset = Vector3(-90, 0, 85)}, found = "The first brazier roars back to life."},
-					{id = "brazier_2", name = "Cold oath-brazier", at = {stronghold = "Doom", offset = Vector3(95, 0, 95)}, found = "The second brazier flares."},
-					{id = "brazier_3", name = "Cold oath-brazier", at = {stronghold = "Doom", offset = Vector3(5, 0, 165)}, found = "The third brazier burns, and the air goes still."},
+					{id = "brazier_1", name = "Cold oath-brazier", at = {stronghold = "Doom", approach = true, offset = Vector3(-90, 0, -85)}, found = "The first brazier roars back to life."},
+					{id = "brazier_2", name = "Cold oath-brazier", at = {stronghold = "Doom", approach = true, offset = Vector3(95, 0, -95)}, found = "The second brazier flares."},
+					{id = "brazier_3", name = "Cold oath-brazier", at = {stronghold = "Doom", approach = true, offset = Vector3(5, 0, -165)}, found = "The third brazier burns, and the air goes still."},
 				]},
 			{id = "cult", kind = "kill", world = "campaign", text = "The cultists come back for their braziers: defeat them (%d/%d)", count = 6,
-				enemies = ["ember_mite", "cinder_beetle"], pack = "ash_cult", gather = true, at = {stronghold = "Doom", offset = Vector3(0, 0, 180)}},
+				enemies = ["ember_mite", "cinder_beetle"], pack = "ash_cult", gather = true, at = {stronghold = "Doom", approach = true, offset = Vector3(0, 0, -180)}},
 			{id = "depths", kind = "dungeon", world = "campaign", dungeon = "cinder_depths", encore = "cinder_depths_encore", encore_side = true, at = "death",
 				text = "Their leader's blood opened a way down: clear the Cinder Depths and defeat the Magma Warden"},
 			{id = "bastion_key", kind = "chest", world = "dungeon", text = "Take the Cinder Bastion key from the Warden's ashes", at = "death",
@@ -516,7 +516,7 @@ const LIST := {
 				say = "Free, then. The fire does not beg.|But it will remember you walked away."},
 			{id = "farewell", kind = "talk", npc = "kael", world = "campaign", shared = true, reward = "t4", final = true,
 				text = "Hear Brother Kael's warning",
-				say = "Four pieces. Two remain, and they lie in the [place]dark[/place], where the Hollow Crown sits.|Whoever wears that crown is looking for this map too. Hurry."},
+				say = "Four pieces. Take the highway west to [place]Kettlecove[/place], then follow the [place]Bluelay[/place] beacon road to the Azure Crucible.|The fifth lies by the blue shores. The last lies in the [place]Deep Dark[/place], where the Hollow Crown sits.|Whoever wears that crown is looking for this map too. Hurry."},
 		],
 		side = [
 			{id = "encore", kind = "encore", world = "dungeon", dungeon = "cinder_depths_encore",
@@ -535,11 +535,11 @@ const LIST := {
 			{id = "side", text = "Help Oskar the diver"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and go to the blue shores of Bluelay"},
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and travel through Kettlecove to the Bluelay beacon, then south to the Azure Crucible"},
 			{id = "mirela", kind = "talk", npc = "mirela", world = "campaign", gather = true, text = "Find Mirela of the Tides by the Azure Crucible",
 				say = "Four pieces. The fifth lies in the [place]Azure Crucible[/place], under the [enemy]Blue Dragon[/enemy], and the [place]Drowned Spire[/place] keeps the Crucible's key. I hear it every night.|Two seals hold the Spire down: the [enemy]Siren[/enemy]'s pearl in the grotto, and the [enemy]Cantor[/enemy]'s bells in the tower.|The tide-heralds guard the grotto's mouth. Break them, and the water will let you in."},
 			{id = "heralds", kind = "kill", world = "campaign", text = "Break the tide-heralds on the shore (%d/%d)", count = 5,
-				enemies = [], any = true, pack = "tide_heralds", gather = true, at = {stronghold = "Bluelay", offset = Vector3(-100, 0, 120)},
+				enemies = [], any = true, pack = "tide_heralds", gather = true, at = {stronghold = "Bluelay", approach = true, offset = Vector3(-100, 0, -120)},
 				formation = {members = [{enemy = "genie_blue", min = 2, max = 2}, {enemy = "tide_snail", min = 3, max = 3}], respawn_time = -1.0, activate_radius = 38.0}},
 			{id = "grotto", kind = "dungeon", world = "campaign", dungeon = "azure_grotto", at = "death",
 				text = "Dive into the Azure Grotto and silence the Abyssal Siren"},
@@ -550,12 +550,12 @@ const LIST := {
 				say = "Hold it to your ear... can you hear them? The whole choir, still singing under the sea.|The second seal: ring the three [b]drowned bells[/b] along the shore. The [enemy]Spire Keeper[/enemy] will rise to stop you. Let him."},
 			{id = "bells", kind = "interact", world = "campaign", text = "Ring the drowned bells along the shore (%d/%d)", verb = "Ring",
 				objects = [
-					{id = "bell_1", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", offset = Vector3(-100, 0, 65)}, found = "A low note rolls across the water."},
-					{id = "bell_2", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", offset = Vector3(105, 0, 80)}, found = "The second bell answers the first."},
-					{id = "bell_3", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", offset = Vector3(0, 0, 180)}, found = "The third bell rings... and something rings back from under the sea."},
+					{id = "bell_1", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", approach = true, offset = Vector3(-100, 0, -65)}, found = "A low note rolls across the water."},
+					{id = "bell_2", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", approach = true, offset = Vector3(105, 0, -80)}, found = "The second bell answers the first."},
+					{id = "bell_3", look = "bell", name = "Drowned bell", at = {stronghold = "Bluelay", approach = true, offset = Vector3(0, 0, -180)}, found = "The third bell rings... and something rings back from under the sea."},
 				]},
 			{id = "keeper", kind = "kill", world = "campaign", text = "Defeat the Spire Keeper", count = 1,
-				enemies = ["spire_keeper"], pack = "spire_keeper", gather = true, gather_range = 30.0, at = {stronghold = "Bluelay", offset = Vector3(0, 0, 220)}},
+				enemies = ["spire_keeper"], pack = "spire_keeper", gather = true, gather_range = 30.0, at = {stronghold = "Bluelay", approach = true, offset = Vector3(0, 0, -220)}},
 			{id = "spire", kind = "dungeon", world = "campaign", dungeon = "drowned_spire", at = "death",
 				text = "Descend the Drowned Spire and end the Drowned Cantor's song"},
 			{id = "crucible_key", kind = "chest", world = "dungeon", text = "Take the Azure Crucible key the Cantor guarded", at = "death",
@@ -579,7 +579,7 @@ const LIST := {
 			{id = "oskar", kind = "talk", npc = "oskar", world = "campaign", text = "Talk to Oskar the diver on the shore",
 				say = "My helmet! The heralds chased me out of the water and I dropped it somewhere on the beach. Find it?"},
 			{id = "helmet", kind = "collect", world = "campaign", text = "Find Oskar's diving helmet", verb = "Pick up",
-				objects = [{id = "oskar_helmet", name = "Oskar's diving helmet", at = {stronghold = "Bluelay", offset = Vector3(-30, 0, 92)},
+				objects = [{id = "oskar_helmet", name = "Oskar's diving helmet", at = {stronghold = "Bluelay", approach = true, offset = Vector3(-30, 0, -92)},
 					found = "%s found Oskar's diving helmet."}]},
 		],
 	},
@@ -595,34 +595,34 @@ const LIST := {
 			{id = "no_wipes", text = "Never lose the whole party"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and go into the Deep Dark"},
-			{id = "wick", kind = "talk", npc = "wick", world = "campaign", gather = true, text = "Find Old Wick the lamplighter at the edge of the dark",
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and follow the highway through Elderglen to the Deep Dark beacon"},
+			{id = "wick", kind = "talk", npc = "wick", world = "campaign", gather = true, text = "Find Old Wick on the approach to the Hollow Throne",
 				say = "Shh. Keep your voices down. In here, they [b]listen[/b].|Before the throne will open, the stones must hear you. Four of them, out in the black. Put your ear to each.|Whatever they say... don't answer. And if you hear breathing behind you, don't turn around."},
 			{id = "stones", kind = "interact", world = "campaign", text = "Listen at the whispering stones in the dark (%d/%d)", verb = "Listen",
 				objects = [
-					{id = "stone_1", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", offset = Vector3(-105, 0, 65)},
+					{id = "stone_1", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(-105, 0, -65)},
 						found = "A voice, very close: [enemy]\"We know your name now.\"[/enemy]"},
-					{id = "stone_2", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", offset = Vector3(110, 0, 70)},
+					{id = "stone_2", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(110, 0, -70)},
 						found = "Something breathes behind you. [enemy]Don't turn around.[/enemy]"},
-					{id = "stone_3", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", offset = Vector3(-85, 0, 160)},
+					{id = "stone_3", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(-85, 0, -160)},
 						found = "The stone is warm. As if someone was just sitting against it."},
-					{id = "stone_4", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", offset = Vector3(90, 0, 180)},
+					{id = "stone_4", look = "stone", name = "Whispering stone", at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(90, 0, -180)},
 						found = "Silence. Then, from every direction at once: [enemy]\"Found you.\"[/enemy]"},
 				]},
 			{id = "ambush", kind = "kill", world = "campaign", text = "Survive the things that followed you (%d/%d)", count = 6,
-				enemies = [], any = true, pack = "dark_stalkers", gather = true, gather_range = 40.0, at = {stronghold = "The Deep Dark", offset = Vector3(0, 0, 175)},
+				enemies = [], any = true, pack = "dark_stalkers", gather = true, gather_range = 40.0, at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(0, 0, -175)},
 				formation = {members = [{enemy = "gloam_bat", min = 3, max = 3}, {enemy = "bile_bandit", min = 3, max = 3}], respawn_time = -1.0, activate_radius = 40.0}},
 			{id = "wick_again", kind = "talk", npc = "wick", world = "campaign", shared = true, text = "Get back to Old Wick",
 				say = "They followed you. They always do.|The stones are satisfied. The throne's key lies in a chest by its gate, and the [enemy]Hollow Crown[/enemy] holds the last piece.|I'll keep the lamps lit for you. As long as I can."},
 			{id = "key", kind = "chest", world = "campaign", text = "Take the Hollow Throne's key from the chest by its gate",
-				at = {stronghold = "The Deep Dark", offset = Vector3(0, 0, -46)}, items = ["key_hollow_throne", "story_candle"], until = "key_hollow_throne",
+				at = {stronghold = "The Deep Dark", approach = true, offset = Vector3(0, 0, -46)}, items = ["key_hollow_throne", "story_candle"], until = "key_hollow_throne",
 				guards = {pack = "hollow_ambush", count = 2}},
 			{id = "crown", kind = "kill", world = "campaign", text = "Open the Hollow Throne and defeat the Hollow Crown", count = 1,
 				enemies = ["hollow_crown"], gather = true, gather_range = 45.0, at = {stronghold = "The Deep Dark"}},
 			{id = "piece", kind = "chest", world = "campaign", text = "Take the last piece of the map", at = "death",
 				items = ["story_clue"], until = "story_clue"},
 			{id = "wick_map", kind = "talk", npc = "wick", world = "campaign", shared = true, text = "Show Old Wick the whole map",
-				say = "All six. Let me see it, let me...|No. [b]No.[/b] Put it away. Don't read it here.|Take it to the middle of the realm, to [place]Hearthwick[/place]. Someone there has been waiting for it. I think he always has."},
+				say = "All six. Let me see it, let me...|No. [b]No.[/b] Put it away. Don't read it here.|Take the highway back to the capital, [place]Hearthwick[/place]. Someone there has been waiting for it. I think he always has."},
 			{id = "stranger", kind = "talk", npc = "stranger", world = "campaign", shared = true, final = true, cutscene = "hollow_castle",
 				text = "Find the stranger waiting in Hearthwick",
 				say = "There you are. All six pieces. I knew you'd bring them.|I've waited such a long time.|Let me show you what it says."},
@@ -630,9 +630,9 @@ const LIST := {
 		side = [],
 	},
 	hollow_castle = {
-		id = "hollow_castle", pack = "hidden_power", requires = "hollow_hour", title = "The Hollow Castle", level = 30, intro = "hollow_castle_intro",
+		id = "hollow_castle", revision = 2, pack = "hidden_power", requires = "hollow_hour", title = "The Hollow Castle", level = 30, intro = "hollow_castle_intro",
 		hidden = true, pack_end = true, xp = 8000,
-		blurb = "The map led you here. The castle has been waiting, and so has its king.",
+		blurb = "Climb the Mother Mount by its stone flights and terrace villages. At the Mother's Sanctum, an old wizard can open the road to the waiting king.",
 		stars = [
 			{id = "complete", text = "End Morgrave"},
 			{id = "time", text = "Finish within 50 minutes", seconds = 3000},
@@ -641,11 +641,23 @@ const LIST := {
 			{id = "no_wipes", text = "Never lose the whole party"},
 		],
 		steps = [
-			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and go to Hearthwick, the heart of the realm"},
+			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and take the foothill road to the Mother Mount's stone flights"},
+			{id = "rootstep", kind = "interact", world = "campaign", text = "Follow the stone flights to Aurelian's ward in Rootstep", verb = "Read",
+				objects = [{id = "ward_rootstep", look = "stone", name = "Aurelian's Rootstep ward", at = {village = "Rootstep", offset = Vector3(5, 0, 5)},
+					found = "The first ward points along the stone flights to Highbough. Aurelian has gone ahead."}]},
+			{id = "highbough", kind = "interact", world = "campaign", text = "Follow the stone flights to Aurelian's ward in Highbough", verb = "Read",
+				objects = [{id = "ward_highbough", look = "stone", name = "Aurelian's Highbough ward", at = {village = "Highbough", offset = Vector3(5, 0, 5)},
+					found = "A silver thread runs uphill. Follow the flights and the spur to Lumenrise."}]},
+			{id = "lumenrise", kind = "interact", world = "campaign", text = "Follow the stone flights to Aurelian's ward in Lumenrise", verb = "Read",
+				objects = [{id = "ward_lumenrise", look = "stone", name = "Aurelian's Lumenrise ward", at = {village = "Lumenrise", offset = Vector3(5, 0, 5)},
+					found = "The ward burns brighter. Petalfall holds the last sign before the summit."}]},
+			{id = "petalfall", kind = "interact", world = "campaign", text = "Follow the stone flights to Aurelian's ward in Petalfall", verb = "Read",
+				objects = [{id = "ward_petalfall", look = "stone", name = "Aurelian's Petalfall ward", at = {village = "Petalfall", offset = Vector3(5, 0, 5)},
+					found = "Above the last stone flights, Aurelian waits beside the Mother's Sanctum. Keep clear of the great roots."}]},
 			{id = "aurelian", kind = "talk", npc = "aurelian", world = "campaign", shared = true, gather = true,
-				text = "Find Aurelian the Old Wizard in Hearthwick",
-				say = "So the Stranger showed you. I felt it, the moment the sixth piece touched the map.|He is no stranger. He is [enemy]Morgrave[/enemy], and he has been feeding on this realm for a thousand years.|I am old, but I can still open one door. Step through it, end him, and bring me his [b]heart[/b]. It must not keep beating."},
-			{id = "castle", kind = "enter", world = "castle", text = "Step through Aurelian's crowned gate into the Hollow Castle"},
+				text = "Find Aurelian beside the Mother's Sanctum at the summit Mother Tree",
+				say = "So the Stranger showed you. I felt it, the moment the sixth piece touched the map.|He is no stranger. He is [enemy]Morgrave[/enemy], and he has been feeding on this realm for a thousand years.|You followed my wards up the stone flights. Here, beside the [place]Mother Tree[/place], the roots can hold his hunger back.|I am old, but from the [place]Mother's Sanctum[/place] I can still open one door. Step through it, end him, and bring me his [b]heart[/b]. It must not keep beating."},
+			{id = "castle", kind = "enter", world = "castle", text = "Step through Aurelian's summit gate beside the Mother's Sanctum into the Hollow Castle"},
 			{id = "knights", kind = "kill", world = "castle", text = "Take the road through the Amberwood and defeat the Oathsworn Knights in the court (%d/%d)", count = 2,
 				enemies = ["castle_knight"]},
 			{id = "champions", kind = "kill", world = "castle", text = "Defeat the Ashen Champions from the alcoves (%d/%d)", count = 2,
@@ -655,7 +667,7 @@ const LIST := {
 			{id = "heart", kind = "chest", world = "castle", text = "Take the Heart of Stone", at = "death",
 				items = ["story_heart_of_stone"], until = "story_heart_of_stone"},
 			{id = "deliver", kind = "hand_over", npc = "aurelian", world = "campaign", item = "story_heart_of_stone", shared = true,
-				final = true, cutscene = "towns", text = "Bring the Heart of Stone back to Aurelian in Hearthwick",
+				final = true, cutscene = "towns", text = "Bring the Heart of Stone back to Aurelian by the summit Mother Tree",
 				lack = "The heart. Whoever carries his heart, bring it to me. Quickly.",
 				say = "It's still warm. Give it here.|There. Stone, all the way through now. He's gone.|Listen... do you hear that? The whole realm is breathing again."},
 		],
@@ -736,7 +748,10 @@ static func unlocked(id: String, book: Dictionary) -> bool:
 ## (that mountain's top), {stronghold: biome name}, {glade: village} (the
 ## middle of the woodland clearing nearest that town; `along` 0..1 picks a
 ## point on the way there from the town instead), or a fixed Vector3
-## (the Tavern). The nearest open, walkable spot; INF if unknown.
+## (the Tavern). Also {beacon: name}, {rootwell: mouth_index} (outside its
+## mouth), {mother: "aurelian" | "castle_gate"} (the Sanctum's summit apron).
+## Stronghold `approach = true` rotates offset into the gate's local axes.
+## The nearest open, walkable spot; INF if unknown.
 static func resolve(at: Variant, world: GameWorld) -> Vector3:
 	# The open-spot search is costly and the answer never moves for a world:
 	# markers, the guide and portal badges ask several times a second.
@@ -751,6 +766,9 @@ static func resolve(at: Variant, world: GameWorld) -> Vector3:
 
 static var _resolved := {}  # "world id/anchor" -> spot
 
+## Shared by the visible gate, navigation and server travel checks.
+const CASTLE_GATE := {mother = "castle_gate"}
+
 
 static func _resolve(at: Variant, world: GameWorld) -> Vector3:
 	if at is Vector3:
@@ -760,6 +778,8 @@ static func _resolve(at: Variant, world: GameWorld) -> Vector3:
 	var island := world as IslandWorld
 	if at.has("astral"):
 		return island.astral_anchor(str(at.astral))
+	if at.has("mother"):
+		return _mother_spot(str(at.mother), island)
 	var want := Vector3.INF
 	if at.has("village"):
 		for v in island.generator.villages:
@@ -776,6 +796,21 @@ static func _resolve(at: Variant, world: GameWorld) -> Vector3:
 		for fort in island.generator.strongholds:
 			if Biomes.get_biome(fort.biome_id).biome_name.to_lower() == str(at.stronghold).to_lower():
 				want = Vector3(fort.center.x, 0, fort.center.y)
+				if at.get("approach", false):
+					var offset: Vector3 = at.get("offset", Vector3.ZERO)
+					var local := fort.to_world(Vector2i(roundi(offset.x), roundi(offset.z)))
+					return open_spot(want + Vector3(local.x, 0, local.y), island)
+	elif at.has("beacon"):
+		for beacon: Dictionary in island.beacon_spots():
+			if str(beacon.name) == str(at.beacon): want = beacon.arrive
+	elif at.has("rootwell"):
+		var cave := island.generator.mountain_cavern
+		var index := int(at.rootwell)
+		if cave != null and index >= 0 and index < cave.entrances.size():
+			var entry: Dictionary = cave.entrances[index]
+			var direction: Vector2 = entry.direction
+			var yard := direction * (float(entry.portal) + 12.0)
+			want = Vector3(yard.x, 0, yard.y)
 	elif at.has("glade"):
 		want = _glade(island, str(at.glade), float(at.get("along", 1.0)))
 
@@ -783,6 +818,26 @@ static func _resolve(at: Variant, world: GameWorld) -> Vector3:
 		return Vector3.INF
 	want += at.get("offset", Vector3.ZERO)
 	return open_spot(want, island)
+
+
+## The open apron in front of the Sanctum, reached from the last stone flight.
+## Search only this summit apron; never fall back to a shelf below the cliff.
+static func _mother_spot(key: String, island: IslandWorld) -> Vector3:
+	var info := WorldPlan.mother_tree(island.generator.map.data)
+	if not info.has("temple") or key not in ["aurelian", "castle_gate"]: return Vector3.INF
+	var temple: Dictionary = info.temple
+	var base := Vector3(float(temple.at[0]), 0, float(temple.at[1]))
+	var local := Vector3(-8, 0, 25) if key == "aurelian" else Vector3(3, 0, 25)
+	var want := base + local.rotated(Vector3.UP, float(temple.yaw))
+	var radius := 0.8 if key == "aurelian" else 2.2
+	for ring in 11:
+		for k in maxi(1, ring * 8):
+			var point := want + Vector3(cos(TAU * k / maxi(1, ring * 8)), 0, sin(TAU * k / maxi(1, ring * 8))) * ring
+			point.y = island.ground_height(point.x, point.z)
+			if absf(point.y - float(temple.y)) > 2.0: continue
+			if spawn_clear(point, island, radius, 5.0): return point
+	push_error("No clear summit campaign position for " + key)
+	return Vector3.INF
 
 
 ## The woodland clearing nearest a town (outside it), or a point `along` the
@@ -861,9 +916,12 @@ static func open_spot(want: Vector3, world: GameWorld, radius := 0.6, height := 
 static var _spawn_obstacles := {}
 
 static func spawn_clear(p: Vector3, island: IslandWorld, radius := 0.6, height := 4.0) -> bool:
-	if not p.is_finite() or not island.is_walkable(p) or island.is_hazard(p): return false
+	if not p.is_finite() or not island.is_walkable(p) or island.is_hazard(p) or island.is_water(p): return false
 	if p.y < IslandGenerator.SEA_LEVEL + 1.0: return false
 	if not island.generator.enemy_spawn_clear(p, radius, height, true): return false
+	if not _landmark_clear(p, island, radius, height): return false
+	for corner in [Vector2(-radius, -radius), Vector2(radius, -radius), Vector2(-radius, radius), Vector2(radius, radius)]:
+		if absf(island.ground_height(p.x + corner.x, p.z + corner.y) - p.y) > 0.6: return false
 	if radius > 3.0:
 		for offset in [Vector2(-radius, -radius), Vector2(radius, -radius), Vector2(-radius, radius), Vector2(radius, radius)]:
 			if absf(island.ground_height(p.x + offset.x, p.z + offset.y) - p.y) > 0.5: return false
@@ -897,11 +955,52 @@ static func spawn_clear(p: Vector3, island: IslandWorld, radius := 0.6, height :
 	return true
 
 
+static var _tree_capsules: Array = []
+static var _tree_loaded := false
+static var _landmarks := {}
+
+static func _landmark_plan(island: IslandWorld) -> Dictionary:
+	var key := island.get_instance_id()
+	if not _landmarks.has(key):
+		_landmarks[key] = {mother = WorldPlan.mother_tree(island.generator.map.data), props = WorldPlan.load_plan().props}
+	return _landmarks[key]
+
+## Landmark colliders are not generator features. Check their planned geometry
+## even on the server and before the client has streamed the summit.
+static func _landmark_clear(p: Vector3, island: IslandWorld, radius: float, height: float) -> bool:
+	if not _tree_loaded:
+		_tree_loaded = true
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(MotherTree.DIR + "tree.json"))
+		if data is Dictionary: _tree_capsules = data.get("capsules", [])
+	# MotherTree._collision uses the baked world-space capsule endpoints.
+	for capsule: Array in _tree_capsules:
+		var a := Vector3(float(capsule[0]), float(capsule[1]), float(capsule[2]))
+		var b := Vector3(float(capsule[3]), float(capsule[4]), float(capsule[5]))
+		var reach := radius + float(capsule[6]) + 0.2
+		if p.y + height < minf(a.y, b.y) - reach or p.y > maxf(a.y, b.y) + reach: continue
+		var nearest := Geometry3D.get_closest_points_between_segments(p + Vector3.UP * radius,
+			p + Vector3.UP * maxf(radius, height - radius), a, b)
+		if nearest[0].distance_squared_to(nearest[1]) < reach * reach: return false
+	var info: Dictionary = _landmark_plan(island).mother
+	if info.has("temple"):
+		var temple: Dictionary = info.temple
+		if absf(p.y - float(temple.y)) < height + 3.0 and Vector2(p.x, p.z).distance_to(Vector2(float(temple.at[0]), float(temple.at[1]))) < 18.0 + radius:
+			return false
+	for beacon: Dictionary in island.beacon_spots():
+		if Vector2(p.x - beacon.pos.x, p.z - beacon.pos.z).length() < 2.0 + radius: return false
+	for prop: Dictionary in _landmark_plan(island).props:
+		var at: Array = prop.at
+		var reach := (4.0 if str(prop.type) == "cherry_tree" else 2.0) + radius
+		if Vector2(p.x - float(at[0]), p.z - float(at[2])).length() < reach: return false
+	return true
+
+
 static var _mountains := {}  # "world id/village" -> [cabin spot, summit]
 
 
 ## Use the generator's actual mountain, regardless of the town's distance.
-## Scan voxel columns so the chest sits on the highest clear summit column.
+## Northern camera and cabin anchors; the ice chest uses `cabin` with `away`.
+## Scan voxel columns for the highest clear northern summit column.
 static func _mountain(island: IslandWorld, village: String) -> Array:
 	var key := "%d/%s" % [island.get_instance_id(), village]
 	if _mountains.has(key): return _mountains[key]

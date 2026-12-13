@@ -44,15 +44,17 @@ static func _weapon(socket: Node3D, weapon: Item) -> void:
 		for k in 3:
 			var at: Vector3 = (span.base as Vector3).lerp(tip, 0.15 + k * 0.35)
 			var touch: Node3D = FireFX.flame(0.22, {smoke = false, haze = false, coals = false, light = k == 1, embers = true}) if fire \
-					else MagicOrb.make(a, b, MagicOrb.element_of(weapon), 0.06)
+					else MagicOrb.make(a, b, MagicOrb.element_of(weapon), 0.06, false, true)
 			root.add_child(touch)
 			touch.position = at
+		GearMotion.attach(root)
 		return
 	var orb: Node3D = FireFX.flame(0.3, {smoke = false, haze = false, coals = false}) if fire \
-			else MagicOrb.make(a, b, MagicOrb.element_of(weapon), 0.11 if kind == "Trident" else 0.14, weapon.is_special())
+			else MagicOrb.make(a, b, MagicOrb.element_of(weapon), 0.11 if kind == "Trident" else 0.14, weapon.is_special(), true)
 	root.add_child(orb)
 	orb.position = tip
 	if not fire: root.add_child(_wisps(tip, b, 0.12))
+	GearMotion.attach(root)
 
 
 ## The weapon art's long axis in socket space: {base, tip} (the end furthest
@@ -91,12 +93,14 @@ static func _armor(rig: Node3D, armor: Item) -> void:
 		# The wearer smoulders: fire puffs licking up the body and embers.
 		root.add_child(_puffs())
 		root.add_child(_motes(Color(1.0, 0.5, 0.15), 26, 1.4, Vector3(0, 1.6, 0), 0.6))
+		GearMotion.attach(root)
 		return
 	var count := 30 if armor.is_special() else 18
 	var rise: float = {MagicOrb.Element.FROST: -0.2, MagicOrb.Element.VOID: 0.3, MagicOrb.Element.HOLY: 1.2}.get(el, 0.7)
 	root.add_child(_motes(tint.lerp(Color.WHITE, 0.25), count, 1.8, Vector3(0, rise, 0), 0.55))
 	if el in [MagicOrb.Element.VOID, MagicOrb.Element.FROST]:
 		root.add_child(_motes(tint * 0.6, 12, 2.4, Vector3(0, rise * 0.5, 0), 0.75, 0.32))
+	GearMotion.attach(root)
 
 
 static func _particles(amount: int, life: float, quad_size: float, material: ShaderMaterial) -> GPUParticles3D:

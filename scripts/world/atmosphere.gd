@@ -53,6 +53,7 @@ var _color_lut := GradientTexture1D.new()
 var _last_grade := -1.0
 var _world_sky: ShaderMaterial
 var _cycle_left := 0.0
+var _outdoor_sky := Biomes.neutral()
 
 
 func _ready() -> void:
@@ -65,7 +66,7 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	# Keep the biome sky and horizon visible from ground-level camera views.
-	env.fog_sky_affect = 0.25
+	env.fog_sky_affect = 0.12
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	# AgX keeps highlights soft but mutes colors: a gentle grade brings back
@@ -110,7 +111,7 @@ func torch_energy() -> float:
 
 
 func _cycling() -> bool:
-	return day_cycle and _target != null and not _target.night_sky
+	return day_cycle and _target != null and not _target.night_sky and not _target.retain_day_sky
 
 
 ## Jump straight to a biome's look (used when arriving in a world).
@@ -128,11 +129,14 @@ func blend_to(biome: BiomeDef, delta: float) -> void:
 	if fog_of_war: fog_of_war.visible = (_target.fog_of_war_enabled or fog_of_war.regional) and not fog_of_war_hidden
 	if _settled:
 		# Settled, but the time of day still moves on.
-		if _cycling():
+		if _cycling() or (day_cycle and _target.retain_day_sky):
 			_cycle_left -= delta
 			if _cycle_left <= 0.0:
 				_cycle_left = 0.25
 				_apply()
+			# The sun (and its shadows) turns every frame; colours, fog and the
+			# sky follow every quarter second, where small steps don't show.
+			if _cycling(): sun.rotation_degrees = _sun_rotation(_current)
 		return
 	_blend(1.0 - exp(-BLEND_SPEED * delta * 3.0))
 
@@ -169,16 +173,20 @@ func _goal(prop: String) -> Variant:
 	if prop in ["fog_density", "volumetric_fog_density"] and float(own) <= 0.0:
 		return 0.0
 	var value := lerpf(_neutral.get(prop), own, k)
-	# Keep realm colors readable at the farther camera distance. Indoor
-	# atmospheres (including the Tavern) and fog of war retain their style.
-	if prop in ["fog_density", "volumetric_fog_density"]:
-		value *= 0.5
+	# Keep distant terrain readable without washing out its colours; the
+	# volumetric haze (light beams, glow round lamps) keeps more of its own.
+	if prop == "fog_density":
+		value *= 0.2
+	elif prop == "volumetric_fog_density":
+		value *= 0.4
 	return value
 
 
 func _apply() -> void:
 	var c := _current
-	if _cycling(): c = _at_time_of_day(c)
+	if _cycling():
+		_outdoor_sky = _current.duplicate() as BiomeDef
+		c = _at_time_of_day(c)
 	_sky_mat.sky_top_color = c.sky_top_color
 	_sky_mat.sky_horizon_color = c.sky_horizon_color
 	_sky_mat.ground_horizon_color = c.sky_horizon_color
@@ -197,10 +205,11 @@ func _apply() -> void:
 	_update_grade(c.cinematic_grade)
 	env.fog_light_color = c.fog_color
 	env.fog_density = c.fog_density
+	var gi_wanted: bool = GraphicsSettings.level(graphics, "gi") > 0 and not (_target != null and _target.get_meta("no_gi", false))
+	if env.sdfgi_enabled != gi_wanted: env.sdfgi_enabled = gi_wanted
 	# The far ranges round the sea are veiled in the same haze (horizon_range.gdshader), linear.
 	var far_haze := c.fog_color.srgb_to_linear()
 	RenderingServer.global_shader_parameter_set(&"horizon_haze", Vector3(far_haze.r, far_haze.g, far_haze.b))
-	if _world_sky: _world_sky.set_shader_parameter("haze_color", c.fog_color)
 	var fog_volume := fog_of_war != null and fog_of_war.visible and fog_of_war.uses_volume()
 	# The sun haze (VolumetricLight) needs the volumetric fog on wherever the sun shines.
 	var haze := c.sun_energy > 0.05 and VolumetricLight.haze_allowed(graphics)
@@ -317,6 +326,13 @@ func attach_particles(to: Node3D) -> void:
 ## toward dusk, then hands over to a pale moon from the other side; ambient
 ## light dims and turns blue, fog darkens, the exposure lifts a little so the
 ## night stays readable.
+func _sun_rotation(base: BiomeDef) -> Vector3:
+	var t := DayNight.time()
+	if DayNight.night(t) < 0.5:
+		return Vector3(-lerpf(6.0, base.sun_pitch, smoothstep(0.0, 0.75, DayNight.sun(t))), base.sun_yaw, 0)
+	return Vector3(-38.0, base.sun_yaw + 140.0, 0)
+
+
 func _at_time_of_day(base: BiomeDef) -> BiomeDef:
 	var c := base.duplicate() as BiomeDef
 	var t := DayNight.time()
@@ -345,7 +361,9 @@ func _at_time_of_day(base: BiomeDef) -> BiomeDef:
 ## Night worlds (BiomeDef.night_sky) swap in the starry sky with the moon at
 ## the light; time-of-day worlds use the world sky (world_sky.gdshader).
 func _apply_night_sky(c: BiomeDef) -> void:
-	if _cycling():
+	if _cycling() or (day_cycle and _target != null and _target.retain_day_sky):
+		# Cave lighting stays local; looking out still shows the same time of day.
+		if _target.retain_day_sky: c = _at_time_of_day(_outdoor_sky)
 		if _world_sky == null:
 			_world_sky = ShaderMaterial.new()
 			_world_sky.shader = preload("res://shaders/world_sky.gdshader")
@@ -354,6 +372,7 @@ func _apply_night_sky(c: BiomeDef) -> void:
 			if _sky: _sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		if _sky and _sky.sky_material != _world_sky: _sky.sky_material = _world_sky
 		var t := DayNight.time()
+		_world_sky.set_shader_parameter("haze_color", c.fog_color)
 		_world_sky.set_shader_parameter("top_color", c.sky_top_color)
 		_world_sky.set_shader_parameter("horizon_color", c.sky_horizon_color)
 		_world_sky.set_shader_parameter("ground_color", c.fog_color.darkened(0.5))
@@ -361,9 +380,10 @@ func _apply_night_sky(c: BiomeDef) -> void:
 		_world_sky.set_shader_parameter("golden", DayNight.golden(t))
 		_world_sky.set_shader_parameter("sun_color", c.sun_color)
 		# Where the sun meets the horizon: along the sun's own bearing.
-		var yaw := deg_to_rad(_current.sun_yaw)
+		var sky_yaw := _outdoor_sky.sun_yaw if _target.retain_day_sky else _current.sun_yaw
+		var yaw := deg_to_rad(sky_yaw)
 		_world_sky.set_shader_parameter("glow_dir", Vector3(sin(yaw), 0.0, cos(yaw)))
-		_world_sky.set_shader_parameter("sun_dir", SkyPlanets.sun_direction(_current.sun_yaw))
+		_world_sky.set_shader_parameter("sun_dir", SkyPlanets.sun_direction(sky_yaw))
 		_world_sky.set_shader_parameter("clock", Time.get_ticks_msec() / 1000.0)
 		return
 	var night := _target != null and _target.night_sky

@@ -6,6 +6,12 @@ const FOLLOW_RATE := 24.0
 const TURN_RATE := 26.0
 const MAX_FOLLOW_LAG := 0.5
 const TELEPORT_DISTANCE := 8.0
+## Frame the character on the left, with the right shoulder beside a clear
+## centre sightline. Shared by ground worlds and walking on planets.
+const OFFSET := Vector3(1.6, 0.95, 6.5)
+const FOV := 62.0
+const COLLISION_RADIUS := 0.2
+static var _probe: SphereShape3D
 var _ready := false
 var _focus := Vector3.ZERO
 var _last_focus := Vector3.ZERO
@@ -27,3 +33,24 @@ func follow(wanted: Transform3D, focus: Vector3, delta: float) -> Transform3D:
 	_last_focus = focus
 	var offset := wanted.basis.inverse() * (wanted.origin - focus)
 	return Transform3D(_basis, _focus + _basis * offset)
+
+
+## Sweep the camera's volume, so its near plane cannot poke through corners
+## even when the centre ray is clear. Only retract as far as the obstruction.
+static func constrain(space: PhysicsDirectSpaceState3D, pivot: Vector3, pose: Transform3D, exclude: Array[RID]) -> Transform3D:
+	var motion := pose.origin - pivot
+	if motion.length_squared() < 0.0001: return pose
+	if _probe == null:
+		_probe = SphereShape3D.new()
+		_probe.radius = COLLISION_RADIUS
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _probe
+	query.transform = Transform3D(Basis.IDENTITY, pivot)
+	query.motion = motion
+	query.collision_mask = Player.TERRAIN_LAYER | Player.OBSTACLE_LAYER
+	query.exclude = exclude
+	query.margin = 0.02
+	var fractions := space.cast_motion(query)
+	if not fractions.is_empty() and fractions[0] < 1.0:
+		pose.origin = pivot + motion * maxf(0.0, fractions[0] - 0.03 / motion.length())
+	return pose

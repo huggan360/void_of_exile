@@ -38,15 +38,15 @@ static func set_pushers(points: PackedVector4Array) -> void:
 
 ## Trees of one area: trunk colliders on `root` (server and client) and, on
 ## clients, near and far meshes.
-static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: bool) -> void:
+static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: bool, staged: Dictionary = {}) -> void:
 	var sites := world.generator.tree_sites(area, world._keep_clear, IslandWorld.KEEP_CLEAR_RADIUS)
 	if sites.is_empty(): return
 	var body := StaticBody3D.new()
 	body.name = "Trunks"
 	body.collision_layer = Player.OBSTACLE_LAYER
 	body.collision_mask = 0
-	var groups := {}
-	var glowing := PackedVector3Array()
+	var groups: Dictionary = staged.get("groups", {})
+	var glowing: PackedVector3Array = staged.get("glowing", PackedVector3Array())
 	for site: Dictionary in sites:
 		var prefab := ObstacleLibrary.get_prefab(site.prefab)
 		var s: float = site.scale
@@ -65,25 +65,34 @@ static func build_trees(world: IslandWorld, root: Node3D, area: Rect2i, drawn: b
 			if not groups.has(key): groups[key] = []
 			groups[key].append(Transform3D(Basis(Vector3.UP, site.yaw).scaled(Vector3.ONE * s), site.pos))
 	root.add_child(body)
+	if not staged.is_empty():
+		staged.groups = groups
+		staged.glowing = glowing
+		staged.sites.append_array(sites)
+		return
 	if drawn: _falling_leaves(root, sites)
 	if drawn and world.deep_dark_glow: world.deep_dark_glow.register_points(root, glowing)
 	for key: String in groups:
-		var parts := key.split("|")
-		var prefab := ObstacleLibrary.get_prefab(parts[0])
-		var biome := Biomes.get_biome(int(parts[1]))
-		var meshes := prefab.meshes_for(biome)
-		var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size), prefab.mesh_offset())
-		var view := GraphicsSettings.view_scale()
-		var deep := biome.id == Biomes.DEEP_DARK
-		for i in 2:
-			if meshes[i] == null: continue
-			root.add_child(_multi(meshes[i], groups[key], local, DeepDarkGlow.material() if deep else VoxModel.glow_material() if i == 1 else VoxModel.material(),
-				0.0, TREE_NEAR * view, i == 0))
-		var far_local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
-		var far := _multi(prefab.lod_mesh_for(biome), groups[key], far_local, DeepDarkGlow.material() if deep else VoxModel.material(), TREE_NEAR * view, TREE_FAR * view, true)
-		far.visibility_range_begin_margin = 6.0
-		far.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		root.add_child(far)
+		build_tree_kind(root, key, groups[key])
+
+
+static func build_tree_kind(root: Node3D, key: String, transforms: Array) -> void:
+	var parts := key.split("|")
+	var prefab := ObstacleLibrary.get_prefab(parts[0])
+	var biome := Biomes.get_biome(int(parts[1]))
+	var meshes := prefab.meshes_for(biome)
+	var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size), prefab.mesh_offset())
+	var view := GraphicsSettings.view_scale()
+	var deep := biome.id == Biomes.DEEP_DARK
+	for i in 2:
+		if meshes[i] == null: continue
+		root.add_child(_multi(meshes[i], transforms, local, DeepDarkGlow.material() if deep else VoxModel.glow_material() if i == 1 else VoxModel.material(),
+			0.0, TREE_NEAR * view, i == 0))
+	var far_local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
+	var far := _multi(prefab.lod_mesh_for(biome), transforms, far_local, DeepDarkGlow.material() if deep else VoxModel.material(), TREE_NEAR * view, TREE_FAR * view, true)
+	far.visibility_range_begin_margin = 6.0
+	far.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	root.add_child(far)
 
 
 ## Which trees shed (prefab suffix -> leaf colour): petals from the blossom,

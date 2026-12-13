@@ -2,7 +2,7 @@ class_name TownDressing
 extends Node3D
 ## Dresses the towns' streets like the concept art (surface.json settlements,
 ## "lanes" from the baker): squat stone posts along the sidewalks' outer edge
-## with low mossy cobblestone walls between them, broken where houses, doors,
+## with gaps left open where houses, doors,
 ## stalls and lanterns stand, and benches you can sit on facing the street.
 ## Streams by distance (BUILD within reach, FREE beyond); clients only.
 
@@ -100,8 +100,6 @@ func _dress(s: Dictionary) -> Node3D:
 						pl.position = Vector3(mid.x, WorldProps.ground_under(world, mid.x, mid.z, 0.9), mid.z)
 						pl.rotation.y = atan2(b.x - a.x, b.z - a.z) + PI * 0.5
 						root.add_child(pl)
-					else:
-						WorldProps.wall(root, a, b, 0.62, 0.48)
 				last[k] = here
 			if bench_walk >= BENCH_EVERY:
 				bench_walk = 0.0

@@ -534,7 +534,7 @@ func _view_effects(delta: float) -> void:
 	var ground := (zone.begins_with("planet:") or zone=="station") and seat=="" and city_seat=="" and _lounge_seat=="" \
 		and not spacewalk and not cinematic and first_person<0.5 and camera==player.camera
 	_update_see_through(camera, delta, (0.2 if view_mode()==CameraMode.ANGLED else 0.3) if ground else 0.0)
-	_update_focus(camera, delta, not ground)
+	_update_focus(camera, delta, not ground, player._aim_point if view_mode()==CameraMode.SHOULDER else Vector3.INF)
 
 func _was_seated() -> bool:
 	return seat!=""
@@ -1230,18 +1230,15 @@ func update_camera(delta: float) -> void:
 		var at := head
 		var pose := Transform3D(view, at)
 		if not want_fp:
-			at += view*(Vector3(0.35, 1.05, 4.6) if shoulder else Vector3(0.65, 0.25, 6.5))  # shoulder: over the head
+			at += view*(ShoulderCameraSmoothing.OFFSET if shoulder else Vector3(0.65, 0.25, 6.5))
 			if shoulder:
 				if not player.camera.current: _shoulder_camera.reset()
 				pose = _shoulder_camera.follow(Transform3D(view, at), head, delta)
 			else: pose.origin = at
-			var ray := PhysicsRayQueryParameters3D.create(head, pose.origin, Player.TERRAIN_LAYER|Player.OBSTACLE_LAYER)
-			ray.exclude = [player.get_rid()]
-			var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
-			if not hit.is_empty(): pose.origin = (hit.position as Vector3)-(pose.origin-head).normalized()*0.25
+			pose = ShoulderCameraSmoothing.constrain(player.get_world_3d().direct_space_state, head, pose, [player.get_rid()])
 			player.model.visible = alive and pose.origin.distance_to(head)>0.65
 		player.camera.global_transform = pose
-		player.camera.fov = 78.0 if want_fp else 72.0
+		player.camera.fov = 78.0 if want_fp else ShoulderCameraSmoothing.FOV if shoulder else 72.0
 		_shake_camera()
 		return
 	var target := player.global_position+up*(1.0+lift)

@@ -14,9 +14,9 @@ extends Node
 ## The Atmosphere owns this node and puts `compositor` on its WorldEnvironment;
 ## SpaceBackdrop reports the Haven sun while the Reach is loaded.
 
-const HAZE_DENSITY := [0.0, 0.008, 0.011, 0.013]  # per quality
+const HAZE_DENSITY := [0.0, 0.0055, 0.0075, 0.009]  # visible beams near you (0.002-0.0035 left almost none); the FogVolume stays local so far terrain keeps its colour
 const HAZE_HEIGHT := 8.0
-const SHAFTS := 0.45  # strength under a full sun
+const SHAFTS := 0.55  # strength under a full sun
 const SPACE_SHAFTS := 0.7  # the Haven sun over the dark of space
 const FULL_SUN := 1.35  # the Tavern's and daylight's sun energy
 

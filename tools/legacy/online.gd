@@ -61,6 +61,7 @@ func _run() -> void:
 	check(_activations.count("battle_focus")==1, "refused activation does not replay the activation cue")
 	for id in ["void_void_blood", "void_void_absorption", "void_void_step"]:
 		check(await _request("choose", {node=id}), "network dash path " + id)
+	var mana_before := stats.mp
 	var origin := player.global_position
 	var move_action := "move_right"
 	player.camera_yaw = 0.0
@@ -73,20 +74,23 @@ func _run() -> void:
 	key.pressed = true
 	key.shift_pressed = key.physical_keycode == KEY_SHIFT
 	check(key.is_action_pressed("legacy_dash"), "physical Shift matches the dash binding")
+	var previous_request := Legacy._sequence
 	Input.parse_input_event(key)
 	await get_tree().process_frame
-	check(Legacy.busy, "Shift while moving submits a dash request through the HUD")
+	check(Legacy._sequence > previous_request, "Shift submits a dash request through the HUD")
 	key.pressed = false
 	Input.parse_input_event(key)
-	check(await _wait(func() -> bool: return not Legacy.busy), "dash reply arrives after simulated account latency")
+	check(await _wait(func() -> bool: return not Legacy.busy), "dash reply arrives without an account write")
 	Input.action_release(move_action)
-	check(Legacy.problem=="" and player._legacy_dash_left>0.0, "dash starts while walking during the account write")
+	check(Legacy.problem=="" and player._legacy_dash_left>0.0, "server-approved dash starts while walking")
 	check(_activations.count("dash")==1 and GameAudio._cooldowns.has("legacy.dash:0"), "successful dash plays its dedicated cue once")
 	hud.legacy_cooldowns._process(0.0)
 	check(hud.legacy_cooldowns._cells.dash.ring.active, "dash artwork turns red during movement")
 	origin = player.global_position
 	await get_tree().create_timer(.4).timeout
-	check(player.global_position.distance_to(origin) > .3 and player.global_position.distance_to(origin) <= 2.8, "server-approved dash moves within allowed range")
+	check(player.global_position.distance_to(origin) > .3 and player.global_position.distance_to(origin) <= 6.5, "server-approved dash moves within allowed range")
+	check(stats.mp <= mana_before - 90.0, "networked dash spends 100 MP, allowing for regeneration")
+	check(float(Legacy.state.get("cooldowns", {}).get("dash", 0.0)) <= Legacy.now(), "networked dash has no account cooldown")
 	check(not await _request("claim", {window=int(Legacy.offer.window)}), "remote blessing claim rejected away from a crystal")
 	var shrine: CrystalShrine
 	for site: CrystalShrine in get_tree().get_nodes_in_group("blessing_shrines"):

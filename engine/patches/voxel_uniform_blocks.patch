@@ -1,0 +1,175 @@
+diff --git a/generators/voxel_generator.h b/generators/voxel_generator.h
+index a0bfb37..0d79357 100644
+--- a/generators/voxel_generator.h
++++ b/generators/voxel_generator.h
+@@ -68,6 +68,14 @@ public:
+ 
+ 	virtual Result generate_block(VoxelQueryData input);
+ 
++	// Void Realms: whether the block at `origin_in_voxels` of `size` is all one value without generating it
++	// (all air above the ground, all rock deep under it). Called on the main thread, so it must be cheap and must
++	// agree exactly with generate_block. VoxelTerrain then fills the block on the spot instead of sending a
++	// generation task, and skips meshing where a mesh block and its neighbours are all one value.
++	virtual bool get_uniform_block_hint(Vector3i origin_in_voxels, Vector3i size, int lod, uint64_t &out_value) const {
++		return false;
++	}
++
+ 	struct BlockTaskParams {
+ 		Vector3i block_position;
+ 		VoxelFormat format;
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index d3f5090..5ee6a13 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -775,6 +775,7 @@ void VoxelTerrain::stop_streamer() {
+ 	_loading_blocks.clear();
+ 	_blocks_pending_load.clear();
+ 	_quick_reloading_blocks.clear();
++	_uniform_generated_blocks.clear();
+ 	_unloaded_saving_blocks.clear();
+ }
+ 
+@@ -1066,6 +1067,60 @@ void request_block_load(
+ 
+ } // namespace
+ 
++// Void Realms: most of a tall view is air above the ground or rock deep under it. When the generator can say a
++// block is all one value without generating it, fill it here instead of sending a task: no worker time, no wait
++// in the task queues, and the block's neighbours can mesh sooner. Only without a stream (a stream may hold edits).
++bool VoxelTerrain::try_fill_uniform_block(Vector3i block_pos) {
++	if (_streaming_dependency == nullptr || _streaming_dependency->stream.is_valid() ||
++		_streaming_dependency->generator.is_null()) {
++		return false;
++	}
++	const int bs = get_data_block_size();
++	uint64_t value = 0;
++	if (!_streaming_dependency->generator->get_uniform_block_hint(
++				block_pos * bs, Vector3iUtil::create(bs), 0, value
++		)) {
++		return false;
++	}
++	const VoxelFormat format = _data->get_format();
++	std::shared_ptr<VoxelBuffer> voxels = make_shared_instance<VoxelBuffer>(VoxelBuffer::ALLOCATOR_POOL);
++	voxels->create(Vector3iUtil::create(bs), &format);
++	if (value != 0) {
++		voxels->fill(value, VoxelBuffer::CHANNEL_TYPE);
++	}
++	_uniform_generated_blocks.push_back(QuickReloadingBlock{ voxels, block_pos });
++	return true;
++}
++
++// Void Realms: whether a mesh block's data and its neighbours are all one value (nothing to draw or collide with:
++// VoxelMesherBlocky makes nothing from a uniform padded buffer). Missing neighbours count as air, so a missing
++// one only allows air.
++bool VoxelTerrain::is_uniform_mesh_area(Span<const std::shared_ptr<VoxelBuffer>> blocks) const {
++	if (_mesher.is_null() || Object::cast_to<VoxelMesherBlocky>(_mesher.ptr()) == nullptr) {
++		return false;
++	}
++	bool first = true;
++	bool missing = false;
++	uint64_t value = 0;
++	for (const std::shared_ptr<VoxelBuffer> &block : blocks) {
++		if (block == nullptr) {
++			missing = true;
++			continue;
++		}
++		if (block->get_channel_compression(VoxelBuffer::CHANNEL_TYPE) != VoxelBuffer::COMPRESSION_UNIFORM) {
++			return false;
++		}
++		const uint64_t v = block->get_voxel(Vector3i(), VoxelBuffer::CHANNEL_TYPE);
++		if (first) {
++			value = v;
++			first = false;
++		} else if (v != value) {
++			return false;
++		}
++	}
++	return !first && (value == 0 || !missing);
++}
++
+ void VoxelTerrain::send_data_load_requests() {
+ 	ZN_PROFILE_SCOPE();
+ 
+@@ -1108,6 +1163,8 @@ void VoxelTerrain::send_data_load_requests() {
+ 				// task would lock the saved regions for reading (which is currently a problem already, because no
+ 				// locking actually occurs!).
+ 
++			} else if (try_fill_uniform_block(block_pos)) {
++				// Filled on the spot; applied in the next process().
+ 			} else {
+ 				request_block_load(
+ 						_volume_id,
+@@ -1261,6 +1318,29 @@ void VoxelTerrain::process() {
+ 		_quick_reloading_blocks.clear();
+ 	}
+ 
++	if (_uniform_generated_blocks.size() > 0) {
++		ZN_PROFILE_SCOPE_NAMED("Uniform blocks");
++		StdVector<QuickReloadingBlock> blocks;
++		blocks.swap(_uniform_generated_blocks);
++		for (const QuickReloadingBlock &ub : blocks) {
++			VoxelEngine::BlockDataOutput ob{
++				VoxelEngine::BlockDataOutput::TYPE_GENERATED, //
++				ub.voxels, //
++#ifdef VOXEL_ENABLE_INSTANCER
++				nullptr, //
++#endif
++				ub.position, //
++				0, // lod_index
++				false, // dropped
++				false, // max_lod_hint
++				false, // initial_load
++				false, // had_instances
++				true // had_voxels
++			};
++			apply_data_block_response(ob);
++		}
++	}
++
+ 	process_viewers();
+ 	// process_received_data_blocks();
+ 	process_meshing();
+@@ -1950,6 +2030,21 @@ void VoxelTerrain::process_meshing() {
+ 		}
+ #endif
+ 
++		// Void Realms: nothing to draw or collide with here; apply the empty result now instead of a task.
++		if (is_uniform_mesh_area(Span<const std::shared_ptr<VoxelBuffer>>(task->blocks.data(), task->blocks_count))) {
++			VoxelEngine::BlockMeshOutput empty;
++			empty.type = VoxelEngine::BlockMeshOutput::TYPE_MESHED;
++			empty.position = mesh_block_pos;
++			empty.lod = 0;
++			empty.has_mesh_resource = true;
++			empty.visual_was_required = task->require_visual;
++			empty.has_collision_shape = true;
++			ZN_DELETE(task);
++			mesh_block->is_in_update_list = false;
++			apply_mesh_update(empty);
++			continue;
++		}
++
+ 		init_sparse_grid_priority_dependency(
+ 				task->priority_dependency,
+ 				task->mesh_block_position,
+diff --git a/terrain/fixed_lod/voxel_terrain.h b/terrain/fixed_lod/voxel_terrain.h
+index 4c9ab60..c9ee05e 100644
+--- a/terrain/fixed_lod/voxel_terrain.h
++++ b/terrain/fixed_lod/voxel_terrain.h
+@@ -239,6 +239,8 @@ private:
+ 	void save_all_modified_blocks(bool with_copy, std::shared_ptr<AsyncDependencyTracker> tracker);
+ 	void get_viewer_pos_and_direction(Vector3 &out_pos, Vector3 &out_direction) const;
+ 	void send_data_load_requests();
++	bool try_fill_uniform_block(Vector3i block_pos);
++	bool is_uniform_mesh_area(Span<const std::shared_ptr<VoxelBuffer>> blocks) const;
+ 	void consume_block_data_save_requests(
+ 			BufferedTaskScheduler &task_scheduler,
+ 			std::shared_ptr<AsyncDependencyTracker> saving_tracker,
+@@ -345,6 +347,8 @@ private:
+ 		Vector3i position;
+ 	};
+ 	StdVector<QuickReloadingBlock> _quick_reloading_blocks;
++	// Blocks the generator said were all one value (VoxelGenerator::get_uniform_block_hint), filled without a task.
++	StdVector<QuickReloadingBlock> _uniform_generated_blocks;
+ 
+ 	Ref<VoxelMesher> _mesher;
+ 

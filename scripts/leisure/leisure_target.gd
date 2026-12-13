@@ -10,11 +10,16 @@ var pose := Transform3D.IDENTITY
 var stand := Vector3.ZERO
 var seat_height := 0.45
 var bench := false
+## Its key carries where it is ("<key>@<spot>", LeisureFurniture.portable_key),
+## so any peer resolves it without building it: furniture only drawn on
+## clients (street benches, town bars) still works on the server.
+var portable := false
 
 func _ready() -> void:
 	super._ready()
 	add_to_group("leisure_targets")
 	if place == null: place = LeisureFurniture.world_of(self)
+	if portable and not key.contains("@"): key = LeisureFurniture.portable_key(key, spec())
 	Leisure.register_target(self)
 	reach = 2.5
 	refresh(null)

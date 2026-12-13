@@ -21,6 +21,7 @@ public:
 	bool is_configured() const { return _configured; }
 
 	Result generate_block(VoxelQueryData input) override;
+	bool get_uniform_block_hint(Vector3i origin_in_voxels, Vector3i size, int lod, uint64_t &out_value) const override;
 	int get_used_channels_mask() const override;
 
 protected:
@@ -64,6 +65,9 @@ private:
 	const int32_t *feature_detail(int64_t mx, int64_t mz) const;
 	int64_t wall_beside(int64_t fx, int64_t fz, int64_t mx, int64_t mz) const;
 
+	// What generate_block makes of a whole block before going column by column: 0 = per column,
+	// 1 = all air, 2 = all `deep`.
+	int block_kind(Vector3i origin, Vector3i size, bool &featured, int &deep) const;
 	void fill(zylann::voxel::VoxelBuffer &buf, Vector3i origin, int lx, int lz, int64_t y0, int64_t y1, int value) const;
 	void fill_overlays(zylann::voxel::VoxelBuffer &buf, Vector3i origin, int lx, int lz, int64_t fx, int64_t fz) const;
 	void fill_feature(zylann::voxel::VoxelBuffer &buf, Vector3i origin, int lx, int lz, const int32_t *d, int deep) const;

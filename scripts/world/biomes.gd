@@ -85,7 +85,7 @@ static func _build() -> void:
 		sky_top_color = Color(0.22, 0.32, 0.58), sky_horizon_color = Color(0.95, 0.72, 0.5),
 		sun_color = Color(1.0, 0.86, 0.68), sun_energy = 1.35, sun_pitch = 32.0,
 		ambient_energy = 0.9, saturation = 1.18, contrast = 1.06, cinematic_grade = 0.25,
-		fog_of_war_enabled = false, volumetric_fog_density = 0.0012, indoor = true,
+		fog_of_war_enabled = false, volumetric_fog_density = 0.0008, indoor = true,
 		particle_color = Color(1.0, 0.82, 0.57, 0.14), particle_velocity = Vector3(0.06, 0.12, 0), particle_size = 0.04,
 	})
 

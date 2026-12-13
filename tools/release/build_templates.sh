@@ -37,6 +37,11 @@ for patch in "$HERE"/engine/patches/voxel_*.patch; do  # our fixes to the pinned
     git -C "$SRC/modules/voxel" apply "$patch"
     echo "applied $(basename "$patch")"
 done
+for patch in "$HERE"/engine/patches/godot_*.patch; do  # our fixes to Godot itself (e.g. Jolt)
+    if git -C "$SRC" apply -R --check "$patch" 2>/dev/null; then continue; fi  # already applied
+    git -C "$SRC" apply "$patch"
+    echo "applied $(basename "$patch")"
+done
 mkdir -p "$DEST"
 cd "$SRC"
 for platform in "${PLATFORMS[@]}"; do

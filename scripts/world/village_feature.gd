@@ -22,6 +22,19 @@ const HOME_STYLES := {
 const BAR_SHELLS := ["res://props/vesperis/lodge_slate", "res://props/vesperis/house_moss", "res://props/vesperis/house_blue",
 	"res://props/vesperis/house_plum", "res://props/vesperis/cottage_thatch", "res://props/vesperis/cottage_red"]
 const SMITH_SCALE := 0.8  # a smaller forge house: it took too much of the street
+## Where the smith works in the forge house: beside the anvil, facing the street (house space;
+## behind it the anvil hid them).
+const SMITH_AT_ANVIL := Vector3(0.35, 0, -1.25)
+## Who keeps a market stall, by kind of place (like the Tavern's market, town sized).
+const MARKET_SHOPS := {
+	capital = ["weaponsmith", "spellbinder", "weaver", "alchemist"],
+	woodland = ["bowyer", "general"], desert = ["wizard", "curio"], fosen = ["weaponsmith", "priest"],
+	coast = ["tidecaller", "general"], village = ["general", "alchemist", "bowyer", "weaver"],
+}
+## Where a stall's keeper stands: at its front corner, beside the counter (stall space).
+## Behind the counter only their hat showed over it.
+const STALL_KEEPER := Vector3(2.55, 0, -0.45)
+const STALL_SIZE := Vector3(3.8, 2.4, 1.9)
 ## What each trade is called over their head and in their card.
 const SERVICE_TITLES := {smith = "Smith", magician = "Wizard", inn = "Barkeep", herbalist = "Herbalist"}
 static var _buildings := {}  # asset folder -> its building.json
@@ -43,6 +56,8 @@ var props: Array[Dictionary] = []
 var trees: Array[Dictionary] = []
 var residents: Array[Dictionary] = []
 var service_sites: Array[Dictionary] = []
+## Shopkeepers in some of the plaza's market stalls: [{shop, pos, yaw}] (Shops ids, MARKET_SHOPS).
+var markets: Array[Dictionary] = []
 ## Side-lane directions, kept clear of plaza furniture like the exits.
 var exits_avoid: Array[float] = []
 var _columns := {}
@@ -162,11 +177,15 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 			npc.yaw = yaw
 			npc.service = str(spec.role)
 			npc.title = str(SERVICE_TITLES.get(spec.role, npc_role.capitalize()))
+			if spec.role == "smith" and str(spec.asset).ends_with("forge_house"):
+				# At the anvil in the open forge; the sign still stands at the front.
+				npc.pos = (spec.pos as Vector3) + Basis(Vector3.UP, yaw) * (SMITH_AT_ANVIL * float(spec.scale))
+				npc.indoors = true
 			if spec.has("bar"):
 				# The barkeep works behind the counter inside.
 				var keeper: Vector3 = spec.bar.keeper
 				npc.pos = keeper
-				npc.yaw = yaw + PI * 0.5
+				npc.yaw = yaw - PI * 0.5  # facing the counter and the room (+X in the house)
 				npc.indoors = true
 			f.residents.append(npc)
 			f.service_sites.append({id = "%s_%d" % [f.display_name, i], role = spec.role, house = i,
@@ -180,6 +199,7 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 			solid_offset = Vector3(p.offset[0], p.offset[1], p.offset[2])})
 		for cell in f._rect_cells(Vector2(pos.x, pos.z), Vector2(solid.x, solid.z) * 0.5, float(p.yaw)):
 			f._mark(cell, 2)
+	f._market_shops(generator)
 	for t: Dictionary in s.trees:
 		var pos := Vector3(t.pos[0], t.pos[1], t.pos[2])
 		f.trees.append({prefab = "surface/" + str(t.prefab), pos = pos, yaw = float(t.yaw)})
@@ -216,6 +236,50 @@ static func from_baked(s: Dictionary, generator: IslandGenerator) -> VillageFeat
 	for service in f.service_sites:
 		if not service.npc.get("indoors", false): service.door = service.npc.pos
 	return f
+
+
+## Market stalls with their keepers on the plaza's inner rim, facing the
+## middle, clear of the streets, the well and the benches: four in the capital,
+## two in every town (by its land: bows in the woods, wizards in the desert,
+## tridents on the coast...), one in every other village. The stalls join the
+## town's props (collision on every peer, kept off the paths); the keepers are
+## drawn by IslandWorld (_build_town_magic).
+func _market_shops(generator: IslandGenerator) -> void:
+	if haunted or plaza_radius < 4.0: return
+	var pick := absi(village_seed)
+	var wanted: Array = []
+	match kind:
+		"capital": wanted = MARKET_SHOPS.capital
+		"town":
+			var name := display_name.to_lower()
+			wanted = MARKET_SHOPS.desert if biome_id == Biomes.DESERT else MARKET_SHOPS.fosen if biome_id == Biomes.FOSEN \
+					else MARKET_SHOPS.coast if name.contains("cove") or name.contains("gull") else MARKET_SHOPS.woodland
+		"village":
+			if pick % 2 == 0: wanted = [MARKET_SHOPS.village[(pick >> 5) % MARKET_SHOPS.village.size()]]
+	if wanted.is_empty(): return
+	var c := Vector2(center) + Vector2(0.5, 0.5)
+	var start := float(pick % 628) / 100.0
+	var tries: Array[Vector2] = []  # [angle nudge, ring]
+	for ring: float in [plaza_radius - 2.4, plaza_radius - 4.6]:
+		for nudge: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1.0, -1.0, 1.3, -1.3]:
+			if ring >= 3.2: tries.append(Vector2(nudge, ring))
+	for k in wanted.size():
+		for t: Vector2 in tries:
+			var ring := t.y
+			var a := start + TAU * float(k) / wanted.size() + t.x
+			if _near_exit(a, 0.42): continue
+			var at := c + Vector2.from_angle(a) * ring
+			var yaw := atan2(at.x - c.x, at.y - c.y)  # the front (-Z) faces the middle
+			var cells := _rect_cells(at, Vector2(STALL_SIZE.x, STALL_SIZE.z) * 0.5 + Vector2.ONE * 0.7, yaw)
+			var keeper := at + Vector2(STALL_KEEPER.x, STALL_KEEPER.z).rotated(-yaw)
+			var keeper_cells := _rect_cells(keeper, Vector2.ONE * 0.9, yaw)
+			if (cells + keeper_cells).any(func(cell: Vector2i) -> bool: return _occupied_at(cell) == 2): continue
+			var pos := Vector3(at.x, generator.ground_y(at.x, at.y), at.y)
+			props.append({asset = "res://props/town/market", pos = pos, yaw = yaw, scale = 1.0,
+				solid_size = STALL_SIZE, solid_offset = Vector3(0, STALL_SIZE.y * 0.5, 0)})
+			for cell in cells + keeper_cells: _mark(cell, 2)
+			markets.append({shop = str(wanted[k]), yaw = yaw, pos = pos + Basis(Vector3.UP, yaw) * STALL_KEEPER})
+			break
 
 
 ## A building's building.json (colliders, footprint, door), cached; {} if none.

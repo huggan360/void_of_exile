@@ -20,7 +20,7 @@ const SAVE_INTERVAL := 20.0
 const GATHER_RANGE := 22.0  # the first member this close to a fight pulls the rest in
 const VOTE_TIME := 30.0
 ## Realm record keys that make up a campaign world's saved state.
-const WORLD_KEYS := ["destroyed", "cleared_packs", "pack_survivors", "opened_gates", "fog", "forced_open"]
+const WORLD_KEYS := ["destroyed", "cleared_packs", "pack_survivors", "opened_gates", "fog", "forced_open", "layout_version", "legacy_campaign_layout"]
 const HELD_BACK := ["goblin", "goblin_master"]  # until The Lily Thief is told
 
 var astral := AstralCampaign.new()
@@ -244,6 +244,8 @@ func _fresh_run(id: String) -> Dictionary:
 ## Step ids before steps were inserted (by the run's old revision): a saved
 ## index keeps meaning the same step. `moved` maps an old id to its new home.
 const OLD_STEPS := {
+	hollow_castle = {revision = 1, moved = {},
+		ids = ["gate", "aurelian", "castle", "knights", "champions", "king", "heart", "deliver"]},
 	sunken_court = {revision = 1, moved = {piece = "court_key"},
 		ids = ["gate", "zahra", "raiders", "seal_chest", "seal", "ask", "nadim", "court", "piece", "home"]},
 	ember_oath = {revision = 1, moved = {piece = "bastion_key"},
@@ -316,6 +318,7 @@ func _migrate_run(run: Dictionary) -> void:
 		var index := int(run.get("step", 0))
 		if index >= 0 and index < renamed.ids.size():
 			var id: String = renamed.ids[index]
+			if run.id == "hollow_castle" and id == "aurelian": id = "rootstep"
 			run.step = Campaigns.step_index(run.id, str(renamed.moved.get(id, id)))
 			if run.has("pending_talk"): run.pending_talk.step = run.step
 	if run.id == "lily_thief":
@@ -338,7 +341,8 @@ func on_action(p: Dictionary, args: Array) -> void:
 			var b := book(p.account_id)
 			for id: String in b.runs:
 				var run: Dictionary = b.runs[id]
-				runs[id] = {status = run.status, step = run.step, stars_best = run.get("stars_best", 0), active = b.active == id}
+				runs[id] = {status = run.status, step = run.step, stars_best = run.get("stars_best", 0), active = b.active == id,
+					elapsed = float(run.get("elapsed", 0.0))}
 			server.social.send(p.player_id, ["camp_list", runs])
 		"start":
 			if args.size() > 1: start(p, str(args[1]), args.size() > 2 and bool(args[2]))
@@ -584,7 +588,7 @@ func open_realm(party: Dictionary) -> RealmInstance:
 		server.social.forget_fog(realm_id)
 		var record := WorldServer.get_or_create_realm(realm_id)
 		var owner := book(party.campaign.account)
-		record.merge(owner.worlds.get(Campaigns.world_key(party.campaign.id), {}).duplicate(true), true)
+		record.merge(fit_world_progress(owner.worlds.get(Campaigns.world_key(party.campaign.id), {})), true)
 		if party.campaign.id == AstralCampaign.ID: record.astral_station = true
 		record.name = Campaigns.PACKS.get(Campaigns.world_key(party.campaign.id), Campaigns.get_def(party.campaign.id)).title
 		realm = server.open_realm_record(realm_id, record)
@@ -593,6 +597,26 @@ func open_realm(party: Dictionary) -> RealmInstance:
 			realm.world.enemy_director.banned = HELD_BACK.duplicate()
 	_activate(party)
 	return realm
+
+
+## Campaign books used to omit the layout version and reapply old coordinates
+## after WorldServer had migrated the realm. Retain them only as an archive.
+static func fit_world_progress(saved: Dictionary) -> Dictionary:
+	if saved.is_empty(): return {layout_version = WorldServer.LAYOUT_VERSION}
+	if int(saved.get("layout_version", 0)) == WorldServer.LAYOUT_VERSION: return saved.duplicate(true)
+	return {layout_version = WorldServer.LAYOUT_VERSION, legacy_campaign_layout = saved.duplicate(true)}
+
+
+## A crowned gate is usable only after the summit conversation, beside it.
+func can_use_castle_gate(p: Dictionary) -> bool:
+	var party := server.social.party_for(p.player_id)
+	var run := _run_of(party)
+	if run.get("id", "") != "hollow_castle" or run.get("status", "") != "active": return false
+	if int(run.step) < Campaigns.step_index("hollow_castle", "castle") or p.realm != party.campaign.realm: return false
+	var realm: RealmInstance = server.realms.get(p.realm)
+	if realm == null: return false
+	var gate := Campaigns.resolve(Campaigns.CASTLE_GATE, realm.world)
+	return gate.is_finite() and gate.distance_to(p.pos) <= REACH
 
 
 ## Opens (or finds) the party's Hollow Castle (CastleWorld, see scenes/castle).
@@ -669,13 +693,14 @@ func _activate(party: Dictionary) -> void:
 	var run := _run_of(party)
 	if run.is_empty() or run.status != "active":
 		return
+	var realm: RealmInstance = server.realms.get(party.campaign.realm)
+	if realm and realm.world is IslandWorld: _fit_surface_checkpoint(run, realm.world)
 	_sync_npcs(party, run)
 	if astral.matches(run) and _step(run).kind=="astral_parts": astral._ensure_parts(party,run)
 	var step := _step(run)
 	if step.get("kind", "") == "chest":
 		_ensure_chest(party)
 		return
-	var realm: RealmInstance = server.realms.get(party.campaign.realm)
 	if realm == null:
 		return
 	var callback := _quest_enemy_died.bind(realm.realm_id)
@@ -700,6 +725,29 @@ func _activate(party: Dictionary) -> void:
 				if pos == Vector3.INF: return
 				var portal := server.dungeons.spawn(party.campaign.realm, pos, step.dungeon, false, true)
 				run.portal = portal.get("id", "")
+
+
+## Death-based loot and dungeon recovery must not reuse a pre-rebuild Surface
+## coordinate. Preserve step progress and recover at its current authored site.
+func _fit_surface_checkpoint(run: Dictionary, world: IslandWorld) -> void:
+	if int(run.get("surface_layout", 0)) == WorldServer.LAYOUT_VERSION: return
+	run.surface_layout = WorldServer.LAYOUT_VERSION
+	run.erase("gathered")
+	if _step(run).get("kind", "") == "kill" and _step(run).has("pack"):
+		run.count = 0
+		run.attempt = str(run.get("attempt", "legacy")) + "_surface%d" % WorldServer.LAYOUT_VERSION
+	var origin := world.spawn_point
+	var steps: Array = Campaigns.get_def(run.id).steps
+	for index in range(mini(int(run.step), steps.size() - 1), -1, -1):
+		var step: Dictionary = steps[index]
+		if step.get("world", "") != "campaign" or not step.has("at") or step.at is String: continue
+		origin = Campaigns.encounter_position(step.at, world) if step.has("pack") else Campaigns.resolve(step.at, world)
+		if origin.is_finite(): break
+	if not origin.is_finite(): return
+	run.dungeon_origin = [origin.x, origin.y, origin.z]
+	var death: Dictionary = run.get("last_death", {})
+	if death.get("realm", "") == world.realm_id:
+		run.last_death = {realm = world.realm_id, pos = run.dungeon_origin.duplicate()}
 
 
 ## A stronghold boss the story needs is brought back if it already fell in
@@ -1075,7 +1123,7 @@ func _try(party: Dictionary, run: Dictionary, p: Dictionary, step: Dictionary, o
 				return false
 			var roster := _sync_npcs(party, run)
 			var at := Campaigns.npc_position(step.npc, p.realm, world) if step.world == "hall" else (roster.get(step.npc, {}).get("pos", Vector3.INF) as Vector3)
-			if at == Vector3.INF or _flat(at, p.pos) > REACH:
+			if at == Vector3.INF or at.distance_to(p.pos) > REACH:
 				return false
 			if step.kind == "hand_over":
 				var place: Dictionary = GameServer.character(p.player_id).find_item(step.item)
@@ -1111,7 +1159,7 @@ func _try(party: Dictionary, run: Dictionary, p: Dictionary, step: Dictionary, o
 				if objective != "obj:" + str(o.id) or o.id in run.done_objects:
 					continue
 				var at := Campaigns.resolve(o.at, world) if world else Vector3.INF
-				if at != Vector3.INF and _flat(at, p.pos) > REACH:
+				if at == Vector3.INF or at.distance_to(p.pos) > REACH:
 					return false
 				run.done_objects.append(o.id)
 				_touch(party.campaign.account)
@@ -1304,9 +1352,14 @@ func _pull_party(party: Dictionary, realm_id: String, pos: Vector3, except: int)
 		var o := server.social.record(pid)
 		if pid == except or o.is_empty() or o.dead:
 			continue
-		if o.realm != realm_id or _flat(o.pos, pos) > 12.0:
+		if o.realm != realm_id or (o.pos as Vector3).distance_to(pos) > 12.0:
 			var a := TAU * pid / 7.0
-			server.social.warp(pid, realm_id, pos + Vector3(cos(a), 0, sin(a)) * 2.5)
+			var arrival := pos + Vector3(cos(a), 0, sin(a)) * 2.5
+			var world := _world_of(realm_id)
+			if world:
+				arrival = Campaigns.open_spot(arrival, world, 0.6, 2.0)
+				if not arrival.is_finite(): continue
+			server.social.warp(pid, realm_id, arrival)
 
 
 ## Before a fight: once the first member nears it, the rest are brought in.
@@ -1321,7 +1374,7 @@ func _gather(party: Dictionary) -> void:
 	var at := Campaigns.encounter_position(step.at, realm.world) if step.has("pack") else Campaigns.resolve(step.at if step.has("at") else Campaigns.NPCS[step.npc].at, realm.world)
 	for pid: int in party.members:
 		var o := server.social.record(pid)
-		if not o.is_empty() and o.realm == party.campaign.realm and _flat(o.pos, at) < float(step.get("gather_range", GATHER_RANGE)):
+		if not o.is_empty() and o.realm == party.campaign.realm and (o.pos as Vector3).distance_to(at) < float(step.get("gather_range", GATHER_RANGE)):
 			run.gathered = step.id
 			_pull_party(party, o.realm, o.pos, pid)
 			return

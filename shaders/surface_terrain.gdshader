@@ -28,6 +28,7 @@ const int VEIN = 15;  // a/b/c rock, d and e = glowing veins that wander through
 const int PANES = 16;  // stained glass: a/b/c/d glowing panes in a dark lead frame e
 
 #include "res://shaders/include/glow_ripple.gdshaderinc"
+#include "res://shaders/include/voxel_bevel.gdshaderinc"
 
 uniform sampler2D palette : filter_nearest;
 // Real materials (tools/materials/import_materials.py, SurfaceBlocks.SURFACE_TEX):
@@ -38,6 +39,9 @@ uniform float atlas_width = 256.0;
 uniform float voxel = 0.25;
 uniform float jitter = 0.08;
 uniform float edge_darkness = 0.1;
+// Rounded open edges (voxel_bevel.gdshaderinc): bevel width on each face, in voxels.
+uniform float bevel_radius : hint_range(0.0, 0.5) = 0.3;
+uniform float bevel_light : hint_range(0.0, 0.5) = 0.12;  // worn-edge light along rounded edges
 // MidTerrain only. Clip near columns without stretching cliffs into ramps.
 uniform float lod_near_radius = 0.0;
 uniform vec2 lod_origin = vec2(0.0);
@@ -129,6 +133,8 @@ void fragment() {
 	vec3 f = world_pos / voxel - cell;
 	vec2 uv = top || n.y < -0.5 ? f.xz : (an.x > 0.5 ? f.zy : f.xy);
 	vec2 face_world = top || n.y < -0.5 ? world_pos.xz : (an.x > 0.5 ? world_pos.zy : world_pos.xy);
+	float rim;
+	vec3 bn = voxel_bevel_normal(n, f, COLOR.a, bevel_radius, length(fwidth(world_pos)) / voxel, rim);
 	float r = hash3(cell);
 	float r2 = hash3(cell + 17.31);
 	// Two texels per voxel side for a little grain.
@@ -263,6 +269,7 @@ void fragment() {
 	col *= vec3(1.0 + warm * jitter * 0.5, 1.0, 1.0 - warm * jitter * 0.5);
 	vec2 to_edge = min(uv, 1.0 - uv);
 	float edge = 1.0 - smoothstep(0.0, 0.12, min(to_edge.x, to_edge.y));
+	edge *= 1.0 - smoothstep(0.0, 0.5, rim);  // rounded edges lose the seam outline
 	float rough = info.b;
 	vec4 tex_info = texelFetch(palette, ivec2(block_id, 6), 0);
 	int layer = int(tex_info.r * 255.0 + 0.5) - 1;
@@ -283,12 +290,14 @@ void fragment() {
 		rough = mix(rough, t.a, 0.7);
 		vec3 tn = texture(terrain_normal, tuv).rgb * 2.0 - 1.0;
 		tn.xy *= tex_info.a * 2.0;
-		vec3 wn = normalize(tang * tn.x + bitang * tn.y + n * max(tn.z, 0.2));
+		vec3 wn = normalize(tang * tn.x + bitang * tn.y + bn * max(tn.z, 0.2));
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 		edge *= 0.45;  // the texture carries the detail: softer voxel seams
+	} else if (bn != n) {
+		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 	}
 	vec3 ao = srgb_to_linear(COLOR.rgb);
-	ALBEDO = col * (1.0 - edge_darkness * edge) * ao;
+	ALBEDO = col * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao;
 	EMISSION = col * glow * emission * (1.0 + gr_level);
 	if (glow > 0.0 && gr_count > 0) {
 		vec3 ripple = glow_ripples(world_pos);

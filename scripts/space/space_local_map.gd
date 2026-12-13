@@ -1,7 +1,7 @@
 class_name SpaceLocalMap
 extends Control
-## The same cached pixel picture as the Tavern, projected onto a planet or
-## the Nexus's flat ground. Static roofs/trees/roads are painted on a worker;
+## The same cached picture as the Tavern, projected onto a planet or the
+## Nexus's flat ground, drawn smooth and see-through like the Surface minimap. Static roofs/trees/roads are painted on a worker;
 ## only meaningful live markers and the player arrow are drawn every frame.
 const ContactsScript = preload("res://scripts/ui/minimap_contacts.gd")
 const MapArt = preload("res://scripts/space/space_map_geometry.gd")
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_image.show_behind_parent = true
 	_image.material = _skin
-	_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var blank := Image.create_empty(1,1,false,Image.FORMAT_RGB8)
 	blank.fill(Color("182326"))
 	_image.texture = ImageTexture.create_from_image(blank)
@@ -220,24 +220,16 @@ func _mark(at: Vector3, color: Color, label := "") -> void:
 	if not planet.is_empty() and at.distance_to(planet.center)>float(planet.radius)+500.0: return
 	var point := _point(at)
 	if point.distance_to(size*0.5)>size.x*MAP_EDGE*0.47: return
-	draw_circle(point,4.0,Color("101522"))
-	draw_circle(point,2.8,color)
-	if label!="": draw_string(UIStyle.font(),point+Vector2(5,-3),label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,color)
+	draw_circle(point,4.6,MapIcons.INK)
+	draw_circle(point,3.2,color)
+	if label!="": draw_string(UIStyle.font(),point+Vector2(6,-3),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,color)
 
-## The Surface minimap's quest badge: a pixel diamond with an ink rim and a white heart.
+## The Surface minimap's quest badge (MapIcons): a diamond with a white heart.
 func _quest(at: Vector3, kind := "quest") -> void:
 	if not planet.is_empty() and at.distance_to(planet.center)>float(planet.radius)+500.0: return
 	var point := _point(at)
 	point = size*0.5+(point-size*0.5).limit_length(size.x*MAP_EDGE*0.43)
-	var px := float(PixelArt.SCALE)
-	var cell := (point/px).floor()
-	var r := 3 if kind=="quest" else 2
-	var color := QuestGuide.MAIN_COLOR if kind=="quest" else QuestGuide.SIDE_COLOR
-	for y in range(-r-1,r+2):
-		for x in range(-r-1,r+2):
-			var d := absi(x)+absi(y)
-			if d<=r+1:
-				draw_rect(Rect2((cell+Vector2(x,y))*px,Vector2.ONE*px),Color(0.03,0.03,0.06) if d>r else color if d>0 else Color.WHITE)
+	MapIcons.draw(self,kind,point,QuestGuide.MAIN_COLOR if kind=="quest" else QuestGuide.SIDE_COLOR)
 
 func _draw() -> void:
 	if not is_instance_valid(world) or not is_instance_valid(player): return
@@ -258,9 +250,13 @@ func _draw() -> void:
 	var facing := Vector2(forward.dot(right),forward.dot(back)).normalized()
 	if facing.length_squared()<0.01: facing = Vector2.UP
 	var mid := size*0.5
-	draw_colored_polygon(PackedVector2Array([mid+facing*8,mid-facing*5+facing.orthogonal()*4,mid-facing*5-facing.orthogonal()*4]),Color.WHITE)
-	var north := Vector2(Vector3.FORWARD.dot(right),Vector3.FORWARD.dot(back)).normalized()*size.x*MAP_EDGE*0.44
-	PixelArt.draw_tiny(self,mid+north-Vector2(3,6),"N",UIStyle.GOLD,PixelArt.SCALE)
+	var side := facing.orthogonal()
+	var arrow := PackedVector2Array([mid+facing*11,mid-facing*7.7+side*8.25,mid-facing*3.3,mid-facing*7.7-side*8.25])
+	draw_polyline(arrow+PackedVector2Array([arrow[0]]),Color(0.02,0.02,0.05),3.0,true)
+	draw_colored_polygon(arrow,Color.WHITE)
+	var north := mid+Vector2(Vector3.FORWARD.dot(right),Vector3.FORWARD.dot(back)).normalized()*(size.x*0.5*MAP_EDGE-12.0)
+	draw_circle(north,7.5,MapIcons.INK)
+	draw_string(UIStyle.bold(),north+Vector2(-4.5,4.5),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,UIStyle.ACCENT)
 
 func _exit_tree() -> void:
 	if _task>=0: WorkerThreadPool.wait_for_task_completion(_task)

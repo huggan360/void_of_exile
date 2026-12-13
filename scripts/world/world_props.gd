@@ -305,7 +305,8 @@ static func bench(width := 2.2, seat_id := "") -> Node3D:
 	var root := Node3D.new()
 	root.name = "Bench"
 	_body(root, [[Vector3(0, 0.25, 0.1), Vector3(width, 0.5, 0.6)]])
-	if seat_id != "": LeisureFurniture.bench_targets(root, seat_id, Transform3D.IDENTITY, 0.5, width)
+	# Portable: most of these are drawn on clients only, yet the server must find the seat.
+	if seat_id != "": LeisureFurniture.bench_targets(root, seat_id, Transform3D.IDENTITY, 0.5, width, true)
 	if not FireFX.shows(): return root
 	for side in [-1.0, 1.0]:
 		WorldMaterials.box(root, "stone_wall", Vector3(side * (width * 0.5 - 0.2), (0.42 - FOOTING) * 0.5, 0.05), Vector3(0.3, 0.42 + FOOTING, 0.55))

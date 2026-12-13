@@ -21,6 +21,10 @@ var _locals := {}
 var _timer := 0.0
 var _at := Vector2.ZERO
 var _bands: Array[Dictionary] = []
+var _uploads: Array[Dictionary] = []
+const UPLOAD_BUDGET_USEC := 1000
+const BANDS_PER_FRAME := 64
+var _band_cursor := 0
 
 
 static func create(gen: IslandGenerator) -> FarForest:
@@ -39,11 +43,9 @@ func update(eye: Vector3, delta: float) -> void:
 		var tp := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		_plan()
 		if FrameTrace.enabled: FrameTrace.record("far/plan", tp)
-		for band in _bands:
-			if not is_instance_valid(band.node): continue
-			var distance: float = _at.distance_to(band.center)
-			band.node.visible = distance + 240.0 >= float(band.begin) and distance - 240.0 <= float(band.end)
-		_bands = _bands.filter(func(band: Dictionary) -> bool: return is_instance_valid(band.node))
+	var visibility_started := Time.get_ticks_usec() if FrameTrace.enabled else 0
+	_update_bands()
+	if FrameTrace.enabled: FrameTrace.record("far/visibility", visibility_started)
 	for key: Vector2i in _jobs.keys():
 		if not WorkerThreadPool.is_task_completed(_jobs[key]): continue
 		WorkerThreadPool.wait_for_task_completion(_jobs[key])
@@ -53,14 +55,37 @@ func update(eye: Vector3, delta: float) -> void:
 		_results.erase(key)
 		_lock.unlock()
 		var tb := Time.get_ticks_usec() if FrameTrace.enabled else 0
-		if _wanted.has(key): _build(key, groups)
+		if _wanted.has(key): _queue_upload(key, groups)
 		if FrameTrace.enabled: FrameTrace.record("far/build", tb)
-		break  # mesh uploads stay bounded per frame
+		break
+	var upload_started := Time.get_ticks_usec()
+	while not _uploads.is_empty():
+		var upload: Dictionary = _uploads.pop_front()
+		if is_instance_valid(upload.root) and _wanted.has(upload.key):
+			var tb := Time.get_ticks_usec() if FrameTrace.enabled else 0
+			_build_kind(upload.root, upload.key, upload.kind, upload.entry)
+			if FrameTrace.enabled: FrameTrace.record("far/upload", tb)
+		if Time.get_ticks_usec() - upload_started >= UPLOAD_BUDGET_USEC: break
 	while _jobs.size() < 2 and not _pending.is_empty():
 		var key: Vector2i = _pending.pop_front()
 		if _tiles.has(key) or _jobs.has(key) or not _wanted.has(key): continue
 		ForestImpostors.load_index()  # workers only read it
 		_jobs[key] = WorkerThreadPool.add_task(_gather.bind(key))
+
+
+## Sweep visibility in small groups instead of touching every forest batch
+## on the same half-second frame. New batches receive visibility immediately.
+func _update_bands() -> void:
+	for i in mini(BANDS_PER_FRAME, _bands.size()):
+		if _bands.is_empty(): break
+		if _band_cursor >= _bands.size(): _band_cursor = 0
+		var band: Dictionary = _bands[_band_cursor]
+		if not is_instance_valid(band.node):
+			_bands.remove_at(_band_cursor)
+			continue
+		var distance := _at.distance_to(band.center)
+		band.node.visible = distance + 240.0 >= float(band.begin) and distance - 240.0 <= float(band.end)
+		_band_cursor += 1
 
 
 func _plan() -> void:
@@ -76,6 +101,7 @@ func _plan() -> void:
 		if not _wanted.has(key):
 			(_tiles[key] as Node).queue_free()
 			_tiles.erase(key)
+	_uploads = _uploads.filter(func(u: Dictionary) -> bool: return is_instance_valid(u.root) and _wanted.has(u.key))
 	_pending.clear()
 	for key: Vector2i in _wanted:
 		if not _tiles.has(key) and not _jobs.has(key): _pending.append(key)
@@ -99,10 +125,18 @@ func _gather(key: Vector2i) -> void:
 	for kind: String in groups:
 		var transforms: Array = groups[kind]
 		var entry := {transforms = transforms}
-		if not ForestImpostors.has_material(kind): entry.atlas = ForestImpostors.atlas_image(kind)
-		if locals.has(kind):
-			entry.near = _buffer(transforms, locals[kind][0])
-			entry.far = _buffer(transforms, locals[kind][1])
+		# The impostor material (atlas decode, mipmaps and the texture upload) is
+		# made here too: on the main thread a new species stalled a frame by up
+		# to ~75 ms. The renderer takes textures from any thread.
+		if not ForestImpostors.has_material(kind): ForestImpostors.material(kind)
+		if not locals.has(kind):
+			var prefab := ObstacleLibrary.get_prefab(kind.split("|")[0])
+			var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
+			var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
+			var captured := ForestImpostors.has_material(kind)
+			locals[kind] = [local, Transform3D.IDENTITY if captured else coarse]
+		entry.near = _buffer(transforms, locals[kind][0])
+		entry.far = _buffer(transforms, locals[kind][1])
 		out[kind] = entry
 	_lock.lock()
 	_results[key] = out
@@ -123,39 +157,42 @@ static func _buffer(transforms: Array, local: Transform3D) -> PackedFloat32Array
 	return buf
 
 
-func _build(key: Vector2i, groups: Dictionary) -> void:
+func _queue_upload(key: Vector2i, groups: Dictionary) -> void:
 	var root := Node3D.new()
 	add_child(root)
 	_tiles[key] = root
 	for kind: String in groups:
-		var parts := kind.split("|")
-		var prefab := ObstacleLibrary.get_prefab(parts[0])
-		var biome := Biomes.get_biome(int(parts[1]))
-		var entry: Dictionary = groups[kind]
-		var transforms: Array = entry.transforms
-		# Keep real 3D silhouettes through the middle distance. Beyond that,
-		# the actual tree's directional captures replace thousands of vertices.
-		var offset := prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size
-		var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), offset)
-		var impostor := ForestImpostors.material(kind, entry.get("atlas"))
-		var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
-		var far_local := Transform3D.IDENTITY if impostor != null else coarse
-		if not _locals.has(kind):
-			_lock.lock()
-			_locals[kind] = [local, far_local]
-			_lock.unlock()
-		var near_buf: PackedFloat32Array = entry.near if entry.has("near") else _buffer(transforms, local)
-		var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
-		var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), near_buf,
-			SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height)
-		near.set_instance_shader_parameter("lod_end_blend", 12.0)
-		if impostor != null:
-			_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height)
-		else:
-			# An unbaked custom model still renders, using its own coarse mesh.
-			var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), far_buf, MESH_TO, FAR, prefab.height)
-			far.set_instance_shader_parameter("lod_blend", 12.0)
-			far.set_instance_shader_parameter("lod_end_blend", 100.0)
+		_uploads.append({root = root, key = key, kind = kind, entry = groups[kind]})
+
+
+func _build_kind(root: Node3D, key: Vector2i, kind: String, entry: Dictionary) -> void:
+	var parts := kind.split("|")
+	var prefab := ObstacleLibrary.get_prefab(parts[0])
+	var biome := Biomes.get_biome(int(parts[1]))
+	var transforms: Array = entry.transforms
+	# Keep real 3D silhouettes through the middle distance. Beyond that,
+	# the actual tree's directional captures replace thousands of vertices.
+	var offset := prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size
+	var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), offset)
+	var impostor := ForestImpostors.material(kind, entry.get("atlas"))
+	var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
+	var far_local := Transform3D.IDENTITY if impostor != null else coarse
+	if not _locals.has(kind):
+		_lock.lock()
+		_locals[kind] = [local, far_local]
+		_lock.unlock()
+	var near_buf: PackedFloat32Array = entry.near if entry.has("near") else _buffer(transforms, local)
+	var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
+	var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), near_buf,
+		SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height)
+	near.set_instance_shader_parameter("lod_end_blend", 12.0)
+	if impostor != null:
+		_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height)
+	else:
+		# An unbaked custom model still renders, using its own coarse mesh.
+		var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), far_buf, MESH_TO, FAR, prefab.height)
+		far.set_instance_shader_parameter("lod_blend", 12.0)
+		far.set_instance_shader_parameter("lod_end_blend", 100.0)
 
 
 func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, buffer: PackedFloat32Array,

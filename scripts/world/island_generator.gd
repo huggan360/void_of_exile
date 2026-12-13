@@ -914,45 +914,73 @@ func _near_obstacle(pos: Vector3, rocks: Dictionary) -> bool:
 # --- Enemies ----------------------------------------------------------------------------------
 
 ## Wild packs per square kilometre of a biome's land (split among its species by
-## their densities, which makes each species' cap).
-const WILD_PER_KM2 := 36.0
+## their densities, which makes each species' cap). 36 until 2026-12-09: the
+## user barely met any enemies.
+const WILD_PER_KM2 := 110.0
+## No enemy lives on the Mother Mount (its first riser is at about 400 m, the
+## shelves' edges wander up to ~27 m) or in the Rootwell beneath it: the whole
+## hill out past the cave mouths' yards is a no-go zone. Its foothills are not.
+const MOUNT_NO_ENEMIES := 450.0
+## Packs keep this far from a travel beacon (where travellers arrive).
+const BEACON_PACK_CLEAR := 45.0
 
 var _wild: Array[Dictionary] = []
 var _wild_by_cell := {}  # Vector2i (WILD_CELL) -> [site index]
 const WILD_CELL := 64
+var _beacon_spots: Array[Vector2] = []
+
+
+## Whether enemy packs may live at `p` (x, z): not on the Mother Mount or in
+## the Rootwell, not in or by a town, not by a travel beacon.
+func enemies_allowed(p: Vector2) -> bool:
+	if p.length() < MOUNT_NO_ENEMIES or _near_town(p): return false
+	if _beacon_spots.is_empty():
+		for b: Dictionary in map.data.get("beacons", []):
+			_beacon_spots.append(Vector2(float(b.at[0]) + 0.5, float(b.at[1]) + 0.5))
+	for b in _beacon_spots:
+		if p.distance_to(b) < BEACON_PACK_CLEAR: return false
+	return true
 
 
 ## Rolls where every wild pack lives in this world, once (the realm record's
 ## spawn_seed, new for each new realm): each biome gets packs by its area, each
-## species up to its share, on dry walkable ground clear of towns, roads, water
-## and features. They never respawn (finite): kill them all and the land is clear.
+## species up to its share, on dry walkable ground clear of towns, roads, water,
+## features, beacons and the Mother Mount. They never respawn (finite): kill them
+## all and the land is clear. Spots are drawn from the biome's own land, so small
+## biomes (Shores, Deep Desert) fill up too.
 func plan_wild_packs(spawn_seed: int) -> void:
 	_wild.clear()
 	_wild_by_cell.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = spawn_seed
 	var half := SurfaceMap.HALF
-	var area := {}
+	var land := {}  # biome -> [32 m cell corners on land]
 	for z in range(-half, half, 32):
 		for x in range(-half, half, 32):
 			var b := map.cell_biome(x, z)
-			if map.cell_height(x, z) > SEA_LEVEL * FINE: area[b] = area.get(b, 0) + 1
-	for b: int in area:
+			if map.cell_height(x, z) <= SEA_LEVEL * FINE: continue
+			if not land.has(b): land[b] = []
+			land[b].append(Vector2i(x, z))
+	for b: int in land:
 		var biome := _biomes[b]
 		if biome.enemy_packs.is_empty(): continue
-		var budget: float = WILD_PER_KM2 * float(area[b]) * 32.0 * 32.0 / 1_000_000.0
+		var cells: Array = land[b]
+		var budget: float = WILD_PER_KM2 * float(cells.size()) * 32.0 * 32.0 / 1_000_000.0
 		var total := 0.0
 		for entry in biome.enemy_packs: total += float(entry.density)
 		for entry in biome.enemy_packs:
 			var cap := maxi(1, roundi(budget * float(entry.density) / total))
 			var placed := 0
-			for attempt in cap * 60:
+			for attempt in cap * 40:
 				if placed >= cap: break
-				var x := rng.randi_range(-half + 8, half - 8)
-				var z := rng.randi_range(-half + 8, half - 8)
+				var cell: Vector2i = cells[rng.randi_range(0, cells.size() - 1)]
+				var x := clampi(cell.x + rng.randi_range(0, 31), -half + 8, half - 8)
+				var z := clampi(cell.y + rng.randi_range(0, 31), -half + 8, half - 8)
 				if map.cell_biome(x, z) != b or not _wild_spot_ok(x, z): continue
 				var pos := surface(Vector2(x + 0.5, z + 0.5))
-				var site := {id = "wild_%d" % _wild.size(), pack = str(entry.pack), pos = pos, finite = true,
+				# "wild2_": the ids of the denser plan (2026-12-09), so kills saved
+				# against the old plan's spots never clear an unrelated new one.
+				var site := {id = "wild2_%d" % _wild.size(), pack = str(entry.pack), pos = pos, finite = true,
 						seed = rng.randi_range(0, 999_999) + realm_seed}
 				var key := Vector2i(floori(x / float(WILD_CELL)), floori(z / float(WILD_CELL)))
 				if not _wild_by_cell.has(key): _wild_by_cell[key] = []
@@ -962,7 +990,7 @@ func plan_wild_packs(spawn_seed: int) -> void:
 
 
 func _wild_spot_ok(x: int, z: int) -> bool:
-	if feature_at(x, z) != null or _near_town(Vector2(x, z)): return false
+	if feature_at(x, z) != null or not enemies_allowed(Vector2(x + 0.5, z + 0.5)): return false
 	if not walkable(x + 0.5, z + 0.5) or map.cell_flags(x, z) & (SurfaceMap.ROAD | SurfaceMap.LAKE | SurfaceMap.RIVER | SurfaceMap.TOWN): return false
 	# Packs keep their distance from each other.
 	var key := Vector2i(floori(x / float(WILD_CELL)), floori(z / float(WILD_CELL)))
@@ -1003,7 +1031,7 @@ func pack_sites(area: Rect2i, keep_clear: Array[Vector3]) -> Array[Dictionary]:
 			if not area.has_point(Vector2i(x, z)):
 				continue  # belongs to a neighbouring chunk
 			var biome := _biomes[map.cell_biome(x, z)]
-			if biome.enemy_packs.is_empty() or feature_at(x, z) != null or _near_town(Vector2(x, z)):
+			if biome.enemy_packs.is_empty() or feature_at(x, z) != null or not enemies_allowed(Vector2(x + 0.5, z + 0.5)):
 				continue
 			if not walkable(x + 0.5, z + 0.5) or map.cell_flags(x, z) & (SurfaceMap.ROAD | SurfaceMap.LAKE):
 				continue
@@ -1060,7 +1088,7 @@ func _feature_pack_sites(area: Rect2i, keep_clear: Array[Vector3]) -> Array[Dict
 			if not area.has_point(Vector2i(x, z)):
 				continue  # another chunk's
 			var pos := Vector3(x + 0.5, ground_y(x + 0.5, z + 0.5), z + 0.5)
-			var blocked := _near_town(Vector2(x, z))
+			var blocked := not enemies_allowed(Vector2(x + 0.5, z + 0.5))
 			for p in keep_clear:
 				blocked = blocked or Vector2(p.x - pos.x, p.z - pos.z).length() < PACK_KEEP_CLEAR
 			if not blocked:

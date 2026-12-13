@@ -55,7 +55,7 @@ func _run() -> void:
 	var party := {campaign = {id = "hollowmoon", realm = "camp_123_hollowmoon"}}
 	check(ReachCampaign.space_realm(party)==PortServer.space_for("camp_123_hollowmoon"),
 		"the encounter and loot are isolated in a party-private Space instance")
-	check(ReachCampaign.space_realm({campaign = {id = "pale_eye", realm = "camp_123_pale_eye"}})==SpaceWorld.REALM,
-		"mission 6's existing shared-space behaviour is unchanged")
+	check(ReachCampaign.space_realm({campaign = {id = "pale_eye", realm = "camp_123_pale_eye"}})==PortServer.space_for("camp_123_pale_eye"),
+		"mission 6 retains its party-private Reach")
 	print("[last-light] checks finished: ", errors, " failures")
 	quit(1 if errors>0 else 0)

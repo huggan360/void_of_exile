@@ -1020,12 +1020,23 @@ def deck_finish(W):
         line = beam["line"]
         heights = []
         dry = []
-        for x, z, y in line:
+        reach = float(beam.get("width", 4.0)) * 0.5 + 1.0
+        for i, (x, z, y) in enumerate(line):
             q = pix(x, z)
             ground = SEA + float(W.rel[q])
             wet = W.water[q] > 0 or not W.land[q]
             dry.append(not wet)
-            heights.append(ground if not wet else max(y, ground))
+            # Clear the highest water under the whole width of the deck, at every
+            # point (also where the middle is dry but one edge is over the river): a
+            # river falling under a bridge is higher at one edge, and rivers are
+            # reshaped after the roads were graded. Water never runs over the planks.
+            ax, az, _ = line[max(i - 1, 0)]
+            bx, bz, _ = line[min(i + 1, len(line) - 1)]
+            ln = math.hypot(bx - ax, bz - az) or 1.0
+            nx, nz = -(bz - az) / ln, (bx - ax) / ln
+            top = max(float(W.water[pix(x + nx * s, z + nz * s)]) for s in np.linspace(-reach, reach, 9))
+            h = ground if not wet else max(y, ground)
+            heights.append(max(h, top + 0.75) if top > 0 else h)
         for _ in range(2):
             for i in range(1, len(heights)):
                 if dry[i]: heights[i] = max(heights[i], heights[i - 1] - 0.35)

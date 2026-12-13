@@ -225,6 +225,8 @@ func _route_points(destination: String, camp: Dictionary) -> Array:
 		if _route_world(str(edge.from)) == here and _route_world(str(edge.to)) == hop and edge.has("pos"):
 			out.append(edge.pos)
 	for node in _world.get_children():
+		if node is DungeonPortal and str(node.data.get("travel", "")) == "castle" and hop == castle:
+			out.append(node.global_position)
 		if node is Portal and node.active:
 			var to := str(node.destination)
 			if to in ["campaign", "realm_1"] and Campaigns.is_tavern(_world.realm_id): to = gate
@@ -269,7 +271,7 @@ func _npc_here(npc: String, camp: Dictionary) -> bool:
 ## Aurelian's door to the Hollow Castle: the castle's own crowned gate of
 ## ember and violet (DungeonPortal, crown_gate), beside him.
 func _spawn_white_portal() -> void:
-	var at := Campaigns.resolve({village = "Hearthwick", offset = Vector3(-6, 0, 14)}, _world)
+	var at := Campaigns.resolve(Campaigns.CASTLE_GATE, _world)
 	if at == Vector3.INF:
 		return
 	var gate := DungeonPortal.new({id = "hollow_castle_gate", pos = at, dungeon = "hollow_castle", travel = "castle",
@@ -397,7 +399,8 @@ func open_book() -> void:
 ## A panel an npc opens lives as long as the conversation, both ways.
 func _open_from_conversation(panel: Control) -> void:
 	var card: InteractionCard = main.hud.interaction
-	main.hud.add_centered(panel)
+	if panel is CampaignBrowser: main.hud.add_fullscreen(panel)
+	else: main.hud.add_centered(panel)
 	card.hide()  # the book/shop supplies its own close action
 	var end := func() -> void:
 		if is_instance_valid(panel): panel.queue_free()

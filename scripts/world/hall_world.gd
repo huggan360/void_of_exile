@@ -48,7 +48,7 @@ func _ready() -> void:
 	if home_terrain==null: home_terrain = HomeTerrain.from_scene(self)
 	var e := HomeTerrain.EXTENT
 	# Only the playable plateau and shallow lagoon need terrain.
-	_add_terrain(HallGenerator.new(home_terrain), AABB(Vector3(-e, 0, -e), Vector3(e * 2 + 1, 40, e * 2 + 1)), "tavern", [scene_file_path, "res://scripts/world/home_terrain.gd"])
+	_add_terrain(HallGenerator.new(home_terrain), AABB(Vector3(-e, 0, -e), Vector3(e * 2 + 1, 40, e * 2 + 1)), "tavern", [scene_file_path, "res://scripts/world/home_terrain.gd"], Blocks.tavern_mesher())
 	if not has_node("CoastWater"): _add_water(IslandGenerator.SEA_LEVEL + 0.6, 400.0)
 	_heaven()
 	if has_node("Spawn"): spawn_point = $Spawn.position
@@ -74,12 +74,22 @@ func _ready() -> void:
 			sign.rotation.y = k*PI
 			gate.add_child(sign)
 	_build_market()
+	# Warm, weathered wooden seats against cool stone paving. Keep the
+	# authored bench geometry, collision and seating anchors intact.
+	var bench_material := WorldMaterials.get_material("wood_dark", Color(0.62, 0.74, 0.92)).duplicate() as StandardMaterial3D
+	bench_material.normal_scale = 0.45
+	bench_material.metallic_specular = 0.2
+	for bench: Node in find_children("*", "", true, false):
+		if bench.get_meta("voxel_source", "") != "res://props/town/bench/model.vox": continue
+		for mesh: MeshInstance3D in bench.find_children("*", "MeshInstance3D", true, false): mesh.material_override = bench_material
 	if navigation==null: _prepare_navigation()
 	if has_node("Residents"):
 		var index := 0
 		for marker in $Residents.get_children():
 			index += 1
 			var spec := {role = marker.role, pos = marker.position, stationary = marker.stationary, seed = index * 191, route = [marker.position], yaw = marker.rotation.y}
+			# The smith works at the anvil inside the open forge (the path grid counts it solid).
+			if marker.role == "smith": spec.indoors = true
 			if marker.interaction_enabled:
 				spec.title = marker.resident_name  # named people wear their name, not their trade
 			var npc := TownNPC.new().setup(spec, navigation)
@@ -87,8 +97,10 @@ func _ready() -> void:
 			add_child(npc)
 			residents.append(npc)
 			if marker.role == "magician":
+				# Her crystal on its pedestal at her side, by the tower door, turned the way she faces.
 				var orb := WorldProps.orb_pedestal()
-				orb.position = marker.position + Vector3(-2.0, 0, 1.8)
+				orb.position = marker.position + marker.basis * Vector3(1.9, 0, 0.5)
+				orb.rotation.y = marker.rotation.y
 				for child in orb.get_children():
 					if child is CrystalShrine:
 						child.magician = false
@@ -108,6 +120,12 @@ func _ready() -> void:
 					var mouth: Node3D = get_node_or_null("Buildings/ForgeHouse/ForgeMouth")
 					target.activated.connect(func(_player: Node3D) -> void:
 						get_tree().call_group("forge_panels", "open_for", target, mouth))
+	for prop: Node3D in get_children():
+		if not str(prop.name).begins_with("MarketStall_"): continue
+		for collider: CollisionShape3D in prop.find_children("*", "CollisionShape3D", true, false):
+			if not collider.shape is BoxShape3D: continue
+			var bounds: AABB = HomeTerrain._transform_to(collider, self) * AABB(-collider.shape.size / 2.0, collider.shape.size)
+			navigation._block_rect(Vector2(bounds.get_center().x, bounds.get_center().z), Vector2(bounds.size.x, bounds.size.z) * 0.5 + Vector2.ONE * 0.55)
 	if has_node("StreetFurniture"):
 		for prop in $StreetFurniture.get_children():
 			if str(prop.name).begins_with("Lantern"):

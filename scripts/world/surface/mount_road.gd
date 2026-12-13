@@ -71,12 +71,9 @@ func _dress(raw: Array, arches := true, edge_distance := EDGE) -> void:
 	if pts.size() < 4: return
 	var walked := 0.0
 	var side := 1.0
-	var wall_from := [Vector3.INF, Vector3.INF]  # per side: where the current parapet run began
-	var since_wall := 0.0
 	for i in range(1, pts.size() - 1):
 		var step := pts[i].distance_to(pts[i - 1])
 		walked += step
-		since_wall += step
 		var dir := (pts[i + 1] - pts[i - 1]).normalized()
 		var normal := Vector2(-dir.y, dir.x)
 		var y: float = world.ground_height(pts[i].x, pts[i].y)
@@ -91,24 +88,6 @@ func _dress(raw: Array, arches := true, edge_distance := EDGE) -> void:
 			var inward := -normal * side
 			post.rotation.y = atan2(inward.x, inward.y)
 			add_child(post)
-		if since_wall < WALL_STEP: continue
-		since_wall = 0.0
-		for k in 2:
-			var s := 1.0 if k == 0 else -1.0
-			var edge := pts[i] + normal * s * edge_distance
-			var beyond := pts[i] + normal * s * (edge_distance + 1.6)
-			var falls: bool = world.ground_height(beyond.x, beyond.y) < y - DROP
-			var here := Vector3(edge.x, y - 0.1, edge.y)
-			if falls:
-				if not (wall_from[k] as Vector3).is_finite():
-					wall_from[k] = here
-				elif (wall_from[k] as Vector3).distance_to(here) >= 7.9:
-					WorldProps.wall(self, wall_from[k], here)
-					wall_from[k] = here
-			else:
-				if (wall_from[k] as Vector3).is_finite() and (wall_from[k] as Vector3).distance_to(here) > 1.0:
-					WorldProps.wall(self, wall_from[k], here)
-				wall_from[k] = Vector3.INF
 	# An archway where the spiral arrives on the summit.
 	if not arches: return
 	for end in [[pts[pts.size() - 3], pts[pts.size() - 7]]]:

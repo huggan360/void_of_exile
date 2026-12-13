@@ -2,6 +2,19 @@ class_name LegacyDash
 extends RefCounted
 ## Sweep the full capsule, then enforce world rules along the entire path.
 ## No invulnerability, terrain shortcuts, sealed gates or protected barriers.
+static func distance_for(stats: PlayerStats) -> float:
+	var definition: Dictionary = LegacyDefs.data().abilities.dash
+	return float(definition.ascended_distance if stats.legacy_perks.has("void_void_ascendant") else definition.distance)
+
+
+static func pay_cost(stats: PlayerStats) -> bool:
+	var cost := float(LegacyDefs.data().abilities.dash.mana_cost)
+	if stats.mp < cost: return false
+	stats.mp -= cost
+	stats.changed.emit()
+	return true
+
+
 static func destination(world: GameWorld, origin: Vector3, direction: Vector3, distance: float) -> Vector3:
 	if world == null or not origin.is_finite() or not direction.is_finite() or distance <= 0.0: return Vector3.INF
 	if SpaceLayout.pocket_at(origin) >= 0: return Vector3.INF
@@ -12,7 +25,7 @@ static func destination(world: GameWorld, origin: Vector3, direction: Vector3, d
 	direction = direction.slide(up)
 	if direction.length_squared() < .01: return Vector3.INF
 	direction = direction.normalized()
-	var motion := direction * minf(distance, 4.0)
+	var motion := direction * minf(distance, float(LegacyDefs.data().abilities.dash.ascended_distance))
 	var shape := CapsuleShape3D.new()
 	shape.radius = .4
 	shape.height = 1.8

@@ -32,6 +32,42 @@ func _get_used_channels_mask() -> int:
 	return 1 << VoxelBuffer.CHANNEL_TYPE
 
 
+## The terrain's generator: the engine's C++ CastleVoxelGenerator (the same
+## voxels, tools/check_castle_generator.tscn) when the engine has it, else this
+## script. In GDScript a block costs thousands of script calls per column and
+## the castle streamed in far behind a running player.
+func terrain_generator() -> VoxelGenerator:
+	if not ClassDB.class_exists(&"CastleVoxelGenerator"): return self
+	var native: VoxelGenerator = ClassDB.instantiate(&"CastleVoxelGenerator")
+	if native.call(&"configure", native_config()): return native
+	push_error("CastleVoxelGenerator: bad configuration; using the GDScript generator.")
+	return self
+
+
+func native_config() -> Dictionary:
+	var size := CastleMap.MAX - CastleMap.MIN
+	return {
+		kind = map.kind, open = map.open, paved = map.paved, height = map.height, cliff = map.cliff,
+		min_x = CastleMap.MIN.x, min_z = CastleMap.MIN.y, size_x = size.x, size_z = size.y,
+		chasm_floor = CastleMap.CHASM_FLOOR, bank_height = CastleMap.BANK_HEIGHT,
+		bridge_x = CastleMap.BRIDGE_X, bridge_z_end = CastleMap.BRIDGE_Z.y, front_z_end = CastleMap.FRONT_Z.y,
+		dais_z_end = CastleMap.DAIS_Z.y, hall_z0 = CastleMap.HALL.position.y, hall_z1 = CastleMap.HALL.end.y,
+		piers = PackedFloat64Array(PIERS),
+		blocks = {
+			soil = SurfaceBlocks.SOIL, leaf_litter = SurfaceBlocks.LEAF_LITTER_FINE, keep_trim = SurfaceBlocks.KEEP_TRIM,
+			keep_stone_a = SurfaceBlocks.KEEP_STONE_A, keep_stone_b = SurfaceBlocks.KEEP_STONE_B,
+			keep_stone_c = SurfaceBlocks.KEEP_STONE_C, ash_rock = SurfaceBlocks.ASH_ROCK,
+			strata_dark = SurfaceBlocks.STRATA_DARK, strata_grey = SurfaceBlocks.STRATA_GREY,
+			moss_rock = SurfaceBlocks.MOSS_ROCK, moss = SurfaceBlocks.MOSS, keep_flag_a = SurfaceBlocks.KEEP_FLAG_A,
+			keep_flag_b = SurfaceBlocks.KEEP_FLAG_B, keep_grout = SurfaceBlocks.KEEP_GROUT,
+			gravel = SurfaceBlocks.GRAVEL_FINE, cobble = SurfaceBlocks.COBBLE, autumn_grass = SurfaceBlocks.AUTUMN_GRASS_FINE,
+			dirt_path = SurfaceBlocks.DIRT_PATH, basalt = SurfaceBlocks.BASALT, lava = Blocks.LAVA,
+			cinder_soil = SurfaceBlocks.CINDER_SOIL, carpet_saffron = SurfaceBlocks.CARPET_SAFFRON,
+			carpet_crimson = SurfaceBlocks.CARPET_CRIMSON, keep_window = SurfaceBlocks.KEEP_WINDOW,
+		},
+	}
+
+
 static func _h(a: int, b: int, c := 0) -> int:
 	return absi((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) % 1009
 

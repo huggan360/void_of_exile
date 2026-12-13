@@ -93,6 +93,7 @@ func start(p_config: ServerConfig) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	multiplayer.peer_disconnected.connect(_on_peer_left)
+	multiplayer.peer_connected.connect(func(id: int) -> void: Net.be_patient(peer.get_peer(id)))
 	api.base_url = str(config.value("accounts", "url", ""))
 	api.server_key = str(config.value("accounts", "server_key", ""))
 	add_child(api)
@@ -305,6 +306,9 @@ func on_hello(peer_id: int, protocol: int, token: String, character_id: int, acc
 		player_collision = config.value("gameplay", "player_collision", false),
 		tick_rate = config.value("network", "tick_rate", 20), account_xp = p.acct_xp,
 		singleplayer = config.singleplayer, dots = p.dots, developer = p.developer, identity = progression.payload(p),
+		# The server's wall clock against its network clock: day and night run on
+		# the server's time for everyone in the world (DayNight.clock_offset).
+		unix_minus_clock = Time.get_unix_time_from_system() - Net.now(),
 	})
 	print("[server] %s joined with character #%d (%d online)" % [p.name, character_id, player_count()])
 
@@ -545,12 +549,18 @@ func on_enter(peer_id: int, destination: String) -> void:
 			Net.c_entered.rpc_id(peer_id, {error = "That campaign belongs to another party."})
 			return
 		realm = campaigns.open_realm(social.party_for(p.player_id))
+		var party := social.party_for(p.player_id)
+		if arrival.is_empty() and p.realm == str(party.campaign.get("castle", "")):
+			arrival = {realm = destination, pos = Campaigns.resolve(Campaigns.CASTLE_GATE, realm.world)}
 	elif destination.begins_with("cst_pub_"):  # a closed Surface's castle (RealmClose)
 		if not dungeons.may_enter(p, destination):
 			Net.c_entered.rpc_id(peer_id, {error = "The castle is sealed to you."})
 			return
 		realm = realms.get(destination)
 	elif destination == "castle" or Campaigns.is_castle(destination):  # Aurelian's portal: the party's Hollow Castle
+		if destination == "castle" and not campaigns.can_use_castle_gate(p):
+			Net.c_entered.rpc_id(peer_id, {error = "Climb to Aurelian's open gate beside the Mother's Sanctum first."})
+			return
 		var party := social.party_for(p.player_id)
 		if party.is_empty() or party.campaign.is_empty():
 			Net.c_entered.rpc_id(peer_id, {error = "The portal's light fades. You need the wizard's tale to go through."})
@@ -999,6 +1009,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			if args.size() == 1: social.teleport(p, str(args[0]))
 		"map_tp":  # [name]: a player clicked on the big map (shared cooldown)
 			if args.size() == 1: travel.to_player(p, str(args[0]))
+		"inspect":  # [name]: their card (level, class, gear) for a name clicked in chat
+			if args.size() == 1: travel.inspect(p, str(args[0]))
 		"beacon":  # [index]: a travel beacon clicked on the big map
 			if args.size() == 1: travel.beacon(p, int(args[0]))
 		"home":  # [village]: a steward changes the account's realm spawn town

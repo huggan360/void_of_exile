@@ -7,8 +7,8 @@ render_mode cull_back, specular_disabled;
 global uniform vec3 horizon_haze;
 uniform float haze_near = 4000.0;
 uniform float haze_far = 26000.0;
-uniform float haze_min = 0.45;
-uniform float haze_max = 0.9;
+uniform float haze_min = 0.22;
+uniform float haze_max = 0.7;
 
 varying float dist;
 

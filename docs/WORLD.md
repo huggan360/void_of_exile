@@ -82,6 +82,17 @@ Fewer and bigger since 2026-12-07: the capital, three towns, a village or two pe
 the terrace villages. Capital and towns have stone sidewalks along their streets, a fan-cobbled or tiled
 market plaza ringed with stalls, and an inn; every village has an inn. In towns, river banks are sidewalks.
 
+Trades (2026-12-11, `VillageFeature.from_baked`): the barkeep stands behind the counter inside the walk-in bar
+(`indoors`: TownNPC never snaps them to the street grid), which has three beer taps, stools and counter spots
+for mugs on every peer (`VillageHouse._bar_service`); the smith works behind the anvil inside the open forge
+(`SMITH_AT_ANVIL`). Market stalls with shopkeepers (`MARKET_SHOPS`: four in the capital, two per town by its
+land, one in about half the villages) stand on the plaza's inner rim; buying needs no server-side keeper. The
+Crystal Blessing and its magician stand on the plaza's edge between the streets, the magician behind the orb
+(and the library behind him) facing the square (`CrystalShrine.town_site`). Seats and taps only drawn on
+clients (street, river and Rootwell benches, bars) use portable keys that carry their spot
+(`LeisureFurniture.portable_key`), so the server can seat you there. Check: `tools/surface/town_census.tscn`
+(headless list) and `tools/surface/town_review.tscn -- --shots=<dir> --views` (overheads and eye-level views).
+
 ### Real materials
 
 `tools/materials/import_materials.py` imports the bought material packs (Desktop zips) at game sizes:
@@ -113,10 +124,17 @@ the change without a rebake (the map picture and far view catch up on the next b
 ### Enemies
 
 Wild packs are planned once per realm (`IslandGenerator.plan_wild_packs`, from the record's `spawn_seed`): each
-biome gets about 36 packs per km2 of its land, split among its species by their densities (that is each
-species' cap), on walkable ground away from towns, roads, water and features. They never respawn: kills are
-saved (`cleared_packs`, `pack_survivors`), so a realm can be cleared; a new realm rolls new spots. Packs that
-live at features (lords, ruins, tide rocks) work as before.
+biome gets about 110 packs per km2 of its land (36 until 2026-12-09, when the user barely met enemies), split
+among its species by their densities (that is each species' cap), on walkable ground away from towns, roads,
+water and features, at least 30 m apart. Spots are drawn from the biome's own land, so small biomes (Shores, Deep
+Desert) fill up too. That is about 1,000 wild packs and 3,000 enemies per realm, plus about 180 at features.
+They never respawn: kills are saved (`cleared_packs`, `pack_survivors`; site ids `wild2_<n>`), so a realm can be
+cleared; a new realm rolls new spots. Packs that live at features (lords, ruins, tide rocks) work as before.
+
+No-go zones (`IslandGenerator.enemies_allowed`, for wild and feature packs alike): the Mother Mount and the
+Rootwell beneath it (everything within `MOUNT_NO_ENEMIES` = 450 m of its centre, past the first riser and the
+cave mouths' yards; the foothills are open), towns (`TOWN_PACK_MARGIN`) and travel beacons
+(`BEACON_PACK_CLEAR` = 45 m).
 
 ### Credits
 
@@ -248,3 +266,42 @@ Open space with round planets, reached by ship from the Surface's Skyward Launch
 
 `WorldServer.LAYOUT_VERSION` (9 since the 4096 m Surface with the Mother Mount) archives saved world progress
 when coordinates change. `Net.VERSION` (0.15.0) must match between clients and servers.
+
+### Sky and Tavern finish (2026-12-10)
+
+Surface/Tavern planets use their relative angular sizes without the previous
+threefold enlargement. Daylight strongly scatters their surface and hides the
+dark hemisphere in the sky; night restores phase, clouds and surface detail.
+Atmospheric rims are thin, and rings have much lower daytime contrast. Visual
+reference: [Hello Games' No Man's Sky gallery](https://www.nomanssky.com/2017/08/your-atlas-rises-screenshots/).
+`tools/sky_review/sky_review.tscn` renders fixed day/night compass views.
+
+The Tavern has its own cached block mesher: stone-tile plazas, gray cobbled
+lanes, dark stone coping and wooden pier blocks use albedo, normal and ORM
+textures. Its grass retains the original voxel material. Benches retain their
+voxel geometry and seating with muted wood material. Surface decorative
+non-colliding wall overlays are removed from town, river and mountain-road
+dressing; voxel terrain and structural barriers are retained.
+
+Portal pillar geometry now measures both sides from voxel centres (`x + 0.5`),
+matching the arch and runes. `tools/make_portal.py` regenerates the source model.
+The opening is a dark animated well with fine violet filaments, smoke, a broken
+orbiting sigil and a narrow rim. It uses one opaque shader without screen
+reads or additional lights. `tools/tavern_finish_review.tscn` captures the real
+courtyard, promenade and portal for material review.
+
+### Shoulder aiming camera (2026-12-10)
+
+Third person now uses a shared right-shoulder combat pose on ground worlds
+and planets: 1.6 m to the side, 0.95 m above the eye anchor, 6.5 m back, with
+a 62-degree FOV. The character sits left of the central aiming lane. Shots
+still originate at the character and converge on the camera's crosshair hit;
+near cover continues to block the projectile even when the camera sees past
+it. Character-focused depth of field is disabled in this combat view so the
+target stays sharp. A 0.2 m sphere sweep protects the camera near walls and
+corners, replacing the centre-only collision ray. Existing follow smoothing,
+overhead mode and first-person room transitions remain in use.
+
+Checks: `tools/test_shoulder_aim.tscn` and
+`tools/test_dungeon_camera_exploration.tscn`. The actual Tavern shoulder and
+shooting framing can be rendered with `tools/preview_shoulder_aim.tscn`.

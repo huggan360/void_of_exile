@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 // A ball of fire (FireFX): its surface churns with rising 3D noise, hottest
 // where you look straight into it and ragged at the rim. `burst` 0..1 eats
 // it away from the outside in as an explosion fades.
@@ -29,4 +29,8 @@ void fragment() {
 	heat = clamp(heat, 0.0, 1.0);
 	float alpha = smoothstep(0.05, 0.3, heat) * smoothstep(0.0, 0.25, facing + n * 0.3);
 	ALBEDO = fx_fire_ramp(heat, edge_color, fire_color, core_color) * alpha * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

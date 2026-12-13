@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // The streaming tail of a magic shot (MagicOrb): a ragged ribbon of energy
 // torn by racing noise, white at its root and fading into the shot's colour,
 // turned to the camera round the flight direction (`axis`).
@@ -35,4 +35,8 @@ void fragment() {
 	vec3 col = mix(vec3(1.0), color_b, smoothstep(0.0, 0.2, along));
 	col = mix(col, color_a, smoothstep(0.2, 0.7, along));
 	ALBEDO = col * rag * 2.4 * intensity;
+	// Premultiplied with no alpha: adds light exactly like blend_add, but leaves the
+	// target's alpha alone, so glows stay see-through in transparent previews
+	// (CharacterAvatar) instead of turning into dark squares.
+	ALPHA = 0.0;
 }

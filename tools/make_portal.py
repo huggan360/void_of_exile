@@ -46,7 +46,7 @@ def in_frame(x, y):
     if y < 2:
         return False
     if y < ARCH_Y:
-        return OPEN_HALF <= abs(x) + 0.5 <= OUTER_R
+        return OPEN_HALF <= abs(x + 0.5) <= OUTER_R
     r = math.hypot(x + 0.5, y - ARCH_Y + 0.5)
     return OPEN_HALF <= r <= OUTER_R
 

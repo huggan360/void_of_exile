@@ -91,7 +91,7 @@ func action(p: Dictionary, args: Array) -> void:
 		return
 	var dash_to := Vector3.INF
 	var dash_direction := Vector3.ZERO
-	var dash_distance := 4.0 if stats.legacy_perks.has("void_void_ascendant") else 2.5
+	var dash_distance := LegacyDash.distance_for(stats)
 	if operation in ["activate", "dash"]:
 		if GameServer.intro_locked(p.player_id) or GameServer.interacting(p.player_id) or Leisure.hands_busy(p.player_id) or stats.buffs.has_effect("static") or stats.buffs.has_effect("quiet") or (int(p.flags) & 30) != 0:
 			reply.error = "This ability cannot be used right now."
@@ -107,6 +107,10 @@ func action(p: Dictionary, args: Array) -> void:
 			send(p, reply)
 			return
 		if operation == "dash":
+			if stats.mp < float(LegacyDefs.data().abilities.dash.mana_cost):
+				reply.error = "Void Step requires 100 MP."
+				send(p, reply)
+				return
 			var direction: Variant = input.get("direction", Vector3.ZERO)
 			if not direction is Vector3 or not direction.is_finite(): return
 			dash_direction = direction.normalized()
@@ -115,6 +119,29 @@ func action(p: Dictionary, args: Array) -> void:
 				reply.error = "The way is blocked."
 				send(p, reply)
 				return
+	if operation == "dash":
+		# Mana is owned by this game server. A resource-paid movement action
+		# has no account cooldown to persist and needs no HTTP round trip.
+		var selected: Array = p.legacy.get("selected", [])
+		if not selected.any(func(id: Variant) -> bool: return LegacyDefs.node(str(id)).get("ability", "") == "dash"):
+			reply.error = "Unlock Void Step first."
+		elif Net.now() < float(p.get("legacy_dash", {}).get("moving_until", 0.0)):
+			reply.error = "Void Step is already moving."
+		elif not LegacyDash.pay_cost(stats):
+			reply.error = "Void Step requires 100 MP."
+		else:
+			p.legacy_dash = {from = p.pos, to = dash_to, realm = str(p.realm), until = Net.now() + 0.65,
+				moving_until = Net.now() + float(LegacyDefs.data().abilities.dash.duration)}
+			p.pos = dash_to
+			GameServer.report_position(p.player_id, p.realm, dash_to)
+			var realm: RealmInstance = server.realms.get(p.realm)
+			var proxy: Node3D = realm.proxies.get(p.player_id) if realm else null
+			if proxy: proxy.global_position = dash_to
+			reply.dash_to = dash_to
+			reply.dash_mp = stats.mp
+			p.dirty = true
+		send(p, reply)
+		return
 	p.identity_busy = true
 	var character_id := int(p.character_id)
 	var realm_id := str(p.realm)
@@ -169,24 +196,7 @@ func action(p: Dictionary, args: Array) -> void:
 			stats.activate_legacy(ability, Time.get_unix_time_from_system() + float(def.duration))
 			reply.effect = ability
 			reply.effect_left = def.duration
-	elif realm_id == p.realm and operation == "dash":
-		# Walking continues during the account round trip. Sweep again from the
-		# current legal position, keeping the requested direction and distance.
-		# A stale target or a one-metre displacement limit silently ate dashes.
-		if GameServer.intro_locked(p.player_id) or GameServer.interacting(p.player_id) or Leisure.hands_busy(p.player_id) or stats.buffs.has_effect("static") or stats.buffs.has_effect("quiet") or (int(p.flags)&30)!=0:
-			reply.error = "This ability cannot be used right now."
-			send(p,reply)
-			return
-		dash_to = LegacyDash.destination(world_for(p),p.pos,dash_direction,dash_distance)
-		if dash_to.is_finite() and dash_to.distance_to(p.pos)>.25:
-			p.legacy_dash = {from = p.pos, to = dash_to, realm = str(p.realm), until = Net.now() + .6}
-			p.pos = dash_to
-			GameServer.report_position(p.player_id, p.realm, dash_to)
-			var realm: RealmInstance = server.realms.get(p.realm)
-			var proxy: Node3D = realm.proxies.get(p.player_id) if realm else null
-			if proxy: proxy.global_position = dash_to
-			reply.dash_to = dash_to
-		else: reply.error = "The way is now blocked."
+
 	p.dirty = true
 	send(p, reply)
 

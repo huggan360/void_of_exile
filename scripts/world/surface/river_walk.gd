@@ -1,6 +1,6 @@
 class_name RiverWalk
 extends Node3D
-## Stone parapets and lanterns along the great rivers' baked promenades.
+## Lanterns and benches along the great rivers' baked promenades.
 ## Furniture streams in small sections; crossings stay open for roads.
 
 const CELL := 64
@@ -35,11 +35,6 @@ func _plan() -> void:
 				if map.cell_ground(floori(at.x), floori(at.y)) != SurfaceMap.Mat.SIDEWALK: continue
 				if map.cell_flags(floori(at.x), floori(at.y)) & (SurfaceMap.ROAD | SurfaceMap.TOWN | SurfaceMap.BRIDGE): continue
 				var y := world.ground_height(at.x, at.y)
-				# Retaining walls stop at waterfalls and stairs rather than floating.
-				var end := at + dir * 6.0
-				var y1 := world.ground_height(end.x, end.y)
-				if absf(y1 - y) < 0.65 and map.cell_ground(floori(end.x), floori(end.y)) == SurfaceMap.Mat.SIDEWALK and not (map.cell_flags(floori(end.x), floori(end.y)) & SurfaceMap.ROAD):
-					_store(at, {type = "wall", a = Vector3(at.x, y - 0.1, at.y), b = Vector3(end.x, y1 - 0.1, end.y)})
 				if i % 12 == 0:
 					var lamp := p + normal * side * (width + 2.4)
 					_store(lamp, {type = "lamp", at = lamp, facing = -normal * side})
@@ -79,9 +74,6 @@ func _build_section(key: Vector2i) -> void:
 	add_child(root)
 	_built[key] = root
 	for record: Dictionary in _sites[key]:
-		if record.type == "wall":
-			WorldProps.wall(root, record.a, record.b, 0.65, 0.5)
-			continue
 		var at: Vector2 = record.at
 		var node: Node3D
 		if record.type == "lamp": node = WorldProps.lantern_post(3.8)

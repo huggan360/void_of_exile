@@ -32,6 +32,10 @@ uniform float roughness = 0.9;
 uniform float texels = 16.0;
 uniform float macro_variation = 0.08;  // large soft light/dark patches
 uniform float edge_darkness = 0.14;    // darker block outlines
+uniform float bevel_radius : hint_range(0.0, 0.5) = 0.14;  // rounded open edges, in blocks
+uniform float bevel_light : hint_range(0.0, 0.5) = 0.12;  // worn-edge light along rounded edges
+
+#include "res://shaders/include/voxel_bevel.gdshaderinc"
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -193,11 +197,15 @@ void fragment() {
 		if (fract((uv.x + uv.y) * 2.5 + column * 0.15) < 0.07) col = color_c;
 	}
 
+	float rim;
+	vec3 bn = voxel_bevel_normal(n, f, COLOR.a, bevel_radius, length(fwidth(world_pos)), rim);
 	vec2 to_edge = min(uv, 1.0 - uv);
 	float edge = 1.0 - smoothstep(0.0, 1.5 / texels, min(to_edge.x, to_edge.y));
+	edge *= 1.0 - smoothstep(0.0, 0.5, rim);  // rounded edges lose the block outline
 	float macro = (fbm2(world_pos.xz * 0.05) - 0.5) * 2.0 * macro_variation;
 	vec3 ao = srgb_to_linear(COLOR.rgb);  // ambient occlusion baked by the mesher
-	ALBEDO = col * (1.0 + macro) * (1.0 - edge_darkness * edge) * ao;
+	ALBEDO = col * (1.0 + macro) * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao;
 	EMISSION = col * glow * emission;
 	ROUGHNESS = roughness;
+	if (bn != n) NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 }

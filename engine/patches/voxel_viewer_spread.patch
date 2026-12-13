@@ -1,0 +1,328 @@
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index 5ee6a13..a0630a9 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -34,6 +34,9 @@
+ #include "../voxel_save_completion_tracker.h"
+ #include "voxel_terrain_multiplayer_synchronizer.h"
+ 
++#include <algorithm>
++#include <limits>
++
+ #ifdef TOOLS_ENABLED
+ #include "../../meshers/transvoxel/voxel_mesher_transvoxel.h"
+ #endif
+@@ -506,18 +509,41 @@ void VoxelTerrain::unview_mesh_block(Vector3i bpos, bool mesh_flag, bool collisi
+ 	}
+ }
+ 
+-void VoxelTerrain::unload_mesh_block(Vector3i bpos) {
+-	StdVector<Vector3i> &blocks_pending_update = _blocks_pending_update;
++void VoxelTerrain::process_deferred_mesh_views(uint64_t budget_usec) {
++	if (_deferred_mesh_views_head >= _deferred_mesh_views.size()) {
++		return;
++	}
++	ZN_PROFILE_SCOPE();
++	ProfilingClock clock;
++	while (_deferred_mesh_views_head < _deferred_mesh_views.size()) {
++		const DeferredMeshView v = _deferred_mesh_views[_deferred_mesh_views_head];
++		++_deferred_mesh_views_head;
++		if (v.view) {
++			view_mesh_block(v.position, v.mesh_flag, v.collision_flag);
++		} else {
++			unview_mesh_block(v.position, v.mesh_flag, v.collision_flag);
++		}
++		if (budget_usec > 0 && clock.get_elapsed_microseconds() >= budget_usec) {
++			break;
++		}
++	}
++	if (_deferred_mesh_views_head >= _deferred_mesh_views.size()) {
++		_deferred_mesh_views.clear();
++		_deferred_mesh_views_head = 0;
++	} else if (_deferred_mesh_views_head > 4096 && _deferred_mesh_views_head * 2 > _deferred_mesh_views.size()) {
++		_deferred_mesh_views.erase(
++				_deferred_mesh_views.begin(), _deferred_mesh_views.begin() + _deferred_mesh_views_head
++		);
++		_deferred_mesh_views_head = 0;
++	}
++}
+ 
++void VoxelTerrain::unload_mesh_block(Vector3i bpos) {
+ 	bool was_loaded = false;
+-	_mesh_map.remove_block(bpos, [&blocks_pending_update, &was_loaded](const VoxelMeshBlockVT &block) {
+-		if (block.is_in_update_list) {
+-			// That block was in the list of blocks to update later in the process loop, we'll need to unregister
+-			// it. We expect that block to be in that list. If it isn't, something wrong happened with its state.
+-			ERR_FAIL_COND(!unordered_remove_value(blocks_pending_update, block.position));
+-		}
+-		was_loaded = block.is_loaded;
+-	});
++	// Void Realms: a block still in the update list stays listed; process_meshing skips positions whose block is
++	// gone or no longer flagged. Removing it here scanned the whole list for every unloaded block (thousands when
++	// a viewer's box moves while updates are queued).
++	_mesh_map.remove_block(bpos, [&was_loaded](const VoxelMeshBlockVT &block) { was_loaded = block.is_loaded; });
+ 
+ #ifdef VOXEL_ENABLE_INSTANCER
+ 	if (_instancer != nullptr) {
+@@ -681,6 +707,9 @@ Dictionary VoxelTerrain::_b_get_statistics() const {
+ 	d["time_request_blocks_to_load"] = _stats.time_request_blocks_to_load;
+ 	d["time_process_load_responses"] = _stats.time_process_load_responses;
+ 	d["time_request_blocks_to_update"] = _stats.time_request_blocks_to_update;
++	d["time_data_box_changes"] = _stats.time_data_box_changes;
++	d["time_mesh_box_changes"] = _stats.time_mesh_box_changes;
++	d["time_uniform_blocks"] = _stats.time_uniform_blocks;
+ 
+ 	d["dropped_block_loads"] = _stats.dropped_block_loads;
+ 	d["dropped_block_meshs"] = _stats.dropped_block_meshs;
+@@ -800,6 +829,9 @@ void VoxelTerrain::clear_mesh_map() {
+ 	}
+ 
+ 	_mesh_map.clear();
++	// Their refcounts went with the blocks; viewers view everything again.
++	_deferred_mesh_views.clear();
++	_deferred_mesh_views_head = 0;
+ }
+ 
+ void VoxelTerrain::reset_map() {
+@@ -1089,6 +1121,7 @@ bool VoxelTerrain::try_fill_uniform_block(Vector3i block_pos) {
+ 		voxels->fill(value, VoxelBuffer::CHANNEL_TYPE);
+ 	}
+ 	_uniform_generated_blocks.push_back(QuickReloadingBlock{ voxels, block_pos });
++	_uniform_blocks_unsorted = true;
+ 	return true;
+ }
+ 
+@@ -1320,9 +1353,34 @@ void VoxelTerrain::process() {
+ 
+ 	if (_uniform_generated_blocks.size() > 0) {
+ 		ZN_PROFILE_SCOPE_NAMED("Uniform blocks");
+-		StdVector<QuickReloadingBlock> blocks;
+-		blocks.swap(_uniform_generated_blocks);
+-		for (const QuickReloadingBlock &ub : blocks) {
++		// Void Realms: applying a block checks every mesh block around it for meshing (~10 us), and a viewer
++		// crossing a block border brings ~2000 at once: in one frame that was a 12-20 ms stall while walking.
++		// Apply them nearest first, within a time budget that grows with the backlog.
++		if (_uniform_blocks_unsorted) {
++			_uniform_blocks_unsorted = false;
++			const int bs = get_data_block_size();
++			StdVector<Vector3i> viewer_blocks;
++			for (const PairedViewer &viewer : _paired_viewers) {
++				viewer_blocks.push_back(math::floordiv(viewer.state.local_position_voxels, bs));
++			}
++			for (QuickReloadingBlock &ub : _uniform_generated_blocks) {
++				int64_t best = std::numeric_limits<int64_t>::max();
++				for (const Vector3i vpos : viewer_blocks) {
++					const Vector3i d = ub.position - vpos;
++					best = math::min(best, int64_t(d.x) * d.x + int64_t(d.y) * d.y + int64_t(d.z) * d.z);
++				}
++				ub.sort_key = best;
++			}
++			// Farthest first in the vector: the nearest are taken from its back.
++			std::sort(_uniform_generated_blocks.begin(), _uniform_generated_blocks.end(),
++					[](const QuickReloadingBlock &a, const QuickReloadingBlock &b) { return a.sort_key > b.sort_key; });
++		}
++		const uint64_t budget_usec = math::min<uint64_t>(1000 + _uniform_generated_blocks.size() / 8, 3000);
++		ProfilingClock clock;
++		_stats.time_uniform_blocks = 0;
++		while (_uniform_generated_blocks.size() > 0) {
++			QuickReloadingBlock ub = std::move(_uniform_generated_blocks.back());
++			_uniform_generated_blocks.pop_back();
+ 			VoxelEngine::BlockDataOutput ob{
+ 				VoxelEngine::BlockDataOutput::TYPE_GENERATED, //
+ 				ub.voxels, //
+@@ -1338,10 +1396,23 @@ void VoxelTerrain::process() {
+ 				true // had_voxels
+ 			};
+ 			apply_data_block_response(ob);
++			if (clock.get_elapsed_microseconds() >= budget_usec) {
++				break;
++			}
+ 		}
++		_stats.time_uniform_blocks = clock.get_elapsed_microseconds();
++	} else {
++		_stats.time_uniform_blocks = 0;
+ 	}
+ 
+ 	process_viewers();
++	{
++		ProfilingClock deferred_clock;
++		process_deferred_mesh_views(
++				math::min<uint64_t>(1000 + (_deferred_mesh_views.size() - _deferred_mesh_views_head) / 2, 3000)
++		);
++		_stats.time_mesh_box_changes += deferred_clock.restart();
++	}
+ 	// process_received_data_blocks();
+ 	process_meshing();
+ 
+@@ -1509,8 +1580,11 @@ void VoxelTerrain::process_viewers() {
+ 			  (get_generator().is_valid() && get_generator()->is_runnable())));
+ 
+ 	// Find out which blocks need to appear and which need to be unloaded
++	_stats.time_data_box_changes = 0;
++	_stats.time_mesh_box_changes = 0;
+ 	{
+ 		ZN_PROFILE_SCOPE();
++		ProfilingClock box_clock;
+ 
+ 		for (size_t i = 0; i < _paired_viewers.size(); ++i) {
+ 			const PairedViewer &viewer = _paired_viewers[i];
+@@ -1522,6 +1596,7 @@ void VoxelTerrain::process_viewers() {
+ 				if (prev_data_box != new_data_box) {
+ 					process_viewer_data_box_change(viewer.id, prev_data_box, new_data_box, can_load_blocks);
+ 				}
++				_stats.time_data_box_changes += box_clock.restart();
+ 			}
+ 
+ 			{
+@@ -1535,9 +1610,20 @@ void VoxelTerrain::process_viewers() {
+ 					// Because if a viewer is removed and another is added, it will reload the whole area even if their
+ 					// box is the same.
+ 
++					// Void Realms: a visual-only viewer's box moving one block views and unviews ~600 mesh blocks each
++					// way (~12 ms); those go to a queue applied in order within a time budget. Collision viewers
++					// stay immediate: the ground under a player must not wait. Refcounts make the delay harmless.
++					const bool defer_unview = !viewer.prev_state.requires_collisions;
++					const bool defer_view = !viewer.state.requires_collisions;
++
+ 					// Unview blocks that just fell out of range
+-					prev_mesh_box.difference(new_mesh_box, [this, &viewer](Box3i out_of_range_box) {
+-						out_of_range_box.for_each_cell([this, &viewer](Vector3i bpos) {
++					prev_mesh_box.difference(new_mesh_box, [this, &viewer, defer_unview](Box3i out_of_range_box) {
++						out_of_range_box.for_each_cell([this, &viewer, defer_unview](Vector3i bpos) {
++							if (defer_unview) {
++								_deferred_mesh_views.push_back(DeferredMeshView{ bpos, false,
++										viewer.prev_state.requires_meshes, viewer.prev_state.requires_collisions });
++								return;
++							}
+ 							unview_mesh_block(
+ 									bpos, viewer.prev_state.requires_meshes, viewer.prev_state.requires_collisions
+ 							);
+@@ -1545,8 +1631,13 @@ void VoxelTerrain::process_viewers() {
+ 					});
+ 
+ 					// View blocks that just entered the range
+-					new_mesh_box.difference(prev_mesh_box, [this, &viewer](Box3i box_to_load) {
+-						box_to_load.for_each_cell([this, &viewer](Vector3i bpos) {
++					new_mesh_box.difference(prev_mesh_box, [this, &viewer, defer_view](Box3i box_to_load) {
++						box_to_load.for_each_cell([this, &viewer, defer_view](Vector3i bpos) {
++							if (defer_view) {
++								_deferred_mesh_views.push_back(DeferredMeshView{
++										bpos, true, viewer.state.requires_meshes, viewer.state.requires_collisions });
++								return;
++							}
+ 							// Load or update block
+ 							view_mesh_block(bpos, viewer.state.requires_meshes, viewer.state.requires_collisions);
+ 						});
+@@ -1556,6 +1647,12 @@ void VoxelTerrain::process_viewers() {
+ 				// Blocks that remained within range of the viewer may need some changes too if viewer flags were
+ 				// modified. This operates on a DISTINCT set of blocks than the one above.
+ 
++				if (viewer.state.requires_collisions != viewer.prev_state.requires_collisions ||
++					viewer.state.requires_meshes != viewer.prev_state.requires_meshes) {
++					// Void Realms: deferred views first, so a block is never unviewed before it was viewed.
++					process_deferred_mesh_views(0);
++				}
++
+ 				if (viewer.state.requires_collisions != viewer.prev_state.requires_collisions) {
+ 					const Box3i box = new_mesh_box.clipped(prev_mesh_box);
+ 					if (viewer.state.requires_collisions) {
+@@ -1583,6 +1680,7 @@ void VoxelTerrain::process_viewers() {
+ 						});
+ 					}
+ 				}
++				_stats.time_mesh_box_changes += box_clock.restart();
+ 			}
+ 		}
+ 	}
+@@ -1972,15 +2070,25 @@ void VoxelTerrain::process_meshing() {
+ 
+ 	BufferedTaskScheduler &scheduler = BufferedTaskScheduler::get_for_current_thread();
+ 
++	// Void Realms: a viewer crossing a block border queues hundreds of mesh blocks at once; sending them all in one
++	// frame took 2-3 ms. Send them in order within a time budget (growing with the backlog), the rest next frame.
++	const uint64_t meshing_budget_usec = math::min<uint64_t>(1000 + _blocks_pending_update.size() / 8, 2500);
++	size_t sent_count = _blocks_pending_update.size();
++
+ 	for (size_t bi = 0; bi < _blocks_pending_update.size(); ++bi) {
+ 		ZN_PROFILE_SCOPE_NAMED("Block");
++		if (bi > 0 && profiling_clock.get_elapsed_microseconds() >= meshing_budget_usec) {
++			sent_count = bi;
++			break;
++		}
+ 		const Vector3i mesh_block_pos = _blocks_pending_update[bi];
+ 
+ 		VoxelMeshBlockVT *mesh_block = _mesh_map.get_block(mesh_block_pos);
+ 
+-		// If we got here, it must have been because of scheduling an update
+-		ZN_ASSERT_CONTINUE(mesh_block != nullptr);
+-		ZN_ASSERT_CONTINUE(mesh_block->is_in_update_list);
++		// Void Realms: unloaded blocks stay in the list (see unload_mesh_block); skip them.
++		if (mesh_block == nullptr || !mesh_block->is_in_update_list) {
++			continue;
++		}
+ 
+ 		// Pad by 1 because meshing requires neighbors
+ 		const Box3i data_box =
+@@ -2060,7 +2168,11 @@ void VoxelTerrain::process_meshing() {
+ 
+ 	scheduler.flush();
+ 
+-	_blocks_pending_update.clear();
++	if (sent_count >= _blocks_pending_update.size()) {
++		_blocks_pending_update.clear();
++	} else {
++		_blocks_pending_update.erase(_blocks_pending_update.begin(), _blocks_pending_update.begin() + sent_count);
++	}
+ 
+ 	_stats.time_request_blocks_to_update = profiling_clock.restart();
+ 
+diff --git a/terrain/fixed_lod/voxel_terrain.h b/terrain/fixed_lod/voxel_terrain.h
+index c9ee05e..5dfa4bd 100644
+--- a/terrain/fixed_lod/voxel_terrain.h
++++ b/terrain/fixed_lod/voxel_terrain.h
+@@ -138,6 +138,11 @@ public:
+ 		uint32_t time_request_blocks_to_load = 0;
+ 		uint32_t time_process_load_responses = 0;
+ 		uint32_t time_request_blocks_to_update = 0;
++		// Void Realms: parts of time_detect_required_blocks (viewer data boxes / mesh boxes moving), and
++		// the uniform blocks applied this frame.
++		uint32_t time_data_box_changes = 0;
++		uint32_t time_mesh_box_changes = 0;
++		uint32_t time_uniform_blocks = 0;
+ 	};
+ 
+ 	const Stats &get_stats() const;
+@@ -230,6 +235,9 @@ private:
+ 	void view_mesh_block(Vector3i bpos, bool mesh_flag, bool collision_flag);
+ 	// void unview_data_block(Vector3i bpos);
+ 	void unview_mesh_block(Vector3i bpos, bool mesh_flag, bool collision_flag);
++	// Void Realms: views and unviews of visual-only viewers (a moving mesh box), applied in order within a time
++	// budget instead of all in the frame the box moved. `budget_usec` 0: all of them.
++	void process_deferred_mesh_views(uint64_t budget_usec);
+ 	// void unload_data_block(Vector3i bpos);
+ 	void unload_mesh_block(Vector3i bpos);
+ 	// void make_data_block_dirty(Vector3i bpos);
+@@ -345,10 +353,23 @@ private:
+ 	struct QuickReloadingBlock {
+ 		std::shared_ptr<VoxelBuffer> voxels;
+ 		Vector3i position;
++		// Void Realms: squared distance to the nearest viewer, in blocks (uniform blocks are applied nearest first).
++		int64_t sort_key = 0;
+ 	};
+ 	StdVector<QuickReloadingBlock> _quick_reloading_blocks;
+ 	// Blocks the generator said were all one value (VoxelGenerator::get_uniform_block_hint), filled without a task.
+ 	StdVector<QuickReloadingBlock> _uniform_generated_blocks;
++	// New ones were added since the last sort by distance (nearest are applied first, within a time budget).
++	bool _uniform_blocks_unsorted = false;
++	struct DeferredMeshView {
++		Vector3i position;
++		bool view;
++		bool mesh_flag;
++		bool collision_flag;
++	};
++	// Applied from `_deferred_mesh_views_head` on (see process_deferred_mesh_views).
++	StdVector<DeferredMeshView> _deferred_mesh_views;
++	size_t _deferred_mesh_views_head = 0;
+ 
+ 	Ref<VoxelMesher> _mesher;
+ 
