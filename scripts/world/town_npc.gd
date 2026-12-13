@@ -190,7 +190,9 @@ func _physics_process(delta: float) -> void:
 	_wait -= delta
 	if navigation and _scan <= 0.0 and not spec.get("indoors", false):  # indoors: they stay at work
 		_scan = _rng.randf_range(0.2, 0.3)
+		var t_threat := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		var threat := navigation.nearest_threat(global_position, 18.0 if scared else 13.0)
+		if FrameTrace.enabled: FrameTrace.record("npc/threat", t_threat)
 		if threat:
 			_safe_time = 0.0
 			if not scared or _repath <= 0.0:
@@ -210,7 +212,9 @@ func _physics_process(delta: float) -> void:
 		if spec.stationary:
 			if Vector2(global_position.x - spec.pos.x, global_position.z - spec.pos.z).length() > 0.35: walk_to(spec.pos)
 		else:
+			var t_wander := Time.get_ticks_usec() if FrameTrace.enabled else 0
 			_set_path(navigation.wander_path(global_position, _rng))
+			if FrameTrace.enabled: FrameTrace.record("npc/wander_path", t_wander)
 			if _path.is_empty(): _wait = _rng.randf_range(2.0, 4.0)
 	var walk := Vector3.ZERO
 	var remaining := INF
@@ -243,8 +247,10 @@ func _physics_process(delta: float) -> void:
 		if _steer_left <= 0.0:
 			_steer_left = 0.15
 			_steering = navigation.steer(self, walk) - walk
+		var t_line := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		var steered := (walk + _steering).normalized()
 		if navigation.line_clear(global_position, global_position + steered * 0.3): walk = steered
+		if FrameTrace.enabled: FrameTrace.record("npc/steer_line", t_line)
 	if remaining < 1.2: pace = minf(pace, sqrt(maxf(0.0, remaining) * ACCELERATION * 2.0))
 	velocity.x = move_toward(velocity.x, walk.x * pace, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, walk.z * pace, ACCELERATION * delta)
@@ -260,14 +266,18 @@ func _physics_process(delta: float) -> void:
 			return
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 22.0 * delta
 	var before := global_position
+	var t_slide := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	move_and_slide()
+	if FrameTrace.enabled: FrameTrace.record("npc/slide", t_slide)
 	if is_on_wall() and not walk.is_zero_approx():
 		var terrain_wall := false
 		for i in get_slide_collision_count():
 			var hit := get_slide_collision(i)
 			if absf(hit.get_normal().y) < 0.4 and PhysicsServer3D.body_get_collision_layer(hit.get_collider_rid()) & Player.TERRAIN_LAYER:
 				terrain_wall = true
+		var t_step := Time.get_ticks_usec() if FrameTrace.enabled else 0
 		if terrain_wall: _step_terrain(walk)
+		if FrameTrace.enabled: FrameTrace.record("npc/step_terrain", t_step)
 	var travelled := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	var actual_speed := travelled / maxf(delta, 0.001)
 	_animation_ratio = clampf(actual_speed / 1.8, 0.0, 1.0)

@@ -58,8 +58,16 @@ func update_camera(delta: float) -> void:
 	if not free_look():
 		_head_y = NAN
 		_shoulder_camera.reset()
-		return
-	var head_y := player.global_position.y + 1.57 + player._visual_offset
+	elif not player.camera.current:
+		_shoulder_camera.reset()
+
+## Places the free-look camera; the player calls it every drawn frame with the
+## body where it is drawn (between physics ticks), so the view turns with the
+## mouse and glides with the body at the display rate, not in 60 Hz steps.
+func place_camera(body: Vector3, delta: float) -> void:
+	var fp := first_person > 0.5
+	var alive := player.stats.hp > 0.0
+	var head_y := body.y + 1.57 + player._visual_offset
 	if is_nan(_head_y) or absf(head_y - _head_y) > 6.0:  # first frame or a teleport
 		_head_y = head_y
 		_head_speed = 0.0
@@ -67,15 +75,14 @@ func update_camera(delta: float) -> void:
 		var eased := Player.spring_toward(_head_y, _head_speed, head_y, HEAD_STIFFNESS, delta)
 		_head_y = clampf(eased.x, head_y - HEAD_MAX_LAG, head_y + HEAD_MAX_LAG)
 		_head_speed = eased.y
-	var head := Vector3(player.global_position.x, _head_y, player.global_position.z)
+	var head := Vector3(body.x, _head_y, body.z)
 	var view := Basis(Vector3.UP, player.camera_yaw) * Basis(Vector3.RIGHT, look_pitch)
 	var at := head
 	var pose := Transform3D(view, at)
 	if not fp:
 		at += view * ShoulderCameraSmoothing.OFFSET
-		if not player.camera.current: _shoulder_camera.reset()
 		pose = _shoulder_camera.follow(Transform3D(view, at), head, delta)
-		pose = ShoulderCameraSmoothing.constrain(player.get_world_3d().direct_space_state, head, pose, [player.get_rid()])
+		pose = _shoulder_camera.constrain_eased(player.get_world_3d().direct_space_state, head, pose, [player.get_rid()], delta)
 		player.model.visible = alive and pose.origin.distance_to(head) > 0.65
 	else:
 		_shoulder_camera.reset()

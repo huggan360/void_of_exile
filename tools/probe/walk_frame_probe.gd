@@ -14,8 +14,13 @@ class Mark extends Node:
 		if not physics: stamps[key] = Time.get_ticks_usec()
 	func _physics_process(_d: float) -> void:
 		if physics:
-			if not stamps.has(key + "_first"): stamps[key + "_first"] = Time.get_ticks_usec()
-			stamps[key] = Time.get_ticks_usec()
+			var now := Time.get_ticks_usec()
+			if not stamps.has(key + "_first"): stamps[key + "_first"] = now
+			stamps[key] = now
+			# Each tick: when its scripts began and ended (the Jolt step follows them).
+			if not stamps.has("ticks"): stamps["ticks"] = []
+			if key == "phys_first": stamps.ticks.append([now, now])
+			elif not stamps.ticks.is_empty(): stamps.ticks[-1][1] = now
 
 var _stamps := {}
 var _parts: Array = []
@@ -83,6 +88,14 @@ func _collect() -> void:
 	if _collecting and _stamps.has("proc_last"):
 		var last := int(_stamps.proc_last)
 		var phys := int(_stamps.get("phys_first_first", now))
+		# Physics split: scripts (first to last _physics_process) and the step after
+		# them (Jolt, up to the next tick or this frame's processing).
+		var scripts := 0.0
+		var step := 0.0
+		var ticks: Array = _stamps.get("ticks", [])
+		for i in ticks.size():
+			scripts += (ticks[i][1] - ticks[i][0]) / 1000.0
+			step += ((ticks[i + 1][0] if i + 1 < ticks.size() else now) - ticks[i][1]) / 1000.0
 		var st: Dictionary = world.terrain.get_statistics() if is_instance_valid(world) and world.terrain else {}
 		_parts.append({at = _parts.size(), terrain = _span("terrain"), updater = _span("updater"),
 			detect = st.get("time_detect_required_blocks", 0) / 1000.0, request = st.get("time_request_blocks_to_load", 0) / 1000.0,
@@ -90,8 +103,10 @@ func _collect() -> void:
 			data_box = st.get("time_data_box_changes", 0) / 1000.0, mesh_box = st.get("time_mesh_box_changes", 0) / 1000.0,
 			uniform = st.get("time_uniform_blocks", 0) / 1000.0,
 			process = (last - int(_stamps.get("proc_first", last))) / 1000.0,
-			physics = (now - phys) / 1000.0, render = (phys - last) / 1000.0})
+			physics = (now - phys) / 1000.0, render = (phys - last) / 1000.0,
+			phys_scripts = scripts, phys_step = step, ticks = ticks.size()})
 	_stamps.erase("phys_first_first")
+	_stamps.erase("ticks")
 
 
 func _run() -> void:
@@ -110,8 +125,8 @@ func _run() -> void:
 func _report() -> void:
 	super._report()
 	if _parts.is_empty(): return
-	var sums := {terrain = 0.0, updater = 0.0, process = 0.0, physics = 0.0, render = 0.0}
-	var worst := {terrain = 0.0, updater = 0.0, process = 0.0, physics = 0.0, render = 0.0}
+	var sums := {terrain = 0.0, updater = 0.0, process = 0.0, physics = 0.0, phys_scripts = 0.0, phys_step = 0.0, render = 0.0}
+	var worst := sums.duplicate()
 	for p: Dictionary in _parts:
 		for k: String in sums:
 			sums[k] += p[k]
@@ -125,6 +140,6 @@ func _report() -> void:
 	slow.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a.process + a.physics + a.render > b.process + b.physics + b.render)
 	for p: Dictionary in slow.slice(0, 8):
-		print("PARTS slow frame #%d: physics %5.1f  process %5.1f (terrain %5.1f [viewers %4.1f (data %4.1f, mesh %4.1f), load requests %4.1f, mesh requests %4.1f, uniform %4.1f, rest %4.1f], updater %5.1f)  render+other %5.1f ms" % [
-			p.at, p.physics, p.process, p.terrain, p.detect, p.data_box, p.mesh_box, p.request, p.meshing, p.uniform,
+		print("PARTS slow frame #%d: physics %5.1f (%d ticks: scripts %5.1f, step %5.1f)  process %5.1f (terrain %5.1f [viewers %4.1f (data %4.1f, mesh %4.1f), load requests %4.1f, mesh requests %4.1f, uniform %4.1f, rest %4.1f], updater %5.1f)  render+other %5.1f ms" % [
+			p.at, p.physics, p.ticks, p.phys_scripts, p.phys_step, p.process, p.terrain, p.detect, p.data_box, p.mesh_box, p.request, p.meshing, p.uniform,
 			p.terrain - p.detect - p.request - p.meshing - p.uniform, p.updater, p.render])

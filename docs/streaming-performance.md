@@ -197,3 +197,44 @@ skip the menu warm on arrival instead (user://shader_warmup.cfg decides
 whether an arrival waits for a run already under way).
 Checks: tools/test_effect_warmup.tscn (headless: code paths; with a display:
 the real warmup, timed).
+
+Smooth camera and character (2026-12-13)
+----------------------------------------
+Walking felt uneven (faster, slower) every second or two. Two causes, apart
+from terrain streaming:
+
+- The free-look camera (over the shoulder, first person) was placed only in
+  physics ticks, so it turned in 60 Hz steps: on a frame without a tick it
+  stood still, the next it turned twice as far. It is now placed every drawn
+  frame (GroundView.place_camera) from the body's in-between position and the
+  latest mouse turn. The model's facing blends between its last two ticks and
+  the walk animation (stride, bounce, sway) advances every drawn frame. Space
+  and its traversals keep their own steps. After an obstruction pulled the
+  shoulder camera in, it eases back out (ShoulderCameraSmoothing.constrain_eased)
+  instead of snapping.
+- physics/common/physics_jitter_fix is 0, as Godot advises when drawing
+  between ticks: at 0.5 a model step still changed speed by up to ~80% from
+  one frame to the next.
+
+`tools/probe/smooth_camera_probe.tscn -- --fps=144 --view=shoulder` walks and
+turns at a steady rate and reports how evenly the camera's turn, the camera
+and model's travel and the stride advance per frame. Headless, before -> after:
+at 144 fps the camera turn stood still in 283 of 734 frames and changed by
+more than 25% in 564; now 0 and 0. The stride: 547 -> 0. At 60 fps 84 -> 0.
+
+Physics scripts: tools/probe/physics_scripts_probe.tscn times _physics_process
+by script. Near a town the slow ticks were town_npc.gd ~6 ms (14 residents)
+and player.gd ~3 ms; the Jolt step itself stays under ~2.5 ms. Nearly all of
+it is move_and_slide against the 0.25 m voxel terrain (FrameTrace npc/slide,
+player/slide): ~0.30 ms per NPC call, ~0.57 ms per player tick. With
+physics/jolt_physics_3d/motion_queries/use_enhanced_internal_edge_removal off
+(motion queries only; simulation and ray/shape queries keep it) they are
+~0.15 and ~0.31 ms. surface_movement --assert is identical (0 failures, same
+stalls and visual jerk) and walk_probe's numbers stay within their run-to-run
+noise. walk_frame_probe (25 s, this laptop, headless): frames over 25 ms
+23 -> 8, p99 28.3 -> 22.4 ms, physics p99 12.2 -> 7.3 ms.
+
+Still open: one frame ~2.4 s into the probe's walk spends ~14 ms in the
+deferred mesh view queue although its budget is 3 ms (a single costly view or
+unview, or an unbudgeted flush; not yet known), and frames with slow
+non-terrain processing (~10 ms) near towns.

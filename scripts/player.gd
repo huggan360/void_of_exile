@@ -114,6 +114,13 @@ var _road_pace := 1.0
 var _phys_prev := Vector3.ZERO
 var _cam_base := Transform3D()
 var _smooth_ok := false
+var _facing_prev := 0.0
+## The last tick placed the free-look camera's state (GroundView): it is then
+## placed every drawn frame (GroundView.place_camera), not by the tick.
+var _free_look_camera := false
+## The walk animation's pace from the last tick, advanced every drawn frame;
+## -1 when that tick didn't walk the model (seats, Space, arriving).
+var _anim_ratio := -1.0
 ## Who we're talking to (an NPC), or null: the camera frames us both.
 var talk_partner: Node3D
 var _talk_blend := 0.0
@@ -320,7 +327,8 @@ func add_trauma(amount: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_smooth_render()
+	if _anim_ratio >= 0.0 and is_instance_valid(model): model.animate(_anim_ratio, delta)
+	_smooth_render(delta)
 	if Time.get_ticks_msec() < _beam_until:
 		_update_beam_visual()
 	elif is_instance_valid(_beam_visual):
@@ -380,7 +388,10 @@ func _fall_guard() -> void:
 
 func _physics_process(delta: float) -> void:
 	_smooth_ok = false
+	_free_look_camera = false
+	_anim_ratio = -1.0
 	_phys_prev = global_position
+	_facing_prev = facing
 	_update_zoom(delta)
 	_fall_guard()
 	if not frozen and Leisure.apply_seat(self, delta): return
@@ -476,20 +487,29 @@ func _hold_on_deck() -> void:
 ## The body moves in physics ticks (60 a second) but frames come at any
 ## rate: the model and the camera are drawn where the body is between its
 ## last two ticks, so walking reads as an even glide, not a fast-slow judder.
-func _smooth_render() -> void:
+## The model's facing blends between its last two ticks too, and the
+## free-look camera is placed here every frame from the latest mouse turn.
+func _smooth_render(delta: float) -> void:
 	if not is_instance_valid(model): return
+	var lag := Vector3.ZERO
 	if not _smooth_ok or not is_instance_valid(camera):
 		model.position.x = 0.0
 		model.position.z = 0.0
 		_place_riders(Vector3.ZERO)
-		return
-	var lag := _phys_prev.lerp(global_position, Engine.get_physics_interpolation_fraction()) - global_position
-	if lag.length() > 2.0: lag = Vector3.ZERO  # a teleport
-	model.position = Vector3(lag.x, _visual_offset + lag.y, lag.z)
-	# The name plate, status flags, shield and gear aura glide with the model
-	# (left on the body they stepped at the physics rate and seemed to lag).
-	_place_riders(Vector3(lag.x, _visual_offset + lag.y, lag.z))
-	if camera.current: camera.global_transform = _cam_base.translated(lag)
+	else:
+		var fraction := Engine.get_physics_interpolation_fraction()
+		lag = _phys_prev.lerp(global_position, fraction) - global_position
+		if lag.length() > 2.0: lag = Vector3.ZERO  # a teleport
+		model.position = Vector3(lag.x, _visual_offset + lag.y, lag.z)
+		model.rotation.y = lerp_angle(_facing_prev, facing, fraction)
+		# The name plate, status flags, shield and gear aura glide with the model
+		# (left on the body they stepped at the physics rate and seemed to lag).
+		_place_riders(Vector3(lag.x, _visual_offset + lag.y, lag.z))
+	if not is_instance_valid(camera) or not camera.current: return
+	if _free_look_camera and is_instance_valid(ground_view):
+		ground_view.place_camera(global_position + lag, delta)
+	elif _smooth_ok:
+		camera.global_transform = _cam_base.translated(lag)
 
 
 ## Keep the requested motion: move_and_slide can zero it at a voxel corner
@@ -621,7 +641,10 @@ func _update_combat(delta: float,dir: Vector3,speed: float) -> void:
 		model.rotation = Vector3(0.0, facing, 0.0)
 		if not global_basis.orthonormalized().is_equal_approx(Basis.IDENTITY):
 			global_basis = Basis.IDENTITY.scaled(global_basis.get_scale())
-	model.animate((velocity.slide(up_direction).length() if is_instance_valid(spatial_controller) else Vector2(velocity.x,velocity.z).length())/maxf(0.01,speed),delta)
+	if is_instance_valid(spatial_controller):  # Space and its traversals animate in their own steps
+		model.animate(velocity.slide(up_direction).length()/maxf(0.01,speed),delta)
+	else:  # on the ground: advanced every drawn frame (_process), not in 60 Hz steps
+		_anim_ratio = Vector2(velocity.x,velocity.z).length()/maxf(0.01,speed)
 
 	_cooldown -= delta
 	if _winding > 0.0:
@@ -1120,7 +1143,8 @@ static func spring_toward(value: float, speed: float, target: float, stiffness: 
 func _update_camera(delta: float) -> void:
 	if is_instance_valid(ground_view):
 		ground_view.update_camera(delta)
-		if ground_view.free_look(): return
+		_free_look_camera = ground_view.free_look()
+		if _free_look_camera: return
 	# Follow the model's smoothed height, then ease the camera after it, so
 	# walking up a mountain moves the view gently instead of in steps.
 	var target_y := global_position.y + _visual_offset + 1.0

@@ -62,4 +62,10 @@ workflow after the checkout (`git apply`, made with `git diff` inside `modules/v
   tall view is air or rock. SurfaceVoxelGenerator and CastleVoxelGenerator implement the hint with the
   same test generate_block uses. At 30 m/s the generation queue went from ~34k to 0 and the ground stayed
   under the feet (it was missing 56-71% of ticks).
+- `voxel_viewer_spread.patch` (2026-12-13, applied after voxel_uniform_blocks): a viewer crossing a block border
+  brought ~2000 uniform blocks and ~600 mesh block views each way into one frame (12-20 ms stalls while walking).
+  Uniform blocks are applied nearest first within a budget growing with the backlog (1-3 ms); mesh requests are sent
+  within a budget; a visual-only viewer's mesh box changes go to a queue applied in order within a budget (collision
+  viewers stay immediate); unloading a mesh block no longer scans the pending update list. `time_data_box_changes`,
+  `time_mesh_box_changes` and `time_uniform_blocks` in get_statistics() (tools/probe/walk_frame_probe.tscn).
 - `godot_*.patch`: fixes to Godot itself, applied at the engine root (build script and workflow).

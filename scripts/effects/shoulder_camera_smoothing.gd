@@ -11,14 +11,18 @@ const TELEPORT_DISTANCE := 8.0
 const OFFSET := Vector3(1.6, 0.95, 6.5)
 const FOV := 62.0
 const COLLISION_RADIUS := 0.2
+## After an obstruction pulled the camera in, it eases back out at this rate.
+const REACH_RETURN_RATE := 4.0
 static var _probe: SphereShape3D
 var _ready := false
 var _focus := Vector3.ZERO
 var _last_focus := Vector3.ZERO
 var _basis := Basis.IDENTITY
+var _reach := INF
 
 func reset() -> void:
 	_ready = false
+	_reach = INF
 
 func follow(wanted: Transform3D, focus: Vector3, delta: float) -> Transform3D:
 	if not _ready or focus.distance_to(_last_focus) > TELEPORT_DISTANCE:
@@ -33,6 +37,21 @@ func follow(wanted: Transform3D, focus: Vector3, delta: float) -> Transform3D:
 	_last_focus = focus
 	var offset := wanted.basis.inverse() * (wanted.origin - focus)
 	return Transform3D(_basis, _focus + _basis * offset)
+
+
+## constrain(), but once the way is clear again the camera eases back out
+## instead of snapping (a trunk or a post passing between it and the
+## character threw it in and out within a few frames). Pulling in stays
+## immediate, so it never sees through a wall.
+func constrain_eased(space: PhysicsDirectSpaceState3D, pivot: Vector3, pose: Transform3D, exclude: Array[RID], delta: float) -> Transform3D:
+	var arm := pose.origin - pivot
+	var full := arm.length()
+	if full < 0.0001: return pose
+	var allowed := constrain(space, pivot, pose, exclude).origin.distance_to(pivot)
+	if allowed < _reach: _reach = allowed
+	else: _reach = lerpf(_reach, allowed, 1.0 - exp(-REACH_RETURN_RATE * maxf(delta, 0.0)))
+	pose.origin = pivot + arm * (_reach / full)
+	return pose
 
 
 ## Sweep the camera's volume, so its near plane cannot poke through corners

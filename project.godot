@@ -46,6 +46,8 @@ enabled=PackedStringArray("res://addons/voxel_export/plugin.cfg", "res://addons/
 [physics]
 
 3d/physics_engine="Jolt Physics"
+common/physics_jitter_fix=0.0
+jolt_physics_3d/motion_queries/use_enhanced_internal_edge_removal=false
 
 [rendering]
 
