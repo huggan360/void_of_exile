@@ -15,7 +15,7 @@ env:
   GODOT_COMMIT: ed1daf0bf001b61586d9930840f2f1394092c079   # 4.7.2-stable
   VOXEL_COMMIT: 4fa755eda714d4097498b13571700813c4249db6   # godot_voxel 1.7.0
   # Bump the suffix whenever engine/modules changes.
-  ENGINE_TAG: engine-4.7.2-voxel-4fa755e-surface3
+  ENGINE_TAG: engine-4.7.2-voxel-4fa755e-surface4
 
 jobs:
   windows:

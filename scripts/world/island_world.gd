@@ -540,7 +540,7 @@ func _prune_chunks(keep: Dictionary, all_now: bool) -> void:
 
 
 func _build_queued(build_all_now: bool) -> void:
-	var deadline := Time.get_ticks_usec() + (3000 if get_meta("asynchronous_load",false) else STREAM_BUDGET_USEC)
+	var deadline := Time.get_ticks_usec() + (3000 if get_meta("asynchronous_load",false) else FrameBudget.usec(STREAM_BUDGET_USEC))
 	_collect_decor()
 	while not _queue.is_empty() or not _build_steps.is_empty():
 		if _build_steps.is_empty():

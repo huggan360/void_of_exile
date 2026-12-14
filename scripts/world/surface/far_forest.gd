@@ -88,7 +88,7 @@ func update(eye: Vector3, delta: float) -> void:
 			_build_kind(upload.root, upload.key, upload.kind, upload.entry)
 			GpuUploads.spend(spent)
 			if FrameTrace.enabled: FrameTrace.record("far/upload", tb)
-		if Time.get_ticks_usec() - upload_started >= UPLOAD_BUDGET_USEC or not GpuUploads.has_time(): break
+		if Time.get_ticks_usec() - upload_started >= FrameBudget.usec(UPLOAD_BUDGET_USEC) or not GpuUploads.has_time(): break
 	while _jobs.size() < 2 and not _pending.is_empty():
 		var key: Vector2i = _pending.pop_front()
 		if _tiles.has(key) or _jobs.has(key) or not _wanted.has(key): continue

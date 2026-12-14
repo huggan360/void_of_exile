@@ -171,6 +171,7 @@ func _ready() -> void:
 	add_child(transition)
 	add_child(_world_loader)
 	add_child(_pipeline_warmup)
+	add_child(FrameBudget.new())  # streaming budgets follow the frame rate
 	_world_loader.progress_changed.connect(transition.set_progress)
 	menus.singleplayer_pressed.connect(_start_singleplayer)
 	menus.join_requested.connect(_join_server)

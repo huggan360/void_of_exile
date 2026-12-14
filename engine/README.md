@@ -90,4 +90,8 @@ workflow after the checkout (`git apply`, made with `git diff` inside `modules/v
   - The progressive task runner (those frees) keeps to what is left of the frame's budget (at least 0.5 ms, at least
     one task); `VoxelEngine.get_stats().tasks` has `progressive_pending`, `progressive_last_count`,
     `progressive_last_usec` and `progressive_slowest_usec`.
+- `voxel_runtime_budget.patch` (2026-12-14): `VoxelEngine.set_main_thread_time_budget_usec` /
+  `get_main_thread_time_budget_usec` for scripts (the project setting only sets the start). FrameBudget
+  (scripts/world/frame_budget.gd) scales the 4 ms with the frame time, up to 2.5x: at 9 fps on Iris Xe the fixed
+  budget applied a seventh of the blocks per second it does at 60 fps and a fast runner left the collision behind.
 - `godot_*.patch`: fixes to Godot itself, applied at the engine root (build script and workflow).

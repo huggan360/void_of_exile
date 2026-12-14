@@ -258,7 +258,9 @@ static func apply_atmosphere(env: Environment, sun: DirectionalLight3D, values: 
 	var shadows := level(values, "shadows")
 	sun.shadow_enabled = shadows > 0
 	sun.directional_shadow_max_distance = [40.0, 45.0, 60.0, 80.0][shadows]
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadows >= 2 \
+	# Every caster is drawn once per cascade: four only at High (Medium is the
+	# integrated-GPU preset; two cover its 60 m from the top-down camera).
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadows >= 3 \
 			else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# Cross-fade the cascades so there is no visible seam where one ends.
 	sun.directional_shadow_blend_splits = shadows >= 2
@@ -296,5 +298,8 @@ static func projectile_lights(values: Dictionary) -> int:
 	return 12 if values.get("lights", "high") == "high" else 3
 
 
+## Lamp shadows (NearbyLightShadows) only at High shadows: each is an omni
+## shadow map, six more passes over everything round the lamp, and the Tavern
+## ran at 20 fps on Iris Xe at Medium with three of them.
 static func lamp_shadows(values: Dictionary) -> bool:
-	return values.get("lights", "high") == "high" and level(values, "shadows") >= 2
+	return values.get("lights", "high") == "high" and level(values, "shadows") >= 3

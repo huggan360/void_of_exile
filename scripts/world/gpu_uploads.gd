@@ -17,7 +17,7 @@ static var _spent := 0
 ## Main thread: true while this frame's upload budget lasts.
 static func has_time() -> bool:
 	_roll()
-	return _spent < BUDGET_USEC
+	return _spent < FrameBudget.usec(BUDGET_USEC)
 
 
 ## Main thread: counts the time since `started_usec` (Time.get_ticks_usec()) against this frame's budget.
