@@ -238,3 +238,34 @@ Still open: one frame ~2.4 s into the probe's walk spends ~14 ms in the
 deferred mesh view queue although its budget is 3 ms (a single costly view or
 unview, or an unbudgeted flush; not yet known), and frames with slow
 non-terrain processing (~10 ms) near towns.
+
+GPU load and uploads (2026-12-14)
+---------------------------------
+Measured on this laptop's Intel Iris Xe (1600 x 900, Medium) with
+tools/probe/gpu_cost_probe.tscn (each phase hides one thing; `--triangles`
+counts what each part of the world holds). The frame was ~75 ms of GPU and
+5.8 M triangles. The far forest alone was 3.1 M of them: a 256 m tile's 3D
+trees were one batch, kept visible while the tile's centre was within 240 m
+of the 128-320 m band, so every tree went through the vertex shader to be
+dropped there. Now the 3D trees come in 64 m cells whose batches exist only
+while the cell overlaps the band (FarForest._update_near; exact rectangle
+distances, made within the GPU upload budget). Forest: 3.1 M -> 0.34 M
+triangles, 18 -> ~2 ms; whole frame 5.8 -> 3.0 M triangles, 75 -> 60 ms.
+
+Terrain faces merge (engine/patches/voxel_greedy_merge.patch): 0.465 M ->
+0.055 M triangles, 9.0 -> 4.1 ms, same image (cinematic_shot before and
+after). Remaining big costs here: chunk content (houses, props, trees,
+plants ~1.9 M triangles with shadows, ~23 ms), shadows (~10 ms) and per-pixel
+effects. Low preset: ~43 ms.
+
+Meshes and textures for the GPU are no longer made on worker threads: Godot
+only queues such an upload and runs it on the main thread at its next
+RenderingServer call, outside every budget. Workers prepare (PreparedMesh,
+decoded images); the main thread uploads within one budget per frame
+(GpuUploads: middle terrain tiles, river and lake chunks, impostor textures,
+forest cells). MultiMeshes get custom AABBs from bounds the workers worked out
+(else Godot visits every instance on the main thread, ~0.25 ms per batch).
+
+Headless probes never draw, so the renderer's per-frame update of changed
+instances never runs and the first instance freed pays for seconds of them
+(~10 ms once, ~2.4 s into walk_frame_probe's walk). That frame is an artifact.

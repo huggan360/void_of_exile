@@ -256,6 +256,9 @@ static func mesher() -> VoxelMesherBlocky:
 	_mesher.library = lib
 	_mesher.occlusion_enabled = true
 	if "edge_mask_enabled" in _mesher: _mesher.set("edge_mask_enabled", true)  # rounded open edges (voxel_bevel)
+	# Coplanar faces alike in every corner (block, ambient occlusion, edge mask) merge into larger quads: open
+	# ground is a few quads instead of one per 0.25 m voxel; shading stays as it was (engine patch).
+	if "greedy_merge_enabled" in _mesher: _mesher.set("greedy_merge_enabled", true)
 	return _mesher
 
 

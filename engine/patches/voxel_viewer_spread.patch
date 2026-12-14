@@ -1,5 +1,5 @@
 diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
-index 5ee6a13..a0630a9 100644
+index 5ee6a13..8ded5d0 100644
 --- a/terrain/fixed_lod/voxel_terrain.cpp
 +++ b/terrain/fixed_lod/voxel_terrain.cpp
 @@ -34,6 +34,9 @@
@@ -12,7 +12,7 @@ index 5ee6a13..a0630a9 100644
  #ifdef TOOLS_ENABLED
  #include "../../meshers/transvoxel/voxel_mesher_transvoxel.h"
  #endif
-@@ -506,18 +509,41 @@ void VoxelTerrain::unview_mesh_block(Vector3i bpos, bool mesh_flag, bool collisi
+@@ -506,18 +509,52 @@ void VoxelTerrain::unview_mesh_block(Vector3i bpos, bool mesh_flag, bool collisi
  	}
  }
  
@@ -24,6 +24,10 @@ index 5ee6a13..a0630a9 100644
 +	}
 +	ZN_PROFILE_SCOPE();
 +	ProfilingClock clock;
++	if (budget_usec == 0) {
++		++_stats.deferred_flush_all;
++	}
++	uint64_t op_start = 0;
 +	while (_deferred_mesh_views_head < _deferred_mesh_views.size()) {
 +		const DeferredMeshView v = _deferred_mesh_views[_deferred_mesh_views_head];
 +		++_deferred_mesh_views_head;
@@ -32,7 +36,14 @@ index 5ee6a13..a0630a9 100644
 +		} else {
 +			unview_mesh_block(v.position, v.mesh_flag, v.collision_flag);
 +		}
-+		if (budget_usec > 0 && clock.get_elapsed_microseconds() >= budget_usec) {
++		++_stats.deferred_views_done;
++		const uint64_t elapsed = clock.get_elapsed_microseconds();
++		if (elapsed - op_start > _stats.deferred_slowest_usec) {
++			_stats.deferred_slowest_usec = elapsed - op_start;
++			_stats.deferred_slowest_was_view = v.view ? 1 : 0;
++		}
++		op_start = elapsed;
++		if (budget_usec > 0 && elapsed >= budget_usec) {
 +			break;
 +		}
 +	}
@@ -64,17 +75,22 @@ index 5ee6a13..a0630a9 100644
  
  #ifdef VOXEL_ENABLE_INSTANCER
  	if (_instancer != nullptr) {
-@@ -681,6 +707,9 @@ Dictionary VoxelTerrain::_b_get_statistics() const {
+@@ -681,6 +718,14 @@ Dictionary VoxelTerrain::_b_get_statistics() const {
  	d["time_request_blocks_to_load"] = _stats.time_request_blocks_to_load;
  	d["time_process_load_responses"] = _stats.time_process_load_responses;
  	d["time_request_blocks_to_update"] = _stats.time_request_blocks_to_update;
 +	d["time_data_box_changes"] = _stats.time_data_box_changes;
 +	d["time_mesh_box_changes"] = _stats.time_mesh_box_changes;
 +	d["time_uniform_blocks"] = _stats.time_uniform_blocks;
++	d["deferred_views_done"] = _stats.deferred_views_done;
++	d["deferred_views_pending"] = _stats.deferred_views_pending;
++	d["deferred_slowest_usec"] = _stats.deferred_slowest_usec;
++	d["deferred_slowest_was_view"] = _stats.deferred_slowest_was_view;
++	d["deferred_flush_all"] = _stats.deferred_flush_all;
  
  	d["dropped_block_loads"] = _stats.dropped_block_loads;
  	d["dropped_block_meshs"] = _stats.dropped_block_meshs;
-@@ -800,6 +829,9 @@ void VoxelTerrain::clear_mesh_map() {
+@@ -800,6 +845,9 @@ void VoxelTerrain::clear_mesh_map() {
  	}
  
  	_mesh_map.clear();
@@ -84,7 +100,7 @@ index 5ee6a13..a0630a9 100644
  }
  
  void VoxelTerrain::reset_map() {
-@@ -1089,6 +1121,7 @@ bool VoxelTerrain::try_fill_uniform_block(Vector3i block_pos) {
+@@ -1089,6 +1137,7 @@ bool VoxelTerrain::try_fill_uniform_block(Vector3i block_pos) {
  		voxels->fill(value, VoxelBuffer::CHANNEL_TYPE);
  	}
  	_uniform_generated_blocks.push_back(QuickReloadingBlock{ voxels, block_pos });
@@ -92,7 +108,7 @@ index 5ee6a13..a0630a9 100644
  	return true;
  }
  
-@@ -1320,9 +1353,34 @@ void VoxelTerrain::process() {
+@@ -1320,9 +1369,34 @@ void VoxelTerrain::process() {
  
  	if (_uniform_generated_blocks.size() > 0) {
  		ZN_PROFILE_SCOPE_NAMED("Uniform blocks");
@@ -130,7 +146,7 @@ index 5ee6a13..a0630a9 100644
  			VoxelEngine::BlockDataOutput ob{
  				VoxelEngine::BlockDataOutput::TYPE_GENERATED, //
  				ub.voxels, //
-@@ -1338,10 +1396,23 @@ void VoxelTerrain::process() {
+@@ -1338,10 +1412,24 @@ void VoxelTerrain::process() {
  				true // had_voxels
  			};
  			apply_data_block_response(ob);
@@ -150,23 +166,28 @@ index 5ee6a13..a0630a9 100644
 +				math::min<uint64_t>(1000 + (_deferred_mesh_views.size() - _deferred_mesh_views_head) / 2, 3000)
 +		);
 +		_stats.time_mesh_box_changes += deferred_clock.restart();
++		_stats.deferred_views_pending = _deferred_mesh_views.size() - _deferred_mesh_views_head;
 +	}
  	// process_received_data_blocks();
  	process_meshing();
  
-@@ -1509,8 +1580,11 @@ void VoxelTerrain::process_viewers() {
+@@ -1509,8 +1597,15 @@ void VoxelTerrain::process_viewers() {
  			  (get_generator().is_valid() && get_generator()->is_runnable())));
  
  	// Find out which blocks need to appear and which need to be unloaded
 +	_stats.time_data_box_changes = 0;
 +	_stats.time_mesh_box_changes = 0;
++	_stats.deferred_views_done = 0;
++	_stats.deferred_slowest_usec = 0;
++	_stats.deferred_slowest_was_view = 0;
++	_stats.deferred_flush_all = 0;
  	{
  		ZN_PROFILE_SCOPE();
 +		ProfilingClock box_clock;
  
  		for (size_t i = 0; i < _paired_viewers.size(); ++i) {
  			const PairedViewer &viewer = _paired_viewers[i];
-@@ -1522,6 +1596,7 @@ void VoxelTerrain::process_viewers() {
+@@ -1522,6 +1617,7 @@ void VoxelTerrain::process_viewers() {
  				if (prev_data_box != new_data_box) {
  					process_viewer_data_box_change(viewer.id, prev_data_box, new_data_box, can_load_blocks);
  				}
@@ -174,7 +195,7 @@ index 5ee6a13..a0630a9 100644
  			}
  
  			{
-@@ -1535,9 +1610,20 @@ void VoxelTerrain::process_viewers() {
+@@ -1535,9 +1631,20 @@ void VoxelTerrain::process_viewers() {
  					// Because if a viewer is removed and another is added, it will reload the whole area even if their
  					// box is the same.
  
@@ -197,7 +218,7 @@ index 5ee6a13..a0630a9 100644
  							unview_mesh_block(
  									bpos, viewer.prev_state.requires_meshes, viewer.prev_state.requires_collisions
  							);
-@@ -1545,8 +1631,13 @@ void VoxelTerrain::process_viewers() {
+@@ -1545,8 +1652,13 @@ void VoxelTerrain::process_viewers() {
  					});
  
  					// View blocks that just entered the range
@@ -213,7 +234,7 @@ index 5ee6a13..a0630a9 100644
  							// Load or update block
  							view_mesh_block(bpos, viewer.state.requires_meshes, viewer.state.requires_collisions);
  						});
-@@ -1556,6 +1647,12 @@ void VoxelTerrain::process_viewers() {
+@@ -1556,6 +1668,12 @@ void VoxelTerrain::process_viewers() {
  				// Blocks that remained within range of the viewer may need some changes too if viewer flags were
  				// modified. This operates on a DISTINCT set of blocks than the one above.
  
@@ -226,7 +247,7 @@ index 5ee6a13..a0630a9 100644
  				if (viewer.state.requires_collisions != viewer.prev_state.requires_collisions) {
  					const Box3i box = new_mesh_box.clipped(prev_mesh_box);
  					if (viewer.state.requires_collisions) {
-@@ -1583,6 +1680,7 @@ void VoxelTerrain::process_viewers() {
+@@ -1583,6 +1701,7 @@ void VoxelTerrain::process_viewers() {
  						});
  					}
  				}
@@ -234,7 +255,7 @@ index 5ee6a13..a0630a9 100644
  			}
  		}
  	}
-@@ -1972,15 +2070,25 @@ void VoxelTerrain::process_meshing() {
+@@ -1972,15 +2091,25 @@ void VoxelTerrain::process_meshing() {
  
  	BufferedTaskScheduler &scheduler = BufferedTaskScheduler::get_for_current_thread();
  
@@ -263,7 +284,7 @@ index 5ee6a13..a0630a9 100644
  
  		// Pad by 1 because meshing requires neighbors
  		const Box3i data_box =
-@@ -2060,7 +2168,11 @@ void VoxelTerrain::process_meshing() {
+@@ -2060,7 +2189,11 @@ void VoxelTerrain::process_meshing() {
  
  	scheduler.flush();
  
@@ -277,10 +298,10 @@ index 5ee6a13..a0630a9 100644
  	_stats.time_request_blocks_to_update = profiling_clock.restart();
  
 diff --git a/terrain/fixed_lod/voxel_terrain.h b/terrain/fixed_lod/voxel_terrain.h
-index c9ee05e..5dfa4bd 100644
+index c9ee05e..fbd1ffe 100644
 --- a/terrain/fixed_lod/voxel_terrain.h
 +++ b/terrain/fixed_lod/voxel_terrain.h
-@@ -138,6 +138,11 @@ public:
+@@ -138,6 +138,18 @@ public:
  		uint32_t time_request_blocks_to_load = 0;
  		uint32_t time_process_load_responses = 0;
  		uint32_t time_request_blocks_to_update = 0;
@@ -289,10 +310,17 @@ index c9ee05e..5dfa4bd 100644
 +		uint32_t time_data_box_changes = 0;
 +		uint32_t time_mesh_box_changes = 0;
 +		uint32_t time_uniform_blocks = 0;
++		// Void Realms: the deferred mesh view queue this frame: views/unviews applied, still queued, the slowest
++		// single one (and whether it was a view) and how many times the whole queue was applied at once.
++		uint32_t deferred_views_done = 0;
++		uint32_t deferred_views_pending = 0;
++		uint32_t deferred_slowest_usec = 0;
++		uint32_t deferred_slowest_was_view = 0;
++		uint32_t deferred_flush_all = 0;
  	};
  
  	const Stats &get_stats() const;
-@@ -230,6 +235,9 @@ private:
+@@ -230,6 +242,9 @@ private:
  	void view_mesh_block(Vector3i bpos, bool mesh_flag, bool collision_flag);
  	// void unview_data_block(Vector3i bpos);
  	void unview_mesh_block(Vector3i bpos, bool mesh_flag, bool collision_flag);
@@ -302,7 +330,7 @@ index c9ee05e..5dfa4bd 100644
  	// void unload_data_block(Vector3i bpos);
  	void unload_mesh_block(Vector3i bpos);
  	// void make_data_block_dirty(Vector3i bpos);
-@@ -345,10 +353,23 @@ private:
+@@ -345,10 +360,23 @@ private:
  	struct QuickReloadingBlock {
  		std::shared_ptr<VoxelBuffer> voxels;
  		Vector3i position;

@@ -4,8 +4,19 @@ extends Node3D
 ## and size as SurfaceFlora. Real voxel meshes nearby, directional captures
 ## of those same meshes far away. No invented trees.
 ## Site planning runs on workers; tiles and species use MultiMesh batches.
+##
+## The real 3D trees (TREE_FAR to MESH_TO from the eye) come in CELL-sized
+## batches that exist only while their cell overlaps that ring: a whole tile's
+## trees in one batch sent every tree through the GPU (dropped in the vertex
+## shader), over half of a frame's triangles while walking. The impostor cards
+## further out stay one batch per tile and species.
 
 const TILE := 256
+const CELL := 64
+## A cell's batch is made when its cell comes this close to the 3D ring and
+## freed this far beyond it (no making and freeing on a border).
+const RING_MARGIN := 16.0
+const RING_KEEP := 48.0
 const FAR := 2000.0
 const MESH_TO := 320.0
 var generator: IslandGenerator
@@ -21,6 +32,12 @@ var _locals := {}
 var _timer := 0.0
 var _at := Vector2.ZERO
 var _bands: Array[Dictionary] = []
+## Per tile: {cell (Vector2i, CELL grid) -> [{kind, buffer, bounds}]} the 3D
+## trees of each cell, kept on the CPU until the cell comes into the ring.
+var _tile_cells := {}
+## "cell|kind" -> its batch while its cell is in the ring.
+var _near := {}
+var _near_check := 0.0
 var _uploads: Array[Dictionary] = []
 const UPLOAD_BUDGET_USEC := 1000
 const BANDS_PER_FRAME := 64
@@ -45,6 +62,10 @@ func update(eye: Vector3, delta: float) -> void:
 		if FrameTrace.enabled: FrameTrace.record("far/plan", tp)
 	var visibility_started := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_update_bands()
+	_near_check -= delta
+	if _near_check <= 0.0 or _near_backlog:
+		_near_check = 0.1
+		_update_near()
 	if FrameTrace.enabled: FrameTrace.record("far/visibility", visibility_started)
 	for key: Vector2i in _jobs.keys():
 		if not WorkerThreadPool.is_task_completed(_jobs[key]): continue
@@ -85,9 +106,73 @@ func _update_bands() -> void:
 		if not is_instance_valid(band.node):
 			_bands.remove_at(_band_cursor)
 			continue
-		var distance := _at.distance_to(band.center)
-		band.node.visible = distance + 240.0 >= float(band.begin) and distance - 240.0 <= float(band.end)
+		band.node.visible = _rect_in_band(band.rect, float(band.begin) - 12.0, float(band.end) + 100.0)
 		_band_cursor += 1
+
+
+## Whether some point of `rect` (metres, xz) lies between `begin` and `end` from the eye.
+func _rect_in_band(rect: Rect2, begin: float, end: float) -> bool:
+	var nearest := _at.distance_to(_at.clamp(rect.position, rect.end))
+	var farthest := 0.0
+	for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
+		farthest = maxf(farthest, _at.distance_to(corner))
+	return farthest >= begin and nearest <= end
+
+
+var _near_backlog := false
+
+
+## Makes the 3D batches of cells coming into the ring (within the GPU upload
+## budget) and frees those that left it.
+func _update_near() -> void:
+	var begin := SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale()
+	_near_backlog = false
+	for key: String in _near.keys():
+		var entry: Dictionary = _near[key]
+		if not is_instance_valid(entry.node):
+			_near.erase(key)
+		elif not _rect_in_band(entry.rect, begin - RING_KEEP, MESH_TO + RING_KEEP):
+			entry.node.queue_free()
+			_near.erase(key)
+	# Only the tiles round the ring (a few), found from the grid.
+	var reach := MESH_TO + RING_MARGIN
+	var lo := Vector2i(floori((_at.x - reach + SurfaceMap.HALF) / TILE), floori((_at.y - reach + SurfaceMap.HALF) / TILE))
+	var hi := Vector2i(floori((_at.x + reach + SurfaceMap.HALF) / TILE), floori((_at.y + reach + SurfaceMap.HALF) / TILE))
+	for tz in range(lo.y, hi.y + 1):
+		for tx in range(lo.x, hi.x + 1):
+			_ring_tile(Vector2i(tx, tz), begin)
+			if _near_backlog: return
+
+
+## _update_near for one tile: its cells in the ring get their 3D batches.
+func _ring_tile(tile: Vector2i, begin: float) -> void:
+	if not _tile_cells.has(tile): return
+	var root: Node3D = _tiles.get(tile)
+	if not is_instance_valid(root): return
+	var cells: Dictionary = _tile_cells[tile]
+	for cell: Vector2i in cells:
+		var rect := Rect2(Vector2(cell * CELL), Vector2.ONE * CELL)
+		if not _rect_in_band(rect, begin - RING_MARGIN, MESH_TO + RING_MARGIN): continue
+		for tree: Dictionary in cells[cell]:
+			var key := "%d,%d|%s" % [cell.x, cell.y, tree.kind]
+			if _near.has(key): continue
+			if not GpuUploads.has_time():
+				_near_backlog = true
+				return
+			var spent := Time.get_ticks_usec()
+			_near[key] = {node = _near_batch(root, tree, begin), rect = rect}
+			GpuUploads.spend(spent)
+
+
+func _near_batch(root: Node3D, tree: Dictionary, begin: float) -> MultiMeshInstance3D:
+	var parts := (tree.kind as String).split("|")
+	var prefab := ObstacleLibrary.get_prefab(parts[0])
+	var biome := Biomes.get_biome(int(parts[1]))
+	var batch := _batch(root, null, prefab.lod_mesh_for(biome), VoxModel.material(), tree.buffer, begin, MESH_TO,
+		prefab.height, tree.bounds)
+	batch.set_instance_shader_parameter("lod_end_blend", 12.0)
+	batch.visible = true
+	return batch
 
 
 func _plan() -> void:
@@ -101,8 +186,9 @@ func _plan() -> void:
 			if distance < FAR + TILE * 0.71: _wanted[key] = distance
 	for key: Vector2i in _tiles.keys():
 		if not _wanted.has(key):
-			(_tiles[key] as Node).queue_free()
+			(_tiles[key] as Node).queue_free()  # its cells' 3D batches go with it
 			_tiles.erase(key)
+			_tile_cells.erase(key)
 	_uploads = _uploads.filter(func(u: Dictionary) -> bool: return is_instance_valid(u.root) and _wanted.has(u.key))
 	_pending.clear()
 	for key: Vector2i in _wanted:
@@ -140,9 +226,18 @@ func _gather(key: Vector2i) -> void:
 			var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
 			var captured := ForestImpostors.has_material(kind) or entry.has("atlas")
 			locals[kind] = [local, Transform3D.IDENTITY if captured else coarse]
-		entry.near = _buffer(transforms, locals[kind][0])
 		entry.far = _buffer(transforms, locals[kind][1])
 		entry.bounds = _origins(transforms)
+		# The 3D trees by CELL, each cell's buffer ready for its batch.
+		var by_cell := {}
+		for t: Transform3D in transforms:
+			var cell := Vector2i(floori(t.origin.x / CELL), floori(t.origin.z / CELL))
+			if not by_cell.has(cell): by_cell[cell] = []
+			by_cell[cell].append(t)
+		var cells := {}
+		for cell: Vector2i in by_cell:
+			cells[cell] = {kind = kind, buffer = _buffer(by_cell[cell], locals[kind][0]), bounds = _origins(by_cell[cell])}
+		entry.cells = cells
 		out[kind] = entry
 	_lock.lock()
 	_results[key] = out
@@ -201,12 +296,14 @@ func _build_kind(root: Node3D, key: Vector2i, kind: String, entry: Dictionary) -
 		_lock.lock()
 		_locals[kind] = [local, far_local]
 		_lock.unlock()
-	var near_buf: PackedFloat32Array = entry.near if entry.has("near") else _buffer(transforms, local)
 	var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
 	var bounds: Array = entry.bounds if entry.has("bounds") else _origins(transforms)
-	var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), near_buf,
-		SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height, bounds)
-	near.set_instance_shader_parameter("lod_end_blend", 12.0)
+	# The 3D trees wait by cell until their cell comes into the ring (_update_near).
+	var cells: Dictionary = _tile_cells.get(key, {})
+	for cell: Vector2i in entry.get("cells", {}):
+		if not cells.has(cell): cells[cell] = []
+		cells[cell].append(entry.cells[cell])
+	_tile_cells[key] = cells
 	if impostor != null:
 		_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height, bounds)
 	else:
@@ -216,7 +313,9 @@ func _build_kind(root: Node3D, key: Vector2i, kind: String, entry: Dictionary) -
 		far.set_instance_shader_parameter("lod_end_blend", 100.0)
 
 
-func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, buffer: PackedFloat32Array,
+## A batch of `buffer`'s instances. `key`: the tile of a per-tile batch, whose
+## visibility the band sweep keeps (null for a cell's 3D batch: _update_near).
+func _batch(root: Node3D, key: Variant, mesh: Mesh, material: ShaderMaterial, buffer: PackedFloat32Array,
 		begin: float, end: float, height: float, bounds: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -235,10 +334,10 @@ func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, b
 	# The vertex shader expands impostor quads into the source model's bounds.
 	batch.extra_cull_margin = height + 4.0
 	root.add_child(batch)
-	var center := Vector2(key * TILE - Vector2i.ONE * SurfaceMap.HALF) + Vector2.ONE * TILE * 0.5
-	var distance := center.distance_to(_at)
-	batch.visible = distance + 240.0 >= begin and distance - 240.0 <= end
-	_bands.append({node = batch, center = center, begin = begin, end = end})
+	if key is Vector2i:
+		var rect := Rect2(Vector2((key as Vector2i) * TILE - Vector2i.ONE * SurfaceMap.HALF), Vector2.ONE * TILE)
+		batch.visible = _rect_in_band(rect, begin - 12.0, end + 100.0)
+		_bands.append({node = batch, rect = rect, begin = begin, end = end})
 	return batch
 
 

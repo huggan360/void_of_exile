@@ -133,10 +133,19 @@ func _run() -> void:
 			island.terrain.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT],
 		["particles low", {particles = "low"}, Callable()],
 		["view short", {view_distance = "short"}, Callable()],
+		["shadows off", {shadows = "off"}, Callable()],
+		# IslandWorld sets far_terrain.visible every frame: hide the forest itself.
+		["no far forest", {}, func(on: bool) -> void: island.far_terrain._forest.visible = not on],
+		["no voxel terrain", {}, func(on: bool) -> void: island.terrain.visible = not on],
+		["no chunks", {}, func(on: bool) -> void: _chunk_roots(island, not on)],
+		["no chunk meshes", {}, func(on: bool) -> void: _chunk_kind(island, not on, false)],
+		["no chunk multimeshes", {}, func(on: bool) -> void: _chunk_kind(island, not on, true)],
 	]
 	if _args.has("phases"):
 		var wanted: PackedStringArray = str(_args.phases).replace("+", " ").split(",")
 		phases = phases.filter(func(p: Array) -> bool: return p[0] in wanted)
+	if _args.has("triangles"):
+		_triangle_census(island)
 	if _args.has("census"):
 		var counts := {}
 		var stack: Array[Node] = [get_tree().root]
@@ -191,6 +200,71 @@ func _toggle_mid(island: IslandWorld, on: bool) -> void:
 		island.mid_terrain = null
 	elif _mid != null:
 		island.mid_terrain = _mid
+
+
+## Triangles held by each part of the world (visible meshes and batches; a
+## batch counts every instance), so the biggest sources show. It is what is
+## loaded, not what one frame draws (culling and distance ranges cut that).
+func _triangle_census(island: IslandWorld) -> void:
+	var parts := {}
+	for child: Node in island.get_children():
+		var key := child.name as String
+		if child is Node3D and child.name.begins_with("Chunk_"): key = "chunks"
+		var count := 0
+		var batches := 0
+		var stack: Array[Node] = [child]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n is Node3D and not (n as Node3D).visible: continue
+			stack.append_array(n.get_children())
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+				count += _mesh_triangles((n as MeshInstance3D).mesh)
+			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh and (n as MultiMeshInstance3D).multimesh.mesh:
+				var mm := (n as MultiMeshInstance3D).multimesh
+				var shown := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+				count += _mesh_triangles(mm.mesh) * shown
+				batches += 1
+		var row: Array = parts.get(key, [0, 0])
+		parts[key] = [row[0] + count, row[1] + batches]
+	var keys := parts.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return parts[a][0] > parts[b][0])
+	for k: String in keys.slice(0, 20):
+		print("GPU triangles %-28s %9d k  (%d batches)" % [k, parts[k][0] / 1000, parts[k][1]])
+
+
+var _mesh_tris := {}  # Mesh -> its triangle count (batches share meshes)
+
+
+func _mesh_triangles(mesh: Mesh) -> int:
+	if _mesh_tris.has(mesh): return _mesh_tris[mesh]
+	var t := 0
+	for i in mesh.get_surface_count():
+		if mesh is ArrayMesh:
+			var indices := (mesh as ArrayMesh).surface_get_array_index_len(i)
+			t += (indices if indices > 0 else (mesh as ArrayMesh).surface_get_array_len(i)) / 3
+		else:  # primitive meshes (quads, boxes): read their arrays
+			var arrays := mesh.surface_get_arrays(i)
+			var index: Variant = arrays[Mesh.ARRAY_INDEX]
+			t += (index.size() if index != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	_mesh_tris[mesh] = t
+	return t
+
+
+## Every streamed chunk's content (houses, props, trees, plants, water).
+func _chunk_roots(island: IslandWorld, show: bool) -> void:
+	for c: Vector2i in island._chunks:
+		var root := island._chunks[c] as Node3D
+		if is_instance_valid(root): root.visible = show
+
+
+## Every MeshInstance3D (`multi` false: houses, props, tree trunks, water) or
+## MultiMeshInstance3D (true: batched trees and plants) inside the chunks.
+func _chunk_kind(island: IslandWorld, show: bool, multi: bool) -> void:
+	for c: Vector2i in island._chunks:
+		var root := island._chunks[c] as Node3D
+		if not is_instance_valid(root): continue
+		for n: Node in root.find_children("*", "MultiMeshInstance3D" if multi else "MeshInstance3D", true, false):
+			(n as Node3D).visible = show
 
 
 func _plants(island: IslandWorld, show: bool) -> void:

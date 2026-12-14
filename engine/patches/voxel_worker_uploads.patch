@@ -1,0 +1,342 @@
+diff --git a/engine/voxel_engine.cpp b/engine/voxel_engine.cpp
+index 9b00cb8..63ae2c1 100644
+--- a/engine/voxel_engine.cpp
++++ b/engine/voxel_engine.cpp
+@@ -344,7 +344,11 @@ void VoxelEngine::process() {
+ 	const uint64_t spent = time.get_ticks_usec() - frame_started;
+ 	_time_spread_task_runner.process(spent < frame_budget ? frame_budget - spent : 0);
+ 
+-	_progressive_task_runner.process();
++	// Void Realms: deferred mesh frees keep to what is left of the frame's budget, at least half a millisecond.
++	const uint64_t spent_installing = time.get_ticks_usec() - frame_started;
++	_progressive_task_runner.process(math::max<uint64_t>(
++			spent_installing < frame_budget ? frame_budget - spent_installing : 0, 500
++	));
+ 
+ 	// Update viewer dependencies
+ 	sync_viewers_task_priority_data();
+@@ -426,6 +430,10 @@ VoxelEngine::Stats VoxelEngine::get_stats() const {
+ 	s.meshing_tasks = MeshBlockTask::debug_get_running_count();
+ 	s.streaming_tasks = LoadBlockDataTask::debug_get_running_count() + SaveBlockDataTask::debug_get_running_count();
+ 	s.main_thread_tasks = _time_spread_task_runner.get_pending_count() + _progressive_task_runner.get_pending_count();
++	s.progressive_pending = _progressive_task_runner.get_pending_count();
++	s.progressive_last_count = _progressive_task_runner.get_last_count();
++	s.progressive_last_usec = _progressive_task_runner.get_last_usec();
++	s.progressive_slowest_usec = _progressive_task_runner.get_last_slowest_usec();
+ #ifdef VOXEL_ENABLE_GPU
+ 	s.gpu_tasks = _gpu_task_runner.get_pending_task_count();
+ #endif
+diff --git a/engine/voxel_engine.h b/engine/voxel_engine.h
+index a00efde..fe5a132 100644
+--- a/engine/voxel_engine.h
++++ b/engine/voxel_engine.h
+@@ -272,6 +272,11 @@ public:
+ 		int streaming_tasks;
+ 		int meshing_tasks;
+ 		int main_thread_tasks;
++		// Void Realms: the deferred mesh frees (progressive tasks) of the last frame.
++		int progressive_pending;
++		int progressive_last_count;
++		int64_t progressive_last_usec;
++		int64_t progressive_slowest_usec;
+ #ifdef VOXEL_ENABLE_GPU
+ 		int gpu_tasks;
+ #endif
+diff --git a/engine/voxel_engine_gd.cpp b/engine/voxel_engine_gd.cpp
+index 52f5044..31192bc 100644
+--- a/engine/voxel_engine_gd.cpp
++++ b/engine/voxel_engine_gd.cpp
+@@ -150,6 +150,10 @@ Dictionary to_dict(const zylann::voxel::VoxelEngine::Stats &stats) {
+ 	tasks["generation"] = stats.generation_tasks;
+ 	tasks["meshing"] = stats.meshing_tasks;
+ 	tasks["main_thread"] = stats.main_thread_tasks;
++	tasks["progressive_pending"] = stats.progressive_pending;
++	tasks["progressive_last_count"] = stats.progressive_last_count;
++	tasks["progressive_last_usec"] = stats.progressive_last_usec;
++	tasks["progressive_slowest_usec"] = stats.progressive_slowest_usec;
+ #ifdef VOXEL_ENABLE_GPU
+ 	tasks["gpu"] = stats.gpu_tasks;
+ #endif
+diff --git a/meshers/mesh_block_task.cpp b/meshers/mesh_block_task.cpp
+index fe01e51..fb5de20 100644
+--- a/meshers/mesh_block_task.cpp
++++ b/meshers/mesh_block_task.cpp
+@@ -291,6 +291,54 @@ Ref<ArrayMesh> build_mesh(
+ 	return mesh;
+ }
+ 
++void prepare_mesh_surfaces(
++		Span<const VoxelMesher::Output::Surface> surfaces,
++		Mesh::PrimitiveType primitive,
++		int flags,
++		StdVector<RenderingServerTypes::SurfaceData> &out_surfaces,
++		StdVector<uint16_t> &mesh_material_indices
++) {
++	ZN_PROFILE_SCOPE();
++	ZN_ASSERT(mesh_material_indices.size() == 0);
++	RenderingServer &rs = *RenderingServer::get_singleton();
++	for (unsigned int i = 0; i < surfaces.size(); ++i) {
++		const VoxelMesher::Output::Surface &surface = surfaces[i];
++		const Array &arrays = surface.arrays;
++		if (arrays.is_empty()) {
++			continue;
++		}
++		CRASH_COND(arrays.size() != Mesh::ARRAY_MAX);
++		if (!zylann::godot::is_surface_triangulated(arrays)) {
++			continue;
++		}
++		// The same conversion ArrayMesh::add_surface_from_arrays does; it only reads the arrays.
++		RenderingServerTypes::SurfaceData sd;
++		if (rs.mesh_create_surface_data_from_arrays(&sd, RSE::PrimitiveType(primitive), arrays, Array(), Dictionary(), flags) !=
++			OK) {
++			continue;
++		}
++		out_surfaces.push_back(std::move(sd));
++		mesh_material_indices.push_back(surface.material_index);
++	}
++}
++
++Ref<ArrayMesh> build_mesh_from_prepared(Span<const RenderingServerTypes::SurfaceData> surfaces, Mesh::PrimitiveType primitive) {
++	ZN_PROFILE_SCOPE();
++	if (surfaces.size() == 0) {
++		return Ref<ArrayMesh>();
++	}
++	Ref<ArrayMesh> mesh;
++	mesh.instantiate();
++	for (const RenderingServerTypes::SurfaceData &sd : surfaces) {
++		mesh->add_surface(sd.format, primitive, sd.vertex_data, sd.attribute_data, sd.skin_data, sd.vertex_count,
++				sd.index_data, sd.index_count, sd.aabb, sd.blend_shape_data, sd.bone_aabbs, sd.lods, sd.uv_scale);
++	}
++	if (zylann::godot::is_mesh_empty(**mesh)) {
++		return Ref<ArrayMesh>();
++	}
++	return mesh;
++}
++
+ Ref<ArrayMesh> build_mesh(Array surface) {
+ 	if (surface.is_empty()) {
+ 		return Ref<ArrayMesh>();
+@@ -579,20 +627,29 @@ void MeshBlockTask::build_mesh() {
+ 	}
+ #endif
+ 
+-	if (require_visual && VoxelEngine::get_singleton().is_threaded_graphics_resource_building_enabled()) {
+-		// This can only run if the engine supports building meshes from multiple threads
+-
+-		_mesh = zylann::voxel::build_mesh(
++	// Void Realms: was `require_visual && is_threaded_graphics_resource_building_enabled()`. Only the CPU part runs
++	// here and never touches the renderer (apply_result() makes the mesh and its upload on the main thread), so it
++	// is safe with every renderer, headless included.
++	if (require_visual) {
++		prepare_mesh_surfaces(
+ 				to_span(_surfaces_output.surfaces),
+ 				_surfaces_output.primitive_type,
+ 				_surfaces_output.mesh_flags,
++				_prepared_surfaces,
+ 				_mesh_material_indices
+ 		);
++		_prepared_primitive = _surfaces_output.primitive_type;
+ 
+ 		if (_surfaces_output.shadow_occluder.size() > 0) {
+-			_shadow_occluder_mesh = zylann::voxel::build_mesh(_surfaces_output.shadow_occluder);
++			RenderingServerTypes::SurfaceData occluder;
++			if (RenderingServer::get_singleton()->mesh_create_surface_data_from_arrays(
++						&occluder, RSE::PRIMITIVE_TRIANGLES, _surfaces_output.shadow_occluder, Array(), Dictionary(), 0
++				) == OK) {
++				_prepared_occluder.push_back(std::move(occluder));
++			}
+ 		}
+ 
++		_has_prepared_surfaces = true;
+ 		_has_mesh_resource = true;
+ 
+ 	} else {
+@@ -644,6 +701,13 @@ void MeshBlockTask::apply_result() {
+ 			o.position = mesh_block_position;
+ 			o.lod = lod_index;
+ 			o.surfaces = std::move(_surfaces_output);
++			if (_has_prepared_surfaces) {
++				// Void Realms: the mesh is made here, on the main thread inside the results budget (see the task).
++				_mesh = build_mesh_from_prepared(to_span(_prepared_surfaces), _prepared_primitive);
++				_shadow_occluder_mesh = build_mesh_from_prepared(to_span(_prepared_occluder), Mesh::PRIMITIVE_TRIANGLES);
++				_prepared_surfaces.clear();
++				_prepared_occluder.clear();
++			}
+ 			o.mesh = _mesh;
+ 			o.shadow_occluder_mesh = _shadow_occluder_mesh;
+ 			o.mesh_material_indices = std::move(_mesh_material_indices);
+diff --git a/meshers/mesh_block_task.h b/meshers/mesh_block_task.h
+index dba651b..2669405 100644
+--- a/meshers/mesh_block_task.h
++++ b/meshers/mesh_block_task.h
+@@ -8,6 +8,7 @@
+ #include "../storage/voxel_buffer.h"
+ #include "../util/containers/std_vector.h"
+ #include "../util/godot/classes/array_mesh.h"
++#include "../util/godot/classes/rendering_server.h"
+ #include "../util/tasks/cancellation_token.h"
+ #include "../util/tasks/threaded_task.h"
+ 
+@@ -98,6 +99,13 @@ private:
+ 	VoxelMesher::Output _surfaces_output;
+ 	Ref<Mesh> _mesh;
+ 	Ref<Mesh> _shadow_occluder_mesh;
++	// Void Realms: surfaces already in the renderer's format (made on the worker); apply_result() makes the mesh
++	// from them on the main thread, inside its budget. A mesh made on a worker queued its upload for the main
++	// thread's next RenderingServer call, outside any budget: many at once stalled a frame while walking.
++	StdVector<RenderingServerTypes::SurfaceData> _prepared_surfaces;
++	StdVector<RenderingServerTypes::SurfaceData> _prepared_occluder;
++	Mesh::PrimitiveType _prepared_primitive = Mesh::PRIMITIVE_TRIANGLES;
++	bool _has_prepared_surfaces = false;
+ 	Ref<Shape3D> _collision_shape;
+ 	StdVector<uint16_t> _mesh_material_indices; // Indexed by mesh surface
+ #ifdef VOXEL_ENABLE_SMOOTH_MESHING
+@@ -121,6 +129,17 @@ Ref<ArrayMesh> build_mesh( //
+ // Builds a triangles mesh resource from a single surface. If the surface is empty, returns null.
+ Ref<ArrayMesh> build_mesh(Array surface);
+ 
++// Void Realms: build_mesh split in two. Any thread: the surfaces in the renderer's format (CPU only).
++void prepare_mesh_surfaces(
++		Span<const VoxelMesher::Output::Surface> surfaces,
++		Mesh::PrimitiveType primitive,
++		int flags,
++		StdVector<RenderingServerTypes::SurfaceData> &out_surfaces,
++		StdVector<uint16_t> &mesh_material_indices
++);
++// Main thread: the mesh made from prepared surfaces (its upload happens here), or null if there are none.
++Ref<ArrayMesh> build_mesh_from_prepared(Span<const RenderingServerTypes::SurfaceData> surfaces, Mesh::PrimitiveType primitive);
++
+ } // namespace zylann::voxel
+ 
+ #endif // VOXEL_MESH_BLOCK_TASK_H
+diff --git a/terrain/free_mesh_task.h b/terrain/free_mesh_task.h
+index 8704a44..7401870 100644
+--- a/terrain/free_mesh_task.h
++++ b/terrain/free_mesh_task.h
+@@ -24,6 +24,15 @@ public:
+ 		mi.destroy();
+ 	}
+ 
++	// Void Realms: hands over a mesh that was just replaced, if nothing else holds it, so its (expensive) free is
++	// spread over frames like a destroyed instance's.
++	static inline void try_add(Ref<Mesh> mesh) {
++		if (mesh.is_valid() && mesh->get_reference_count() == 2) {
++			// `mesh` here and the caller's reference: the last ones
++			add(mesh);
++		}
++	}
++
+ 	void run() override {
+ 		ZN_PROFILE_SCOPE();
+ 		if (_mesh->get_reference_count() > 1) {
+diff --git a/terrain/voxel_mesh_block.cpp b/terrain/voxel_mesh_block.cpp
+index d4e8adc..4796383 100644
+--- a/terrain/voxel_mesh_block.cpp
++++ b/terrain/voxel_mesh_block.cpp
+@@ -70,7 +70,13 @@ void VoxelMeshBlock::set_mesh(
+ 			set_mesh_instance_visible(_mesh_instance, _visible && _parent_visible);
+ 		}
+ 
++		// Void Realms: a remeshed block's old mesh is freed through FreeMeshTask, spread over frames (freeing a mesh
++		// right here cost up to ~9 ms on the main thread).
++		Ref<Mesh> old_mesh = _mesh_instance.get_mesh();
+ 		_mesh_instance.set_mesh(mesh);
++		if (old_mesh != mesh) {
++			FreeMeshTask::try_add(old_mesh);
++		}
+ 
+ #ifdef VOXEL_DEBUG_LOD_MATERIALS
+ 		_mesh_instance.set_material_override(_debug_material);
+@@ -78,8 +84,8 @@ void VoxelMeshBlock::set_mesh(
+ 
+ 	} else {
+ 		if (_mesh_instance.is_valid()) {
+-			// Delete instance if it exists
+-			_mesh_instance.destroy();
++			// Delete instance if it exists (Void Realms: its mesh freed over frames, see FreeMeshTask)
++			FreeMeshTask::try_add_and_destroy(_mesh_instance);
+ 		}
+ 	}
+ }
+@@ -97,7 +103,9 @@ bool VoxelMeshBlock::has_mesh() const {
+ 
+ void VoxelMeshBlock::drop_mesh() {
+ 	if (_mesh_instance.is_valid()) {
+-		_mesh_instance.destroy();
++		// Void Realms: as in the destructor, the mesh is freed over frames (FreeMeshTask). A block leaving a viewer's
++		// range freed it right here: up to ~9 ms on the main thread for one block while walking.
++		FreeMeshTask::try_add_and_destroy(_mesh_instance);
+ 	}
+ }
+ 
+diff --git a/util/tasks/progressive_task_runner.cpp b/util/tasks/progressive_task_runner.cpp
+index d1664cb..827c4ee 100644
+--- a/util/tasks/progressive_task_runner.cpp
++++ b/util/tasks/progressive_task_runner.cpp
+@@ -16,7 +16,7 @@ void ProgressiveTaskRunner::push(IProgressiveTask *task) {
+ 	_tasks.push(task);
+ }
+ 
+-void ProgressiveTaskRunner::process() {
++void ProgressiveTaskRunner::process(uint64_t budget_usec) {
+ 	const int64_t now_msec = Time::get_singleton()->get_ticks_msec();
+ 	const int64_t delta_msec = now_msec - _last_process_time_msec;
+ 	_last_process_time_msec = now_msec;
+@@ -33,6 +33,10 @@ void ProgressiveTaskRunner::process() {
+ 	_dequeue_count = math::min(_dequeue_count, math::max(MIN_COUNT, static_cast<unsigned int>(_tasks.size())));
+ 
+ 	unsigned int count = _dequeue_count;
++	const uint64_t started_usec = Time::get_singleton()->get_ticks_usec();
++	uint64_t task_started_usec = started_usec;
++	_last_count = 0;
++	_last_slowest_usec = 0;
+ 	while (_tasks.size() > 0 && count > 0) {
+ 		IProgressiveTask *task = _tasks.front();
+ 		_tasks.pop();
+@@ -40,7 +44,16 @@ void ProgressiveTaskRunner::process() {
+ 		// TODO Call recycling function instead?
+ 		ZN_DELETE(task);
+ 		--count;
++		++_last_count;
++		const uint64_t now_usec = Time::get_singleton()->get_ticks_usec();
++		_last_slowest_usec = math::max(_last_slowest_usec, now_usec - task_started_usec);
++		task_started_usec = now_usec;
++		// Void Realms: freeing meshes can cost milliseconds each; keep to the frame's budget.
++		if (budget_usec > 0 && now_usec - started_usec >= budget_usec) {
++			break;
++		}
+ 	}
++	_last_usec = Time::get_singleton()->get_ticks_usec() - started_usec;
+ }
+ 
+ void ProgressiveTaskRunner::flush() {
+diff --git a/util/tasks/progressive_task_runner.h b/util/tasks/progressive_task_runner.h
+index cc20471..6b29df8 100644
+--- a/util/tasks/progressive_task_runner.h
++++ b/util/tasks/progressive_task_runner.h
+@@ -31,9 +31,14 @@ public:
+ 	~ProgressiveTaskRunner();
+ 
+ 	void push(IProgressiveTask *task);
+-	void process();
++	// Void Realms: with a budget, stops once it is spent (at least one task still runs, so the queue drains).
++	void process(uint64_t budget_usec = 0);
+ 	void flush();
+ 	unsigned int get_pending_count() const;
++	// Void Realms: the last process(): tasks run, time spent, the slowest task.
++	unsigned int get_last_count() const { return _last_count; }
++	uint64_t get_last_usec() const { return _last_usec; }
++	uint64_t get_last_slowest_usec() const { return _last_slowest_usec; }
+ 
+ private:
+ 	static const unsigned int MIN_COUNT = 4;
+@@ -42,6 +47,9 @@ private:
+ 	StdQueue<IProgressiveTask *> _tasks;
+ 	unsigned int _dequeue_count = MIN_COUNT;
+ 	int64_t _last_process_time_msec = 0;
++	unsigned int _last_count = 0;
++	uint64_t _last_usec = 0;
++	uint64_t _last_slowest_usec = 0;
+ };
+ 
+ } // namespace zylann

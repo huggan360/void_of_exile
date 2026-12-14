@@ -47,7 +47,7 @@ func _run() -> void:
 			_place_player(gen.surface(at + Vector2(cos(angle), sin(angle)) * (dist + 6.0)))
 			atmosphere.snap_to(world.biome_at(ground))
 			await _wait_for_ground()
-			await get_tree().create_timer(6.0).timeout
+			await _wait_for_world()
 			_hide_ui()
 			var eye_pos := Vector3(eye_xz.x, maxf(eye_ground.y, ground.y) + rng.randf_range(5.0, 11.0), eye_xz.y)
 			var cam := Camera3D.new()
@@ -72,3 +72,24 @@ func _hide_ui() -> void:
 	for tag in get_tree().root.find_children("*", "Label3D", true, false):
 		(tag as Label3D).visible = false
 	if is_instance_valid(player): player.visible = false
+
+
+## Until everything round the player has streamed in: the chunks and their
+## plants, the voxel terrain (generated, meshed, installed), the middle terrain
+## and the forest, for a second in a row (at most 120 s). A fixed wait left the
+## ground unfinished on a slow GPU, where the per-frame budgets take longer.
+func _wait_for_world() -> void:
+	var island := world as IslandWorld
+	var started := Time.get_ticks_msec()
+	var quiet := 0
+	while quiet < 60 and Time.get_ticks_msec() - started < 120000:
+		await get_tree().process_frame
+		var tasks: Dictionary = VoxelEngine.get_stats().get("tasks", {})
+		var busy := not world.is_presentation_ready()
+		for k: String in ["generation", "meshing", "streaming", "main_thread"]: busy = busy or int(tasks.get(k, 0)) > 0
+		if island and island.mid_terrain: busy = busy or not island.mid_terrain._jobs.is_empty() or not island.mid_terrain._pending.is_empty()
+		if island and island.far_terrain and island.far_terrain._forest:
+			var forest: FarForest = island.far_terrain._forest
+			busy = busy or not forest._jobs.is_empty() or not forest._pending.is_empty() or not forest._uploads.is_empty() or forest._near_backlog
+		quiet = 0 if busy else quiet + 1
+	if quiet < 60: print("SHOT the world was still loading after 120 s")

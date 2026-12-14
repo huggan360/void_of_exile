@@ -17,6 +17,11 @@ by the project itself (`.gdignore`).
   Change the GDScript and the C++ together, then run that check. The map size comes from
   `native_config().size` (3072 since 2026-11-25), so a rebake to another size needs no rebuild.
 
+- `modules/voxel_surface`: `PreparedMesh` (2026-12-14): `PreparedMesh.prepare(surfaces, materials)` converts mesh
+  arrays to the renderer's format on any thread, `build()` makes the ArrayMesh on the main thread. GDScript uses it
+  through `GpuUploads` (scripts/world/gpu_uploads.gd, with a fallback for an engine without it): a mesh made on a
+  worker only queues its upload, which Godot then runs on the main thread outside every budget.
+
 Build (editor and templates, the commits pinned in .github/workflows/engine_templates.yml):
 `tools/release/build_templates.sh editor linux windows`. The workflow builds the
 Windows template with these modules too; bump its ENGINE_TAG when they change.
@@ -67,5 +72,22 @@ workflow after the checkout (`git apply`, made with `git diff` inside `modules/v
   Uniform blocks are applied nearest first within a budget growing with the backlog (1-3 ms); mesh requests are sent
   within a budget; a visual-only viewer's mesh box changes go to a queue applied in order within a budget (collision
   viewers stay immediate); unloading a mesh block no longer scans the pending update list. `time_data_box_changes`,
-  `time_mesh_box_changes` and `time_uniform_blocks` in get_statistics() (tools/probe/walk_frame_probe.tscn).
+  `time_mesh_box_changes` and `time_uniform_blocks` in get_statistics() (tools/probe/walk_frame_probe.tscn), and the
+  deferred queue's `deferred_views_done`, `deferred_views_pending`, `deferred_slowest_usec` (one view/unview),
+  `deferred_slowest_was_view` and `deferred_flush_all`.
+- `voxel_greedy_merge.patch` (2026-12-14): `VoxelMesherBlocky.greedy_merge_enabled` (off by default). After meshing,
+  coplanar cube faces alike in every vertex (block, ambient occlusion, edge mask, UV at each corner, winding) merge
+  into the largest rectangles; faces with an occlusion gradient and every other shape are copied through, so shading
+  is unchanged. SurfaceBlocks turns it on: the Surface terrain drew 0.465 M triangles a frame, now 0.055 M, and its
+  GPU share went 9.0 -> 4.1 ms (Iris Xe, tools/probe/gpu_cost_probe.tscn "no voxel terrain"). Collision is not merged.
+- `voxel_worker_uploads.patch` (2026-12-14, applied last):
+  - Meshes are made on the main thread inside the results budget. With threaded graphics building, a worker made the
+    ArrayMesh and Godot ran its upload at the main thread's next RenderingServer call, outside every budget. Now the
+    meshing task converts the surfaces (`RenderingServer::mesh_create_surface_data_from_arrays`, CPU only, any
+    thread, any renderer) and `MeshBlockTask::apply_result` adds them (`ArrayMesh::add_surface`).
+  - A block leaving a viewer's range (`drop_mesh`), a remeshed block's old mesh and an emptied block free their mesh
+    through `FreeMeshTask`, as the destructor already did (freeing meshes is costly in Godot 4).
+  - The progressive task runner (those frees) keeps to what is left of the frame's budget (at least 0.5 ms, at least
+    one task); `VoxelEngine.get_stats().tasks` has `progressive_pending`, `progressive_last_count`,
+    `progressive_last_usec` and `progressive_slowest_usec`.
 - `godot_*.patch`: fixes to Godot itself, applied at the engine root (build script and workflow).

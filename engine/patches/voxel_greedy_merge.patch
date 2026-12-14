@@ -1,0 +1,396 @@
+diff --git a/meshers/blocky/voxel_mesher_blocky.cpp b/meshers/blocky/voxel_mesher_blocky.cpp
+index 657ae72..6c3fb46 100644
+--- a/meshers/blocky/voxel_mesher_blocky.cpp
++++ b/meshers/blocky/voxel_mesher_blocky.cpp
+@@ -15,6 +15,10 @@
+ #include "blocky_lod_skirts.h"
+ #include "blocky_shadow_occluders.h"
+ 
++#include "../../util/containers/std_unordered_map.h"
++#include <algorithm>
++#include <unordered_map>
++
+ #ifdef ZN_GODOT
+ #include "../../util/godot/core/class_db.h"
+ #endif
+@@ -511,6 +515,308 @@ void generate_mesh(
+ 	}
+ }
+ 
++// Void Realms: greedy merging of coplanar cube faces (set_greedy_merge_enabled).
++//
++// A candidate is a quad emitted as 6 indices over its own 4 vertices that is an axis-aligned unit square (in voxels,
++// before LOD scaling) whose 4 vertices carry the same normal, colour (ambient occlusion and edge mask) and tangent.
++// Candidates on the same plane, facing the same way, with the same colour, the same UV at each corner and the same
++// winding merge into the largest rectangles (rows first, then stacked rows). A merged quad repeats the template
++// face's UV at each corner, so shaders reading the block from the UV tile see the same block. Everything else (faces
++// with an occlusion gradient, other shapes, inner geometry) is copied through untouched.
++namespace {
++
++struct QuadKey {
++	uint32_t words[17];
++
++	bool operator==(const QuadKey &o) const {
++		return memcmp(words, o.words, sizeof(words)) == 0;
++	}
++};
++
++struct QuadKeyHasher {
++	size_t operator()(const QuadKey &k) const {
++		uint64_t h = 1469598103934665603ull;
++		for (uint32_t w : k.words) {
++			h = (h ^ w) * 1099511628211ull;
++		}
++		return static_cast<size_t>(h);
++	}
++};
++
++inline uint32_t float_bits(float f) {
++	uint32_t u;
++	memcpy(&u, &f, sizeof(u));
++	return u;
++}
++
++inline int64_t cell_key(int u, int v) {
++	return (static_cast<int64_t>(u) << 32) ^ static_cast<uint32_t>(v);
++}
++
++struct QuadGroup {
++	// The template face: its vertices by corner code (du + 2 * dv), its index pattern as corner codes.
++	uint32_t corner_vertex[4];
++	uint8_t pattern[6];
++	int axis;
++	int plane;
++	StdUnorderedMap<int64_t, bool> cells; // (u, v) -> used
++};
++
++} // namespace
++
++void merge_coplanar_quads(VoxelMesherBlocky::Arrays &a) {
++	ZN_PROFILE_SCOPE();
++	const unsigned int vertex_count = a.positions.size();
++	const unsigned int index_count = a.indices.size();
++	if (index_count < 12 || index_count % 3 != 0) {
++		return;
++	}
++	const bool has_tangents = a.tangents.size() == vertex_count * 4;
++
++	std::unordered_map<QuadKey, unsigned int, QuadKeyHasher> group_of_key;
++	StdVector<QuadGroup> groups;
++	StdVector<uint8_t> merged_triangle; // per triangle: 1 if it belongs to a candidate quad
++	merged_triangle.resize(index_count / 3, 0);
++	unsigned int candidates = 0;
++
++	for (unsigned int i = 0; i + 6 <= index_count; i += 6) {
++		const int *ix = a.indices.data() + i;
++		int lo = ix[0];
++		int hi = ix[0];
++		for (int j = 1; j < 6; ++j) {
++			lo = math::min(lo, ix[j]);
++			hi = math::max(hi, ix[j]);
++		}
++		if (hi - lo != 3 || lo < 0 || hi >= static_cast<int>(vertex_count)) {
++			continue;
++		}
++		bool seen[4] = { false, false, false, false };
++		for (int j = 0; j < 6; ++j) {
++			seen[ix[j] - lo] = true;
++		}
++		if (!(seen[0] && seen[1] && seen[2] && seen[3])) {
++			continue;
++		}
++		const Vector3f n = a.normals[lo];
++		int axis = -1;
++		for (int k = 0; k < 3; ++k) {
++			if (Math::abs(n[k]) > 0.999f) {
++				axis = k;
++			}
++		}
++		if (axis < 0) {
++			continue;
++		}
++		const int b = axis == 0 ? 1 : 0;
++		const int c = axis == 2 ? 1 : 2;
++		// Integer, axis aligned, unit square.
++		bool ok = true;
++		Vector3i p[4];
++		for (int j = 0; j < 4 && ok; ++j) {
++			const Vector3f &f = a.positions[lo + j];
++			for (int k = 0; k < 3; ++k) {
++				const float r = Math::round(f[k]);
++				if (Math::abs(f[k] - r) > 1e-4f) {
++					ok = false;
++				}
++				p[j][k] = static_cast<int>(r);
++			}
++			if (a.normals[lo + j] != n || a.colors[lo + j] != a.colors[lo]) {
++				ok = false;
++			}
++			if (has_tangents) {
++				for (int k = 0; k < 4; ++k) {
++					if (a.tangents[(lo + j) * 4 + k] != a.tangents[lo * 4 + k]) {
++						ok = false;
++					}
++				}
++			}
++		}
++		if (!ok) {
++			continue;
++		}
++		int u0 = p[0][b];
++		int v0 = p[0][c];
++		for (int j = 1; j < 4; ++j) {
++			u0 = math::min(u0, p[j][b]);
++			v0 = math::min(v0, p[j][c]);
++			if (p[j][axis] != p[0][axis]) {
++				ok = false;
++			}
++		}
++		uint32_t corner_vertex[4] = { ~0u, ~0u, ~0u, ~0u };
++		for (int j = 0; j < 4 && ok; ++j) {
++			const int du = p[j][b] - u0;
++			const int dv = p[j][c] - v0;
++			if (du < 0 || du > 1 || dv < 0 || dv > 1 || corner_vertex[du + 2 * dv] != ~0u) {
++				ok = false;
++				break;
++			}
++			corner_vertex[du + 2 * dv] = lo + j;
++		}
++		if (!ok) {
++			continue;
++		}
++		uint8_t pattern[6];
++		for (int j = 0; j < 6; ++j) {
++			for (uint8_t code = 0; code < 4; ++code) {
++				if (corner_vertex[code] == static_cast<uint32_t>(ix[j])) {
++					pattern[j] = code;
++				}
++			}
++		}
++
++		QuadKey key;
++		key.words[0] = static_cast<uint32_t>(axis) | (n[axis] > 0.f ? 4u : 0u) | (static_cast<uint32_t>(pattern[0]) << 3) |
++				(static_cast<uint32_t>(pattern[1]) << 5) | (static_cast<uint32_t>(pattern[2]) << 7) |
++				(static_cast<uint32_t>(pattern[3]) << 9) | (static_cast<uint32_t>(pattern[4]) << 11) |
++				(static_cast<uint32_t>(pattern[5]) << 13);
++		key.words[1] = static_cast<uint32_t>(p[0][axis]);
++		const Color &col = a.colors[lo];
++		key.words[2] = float_bits(col.r);
++		key.words[3] = float_bits(col.g);
++		key.words[4] = float_bits(col.b);
++		key.words[5] = float_bits(col.a);
++		for (int code = 0; code < 4; ++code) {
++			const Vector2f &uv = a.uvs[corner_vertex[code]];
++			key.words[6 + code * 2] = float_bits(uv.x);
++			key.words[7 + code * 2] = float_bits(uv.y);
++		}
++		key.words[14] = has_tangents ? float_bits(a.tangents[lo * 4 + 0]) : 0;
++		key.words[15] = has_tangents ? float_bits(a.tangents[lo * 4 + 1]) : 0;
++		key.words[16] = has_tangents ? float_bits(a.tangents[lo * 4 + 2]) ^ (float_bits(a.tangents[lo * 4 + 3]) << 1) : 0;
++
++		auto it = group_of_key.find(key);
++		unsigned int group_index;
++		if (it == group_of_key.end()) {
++			group_index = groups.size();
++			group_of_key.emplace(key, group_index);
++			groups.push_back(QuadGroup());
++			QuadGroup &g = groups.back();
++			memcpy(g.corner_vertex, corner_vertex, sizeof(corner_vertex));
++			memcpy(g.pattern, pattern, sizeof(pattern));
++			g.axis = axis;
++			g.plane = p[0][axis];
++		} else {
++			group_index = it->second;
++		}
++		groups[group_index].cells[cell_key(u0, v0)] = false;
++		merged_triangle[i / 3] = 1;
++		merged_triangle[i / 3 + 1] = 1;
++		++candidates;
++	}
++	if (candidates < 2) {
++		return;
++	}
++
++	VoxelMesherBlocky::Arrays out;
++	StdVector<int> remap;
++	remap.resize(vertex_count, -1);
++	auto copy_vertex = [&](unsigned int v) -> int {
++		out.positions.push_back(a.positions[v]);
++		out.normals.push_back(a.normals[v]);
++		out.uvs.push_back(a.uvs[v]);
++		out.colors.push_back(a.colors[v]);
++		if (has_tangents) {
++			for (int k = 0; k < 4; ++k) {
++				out.tangents.push_back(a.tangents[v * 4 + k]);
++			}
++		}
++		return out.positions.size() - 1;
++	};
++
++	// Everything that is not a candidate, as it was.
++	for (unsigned int t = 0; t < index_count / 3; ++t) {
++		if (merged_triangle[t]) {
++			continue;
++		}
++		for (int j = 0; j < 3; ++j) {
++			const int v = a.indices[t * 3 + j];
++			if (remap[v] < 0) {
++				remap[v] = copy_vertex(v);
++			}
++			out.indices.push_back(remap[v]);
++		}
++	}
++
++	// Greedy rectangles per group: grow along u, then stack whole rows along v.
++	StdVector<int64_t> order;
++	for (QuadGroup &g : groups) {
++		const int b = g.axis == 0 ? 1 : 0;
++		const int c = g.axis == 2 ? 1 : 2;
++		order.clear();
++		for (const auto &cell : g.cells) {
++			order.push_back(cell.first);
++		}
++		std::sort(order.begin(), order.end(), [](int64_t x, int64_t y) {
++			const int xv = static_cast<int32_t>(static_cast<uint32_t>(x));
++			const int yv = static_cast<int32_t>(static_cast<uint32_t>(y));
++			const int xu = static_cast<int32_t>(x >> 32);
++			const int yu = static_cast<int32_t>(y >> 32);
++			return xv != yv ? xv < yv : xu < yu;
++		});
++		auto open = [&g](int u, int v) {
++			auto it = g.cells.find(cell_key(u, v));
++			return it != g.cells.end() && !it->second;
++		};
++		for (const int64_t start : order) {
++			const int u = static_cast<int32_t>(start >> 32);
++			const int v = static_cast<int32_t>(static_cast<uint32_t>(start));
++			if (!open(u, v)) {
++				continue;
++			}
++			int w = 1;
++			while (open(u + w, v)) {
++				++w;
++			}
++			int h = 1;
++			for (;;) {
++				bool row = true;
++				for (int k = 0; k < w && row; ++k) {
++					row = open(u + k, v + h);
++				}
++				if (!row) {
++					break;
++				}
++				++h;
++			}
++			for (int dv = 0; dv < h; ++dv) {
++				for (int du = 0; du < w; ++du) {
++					g.cells[cell_key(u + du, v + dv)] = true;
++				}
++			}
++			int corner_index[4];
++			for (int code = 0; code < 4; ++code) {
++				const unsigned int src = g.corner_vertex[code];
++				Vector3f pos;
++				pos[g.axis] = static_cast<float>(g.plane);
++				pos[b] = static_cast<float>(u + (code & 1) * w);
++				pos[c] = static_cast<float>(v + (code >> 1) * h);
++				out.positions.push_back(pos);
++				out.normals.push_back(a.normals[src]);
++				out.uvs.push_back(a.uvs[src]);
++				out.colors.push_back(a.colors[src]);
++				if (has_tangents) {
++					for (int k = 0; k < 4; ++k) {
++						out.tangents.push_back(a.tangents[src * 4 + k]);
++					}
++				}
++				corner_index[code] = out.positions.size() - 1;
++			}
++			for (int j = 0; j < 6; ++j) {
++				out.indices.push_back(corner_index[g.pattern[j]]);
++			}
++		}
++	}
++
++	a.positions = std::move(out.positions);
++	a.normals = std::move(out.normals);
++	a.uvs = std::move(out.uvs);
++	a.colors = std::move(out.colors);
++	a.indices = std::move(out.indices);
++	a.tangents = std::move(out.tangents);
++}
++
+ bool is_empty(const StdVector<VoxelMesherBlocky::Arrays> &arrays_per_material) {
+ 	for (const VoxelMesherBlocky::Arrays &arrays : arrays_per_material) {
+ 		if (arrays.indices.size() > 0) {
+@@ -565,6 +871,16 @@ void VoxelMesherBlocky::set_edge_mask_enabled(bool enable) {
+ 	_parameters.bake_edge_mask = enable;
+ }
+ 
++void VoxelMesherBlocky::set_greedy_merge_enabled(bool enable) {
++	RWLockWrite wlock(_parameters_lock);
++	_parameters.greedy_merge = enable;
++}
++
++bool VoxelMesherBlocky::get_greedy_merge_enabled() const {
++	RWLockRead rlock(_parameters_lock);
++	return _parameters.greedy_merge;
++}
++
+ bool VoxelMesherBlocky::get_edge_mask_enabled() const {
+ 	RWLockRead rlock(_parameters_lock);
+ 	return _parameters.bake_edge_mask;
+@@ -738,6 +1054,13 @@ void VoxelMesherBlocky::build(VoxelMesher::Output &output, const VoxelMesher::In
+ 		}
+ 	}
+ 
++	if (params.greedy_merge) {
++		// Void Realms: before LOD scaling, while faces are unit squares in voxels.
++		for (unsigned int material_index = 0; material_index < material_count; ++material_index) {
++			blocky::merge_coplanar_quads(arrays_per_material[material_index]);
++		}
++	}
++
+ 	if (input.lod_index > 0) {
+ 		// Might not look good, but at least it's something
+ 		const float lod_scale = 1 << input.lod_index;
+@@ -934,6 +1257,8 @@ void VoxelMesherBlocky::_bind_methods() {
+ 
+ 	ClassDB::bind_method(D_METHOD("set_edge_mask_enabled", "enable"), &VoxelMesherBlocky::set_edge_mask_enabled);
+ 	ClassDB::bind_method(D_METHOD("get_edge_mask_enabled"), &VoxelMesherBlocky::get_edge_mask_enabled);
++	ClassDB::bind_method(D_METHOD("set_greedy_merge_enabled", "enable"), &VoxelMesherBlocky::set_greedy_merge_enabled);
++	ClassDB::bind_method(D_METHOD("get_greedy_merge_enabled"), &VoxelMesherBlocky::get_greedy_merge_enabled);
+ 
+ 	ClassDB::bind_method(D_METHOD("set_occlusion_darkness", "value"), &VoxelMesherBlocky::set_occlusion_darkness);
+ 	ClassDB::bind_method(D_METHOD("get_occlusion_darkness"), &VoxelMesherBlocky::get_occlusion_darkness);
+@@ -962,6 +1287,7 @@ void VoxelMesherBlocky::_bind_methods() {
+ 	);
+ 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "occlusion_enabled"), "set_occlusion_enabled", "get_occlusion_enabled");
+ 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "edge_mask_enabled"), "set_edge_mask_enabled", "get_edge_mask_enabled");
++	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "greedy_merge_enabled"), "set_greedy_merge_enabled", "get_greedy_merge_enabled");
+ 	ADD_PROPERTY(
+ 			PropertyInfo(Variant::FLOAT, "occlusion_darkness", PROPERTY_HINT_RANGE, "0,1,0.01"),
+ 			"set_occlusion_darkness",
+diff --git a/meshers/blocky/voxel_mesher_blocky.h b/meshers/blocky/voxel_mesher_blocky.h
+index 6b3a935..b5d0c36 100644
+--- a/meshers/blocky/voxel_mesher_blocky.h
++++ b/meshers/blocky/voxel_mesher_blocky.h
+@@ -35,6 +35,11 @@ public:
+ 	// Void of Exile: writes which edges of each full-cube face are convex (the voxel's face on that side is
+ 	// visible too) into the vertex colour's alpha, for shaders that round them. See bake_edge_mask in the cpp.
+ 	void set_edge_mask_enabled(bool enable);
++	// Void Realms: merges coplanar cube faces that are alike in every vertex (same block, ambient occlusion and edge
++	// mask on all four corners) into larger quads. Faces with an occlusion gradient or any other shape stay as they
++	// are, so shading is unchanged where it matters; open ground becomes a few quads. See merge_coplanar_quads.
++	void set_greedy_merge_enabled(bool enable);
++	bool get_greedy_merge_enabled() const;
+ 	bool get_edge_mask_enabled() const;
+ 
+ 	enum Side {
+@@ -117,6 +122,7 @@ private:
+ 		float baked_occlusion_darkness = 0.8;
+ 		bool bake_occlusion = true;
+ 		bool bake_edge_mask = false;
++		bool greedy_merge = false;
+ 		uint8_t shadow_occluders_mask = 0;
+ 		Ref<VoxelBlockyLibraryBase> library;
+ 		TintMode tint_mode = TINT_NONE;
