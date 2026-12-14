@@ -269,3 +269,23 @@ forest cells). MultiMeshes get custom AABBs from bounds the workers worked out
 Headless probes never draw, so the renderer's per-frame update of changed
 instances never runs and the first instance freed pays for seconds of them
 (~10 ms once, ~2.4 s into walk_frame_probe's walk). That frame is an artifact.
+
+Overhead frame on Iris Xe (2026-12-14/15)
+-----------------------------------------
+tools/probe/scene_cost_probe.tscn stands still with the overhead camera (Tavern by
+default, --world=realm for the Surface spawn) and switches one feature or kind of
+object off per phase (1080p, Medium: FSR 85%). The overhead view only shows about
+42 x 26 m of ground, so per-pixel effects and dense small geometry matter more
+than draw distance.
+- Depth of field at full size was ~10 ms in both places (12 samples cost the same
+  as 24: the full-size passes are the cost). Medium now uses Fast (half size,
+  ~2 ms). Tavern GPU 30 -> 21 ms.
+- Ground cover was ~11 of ~42 ms on the Surface: tiny boxes drawn two-sided with
+  discards, unshared vertices, a 24-pusher loop per vertex. One-sided, indexed,
+  loop breaks at the last pusher: ~1.5-2 ms. Surface GPU ~41.5 -> ~33 ms.
+- Left at Medium: SDFGI low ~6 ms, shadows ~8-10 ms (casters, two cascades),
+  render scale 67% would save ~10 ms; lights, particles, NPCs, meshes ~1 ms each.
+- CPU: physics 10-12 ms a drawn frame at 25 fps (60 ticks/s: town_npc 1.2 ms and
+  player 1.2 ms a tick near a town, plus the Jolt step).
+- Lamp shadows and the sun's four cascades are High only now; streaming budgets
+  scale with the frame time (FrameBudget, voxel_runtime_budget.patch).
