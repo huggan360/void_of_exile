@@ -4,7 +4,7 @@ extends Node
 ## so the loading card shows progress.
 ## Run: /home/hugo/godot/tmp/run_hidden.sh --path . res://tools/preview_boot.tscn
 const OUT := "/home/hugo/godot/tmp/boot_shots/"
-const TIMES := [2.0, 3.0, 3.25, 3.5, 4.3, 4.85, 5.0, 7.0, 11.0, 12.2, 12.9, 14.0, 15.4, 17.6, 21.0, 27.0, 31.0]
+const TIMES := [1.5, 2.8, 3.6, 4.7, 5.35, 6.45, 7.1, 8.2, 8.85, 9.95, 10.6, 11.55]
 
 
 class FakeWarmup extends Node:
@@ -29,13 +29,9 @@ func _ready() -> void:
 	add_child(intro)
 	menu.prepare_startup()
 	intro.play(menu)
-	var started := Time.get_ticks_msec()
+	# Cinematic times, on the intro's own clock (it starts after priming).
 	for at: float in TIMES:
-		while (Time.get_ticks_msec() - started) / 1000.0 < at: await get_tree().process_frame
+		while intro._t < at: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(OUT + "%05.1f.jpg" % at, 0.85)
-	await intro.finished
-	await get_tree().create_timer(0.5).timeout
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_jpg(OUT + "menu.jpg", 0.85)
 	get_tree().quit()

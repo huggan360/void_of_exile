@@ -17,7 +17,7 @@ void fragment() {
 	// Cinematic grade: lift the glow points, keep the shadows deep.
 	vec3 c = art.rgb * exposure;
 	vec2 sv = FRAGCOORD.xy / screen_size - 0.5;
-	c *= 1.0 - smoothstep(0.35, 0.85, length(sv * vec2(1.0, 1.2))) * 0.45;
+	c *= 1.0 - smoothstep(0.4, 0.9, length(sv * vec2(1.0, 1.2))) * 0.28;
 	float rim = 1.0 - smoothstep(0.0, reveal_soft * 1.2, abs(d - reveal_radius + reveal_soft * 0.5));
 	c += flash * mix(vec3(1.0, 0.99, 0.95), vec3(0.776, 0.961, 0.4), 0.35) * rim * rim;
 	COLOR = vec4(c, art.a * mask);

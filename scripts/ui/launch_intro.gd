@@ -26,7 +26,7 @@ const PULL_TIME := 1.2
 const MARK_TIME := 3.3
 ## The dive's steady zoom: the mid layer grows by e^(ZOOM_RATE * seconds),
 ## the same speed in every plate, so the cuts never change pace.
-const ZOOM_RATE := 0.45
+const ZOOM_RATE := 0.2
 ## Loading screen: seconds per plate, its crossfade, and its slow push.
 const LOADING_PLATE := 11.0
 const LOADING_FADE := 2.5

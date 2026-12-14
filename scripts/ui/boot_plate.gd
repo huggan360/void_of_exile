@@ -11,7 +11,7 @@ const PLATES := "res://assets/ui/boot/plates/"
 const INTRO := "res://assets/ui/boot/intro/"
 const LAYERS := ["0_sky", "1_far", "2_mid", "3_near"]
 ## Distance of each layer from the camera at travel 0.
-const DEPTHS := [6.0, 3.2, 2.0, 1.35]
+const DEPTHS := [6.0, 3.2, 2.0, 1.15]
 const MID := 2.0
 
 var id := ""
