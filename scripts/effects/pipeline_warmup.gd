@@ -30,6 +30,7 @@ var _running := false
 var _stop_effects := false  # arrived during a background run: skip the remaining effect batches
 var _progress: Callable = func(_p: float) -> void: pass
 var _materials: Array[ShaderMaterial] = []
+var _requested := {}
 var _kept: Array[Resource] = []
 
 
@@ -73,6 +74,22 @@ func _run() -> void:
 	cfg.save(MARKER)
 	finished.emit()
 
+## Start loading and compiling every shader file on worker threads, so the
+## warm-up loop below only collects them and the main thread stays free for
+## the loading screen. Safe to call more than once.
+func preload_shaders() -> void:
+	if _done or DisplayServer.get_name() == "headless": return
+	var paths: Array[String] = []
+	_find_shaders("res://", paths)
+	for path in paths:
+		if _requested.has(path): continue
+		if ResourceLoader.load_threaded_request(path, "Shader", true) == OK: _requested[path] = true
+
+
+func _shader(path: String) -> Shader:
+	if _requested.has(path): return ResourceLoader.load_threaded_get(path) as Shader
+	return load(path) as Shader
+
 const SKIP_DIRS := ["res://.godot", "res://tools", "res://addons", "res://engine", "res://release", "res://perf_logs"]
 
 
@@ -99,6 +116,7 @@ func _warm_all() -> void:
 	lamp.shadow_enabled = true
 	lamp.position = Vector3(0, 2, 1)
 	viewport.add_child(lamp)
+	preload_shaders()
 	var paths: Array[String] = []
 	_find_shaders("res://", paths)
 	var batches := EffectWarmup.batches()
@@ -112,7 +130,7 @@ func _warm_all() -> void:
 	viewport.add_child(batch)
 	var drawn := 0
 	for i in paths.size():
-		var shader := load(paths[i]) as Shader
+		var shader := _shader(paths[i])
 		if shader == null: continue
 		var mode := shader.get_mode()
 		if mode != Shader.MODE_SPATIAL and mode != Shader.MODE_PARTICLES: continue

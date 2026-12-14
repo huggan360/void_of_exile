@@ -4,7 +4,7 @@ extends Node
 ## so the loading card shows progress.
 ## Run: /home/hugo/godot/tmp/run_hidden.sh --path . res://tools/preview_boot.tscn
 const OUT := "/home/hugo/godot/tmp/boot_shots/"
-const TIMES := [2.6, 3.2, 4.1, 4.85, 5.6, 6.6, 7.4, 9.2, 10.5, 11.9, 12.4, 13.3, 14.0, 15.2, 17.6, 19.2, 21.5, 24.0, 26.5]
+const TIMES := [2.0, 3.0, 3.25, 3.5, 4.3, 4.85, 5.0, 7.0, 11.0, 12.2, 12.9, 14.0, 15.4, 17.6, 21.0, 27.0, 31.0]
 
 
 class FakeWarmup extends Node:
@@ -12,7 +12,7 @@ class FakeWarmup extends Node:
 	var _done := false
 
 	func prepare(_progress: Callable) -> void:
-		for step in 41:
+		for step in 141:
 			progressed.emit(step * 9, 360)
 			await get_tree().create_timer(0.1).timeout
 

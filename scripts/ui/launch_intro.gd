@@ -1,11 +1,13 @@
 extends CanvasLayer
 ## The launch sequence, before the start menu:
-##   1. Cinematic (any key skips it): a starfield the camera flies into, a dive
-##      through the layered art plates (BootPlate), each opening out of the
-##      previous one's focus light, a pull back out into the stars, then the
-##      Plainshow and Godot Engine marks.
-##   2. Loading: the same plates drift slowly behind a glass card while every
-##      shader and effect compiles (PipelineWarmup).
+##   1. Cinematic (any key skips it): a painted starfield the camera flies
+##      into, a dive at a steady zoom through the intro plates
+##      (assets/ui/boot/intro, BootPlate), each opening out of the previous
+##      one's focus light, a pull back out into the stars, then the Plainshow
+##      and Godot Engine marks.
+##   2. Loading: the loading plates (assets/ui/boot/plates) drift slowly
+##      behind a glass card while every shader and effect compiles
+##      (PipelineWarmup, its shader files on worker threads).
 ##   3. The title artwork and emblem fade in, and the emblem moves into the
 ##      prepared start menu.
 ## The cinematic runs on one clock (`_t`), so its sound (boot_cinematic.ogg,
@@ -22,14 +24,19 @@ const PLATE_STEP := 1.75
 const OPEN_TIME := 0.5
 const PULL_TIME := 1.2
 const MARK_TIME := 3.3
-## Loading screen: seconds per plate and its crossfade.
-const LOADING_PLATE := 6.5
-const LOADING_FADE := 1.4
+## The dive's steady zoom: the mid layer grows by e^(ZOOM_RATE * seconds),
+## the same speed in every plate, so the cuts never change pace.
+const ZOOM_RATE := 0.45
+## Loading screen: seconds per plate, its crossfade, and its slow push.
+const LOADING_PLATE := 11.0
+const LOADING_FADE := 2.5
+const LOADING_PUSH := 0.012
 const LOADING_MIN := 2.2
 
 var _root := Control.new()
 var _stars := ColorRect.new()
 var _plates: Array[BootPlate] = []
+var _loading_plates: Array[BootPlate] = []
 var _marks: Array[Dictionary] = []
 var _curtain := ColorRect.new()
 var _background := TextureRect.new()
@@ -39,7 +46,7 @@ var _menu: Menus
 var _move_progress := 0.0
 var _music := AudioStreamPlayer.new()
 var _t := 0.0
-var _travel := 0.0
+var _zoom := 0.0
 var _playing := false
 var _skipped := false
 var _pull_out := 0.0
@@ -62,15 +69,19 @@ func _ready() -> void:
 	(_stars.material as ShaderMaterial).shader = preload("res://shaders/boot_starfield.gdshader")
 	_fill(_stars)
 	_stars.visible = false
-	for entry: Variant in BootPlate.catalog():
-		if not entry is Dictionary: continue
-		var plate := BootPlate.make(entry)
-		if plate == null: continue
-		plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_fill(plate)
-		plate.visible = false
-		_plates.append(plate)
-	_marks.append(_make_mark("res://assets/ui/boot/logos/plainshow_emblem.png", "PLAINSHOW", "presents", false))
+	var sky := _stars.material as ShaderMaterial
+	for layer in ["backdrop", "dust"]:
+		var path := "res://assets/ui/boot/intro/space_%s.webp" % layer
+		if not ResourceLoader.exists(path): continue
+		sky.set_shader_parameter(layer, load(path))
+		sky.set_shader_parameter("painted", true)
+	# The dive has its own art; the loading screen drifts over the plates.
+	_plates = _make_plates(BootPlate.catalog(BootPlate.INTRO, "intro.json"))
+	_loading_plates = _make_plates(BootPlate.catalog(BootPlate.PLATES, "plates.json"))
+	if _plates.is_empty(): _plates = _loading_plates
+	# The studio mark alone for now; its name and "presents" line may return:
+	# _make_mark("res://assets/ui/boot/logos/plainshow_emblem.png", "PLAINSHOW", "presents", false)
+	_marks.append(_make_mark("res://assets/ui/boot/logos/plainshow_emblem.png", "", "", false))
 	_marks.append(_make_mark("res://assets/ui/boot/logos/godot_emblem.png", "GODOT ENGINE", "made with", true))
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/menu_atmosphere.gdshader")
@@ -114,6 +125,18 @@ func _ready() -> void:
 	_end = _engine + MARK_TIME - 0.4
 
 
+func _make_plates(entries: Array) -> Array[BootPlate]:
+	var made: Array[BootPlate] = []
+	for entry: Variant in entries:
+		var plate := BootPlate.make(entry)
+		if plate == null: continue
+		plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_fill(plate)
+		plate.visible = false
+		made.append(plate)
+	return made
+
+
 func _fill(control: Control) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(control)
@@ -136,6 +159,9 @@ func _make_mark(path: String, title: String, line: String, line_above: bool) -> 
 	var shine := ShaderMaterial.new()
 	shine.shader = preload("res://shaders/boot_logo.gdshader")
 	emblem.material = shine
+	if title.is_empty():
+		group.add_child(emblem)
+		return {group = group, emblem = emblem, shine = shine, scale = 1.3}
 	var spaced := FontVariation.new()
 	spaced.base_font = UIStyle.heading_font()
 	var name_label := UIStyle.heading(title, 44, UIStyle.TEXT)
@@ -151,7 +177,7 @@ func _make_mark(path: String, title: String, line: String, line_above: bool) -> 
 	group.add_child(emblem)
 	group.add_child(name_label)
 	if not line_above: group.add_child(small)
-	return {group = group, emblem = emblem, shine = shine, title = name_label, spacing = spaced, line = small}
+	return {group = group, emblem = emblem, shine = shine, title = name_label, spacing = spaced, line = small, scale = 1.0}
 
 
 func play(menu: Menus = null) -> void:
@@ -189,6 +215,7 @@ func play(menu: Menus = null) -> void:
 #region Cinematic
 
 func _cinematic() -> void:
+	await _prime()
 	_stars.visible = true
 	_t = 0.0
 	_playing = true
@@ -206,6 +233,32 @@ func _cinematic() -> void:
 	for mark in _marks: mark.group.visible = false
 
 
+## Behind black: wait for the plates' worker decoding, then draw every plate
+## and mark once so textures and canvas shaders are on the GPU before the
+## clock starts (otherwise each cut hitches on its first frame).
+func _prime() -> void:
+	_curtain.modulate.a = 1.0
+	var waited := 0.0
+	var all := _plates + _loading_plates
+	while waited < 3.0 and not all.all(func(plate: BootPlate) -> bool: return plate.ready_to_draw()):
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	_stars.visible = true
+	for plate in all:
+		plate.visible = true
+		plate.set_reveal(_root.size * 0.5, 2.0)
+		plate.queue_redraw()
+	for mark in _marks:
+		mark.group.visible = true
+		mark.group.modulate.a = 0.01
+	for frame in 2: await RenderingServer.frame_post_draw
+	for plate in all: plate.visible = false
+	for mark in _marks:
+		mark.group.visible = false
+		mark.group.modulate.a = 0.0
+	_curtain.modulate.a = 0.0
+
+
 func _process(delta: float) -> void:
 	if not _playing: return
 	_t += delta
@@ -215,45 +268,49 @@ func _process(delta: float) -> void:
 ## Everything on screen at cinematic time `t`.
 func _frame(t: float, delta: float) -> void:
 	var view := _root.size
-	var diagonal := view.length() * 0.62
 	var count := _plates.size()
-	# Stars: a slow drift that speeds into the dive, races backwards on the
+	# Stars: a slow drift that eases into the dive, backs away on the
 	# pull-out, then settles behind the marks.
-	var speed := 0.06 + 1.1 * pow(smoothstep(1.0, DIVE, t), 2.0)
-	var flare := pow(smoothstep(1.5, DIVE, t), 2.2) * (1.0 - smoothstep(DIVE, DIVE + 0.5, t))
+	var speed := 0.05 + 0.75 * pow(smoothstep(0.8, DIVE, t), 2.0)
+	var flare := pow(smoothstep(1.2, DIVE, t), 2.5) * (1.0 - smoothstep(DIVE, DIVE + 0.35, t))
 	if count > 0 and t > _pull_out:
 		var back := clampf((t - _pull_out) / PULL_TIME, 0.0, 1.0)
-		speed = lerpf(-1.4, 0.04, smoothstep(0.0, 1.0, (t - _pull_out) / (PULL_TIME + 0.8)))
-		flare = maxf(flare, smoothstep(0.45, 1.0, back) * (1.0 - smoothstep(_studio, _studio + 0.8, t)))
+		speed = lerpf(-0.9, 0.03, smoothstep(0.0, 1.0, (t - _pull_out) / (PULL_TIME + 1.0)))
+		flare = maxf(flare, smoothstep(0.4, 1.0, back) * (1.0 - smoothstep(_studio, _studio + 0.9, t)))
 	elif count == 0 and t > DIVE:
-		speed = 0.04
-	_travel += speed * delta * 2.4
+		speed = 0.03
+	_zoom += speed * delta
 	var sky := _stars.material as ShaderMaterial
-	sky.set_shader_parameter("travel", _travel)
+	sky.set_shader_parameter("zoom", _zoom)
 	sky.set_shader_parameter("speed", speed)
 	sky.set_shader_parameter("flare", flare)
 	sky.set_shader_parameter("aspect", Vector2(view.x / maxf(1.0, view.y), 1.0))
-	sky.set_shader_parameter("fade", smoothstep(STARS_IN, 2.0, t) * (1.0 - smoothstep(_end - 0.7, _end, t)))
-	# Plates: each opens out of the previous one's focus light and flies on.
+	sky.set_shader_parameter("fade", smoothstep(STARS_IN, 2.2, t) * (1.0 - smoothstep(_end - 0.8, _end, t)))
+	# Plates: each opens as a growing circle of light at the previous one's
+	# focus and flies on at the same steady zoom.
 	var covered := false
+	var cover := view.length() * 1.15
 	for k in count:
 		var plate := _plates[k]
 		var local := t - (DIVE + k * PLATE_STEP)
 		var next_open := k + 1 < count and t - (DIVE + (k + 1) * PLATE_STEP) > OPEN_TIME
 		plate.visible = local >= 0.0 and not next_open and (k + 1 < count or t < _studio)
 		if not plate.visible: continue
-		plate.travel = local / (PLATE_STEP + OPEN_TIME) * 1.1
+		var zoom := ZOOM_RATE * local
 		var center := view * 0.5 if k == 0 else _plates[k - 1].focus_on_screen()
 		var opening := clampf(local / OPEN_TIME, 0.0, 1.0)
-		var radius := pow(opening, 2.6) * diagonal * 1.7
-		var flash := sin(opening * PI) * 1.4
+		# Exponential growth: a pinpoint that opens at an even, rising pace.
+		var radius := 3.0 * pow(cover / 3.0, opening) if opening < 1.0 else cover * 2.0
+		var flash := sin(opening * PI) * 1.2
 		if k == count - 1 and t > _pull_out:
-			# The pull-out: the last plate shrinks back into its star.
+			# The pull-out: the camera backs away and the plate closes into its star.
 			var back := clampf((t - _pull_out) / PULL_TIME, 0.0, 1.0)
-			plate.travel = lerpf((_pull_out - (DIVE + k * PLATE_STEP)) / (PLATE_STEP + OPEN_TIME) * 1.1, -0.2, smoothstep(0.0, 1.0, back))
-			center = plate.focus_on_screen().lerp(view * 0.5, smoothstep(0.0, 0.6, back))
-			radius = pow(1.0 - back, 2.4) * diagonal * 1.7
-			flash = smoothstep(0.3, 1.0, back) * 0.8
+			var at := ZOOM_RATE * (_pull_out - (DIVE + k * PLATE_STEP))
+			zoom = at - (at + 0.25) * (1.0 - pow(1.0 - back, 2.0))
+			center = plate.focus_on_screen().lerp(view * 0.5, smoothstep(0.0, 0.7, back))
+			radius = 3.0 * pow(cover / 3.0, pow(1.0 - back, 1.4))
+			flash = smoothstep(0.4, 1.0, back) * 0.9
+		plate.travel = BootPlate.travel_for_zoom(zoom)
 		plate.set_reveal(center, radius, flash)
 		covered = covered or (opening >= 1.0 and t <= _pull_out)
 	_stars.visible = not covered
@@ -267,13 +324,18 @@ func _mark_frame(mark: Dictionary, local: float, view: Vector2) -> void:
 	group.visible = local > -0.2 and local < MARK_TIME
 	if not group.visible: return
 	var emblem: TextureRect = mark.emblem
-	var height := view.y * 0.36
+	var height := view.y * 0.36 * float(mark.scale)
 	emblem.custom_minimum_size = Vector2(height, height)
 	var shine: ShaderMaterial = mark.shine
 	shine.set_shader_parameter("reveal", smoothstep(-0.1, 1.0, local))
-	shine.set_shader_parameter("sweep", lerpf(-0.5, 1.6, clampf((local - 0.8) / 1.2, 0.0, 1.0)))
+	shine.set_shader_parameter("sweep", lerpf(-0.5, 1.6, smoothstep(0.8, 2.2, local)))
 	shine.set_shader_parameter("glow", smoothstep(0.6, 1.4, local) * (0.8 + 0.2 * sin(local * 3.0)))
 	group.modulate.a = 1.0 - smoothstep(MARK_TIME - 0.75, MARK_TIME - 0.2, local)
+	# A slow, even push in for the whole time on screen.
+	group.pivot_offset = view * 0.5
+	var push := 0.95 + 0.07 * (local + 0.2) / (MARK_TIME + 0.2)
+	group.scale = Vector2(push, push)
+	if not mark.has("title"): return
 	var title: Label = mark.title
 	var line: Label = mark.line
 	title.add_theme_font_size_override("font_size", int(view.y * 0.062))
@@ -283,10 +345,6 @@ func _mark_frame(mark: Dictionary, local: float, view: Vector2) -> void:
 	line.modulate.a = smoothstep(0.9, 1.6, local)
 	# The name settles from wide tracking to its final spacing.
 	(mark.spacing as FontVariation).spacing_glyph = int(lerpf(26.0, 9.0, 1.0 - pow(1.0 - words, 3.0)) * view.y / 900.0)
-	# A slow push in, then a slight lift as it leaves.
-	group.pivot_offset = view * 0.5
-	var push := 0.94 + 0.06 * smoothstep(0.0, MARK_TIME, local) + 0.03 * smoothstep(MARK_TIME - 0.75, MARK_TIME, local)
-	group.scale = Vector2(push, push)
 
 #endregion
 
@@ -305,7 +363,7 @@ func _loading() -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for plate in _plates:
+	for plate in _loading_plates:
 		plate.reparent(art, false)
 		plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		plate.visible = false
@@ -350,21 +408,21 @@ func _loading() -> void:
 
 ## Crossfade the plates in turn, each with a slow push toward its focus.
 func _drift(art: Control, seconds: float, card: Dictionary) -> void:
-	if _plates.is_empty(): return
-	var count := _plates.size()
+	if _loading_plates.is_empty(): return
+	var count := _loading_plates.size()
 	var current := int(seconds / LOADING_PLATE) % count
 	var local := fmod(seconds, LOADING_PLATE)
 	for k in count:
-		var plate := _plates[k]
+		var plate := _loading_plates[k]
 		var age := -1.0
 		if k == current: age = local
 		elif k == (current + count - 1) % count and seconds >= LOADING_PLATE: age = local + LOADING_PLATE
 		plate.visible = age >= 0.0 and age < LOADING_PLATE + LOADING_FADE
 		if not plate.visible: continue
-		plate.travel = 0.05 + 0.22 * (age / (LOADING_PLATE + LOADING_FADE))
+		plate.travel = BootPlate.travel_for_zoom(LOADING_PUSH * age)
 		plate.modulate.a = 1.0 if seconds < LOADING_FADE else smoothstep(0.0, LOADING_FADE, age)
 		art.move_child(plate, -1 if k == current else 0)
-	var caption: String = _plates[current].caption
+	var caption: String = _loading_plates[current].caption
 	if card.caption.text != caption.to_upper():
 		card.caption.text = caption.to_upper()
 		card.caption.modulate.a = 0.0

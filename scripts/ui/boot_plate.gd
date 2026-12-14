@@ -1,14 +1,18 @@
 class_name BootPlate
 extends Control
-## One layered art plate (assets/ui/boot/plates): sky, far, mid and near
-## layers drawn at their own depths. `travel` moves the camera toward the
-## plate's focus point, so nearer layers grow faster (parallax) and the near
-## layer flies past the camera. The launch cinematic dives through these and
-## the launch loading screen drifts slowly over them.
-const DIR := "res://assets/ui/boot/plates/"
+## One layered art plate: sky, far, mid and near layers drawn at their own
+## depths. `travel` moves the camera in a straight line toward the plate's
+## focus point: the focus stays put on screen, nearer layers grow faster
+## (parallax) and the near layer flies past the camera. A straight line toward
+## a point inside the picture never shows a layer's edge, so nothing is
+## clamped. The launch cinematic dives through assets/ui/boot/intro, the
+## launch loading screen drifts slowly over assets/ui/boot/plates.
+const PLATES := "res://assets/ui/boot/plates/"
+const INTRO := "res://assets/ui/boot/intro/"
 const LAYERS := ["0_sky", "1_far", "2_mid", "3_near"]
 ## Distance of each layer from the camera at travel 0.
 const DEPTHS := [6.0, 3.2, 2.0, 1.35]
+const MID := 2.0
 
 var id := ""
 var caption := ""
@@ -22,8 +26,13 @@ var _paths: PackedStringArray = []
 var _textures: Array[Texture2D] = []
 
 
-static func catalog() -> Array:
-	var file := FileAccess.open(DIR + "plates.json", FileAccess.READ)
+## Camera travel for a steady zoom: the mid layer grows by e^zoom.
+static func travel_for_zoom(zoom: float) -> float:
+	return MID * (1.0 - exp(-zoom))
+
+
+static func catalog(dir: String, manifest: String) -> Array:
+	var file := FileAccess.open(dir + manifest, FileAccess.READ)
 	if file == null: return []
 	var data: Variant = JSON.parse_string(file.get_as_text())
 	var plates := []
@@ -32,6 +41,7 @@ static func catalog() -> Array:
 		for id: String in data:
 			var entry: Dictionary = data[id]
 			entry.id = id
+			entry.dir = dir
 			plates.append(entry)
 	return plates
 
@@ -44,7 +54,7 @@ static func make(entry: Dictionary) -> BootPlate:
 	var spot: Variant = entry.get("focus", [0.5, 0.5])
 	if spot is Array and spot.size() == 2: plate.focus = Vector2(spot[0], spot[1])
 	for layer: String in LAYERS:
-		var path := "%s%s_%s.webp" % [DIR, plate.id, layer]
+		var path := "%s%s_%s.webp" % [entry.get("dir", PLATES), plate.id, layer]
 		if not ResourceLoader.exists(path):
 			plate.free()
 			return null
@@ -73,12 +83,20 @@ func open_fully() -> void:
 
 func layer_scale(index: int) -> float:
 	var depth: float = DEPTHS[index]
-	return depth / maxf(0.12, depth - travel)
+	return depth / maxf(0.05, depth - travel)
 
 
-## Where the focus point currently is on screen (where the next plate opens).
+## Where the focus point is on screen (where the next plate opens). It does
+## not move: the camera flies straight at it.
 func focus_on_screen() -> Vector2:
-	return _layer_rect(2).position + focus * _layer_rect(2).size
+	return size * 0.5 + (focus - Vector2(0.5, 0.5)) * _base()
+
+
+## Whether every layer has finished loading (they decode on worker threads).
+func ready_to_draw() -> bool:
+	for path in _paths:
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
+	return true
 
 
 func _loaded() -> bool:
@@ -87,19 +105,19 @@ func _loaded() -> bool:
 	return _textures.size() == LAYERS.size() and not _textures.has(null)
 
 
+## The mid layer's size at travel 0: covers the screen with a little overscan.
+func _base() -> Vector2:
+	var image := Vector2(16.0, 9.0)
+	if _loaded(): image = Vector2(_textures[2].get_size())
+	return image * maxf(size.x / image.x, size.y / image.y) * 1.02
+
+
 func _layer_rect(index: int) -> Rect2:
-	if not _loaded(): return Rect2(Vector2.ZERO, size)
-	var texture := _textures[index]
-	var image := Vector2(texture.get_size())
-	var cover := maxf(size.x / image.x, size.y / image.y)
-	var drawn := image * cover * layer_scale(index)
-	# Ease the view from the middle of the picture toward the focus, but never
-	# past the picture's edges.
-	var pull := smoothstep(0.0, 1.0, clampf(travel * 1.6, 0.0, 1.0)) * 0.85 + 0.15
-	var look := Vector2(0.5, 0.5).lerp(focus, pull)
-	var half := size * 0.5 / drawn
-	look = look.clamp(half, Vector2.ONE - half)
-	return Rect2(size * 0.5 - look * drawn, drawn)
+	var base := _base()
+	var grown := layer_scale(index)
+	var drawn := base * grown
+	var lean := (focus - Vector2(0.5, 0.5)) * base * (grown - 1.0)
+	return Rect2(size * 0.5 - drawn * 0.5 - lean, drawn)
 
 
 func _draw() -> void:

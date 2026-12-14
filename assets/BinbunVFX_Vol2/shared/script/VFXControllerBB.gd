@@ -31,7 +31,7 @@ var particles : Array[GPUParticles3D]:
 
 var anim : AnimationPlayer:
 	get():
-		if get_node("AnimationPlayer"):
+		if get_node_or_null("AnimationPlayer"):
 			if !Engine.is_editor_hint() && anim:
 				return anim
 			return $AnimationPlayer

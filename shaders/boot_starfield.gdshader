@@ -1,10 +1,14 @@
 shader_type canvas_item;
 render_mode unshaded;
-// Launch cinematic sky: an infinite tunnel of star layers that the camera flies
-// through. `travel` is the distance flown (drive it from code, it may run
-// backwards), `speed` stretches stars into radial streaks, `flare` blooms the
-// star at the screen centre that the camera dives into.
-uniform float travel = 0.0;
+// Launch cinematic sky. A painted deep-space backdrop and a dust layer in
+// front of it zoom at different rates (parallax), with fine procedural stars
+// in between that the camera flies through. `zoom` is how far the camera has
+// flown (log scale, may run backwards), `speed` its current rate (gentle
+// radial streaks), `flare` blooms the star at the centre it dives into.
+uniform sampler2D backdrop : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D dust : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool painted = false;
+uniform float zoom = 0.0;
 uniform float speed = 0.0;
 uniform float flare = 0.0;
 uniform float fade = 1.0;
@@ -41,60 +45,71 @@ float fbm(vec2 p) {
 	return v;
 }
 
+// A painted layer zoomed about the centre by e^(rate * zoom), never below cover.
+vec4 layer(sampler2D tex, vec2 uv, float rate) {
+	float s = exp(max(rate * zoom, 0.0)) * 1.02;
+	return texture(tex, (uv - 0.5) / s + 0.5);
+}
+
+vec3 star_color(float t) {
+	return t < 0.06 ? lime : t < 0.3 ? vec3(0.72, 0.8, 1.0) : t < 0.45 ? vec3(1.0, 0.84, 0.68) : vec3(0.96, 0.97, 0.94);
+}
+
 void fragment() {
 	vec2 p = (UV - 0.5) * aspect;
 	float r = length(p);
 	vec3 col = vec3(0.0);
 
-	// Faint nebula wisps, drifting outwards with the flight.
-	vec2 q = p * (1.6 - 0.25 * sin(travel * 0.05));
-	float cloud = fbm(q * 1.4 + vec2(travel * 0.02, -travel * 0.013));
-	float cloud2 = fbm(q * 2.6 - vec2(travel * 0.031, travel * 0.017) + cloud);
-	float wisps = smoothstep(0.45, 0.95, cloud2) * smoothstep(0.25, 0.8, cloud);
-	col += wisps * mix(vec3(0.16, 0.08, 0.24), vec3(0.05, 0.16, 0.18), cloud) * 0.55;
+	if (painted) {
+		col = layer(backdrop, UV, 0.12).rgb;
+		vec4 wisps = layer(dust, UV, 0.32);
+		col = mix(col, wisps.rgb, wisps.a * 0.85);
+	} else {
+		vec2 q = p * 1.5 * exp(-zoom * 0.12);
+		float cloud = fbm(q * 1.4);
+		float cloud2 = fbm(q * 2.6 + cloud);
+		col += smoothstep(0.45, 0.95, cloud2) * smoothstep(0.25, 0.8, cloud) * mix(vec3(0.14, 0.07, 0.22), vec3(0.04, 0.14, 0.16), cloud) * 0.5;
+	}
 
-	// Star layers at cycling depths: each grows from far (small, faint) to near.
-	const int LAYERS = 7;
+	// Fine stars at cycling depths: far ones tiny and dim, near ones larger.
+	const int LAYERS = 6;
+	float stretch_base = clamp(abs(speed), 0.0, 2.0) * 5.0;
 	for (int i = 0; i < LAYERS; i++) {
-		float depth = fract(float(i) / float(LAYERS) + travel * 0.11);
-		float scale = mix(22.0, 1.2, depth);
-		float bright = smoothstep(0.0, 0.35, depth) * smoothstep(1.0, 0.86, depth);
-		vec2 sp = p * scale + vec2(float(i) * 13.7, float(i) * 7.3);
+		float depth = fract(float(i) / float(LAYERS) + zoom * 0.16);
+		float scale = mix(26.0, 2.0, depth);
+		float bright = smoothstep(0.0, 0.3, depth) * smoothstep(1.0, 0.8, depth);
+		vec2 offset = vec2(float(i) * 13.7, float(i) * 7.3);
+		vec2 sp = p * scale + offset;
 		vec2 cell = floor(sp);
 		for (int y = -1; y <= 1; y++) {
 			for (int x = -1; x <= 1; x++) {
 				vec2 c = cell + vec2(float(x), float(y));
-				float present = hash12(c + 3.1);
-				if (present > 0.42) continue;
-				vec2 star = c + hash22(c);
+				if (hash12(c + 3.1) > 0.3) continue;
+				vec2 star = c + 0.15 + 0.7 * hash22(c);
 				vec2 d = (sp - star) / scale;
-				// Streak along the radial direction of the star itself.
-				vec2 sdir = normalize((star - vec2(float(i) * 13.7, float(i) * 7.3)) / scale + 0.0001);
-				float along = dot(d, sdir);
+				vec2 sdir = normalize((star - offset) / scale + 0.0001);
+				float stretch = 1.0 + stretch_base * depth * depth;
+				float along = dot(d, sdir) / stretch;
 				float across = dot(d, vec2(-sdir.y, sdir.x));
-				float stretch = 1.0 + abs(speed) * depth * depth * 28.0;
-				along /= stretch;
-				float size = mix(0.0006, 0.0034, hash12(c + 9.7)) * (0.4 + depth * 1.6);
-				float dist = length(vec2(along, across));
-				float core = smoothstep(size, 0.0, dist);
-				float halo = size * size / (dist * dist + size * size) * 0.18;
-				float twinkle = 0.75 + 0.25 * sin(TIME * (1.5 + hash12(c) * 3.0) + hash12(c + 1.0) * 6.28);
-				float tint = hash12(c + 21.0);
-				vec3 hue = tint < 0.08 ? lime : tint < 0.3 ? vec3(0.75, 0.82, 1.0) : tint < 0.42 ? vec3(1.0, 0.86, 0.72) : vec3(0.95, 0.97, 0.93);
-				col += hue * (core + halo) * bright * twinkle * (1.0 / sqrt(stretch));
+				float size = mix(0.0005, 0.0022, pow(hash12(c + 9.7), 3.0)) * (0.5 + depth);
+				float dist2 = along * along + across * across;
+				float core = exp(-dist2 / (size * size) * 2.0);
+				float halo = exp(-sqrt(dist2) / (size * 5.0)) * 0.12;
+				float twinkle = 0.8 + 0.2 * sin(TIME * (1.0 + hash12(c) * 2.5) + hash12(c + 1.0) * 6.28);
+				col += star_color(hash12(c + 21.0)) * (core + halo) * bright * twinkle * mix(0.35, 1.0, hash12(c + 5.0)) / sqrt(stretch);
 			}
 		}
 	}
 
-	// The star at the centre: a soft core with lime-white diffraction spikes.
-	float glow = flare * (0.012 / (r * r * 90.0 + 0.012));
-	float reach = 5.0 / (flare + 0.08);
-	float spikes = flare * (exp(-abs(p.y) * 700.0 - abs(p.x) * reach) + exp(-abs(p.x) * 900.0 - abs(p.y) * reach * 1.4));
-	col += mix(vec3(1.0), lime, 0.35) * (glow + spikes * 0.6);
-	col += vec3(1.0, 0.98, 0.94) * pow(flare, 4.0) * smoothstep(0.3, 0.0, r) * 0.5;
+	// The star at the centre: a bloom, an anamorphic lens streak and faint spikes.
+	float f = flare;
+	vec3 warm = vec3(1.0, 0.98, 0.94);
+	col += warm * f * 0.0009 / (r * r + 0.0009);
+	col += mix(warm, lime, 0.3) * f * 0.25 * exp(-r * 9.0 / (0.4 + f));
+	col += mix(lime, warm, 0.4) * f * exp(-abs(p.y) * 260.0) * exp(-abs(p.x) * 2.6 / (0.2 + f)) * 0.7;
+	col += warm * f * (exp(-abs(p.y) * 900.0 - abs(p.x) * 14.0) + exp(-abs(p.x) * 900.0 - abs(p.y) * 14.0)) * 0.5;
 
-	// Gentle vignette and the black floor of the void.
-	col *= 1.0 - smoothstep(0.55, 1.25, r) * 0.55;
-	col = col / (1.0 + col * 0.35);
+	col *= 1.0 - smoothstep(0.6, 1.3, r) * 0.5;
+	col = col / (1.0 + col * 0.3);
 	COLOR = vec4(col * fade, 1.0);
 }
