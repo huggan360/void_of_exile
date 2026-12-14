@@ -82,7 +82,7 @@ func _ready() -> void:
 	# The studio mark alone for now; its name and "presents" line may return:
 	# _make_mark("res://assets/ui/boot/logos/plainshow_emblem.png", "PLAINSHOW", "presents", false)
 	_marks.append(_make_mark("res://assets/ui/boot/logos/plainshow_emblem.png", "", "", false))
-	_marks.append(_make_mark("res://assets/ui/boot/logos/godot_emblem.png", "GODOT ENGINE", "made with", true))
+	_marks.append(_make_mark("res://assets/ui/boot/logos/godot_emblem.png", "GODOT ENGINE", "", true))
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/menu_atmosphere.gdshader")
 	_background.material = ink
@@ -173,6 +173,7 @@ func _make_mark(path: String, title: String, line: String, line_above: bool) -> 
 	small_font.spacing_glyph = 6
 	small.add_theme_font_override("font", small_font)
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	small.visible = not line.is_empty()
 	if line_above: group.add_child(small)
 	group.add_child(emblem)
 	group.add_child(name_label)

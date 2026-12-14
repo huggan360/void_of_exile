@@ -4,34 +4,39 @@
       0.5065132,
       0.5357279
     ],
-    "caption": "Ashwood Wanderer"
+    "caption": "Ashwood Wanderer",
+    "lift": 0.68
   },
   "gate": {
     "focus": [
       0.5530742,
       0.4578746
     ],
-    "caption": "The Ancient Gate"
+    "caption": "The Ancient Gate",
+    "lift": 1.0
   },
   "heart": {
     "focus": [
       0.5196804,
       0.4173756
     ],
-    "caption": "The Hollow Heart"
+    "caption": "The Hollow Heart",
+    "lift": 0.76
   },
   "relic": {
     "focus": [
       0.5002392,
       0.4001382
     ],
-    "caption": "The Relic"
+    "caption": "The Relic",
+    "lift": 0.8
   },
   "voyage": {
     "focus": [
       0.4999641,
       0.4177471
     ],
-    "caption": "The Voyage"
+    "caption": "The Voyage",
+    "lift": 0.78
   }
 }

@@ -63,6 +63,7 @@ static func make(entry: Dictionary) -> BootPlate:
 	for path in plate._paths: ResourceLoader.load_threaded_request(path)
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://shaders/boot_plate.gdshader")
+	shade.set_shader_parameter("lift", float(entry.get("lift", 1.0)))
 	plate.material = shade
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return plate
