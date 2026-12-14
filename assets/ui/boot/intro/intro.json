@@ -1,0 +1,37 @@
+{
+  "wanderer": {
+    "focus": [
+      0.5065132,
+      0.5357279
+    ],
+    "caption": "Ashwood Wanderer"
+  },
+  "gate": {
+    "focus": [
+      0.5530742,
+      0.4578746
+    ],
+    "caption": "The Ancient Gate"
+  },
+  "heart": {
+    "focus": [
+      0.5196804,
+      0.4173756
+    ],
+    "caption": "The Hollow Heart"
+  },
+  "relic": {
+    "focus": [
+      0.5002392,
+      0.4001382
+    ],
+    "caption": "The Relic"
+  },
+  "voyage": {
+    "focus": [
+      0.4999641,
+      0.4177471
+    ],
+    "caption": "The Voyage"
+  }
+}
