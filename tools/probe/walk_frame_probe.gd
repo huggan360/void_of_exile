@@ -5,6 +5,10 @@ extends "res://tools/probe/stream_hitch_probe.gd"
 ## worker results), physics (scripts + the Jolt step) and the rest of the frame
 ## (scripts, rendering). Prints the worst frames with their parts.
 ##   XDG_DATA_HOME=<dir> godot --headless --path . res://tools/probe/walk_frame_probe.tscn -- --seconds=25
+## Headless never draws, so the renderer's per-frame update of changed instances
+## never runs: changes pile up and the first instance freed (usually a terrain
+## block's mesh, in "deferred mesh views") pays for seconds of them (~10 ms once,
+## ~2.4 s into the walk). That frame is an artifact of headless runs.
 ## With a server (how the game is played), add --online=127.0.0.1:<port> --login=p2:12345.
 class Mark extends Node:
 	var stamps: Dictionary
@@ -81,6 +85,13 @@ func _span(key: String) -> float:
 var _collecting := false
 
 
+## The voxel engine's deferred mesh frees last frame: [count, ms, slowest ms, still pending].
+func _frees() -> Array:
+	var tasks: Dictionary = VoxelEngine.get_stats().get("tasks", {})
+	return [tasks.get("progressive_last_count", 0), tasks.get("progressive_last_usec", 0) / 1000.0,
+		tasks.get("progressive_slowest_usec", 0) / 1000.0, tasks.get("progressive_pending", 0)]
+
+
 ## Runs first every frame: the previous frame's process parts are complete, and
 ## this frame's physics ticks (if any) have just run.
 func _collect() -> void:
@@ -102,6 +113,9 @@ func _collect() -> void:
 			meshing = st.get("time_request_blocks_to_update", 0) / 1000.0,
 			data_box = st.get("time_data_box_changes", 0) / 1000.0, mesh_box = st.get("time_mesh_box_changes", 0) / 1000.0,
 			uniform = st.get("time_uniform_blocks", 0) / 1000.0,
+			frees = _frees(),
+			deferred = [st.get("deferred_views_done", 0), st.get("deferred_views_pending", 0),
+				st.get("deferred_slowest_usec", 0) / 1000.0, st.get("deferred_slowest_was_view", 0), st.get("deferred_flush_all", 0)],
 			process = (last - int(_stamps.get("proc_first", last))) / 1000.0,
 			physics = (now - phys) / 1000.0, render = (phys - last) / 1000.0,
 			phys_scripts = scripts, phys_step = step, ticks = ticks.size()})
@@ -132,6 +146,14 @@ func _report() -> void:
 			sums[k] += p[k]
 			worst[k] = maxf(worst[k], p[k])
 	var n := float(_parts.size())
+	var free_ms: Array = _parts.map(func(p: Dictionary) -> float: return p.frees[1])
+	free_ms.sort()
+	var free_count := 0
+	for p: Dictionary in _parts: free_count += int(p.frees[0])
+	print("PARTS mesh frees: %d, per frame p99 %.2f ms, worst %.2f ms" % [free_count, free_ms[int(n * 0.99)], free_ms[-1]])
+	var slowest_view := 0.0
+	for p: Dictionary in _parts: slowest_view = maxf(slowest_view, p.deferred[2])
+	print("PARTS deferred mesh views: slowest single one %.2f ms" % slowest_view)
 	for k: String in sums:
 		var vals: Array = _parts.map(func(p: Dictionary) -> float: return p[k])
 		vals.sort()
@@ -143,3 +165,11 @@ func _report() -> void:
 		print("PARTS slow frame #%d: physics %5.1f (%d ticks: scripts %5.1f, step %5.1f)  process %5.1f (terrain %5.1f [viewers %4.1f (data %4.1f, mesh %4.1f), load requests %4.1f, mesh requests %4.1f, uniform %4.1f, rest %4.1f], updater %5.1f)  render+other %5.1f ms" % [
 			p.at, p.physics, p.ticks, p.phys_scripts, p.phys_step, p.process, p.terrain, p.detect, p.data_box, p.mesh_box, p.request, p.meshing, p.uniform,
 			p.terrain - p.detect - p.request - p.meshing - p.uniform, p.updater, p.render])
+		var f: Array = p.get("frees", [])
+		if not f.is_empty() and int(f[0]) > 0:
+			print("PARTS   mesh frees: %d in %.2f ms, slowest %.2f ms, %d pending" % f)
+		var d: Array = p.get("deferred", [])
+		if not d.is_empty() and int(d[0]) > 0:
+			print("PARTS   deferred mesh views: %d applied, %d still queued, slowest %.2f ms (%s), whole queue at once %d times" % [
+				d[0], d[1], d[2], "view" if int(d[3]) == 1 else "unview", d[4]])
+

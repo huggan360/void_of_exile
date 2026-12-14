@@ -36,7 +36,8 @@ static func atlas_image(kind: String) -> Image:
 
 ## A kind's impostor material (null when it has no captures). `atlas`: its
 ## image already decoded on a worker (atlas_image), else it is read here.
-## Worker-safe once load_index() has run (FarForest makes them on workers).
+## Worker-safe once load_index() has run, but FarForest makes them on the main
+## thread (from an atlas decoded on a worker) so the texture upload is budgeted.
 static func material(kind: String, atlas: Image = null) -> ShaderMaterial:
 	_lock.lock()
 	var known: ShaderMaterial = _materials.get(kind)

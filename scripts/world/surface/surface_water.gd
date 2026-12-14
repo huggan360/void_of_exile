@@ -66,7 +66,9 @@ static func fall_material() -> ShaderMaterial:
 
 
 ## The water of one chunk (null when it has none).
-static func build_chunk(map: SurfaceMap, area: Rect2i) -> Node3D:
+## Worker: the chunk's water sheet and waterfall curtains, prepared for the GPU
+## (GpuUploads), or {} without water. chunk_node() makes the nodes.
+static func build_chunk(map: SurfaceMap, area: Rect2i) -> Dictionary:
 	var w := area.size.x
 	var levels := PackedFloat32Array()
 	levels.resize((w + 2) * (w + 2))
@@ -76,7 +78,7 @@ static func build_chunk(map: SurfaceMap, area: Rect2i) -> Node3D:
 			var v := map.cell_water(area.position.x + x, area.position.y + z)
 			levels[(z + 1) * (w + 2) + x + 1] = v / float(SurfaceMap.FINE) if v > 0 else -1.0
 			if v > 0 and x >= 0 and z >= 0 and x < w and z < w: any = true
-	if not any: return null
+	if not any: return {}
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var falls := SurfaceTool.new()
@@ -129,17 +131,26 @@ static func build_chunk(map: SurfaceMap, area: Rect2i) -> Node3D:
 					var b: Vector3 = verts[side[2]]
 					_curtain(falls, a, b, below, Vector3(o.x, 0, o.y))
 					has_falls = true
+	# Only arrays here: a mesh made on a worker uploads unbudgeted on the main thread (GpuUploads).
+	var built := {sheet = GpuUploads.prepare([st.commit_to_arrays()])}
+	if has_falls: built.falls = GpuUploads.prepare([falls.commit_to_arrays()])
+	return built
+
+
+## Main thread: the nodes for build_chunk()'s water (null without water).
+static func chunk_node(built: Dictionary) -> Node3D:
+	if built.is_empty(): return null
 	var root := Node3D.new()
 	root.name = "Water"
 	var sheet := MeshInstance3D.new()
-	sheet.mesh = st.commit()
+	sheet.mesh = GpuUploads.build(built.sheet)
 	sheet.material_override = material()
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sheet.visibility_range_end = 220.0
 	root.add_child(sheet)
-	if has_falls:
+	if built.has("falls"):
 		var curtain := MeshInstance3D.new()
-		curtain.mesh = falls.commit()
+		curtain.mesh = GpuUploads.build(built.falls)
 		curtain.material_override = fall_material()
 		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(curtain)

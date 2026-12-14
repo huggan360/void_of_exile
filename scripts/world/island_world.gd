@@ -1008,6 +1008,7 @@ func _gather_chunk_decor(groups: Dictionary, built: Dictionary, area: Rect2i) ->
 	for z in range(0, CHUNK, FLORA_TILE):
 		for x in range(0, CHUNK, FLORA_TILE):
 			SurfaceFlora.gather(self, Rect2i(area.position + Vector2i(x, z), Vector2i(FLORA_TILE, FLORA_TILE)), groups)
+	built.bounds = SurfaceFlora.group_bounds(groups)
 
 
 ## Gathered chunks get their plant meshes built (dropped if the chunk went).
@@ -1018,17 +1019,16 @@ func _collect_decor(wait := false) -> void:
 		if not wait and not WorkerThreadPool.is_task_completed(job.task): continue
 		WorkerThreadPool.wait_for_task_completion(job.task)
 		_decor_jobs.remove_at(i)
-		var water: Node3D = job.built.get("water")
 		if _chunks.get(job.c) == job.root and is_instance_valid(job.root):
-			_add_water_chunk(job.root, job.c, water)
-			_finish_decor(job.root, job.groups)
-		elif water: water.queue_free()
+			_finish_decor(job.root, job.groups, job.built.get("bounds", {}))
+			# A build step (stream budget): the water's meshes upload as it runs.
+			_build_steps.push_front(_add_water_chunk.bind(job.root, job.c, job.built.get("water", {})))
 
 
-func _finish_decor(root: Node3D, groups: Dictionary) -> void:
+func _finish_decor(root: Node3D, groups: Dictionary, bounds: Dictionary = {}) -> void:
 	# One kind of plant per step, so no single frame builds them all.
 	for kind: String in groups:
-		_build_steps.push_front(SurfaceFlora.build_kind.bind(root, kind, groups[kind], deep_dark_glow))
+		_build_steps.push_front(SurfaceFlora.build_kind.bind(root, kind, groups[kind], deep_dark_glow, bounds.get(kind, [])))
 
 
 ## Trees: trunk collision everywhere, meshes on clients.
@@ -1046,7 +1046,11 @@ func _finish_trees(root: Node3D, staged: Dictionary) -> void:
 
 
 ## Rivers, lakes (built on a worker) and waterfalls in this chunk.
-func _add_water_chunk(root: Node3D, c: Vector2i, water: Node3D) -> void:
+func _add_water_chunk(root: Node3D, c: Vector2i, built: Dictionary) -> void:
+	if not is_instance_valid(root) or _chunks.get(c) != root: return
+	var upload_started := Time.get_ticks_usec()
+	var water := SurfaceWater.chunk_node(built)
+	GpuUploads.spend(upload_started)
 	if water: root.add_child(water)
 	for fall: Dictionary in _falls_by_chunk.get(c, []):
 		if float(fall.top) - float(fall.bottom) > 1.6:

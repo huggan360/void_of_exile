@@ -63,9 +63,11 @@ func update(eye: Vector3, delta: float) -> void:
 		var upload: Dictionary = _uploads.pop_front()
 		if is_instance_valid(upload.root) and _wanted.has(upload.key):
 			var tb := Time.get_ticks_usec() if FrameTrace.enabled else 0
+			var spent := Time.get_ticks_usec()
 			_build_kind(upload.root, upload.key, upload.kind, upload.entry)
+			GpuUploads.spend(spent)
 			if FrameTrace.enabled: FrameTrace.record("far/upload", tb)
-		if Time.get_ticks_usec() - upload_started >= UPLOAD_BUDGET_USEC: break
+		if Time.get_ticks_usec() - upload_started >= UPLOAD_BUDGET_USEC or not GpuUploads.has_time(): break
 	while _jobs.size() < 2 and not _pending.is_empty():
 		var key: Vector2i = _pending.pop_front()
 		if _tiles.has(key) or _jobs.has(key) or not _wanted.has(key): continue
@@ -125,22 +127,40 @@ func _gather(key: Vector2i) -> void:
 	for kind: String in groups:
 		var transforms: Array = groups[kind]
 		var entry := {transforms = transforms}
-		# The impostor material (atlas decode, mipmaps and the texture upload) is
-		# made here too: on the main thread a new species stalled a frame by up
-		# to ~75 ms. The renderer takes textures from any thread.
-		if not ForestImpostors.has_material(kind): ForestImpostors.material(kind)
+		# A new species' impostor atlas is decoded here with its mipmaps (on the
+		# main thread that stalled a frame by up to ~75 ms); its texture is made
+		# on the main thread within the upload budget (_build_kind): made here,
+		# its upload ran unbudgeted on the main thread (GpuUploads).
+		if not ForestImpostors.has_material(kind):
+			var atlas := ForestImpostors.atlas_image(kind)
+			if atlas != null: entry.atlas = atlas
 		if not locals.has(kind):
 			var prefab := ObstacleLibrary.get_prefab(kind.split("|")[0])
 			var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
 			var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
-			var captured := ForestImpostors.has_material(kind)
+			var captured := ForestImpostors.has_material(kind) or entry.has("atlas")
 			locals[kind] = [local, Transform3D.IDENTITY if captured else coarse]
 		entry.near = _buffer(transforms, locals[kind][0])
 		entry.far = _buffer(transforms, locals[kind][1])
+		entry.bounds = _origins(transforms)
 		out[kind] = entry
 	_lock.lock()
 	_results[key] = out
 	_lock.unlock()
+
+
+## The box round the transforms' origins and their largest scale ([AABB, scale]):
+## a batch's custom AABB once grown by the tree's size (without one Godot visits
+## every tree on the main thread).
+static func _origins(transforms: Array) -> Array:
+	var lo: Vector3 = transforms[0].origin
+	var hi := lo
+	var scale := 0.0
+	for t: Transform3D in transforms:
+		lo = lo.min(t.origin)
+		hi = hi.max(t.origin)
+		scale = maxf(scale, t.basis.get_scale().y)
+	return [AABB(lo, hi - lo), scale]
 
 
 ## A MultiMesh buffer (3x4 rows) of every transform times `local`.
@@ -183,25 +203,29 @@ func _build_kind(root: Node3D, key: Vector2i, kind: String, entry: Dictionary) -
 		_lock.unlock()
 	var near_buf: PackedFloat32Array = entry.near if entry.has("near") else _buffer(transforms, local)
 	var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
+	var bounds: Array = entry.bounds if entry.has("bounds") else _origins(transforms)
 	var near := _batch(root, key, prefab.lod_mesh_for(biome), VoxModel.material(), near_buf,
-		SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height)
+		SurfaceFlora.TREE_FAR * GraphicsSettings.view_scale(), MESH_TO, prefab.height, bounds)
 	near.set_instance_shader_parameter("lod_end_blend", 12.0)
 	if impostor != null:
-		_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height)
+		_batch(root, key, ForestImpostors.mesh(), impostor, far_buf, MESH_TO, FAR, prefab.height, bounds)
 	else:
 		# An unbaked custom model still renders, using its own coarse mesh.
-		var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), far_buf, MESH_TO, FAR, prefab.height)
+		var far := _batch(root, key, prefab.lod_mesh_for(biome, 8), VoxModel.material(), far_buf, MESH_TO, FAR, prefab.height, bounds)
 		far.set_instance_shader_parameter("lod_blend", 12.0)
 		far.set_instance_shader_parameter("lod_end_blend", 100.0)
 
 
 func _batch(root: Node3D, key: Vector2i, mesh: Mesh, material: ShaderMaterial, buffer: PackedFloat32Array,
-		begin: float, end: float, height: float) -> MultiMeshInstance3D:
+		begin: float, end: float, height: float, bounds: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = buffer.size() / 12
 	mm.buffer = buffer
+	# The trees stand at most their (scaled) height from their origins; the
+	# impostor quads spread as far (see extra_cull_margin).
+	mm.custom_aabb = (bounds[0] as AABB).grow(height * float(bounds[1]) + 4.0)
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = mm
 	batch.material_override = material

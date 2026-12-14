@@ -23,7 +23,7 @@ var _material: ShaderMaterial
 var _water: ShaderMaterial
 var _tiles := {}       # Vector3i (tx, tz, step) -> MeshInstance3D
 var _jobs := {}        # Vector3i -> task id
-var _results := {}     # Vector3i -> arrays (filled by workers)
+var _results := {}     # Vector3i -> a prepared mesh (GpuUploads.prepare, filled by workers)
 var _lock := Mutex.new()
 var _timer := 0.0
 var _center := Vector2.INF
@@ -101,13 +101,19 @@ func _plan_tiles() -> void:
 func _finish_jobs() -> void:
 	for key: Vector3i in _jobs.keys():
 		if not WorkerThreadPool.is_task_completed(_jobs[key]): continue
+		# The upload waits for a frame with GPU budget left (GpuUploads).
+		if not GpuUploads.has_time(): return
 		WorkerThreadPool.wait_for_task_completion(_jobs[key])
 		_jobs.erase(key)
 		_lock.lock()
-		var mesh: ArrayMesh = _results.get(key)
+		var prepared: RefCounted = _results.get(key)
 		_results.erase(key)
 		_lock.unlock()
-		if mesh == null or not _wanted.has(key) or mesh.get_surface_count() == 0: continue
+		if prepared == null or not _wanted.has(key): continue
+		var upload_started := Time.get_ticks_usec()
+		var mesh := GpuUploads.build(prepared)
+		GpuUploads.spend(upload_started)
+		if mesh == null: continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -210,17 +216,12 @@ func _build(key: Vector3i) -> void:
 	water.resize(Mesh.ARRAY_MAX)
 	water[Mesh.ARRAY_VERTEX] = wverts
 	water[Mesh.ARRAY_NORMAL] = wnormals
-	# The mesh is made here on the worker too: uploading a 64 m tile's arrays
-	# on the main thread cost up to ~11 ms there (a hitch while walking).
-	var mesh := ArrayMesh.new()
-	if verts.size() > 0:
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, land)
-		mesh.surface_set_material(0, _material)
-	if wverts.size() > 0:
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, water)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _water)
+	# Converted here (converting a 64 m tile's arrays on the main thread cost up
+	# to ~11 ms); the mesh itself is made on the main thread within the GPU
+	# upload budget: made here, its upload ran unbudgeted on the main thread.
+	var prepared := GpuUploads.prepare([land, water], [_material, _water])
 	_lock.lock()
-	_results[key] = mesh
+	_results[key] = prepared
 	_lock.unlock()
 
 

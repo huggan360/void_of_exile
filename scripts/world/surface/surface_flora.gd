@@ -463,8 +463,28 @@ static func build(root: Node3D, groups: Dictionary) -> void:
 		build_kind(root, kind, groups[kind])
 
 
-## One kind's MultiMesh.
-static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDarkGlow = null) -> void:
+## Worker: per kind, the box round its plants' positions and their largest
+## scale ([AABB, scale]), for build_kind's `bounds`.
+static func group_bounds(groups: Dictionary) -> Dictionary:
+	var out := {}
+	for kind: String in groups:
+		var list: Array = groups[kind]
+		if list.is_empty(): continue
+		var lo: Vector3 = list[0][0]
+		var hi := lo
+		var scale := 0.0
+		for e: Array in list:
+			lo = lo.min(e[0])
+			hi = hi.max(e[0])
+			scale = maxf(scale, float(e[2]))
+		out[kind] = [AABB(lo, hi - lo), scale]
+	return out
+
+
+## One kind's MultiMesh. `bounds`: group_bounds()'s entry for it, when known:
+## the MultiMesh then gets a custom AABB, else Godot works it out by visiting
+## every plant on the main thread (~0.25 ms per kind, ~9 ms for a chunk's kinds).
+static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDarkGlow = null, bounds: Array = []) -> void:
 	if not is_instance_valid(root): return
 	var spec := _kind(kind)
 	var mm := MultiMesh.new()
@@ -484,6 +504,9 @@ static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDar
 		var lift := 0.01 + SurfaceMap.hash01(floori(at.x * 16.0), floori(at.z * 16.0), 97) * 0.025
 		mm.set_instance_transform(k, Transform3D(basis, at + basis * offset + Vector3.UP * lift))
 		mm.set_instance_custom_data(k, e[3])
+	if not bounds.is_empty():
+		var reach: float = spec.mesh.get_aabb().size.length() * unit * float(bounds[1]) + 0.1
+		mm.custom_aabb = (bounds[0] as AABB).grow(reach)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = material()
