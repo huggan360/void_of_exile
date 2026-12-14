@@ -45,6 +45,11 @@ var _logo_shadow: TextureRect
 var _menu: Menus
 var _move_progress := 0.0
 var _music := AudioStreamPlayer.new()
+## A music bed under the cinematic and the loading screen (one of the game's
+## own scores), faded out as the start menu appears.
+var _bed := AudioStreamPlayer.new()
+const BED := "res://assets/audio/music/afterlife_layer1.ogg"
+const BED_DB := -9.0
 var _t := 0.0
 var _zoom := 0.0
 var _playing := false
@@ -118,6 +123,9 @@ func _ready() -> void:
 	_music.stream = load("res://assets/audio/music/boot_cinematic.ogg") if ResourceLoader.exists("res://assets/audio/music/boot_cinematic.ogg") else null
 	_music.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
 	add_child(_music)
+	_bed.stream = load(BED) if ResourceLoader.exists(BED) else null
+	_bed.bus = _music.bus
+	add_child(_bed)
 	var count := _plates.size()
 	_pull_out = DIVE + count * PLATE_STEP - 0.15 if count > 0 else DIVE
 	_studio = _pull_out + (PULL_TIME if count > 0 else 0.0)
@@ -193,6 +201,7 @@ func play(menu: Menus = null) -> void:
 	if DisplayServer.get_name() != "headless" and not "--no-intro" in OS.get_cmdline_user_args():
 		await _cinematic()
 	await _loading()
+	if _bed.playing: create_tween().tween_property(_bed, "volume_db", -60.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	var title := create_tween().set_parallel(true)
 	title.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	title.tween_property(_background, "modulate:a", 1.0, 0.8)
@@ -221,6 +230,7 @@ func _cinematic() -> void:
 	_t = 0.0
 	_playing = true
 	if _music.stream: _music.play()
+	_start_bed()
 	while _t < _end and not _skipped:
 		await get_tree().process_frame
 	_playing = false
@@ -258,6 +268,13 @@ func _prime() -> void:
 		mark.group.visible = false
 		mark.group.modulate.a = 0.0
 	_curtain.modulate.a = 0.0
+
+
+func _start_bed() -> void:
+	if _bed.stream == null or _bed.playing or DisplayServer.get_name() == "headless": return
+	_bed.volume_db = -40.0
+	_bed.play()
+	create_tween().tween_property(_bed, "volume_db", BED_DB, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:
@@ -354,6 +371,7 @@ func _mark_frame(mark: Dictionary, local: float, view: Vector2) -> void:
 
 ## The layered plates drift behind a glass card while shaders compile.
 func _loading() -> void:
+	_start_bed()
 	var prepare: bool = is_instance_valid(warmup) and not warmup.get("_done") and DisplayServer.get_name() != "headless"
 	var stage := Control.new()
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE

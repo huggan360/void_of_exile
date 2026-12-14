@@ -179,14 +179,15 @@ def bell(freq, duration, decay=1.6):
 
 
 # Space: a dark drone and a low rumble under the stars, gone into the dive,
-# back for the marks and resolving at the end.
+# back for the marks and resolving at the end. Every pitched cue is in D, the
+# key of the afterlife score that LaunchIntro plays underneath.
 t = secs(LENGTH)
 drone_env = smooth(t, 0.1, 2.5) * (1 - 0.6 * smooth(t, DIVE, DIVE + 0.6) * (1 - smooth(t, PULL_OUT, STUDIO)))
 drone_env *= 1 - smooth(t, END - 0.6, LENGTH)
-for i, name in enumerate(["A1", "E2", "A2", "E3", "B3"]):
+for i, name in enumerate(["D2", "A2", "D3", "A3", "E4"]):
     f = note(name)
     for side, detune in ((0, 0.998), (1, 1.002)):
-        dry[side] += np.sin(2 * np.pi * f * detune * t + i) * drone_env * (0.09 if f < 100 else 0.035)
+        dry[side] += np.sin(2 * np.pi * f * detune * t + i) * drone_env * (0.07 if f < 100 else 0.03)
 rumble = svf(pink(t.size), 90, 0.9, "low")
 dry += rumble / np.abs(rumble).max() * drone_env * 0.12
 
@@ -201,11 +202,11 @@ place(riser(DIVE - 0.5), 0.5, 0.32, send=0.3)
 place(reverse_swell(1.4), DIVE - 1.4, 0.3, send=0.15)
 place(impact(2.4, 78, 30), DIVE, 0.85, send=0.35)
 place(whoosh(1.4, 0.18, [(0, 900), (0.18, 2600), (1, 260)], q=1.1), DIVE - 0.2, 0.55, pan=np.linspace(-0.3, 0.3, int(1.4 * RATE)))
-place(bell(note("A4"), 3.0, 1.2), DIVE + 0.02, 0.07, send=0.6)
+place(bell(note("D5"), 3.0, 1.2), DIVE + 0.02, 0.07, send=0.6)
 
 # Every cut: a reverse swell into it, a whoosh across the stereo field, a sub
 # thump as the light opens, and one note of a rising motif.
-motif = ["E5", "G5", "A5", "B5", "D6"]
+motif = ["A4", "B4", "D5", "E5", "F#5"]
 for k in range(1, PLATES):
     at = DIVE + k * PLATE_STEP
     side = 1 if k % 2 else -1
@@ -222,15 +223,15 @@ place(reverse_swell(1.0), STUDIO - 1.0, 0.35, send=0.1)
 
 # The studio mark: the heaviest hit, struck silver and a glint as it shines.
 place(impact(3.0, 64, 28, 1.2), STUDIO, 1.0, send=0.4)
-place(ring(note("A2") * 2, 5.5), STUDIO + 0.01, 0.22, send=0.7)
-for i, name in enumerate(["A3", "E4", "C#5"]):
+place(ring(note("D3") * 2, 5.5), STUDIO + 0.01, 0.22, send=0.7)
+for i, name in enumerate(["D4", "A4", "F#5"]):
     place(bell(note(name), 4.5, 0.6), STUDIO + 0.03 * i, 0.05, pan=(i - 1) * 0.35, send=0.8)
 place(glint(), STUDIO + 1.05, 0.12, pan=np.linspace(-0.6, 0.6, int(0.9 * RATE)), send=0.5)
 
 # The engine mark: a lighter answer.
 place(reverse_swell(0.7), ENGINE - 0.7, 0.25, send=0.1)
 place(impact(1.8, 80, 40, 0.8), ENGINE, 0.55, send=0.35)
-place(ring(note("E3") * 2, 4.0, 0.7), ENGINE + 0.01, 0.16, send=0.7)
+place(ring(note("A3") * 2, 4.0, 0.7), ENGINE + 0.01, 0.16, send=0.7)
 place(glint(), ENGINE + 1.05, 0.1, pan=np.linspace(-0.6, 0.6, int(0.9 * RATE)), send=0.5)
 
 # Room: a long stereo hall on the send, with a short pre-delay.
