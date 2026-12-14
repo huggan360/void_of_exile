@@ -48,8 +48,8 @@ var _music := AudioStreamPlayer.new()
 ## A music bed under the cinematic and the loading screen (one of the game's
 ## own scores), faded out as the start menu appears.
 var _bed := AudioStreamPlayer.new()
-const BED := "res://assets/audio/music/afterlife_layer1.ogg"
-const BED_DB := -9.0
+const BED := "res://assets/audio/music/space_theme.ogg"
+const BED_DB := -6.0
 var _t := 0.0
 var _zoom := 0.0
 var _playing := false

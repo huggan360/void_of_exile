@@ -119,18 +119,18 @@ def reverse_swell(duration):
     n = int(duration * RATE)
     t = secs(duration)
     hiss = svf(rng.standard_normal(n), 7000, 0.7, "high") * np.exp(-t * 5.5 / duration)
-    metal = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * 7 / duration) for f in (3150, 4420, 5873, 7710)) * 0.12
+    metal = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * 7 / duration) for f in (note("E7"), note("G7"), note("B7"), note("E8"))) * 0.12
     out = (hiss + metal)[::-1]
     out *= np.minimum(1, (n - np.arange(n)) / (0.004 * RATE))  # crisp stop at the cut
     return out / (np.abs(out).max() + 1e-9)
 
 
-def impact(duration=2.2, top=72, bottom=31, weight=1.0):
+def impact(duration=2.2, top=82.4, bottom=41.2, weight=1.0):
     """A sub drop with a short punch and a dark noise body."""
     t = secs(duration)
     freq = bottom + (top - bottom) * np.exp(-t * 7)
     sub = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-t * 1.6)
-    punch = np.sin(2 * np.pi * 130 * t * np.exp(-t * 4)) * np.exp(-t * 18) * 0.6
+    punch = np.sin(2 * np.pi * note("B2") * t * np.exp(-t * 4)) * np.exp(-t * 18) * 0.6
     n = t.size
     body = svf(rng.standard_normal(n), 380, 0.7, "low") * np.exp(-t * 9) * 0.9
     click = svf(rng.standard_normal(n), 3500, 0.7, "high") * np.exp(-t * 160) * 0.5
@@ -145,8 +145,8 @@ def riser(duration):
     u = np.linspace(0, 1, n)
     band = svf(rng.standard_normal(n), glide(n, [(0, 260), (1, 5200)]), 1.2 + 5 * u)
     tones = 0
-    for base in (110, 220, 440):
-        f = base * 2 ** (u * 1.5)
+    for base in (note("E2"), note("E3"), note("E4")):
+        f = base * 2 ** u
         tones = tones + np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * u) ** 0.5
     trem = 1 - 0.35 * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(4 + 14 * u ** 2) / RATE))
     out = (band + tones * 0.08) * u ** 2.4 * trem
@@ -179,12 +179,13 @@ def bell(freq, duration, decay=1.6):
 
 
 # Space: a dark drone and a low rumble under the stars, gone into the dive,
-# back for the marks and resolving at the end. Every pitched cue is in D, the
-# key of the afterlife score that LaunchIntro plays underneath.
+# back for the marks and resolving at the end. Every pitched cue (drone, bells,
+# rings, sparkles, riser tones, impact sub drops, swell shimmer) is in E minor,
+# the key of the space theme LaunchIntro plays underneath (G major / E minor).
 t = secs(LENGTH)
 drone_env = smooth(t, 0.1, 2.5) * (1 - 0.6 * smooth(t, DIVE, DIVE + 0.6) * (1 - smooth(t, PULL_OUT, STUDIO)))
 drone_env *= 1 - smooth(t, END - 0.6, LENGTH)
-for i, name in enumerate(["D2", "A2", "D3", "A3", "E4"]):
+for i, name in enumerate(["E2", "B2", "E3", "B3", "G4"]):
     f = note(name)
     for side, detune in ((0, 0.998), (1, 1.002)):
         dry[side] += np.sin(2 * np.pi * f * detune * t + i) * drone_env * (0.07 if f < 100 else 0.03)
@@ -194,26 +195,27 @@ dry += rumble / np.abs(rumble).max() * drone_env * 0.12
 # Distant sparkles while the stars drift in.
 for _ in range(26):
     at = rng.uniform(0.4, DIVE - 0.4)
-    ping = np.sin(2 * np.pi * rng.uniform(2400, 6000) * secs(0.5)) * np.exp(-secs(0.5) * rng.uniform(9, 16))
+    pitch = note(str(rng.choice(["E6", "G6", "A6", "B6", "D7", "E7"])))
+    ping = np.sin(2 * np.pi * pitch * secs(0.5)) * np.exp(-secs(0.5) * rng.uniform(9, 16))
     place(ping, at, 0.035 * rng.uniform(0.4, 1), pan=rng.uniform(-0.9, 0.9), send=0.8)
 
 # Into the star: a riser, a reverse swell, then the impact and the rush through.
 place(riser(DIVE - 0.5), 0.5, 0.32, send=0.3)
 place(reverse_swell(1.4), DIVE - 1.4, 0.3, send=0.15)
-place(impact(2.4, 78, 30), DIVE, 0.85, send=0.35)
+place(impact(2.4, note("E2"), note("E1")), DIVE, 0.85, send=0.35)
 place(whoosh(1.4, 0.18, [(0, 900), (0.18, 2600), (1, 260)], q=1.1), DIVE - 0.2, 0.55, pan=np.linspace(-0.3, 0.3, int(1.4 * RATE)))
-place(bell(note("D5"), 3.0, 1.2), DIVE + 0.02, 0.07, send=0.6)
+place(bell(note("E5"), 3.0, 1.2), DIVE + 0.02, 0.07, send=0.6)
 
 # Every cut: a reverse swell into it, a whoosh across the stereo field, a sub
 # thump as the light opens, and one note of a rising motif.
-motif = ["A4", "B4", "D5", "E5", "F#5"]
+motif = ["B4", "D5", "E5", "G5", "B5"]
 for k in range(1, PLATES):
     at = DIVE + k * PLATE_STEP
     side = 1 if k % 2 else -1
     place(reverse_swell(0.55), at - 0.55, 0.22, send=0.1)
     w = whoosh(1.15, 0.3, [(0, 450), (0.3, 2200 + 250 * k), (1, 380)], q=1.6)
     place(w, at - 0.3, 0.6, pan=np.linspace(-0.75 * side, 0.75 * side, w.size))
-    place(impact(1.3, 95, 42, 0.8), at + 0.02, 0.32, send=0.3)
+    place(impact(1.3, note("G2"), note("E1"), 0.8), at + 0.02, 0.32, send=0.3)
     place(bell(note(motif[k]), 2.2, 1.9), at + 0.05, 0.06, pan=(k - 2) * 0.25, send=0.6)
 
 # The pull-out: the scene is sucked back into its star.
@@ -222,16 +224,16 @@ place(suck, PULL_OUT - 0.05, 0.6, pan=np.linspace(0.4, 0, suck.size))
 place(reverse_swell(1.0), STUDIO - 1.0, 0.35, send=0.1)
 
 # The studio mark: the heaviest hit, struck silver and a glint as it shines.
-place(impact(3.0, 64, 28, 1.2), STUDIO, 1.0, send=0.4)
-place(ring(note("D3") * 2, 5.5), STUDIO + 0.01, 0.22, send=0.7)
-for i, name in enumerate(["D4", "A4", "F#5"]):
+place(impact(3.0, note("B1"), note("B0"), 1.2), STUDIO, 1.0, send=0.4)
+place(ring(note("E3") * 2, 5.5), STUDIO + 0.01, 0.22, send=0.7)
+for i, name in enumerate(["E4", "B4", "G5"]):
     place(bell(note(name), 4.5, 0.6), STUDIO + 0.03 * i, 0.05, pan=(i - 1) * 0.35, send=0.8)
 place(glint(), STUDIO + 1.05, 0.12, pan=np.linspace(-0.6, 0.6, int(0.9 * RATE)), send=0.5)
 
 # The engine mark: a lighter answer.
 place(reverse_swell(0.7), ENGINE - 0.7, 0.25, send=0.1)
-place(impact(1.8, 80, 40, 0.8), ENGINE, 0.55, send=0.35)
-place(ring(note("A3") * 2, 4.0, 0.7), ENGINE + 0.01, 0.16, send=0.7)
+place(impact(1.8, note("E2"), note("E1"), 0.8), ENGINE, 0.55, send=0.35)
+place(ring(note("B3") * 2, 4.0, 0.7), ENGINE + 0.01, 0.16, send=0.7)
 place(glint(), ENGINE + 1.05, 0.1, pan=np.linspace(-0.6, 0.6, int(0.9 * RATE)), send=0.5)
 
 # Room: a long stereo hall on the send, with a short pre-delay.
