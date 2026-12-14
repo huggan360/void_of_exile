@@ -67,6 +67,13 @@ bool SurfaceVoxelGenerator::configure(const Dictionary &p_config) {
 	_shape_cliff = int_of(names, "shape_cliff");
 	_shape_vines = int_of(names, "shape_vines");
 	_shape_rocky = int_of(names, "shape_rocky");
+	_blend_flags = int_of(names, "blend_flags");
+	const PackedInt32Array blend_grounds = p_config.get("blend_grounds", PackedInt32Array());
+	for (int i = 0; i < blend_grounds.size(); ++i) {
+		if (blend_grounds[i] >= 0 && blend_grounds[i] < 64) {
+			_blend_grounds |= uint64_t(1) << blend_grounds[i];
+		}
+	}
 	_b_grass = int_of(names, "grass");
 	_b_grass_lush = int_of(names, "grass_lush");
 	_b_meadow = int_of(names, "meadow");
@@ -324,14 +331,28 @@ void SurfaceVoxelGenerator::fill_feature(
 void SurfaceVoxelGenerator::fill_column(VoxelBuffer &buf, Vector3i origin, int lx, int lz, int64_t fx, int64_t fz,
 		int64_t mx, int64_t mz, int deep) const {
 	int64_t top = fine_height(fx, fz);
-	const int mat = cell_ground(mx, mz);
-	const int biome_id = cell_biome(mx, mz);
+	int mat = cell_ground(mx, mz);
+	int biome_id = cell_biome(mx, mz);
 	const int bits = cell_shape(mx, mz);
+	const int flags = cell_flags(mx, mz);
+	// Soft edges between natural grounds (IslandGenerator._fill_column): the column takes the ground of the meter cell
+	// its jittered position (-2..2 voxels each way) falls in, so a border fades over about a meter in single voxels.
+	if (blends(mat, flags, bits)) {
+		const int64_t nx = (fx + int64_t(Math::floor(hash01(fx, fz, 21) * 5.0)) - 2) >> 2;
+		const int64_t nz = (fz + int64_t(Math::floor(hash01(fx, fz, 22) * 5.0)) - 2) >> 2;
+		if (nx != mx || nz != mz) {
+			const int other = cell_ground(nx, nz);
+			if (other != mat && blends(other, cell_flags(nx, nz), cell_shape(nx, nz)) &&
+					Math::abs(cell_height(nx, nz) - cell_height(mx, mz)) <= FINE) {
+				mat = other;
+				biome_id = cell_biome(nx, nz);
+			}
+		}
+	}
 	const Layer l = layer(mat, biome_id);
 	int top_block = l.top;
 	const int under = l.under;
 	int depth = l.depth;
-	const int flags = cell_flags(mx, mz);
 	const double r = hash01(fx, fz, 11);
 	// Variety: lusher grass under the trees, meadows sprinkled with clover.
 	if (top_block == _b_grass) {

@@ -2,6 +2,9 @@ extends "res://scripts/main.gd"
 ## Cinematic stills of the Surface (offline, no HUD) for release covers.
 ## godot --path . res://tools/surface/cinematic_shot.tscn -- --shots=<dir> [--count=6] [--window=2560,1440]
 ## Each still frames a village, stronghold or biome from a low, slow-film angle.
+## --sites=blend: borders between two natural grounds that fade into each other
+## (IslandGenerator.BLEND_GROUNDS), framed close from a few metres up;
+## --no-blend: the same without the soft edges, to compare.
 
 func _parse_args() -> void:
 	super._parse_args()
@@ -9,6 +12,7 @@ func _parse_args() -> void:
 	_args["shot"] = ""
 	_args["world"] = "realm"
 	_args["nofog"] = ""
+	if _args.has("no-blend"): IslandGenerator.blend_enabled = false  # before the world is built
 
 func _take_screenshot() -> void:
 	pass  # _run takes its own
@@ -26,6 +30,8 @@ func _run() -> void:
 		get_window().size = Vector2i(int(d[0]), int(d[1]))
 	await get_tree().create_timer(3.0).timeout
 	var sites: Array = []
+	if str(_args.get("sites", "")) == "blend":
+		sites = _blend_sites(gen, int(_args.get("count", "2")) + int(_args.get("first", "0")))
 	for v in gen.villages: sites.append(["village", Vector2(v.center)])
 	for fort in gen.strongholds: sites.append(["fort", Vector2(fort.center)])
 	var rng := RandomNumberGenerator.new()
@@ -39,7 +45,7 @@ func _run() -> void:
 		var ground: Vector3 = gen.surface(at)
 		for a in angles:
 			var angle := rng.randf_range(0.0, TAU)
-			var dist := rng.randf_range(26.0, 40.0) if kind == "village" else 50.0
+			var dist := rng.randf_range(26.0, 40.0) if kind == "village" else 7.0 if kind == "blend" else 50.0
 			var eye_xz := at + Vector2(cos(angle), sin(angle)) * dist
 			var eye_ground: Vector3 = gen.surface(eye_xz)
 			# The player stands behind the camera: streaming centres there and
@@ -49,7 +55,8 @@ func _run() -> void:
 			await _wait_for_ground()
 			await _wait_for_world()
 			_hide_ui()
-			var eye_pos := Vector3(eye_xz.x, maxf(eye_ground.y, ground.y) + rng.randf_range(5.0, 11.0), eye_xz.y)
+			var lift := rng.randf_range(3.0, 4.5) if kind == "blend" else rng.randf_range(5.0, 11.0)
+			var eye_pos := Vector3(eye_xz.x, maxf(eye_ground.y, ground.y) + lift, eye_xz.y)
 			var cam := Camera3D.new()
 			add_child(cam)
 			cam.global_transform = Transform3D(Basis.IDENTITY, eye_pos).looking_at(ground + Vector3.UP * rng.randf_range(1.0, 5.0))
@@ -72,6 +79,35 @@ func _hide_ui() -> void:
 	for tag in get_tree().root.find_children("*", "Label3D", true, false):
 		(tag as Label3D).visible = false
 	if is_instance_valid(player): player.visible = false
+
+
+## Borders between two blending natural grounds on level ground, spread over the map.
+func _blend_sites(gen: IslandGenerator, count: int) -> Array:
+	var map := gen.map
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var found: Array = []
+	var pairs := {}
+	for attempt in 200000:
+		if found.size() >= count: break
+		var mx := rng.randi_range(-SurfaceMap.HALF + 64, SurfaceMap.HALF - 64)
+		var mz := rng.randi_range(-SurfaceMap.HALF + 64, SurfaceMap.HALF - 64)
+		var a := map.cell_ground(mx, mz)
+		var b := map.cell_ground(mx + 1, mz)
+		if a == b or map.cell_water(mx, mz) > 0: continue
+		if not IslandGenerator._blends(a, map.cell_flags(mx, mz), map.cell_shape(mx, mz)): continue
+		if not IslandGenerator._blends(b, map.cell_flags(mx + 1, mz), map.cell_shape(mx + 1, mz)): continue
+		if absi(map.cell_height(mx, mz) - map.cell_height(mx + 1, mz)) > 1: continue
+		# Plain map ground only: shaped feature columns (the Mother Mount's terraces,
+		# caves) stand elsewhere than the map's height says.
+		if gen.feature_at(mx, mz) != null or gen.feature_at(mx + 1, mz) != null: continue
+		if absf(gen.surface(Vector2(mx + 1, mz + 0.5)).y - map.cell_height(mx + 1, mz) / float(SurfaceMap.FINE)) > 1.5: continue
+		var pair := Vector2i(mini(a, b), maxi(a, b))
+		if pairs.has(pair): continue  # a different pair of grounds each time
+		pairs[pair] = true
+		found.append(["blend", Vector2(mx + 1, mz + 0.5)])
+		print("SHOT blend site %d: grounds %d | %d at (%d, %d)" % [found.size() - 1, a, b, mx, mz])
+	return found
 
 
 ## Until everything round the player has streamed in: the chunks and their

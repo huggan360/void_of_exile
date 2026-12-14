@@ -106,6 +106,14 @@ private:
 	int _mat_default = 0, _mat_blue_moss = 0, _mat_ash = 0, _mat_lava = 0, _mat_farm = 0;
 	int _flag_road = 0, _flag_trail = 0, _flag_town = 0, _flag_river = 0, _flag_bridge = 0, _busy = 0;
 	int _shape_cliff = 0, _shape_vines = 0, _shape_rocky = 0;
+	// Soft edges between natural grounds (IslandGenerator.BLEND_GROUNDS): a bit per ground material that blends,
+	// and the flags (roads, towns, water...) under which nothing blends.
+	uint64_t _blend_grounds = 0;
+	int _blend_flags = 0;
+	bool blends(int mat, int flags, int shape) const {
+		return mat >= 0 && mat < 64 && ((_blend_grounds >> mat) & 1) != 0 && (flags & _blend_flags) == 0 &&
+				(shape & _shape_cliff) == 0;
+	}
 	int _b_grass = 0, _b_grass_lush = 0, _b_meadow = 0, _b_yard = 0, _b_dirt_road = 0, _b_gravel_fine = 0;
 	int _b_riverbed = 0, _b_blue_glow = 0, _b_ember = 0, _b_dirt_path = 0, _b_soil = 0, _b_river_stone = 0;
 	int _b_vine = 0, _b_vine_flower = 0, _b_strata_grey = 0;

@@ -31,6 +31,22 @@ const FEATURE_GAP := 8.0  # minimum meters between two features
 const KEEP_OPEN := SurfaceMap.ROAD | SurfaceMap.TRAIL | SurfaceMap.FIELD | SurfaceMap.CLEAR | SurfaceMap.RIVER | SurfaceMap.LAKE | SurfaceMap.BRIDGE
 ## Breakable obstacles and features keep off these too.
 const BUSY := KEEP_OPEN | SurfaceMap.TOWN
+## Natural grounds whose borders fade over about a meter in single voxels
+## (_fill_column): built ground (roads, plazas, tiles, farms, stairs) keeps
+## sharp edges, and nothing blends under BLEND_FLAGS, across cliffs or steps.
+const BLEND_GROUNDS := [SurfaceMap.Mat.DEFAULT, SurfaceMap.Mat.GRASS, SurfaceMap.Mat.MEADOW, SurfaceMap.Mat.FOREST,
+	SurfaceMap.Mat.DIRT, SurfaceMap.Mat.SAND, SurfaceMap.Mat.ROCK, SurfaceMap.Mat.SNOW, SurfaceMap.Mat.TUNDRA,
+	SurfaceMap.Mat.ASH, SurfaceMap.Mat.BASALT, SurfaceMap.Mat.DESERT_SAND, SurfaceMap.Mat.DEEP_SAND,
+	SurfaceMap.Mat.SANDSTONE, SurfaceMap.Mat.BLUE_MOSS, SurfaceMap.Mat.DEEP_STONE, SurfaceMap.Mat.JUNGLE_GRASS,
+	SurfaceMap.Mat.CRACKED, SurfaceMap.Mat.BLACK_SAND, SurfaceMap.Mat.ICE, SurfaceMap.Mat.OBSIDIAN, SurfaceMap.Mat.GRAVEL,
+	SurfaceMap.Mat.MOSS_ROCK, SurfaceMap.Mat.MOOR_GRASS, SurfaceMap.Mat.HEATHER, SurfaceMap.Mat.AUTUMN_GRASS,
+	SurfaceMap.Mat.LEAF_LITTER, SurfaceMap.Mat.SLATE, SurfaceMap.Mat.CRYSTAL_GROUND, SurfaceMap.Mat.STEPPE_GRASS,
+	SurfaceMap.Mat.RED_EARTH, SurfaceMap.Mat.PALE_SAND, SurfaceMap.Mat.MARBLE]
+const BLEND_FLAGS := SurfaceMap.ROAD | SurfaceMap.TRAIL | SurfaceMap.TOWN | SurfaceMap.FIELD | SurfaceMap.RIVER \
+	| SurfaceMap.LAKE | SurfaceMap.BRIDGE
+static var _blend_mask := 0
+## Off: no soft edges (review tools compare with and without; set before the world is built).
+static var blend_enabled := true
 
 ## Ground material -> [top block, under block, under depth (voxels)]; the
 ## deep rock comes from the biome (_deep).
@@ -102,6 +118,13 @@ var strongholds: Array[StrongholdFeature] = []
 var _lamps: Array[Dictionary] = []
 var _lamp_grid := {}  # Vector2i (8 x 8 m cell) -> Array[Vector3], to keep obstacles away
 var _deep := {}  # biome id -> deep rock block
+
+
+static func _blends(mat: int, flags: int, shape: int) -> bool:
+	if _blend_mask == 0:
+		for m: int in BLEND_GROUNDS: _blend_mask |= 1 << m
+	return mat >= 0 and mat < 64 and (_blend_mask >> mat) & 1 != 0 and flags & BLEND_FLAGS == 0 \
+		and shape & SurfaceMap.CLIFF == 0
 var mountain_cavern: MountainCavern
 ## The great peak above Snowbell (the winter campaign climbs it).
 var _mountain_center := Vector2.ZERO
@@ -342,6 +365,7 @@ func native_config() -> Dictionary:
 		flags = map.flags, shape = map.shape, tiles = map.tiles,
 		layers = LAYERS, layer_default = [SurfaceBlocks.GRASS, SurfaceBlocks.SOIL, 3],
 		biome_top = biome_top, biome_under = biome_under, deep = _deep,
+		blend_grounds = PackedInt32Array(BLEND_GROUNDS if blend_enabled else []),
 		overlay_keys = overlay_keys, overlay_values = overlay_values,
 		feature_cells = cells, feature_index = index, feature_values = values,
 		names = {
@@ -351,6 +375,7 @@ func native_config() -> Dictionary:
 			flag_road = SurfaceMap.ROAD, flag_trail = SurfaceMap.TRAIL, flag_town = SurfaceMap.TOWN,
 			flag_river = SurfaceMap.RIVER, flag_bridge = SurfaceMap.BRIDGE, busy = BUSY,
 			shape_cliff = SurfaceMap.CLIFF, shape_vines = SurfaceMap.VINES, shape_rocky = SurfaceMap.ROCKY,
+			blend_flags = BLEND_FLAGS,
 			grass = SurfaceBlocks.GRASS, grass_lush = SurfaceBlocks.GRASS_LUSH, meadow = SurfaceBlocks.MEADOW,
 			yard = SurfaceBlocks.YARD, dirt_road = SurfaceBlocks.DIRT_ROAD, gravel_fine = SurfaceBlocks.GRAVEL_FINE,
 			riverbed = SurfaceBlocks.RIVERBED, blue_glow = Blocks.BLUE_GLOW, ember = Blocks.EMBER,
@@ -419,11 +444,23 @@ func _fill_column(buf: VoxelBuffer, origin: Vector3i, lx: int, lz: int, fx: int,
 	var mat := map.cell_ground(mx, mz)
 	var biome_id := map.cell_biome(mx, mz)
 	var bits := map.cell_shape(mx, mz)
+	var flags := map.cell_flags(mx, mz)
+	# Soft edges between natural grounds: the column takes the ground of the
+	# meter cell its jittered position (-2..2 voxels each way) falls in, so a
+	# border fades over about a meter in single voxels (SurfaceVoxelGenerator too).
+	if blend_enabled and _blends(mat, flags, bits):
+		var nx := (fx + floori(SurfaceMap.hash01(fx, fz, 21) * 5.0) - 2) >> 2
+		var nz := (fz + floori(SurfaceMap.hash01(fx, fz, 22) * 5.0) - 2) >> 2
+		if nx != mx or nz != mz:
+			var other := map.cell_ground(nx, nz)
+			if other != mat and _blends(other, map.cell_flags(nx, nz), map.cell_shape(nx, nz)) \
+					and absi(map.cell_height(nx, nz) - map.cell_height(mx, mz)) <= FINE:
+				mat = other
+				biome_id = map.cell_biome(nx, nz)
 	var layer: Array = _layer(mat, biome_id)
 	var top_block: int = layer[0]
 	var under: int = layer[1]
 	var depth: int = layer[2]
-	var flags := map.cell_flags(mx, mz)
 	var r := SurfaceMap.hash01(fx, fz, 11)
 	# Variety: lusher grass under the trees, meadows sprinkled with clover.
 	if top_block == SurfaceBlocks.GRASS:
