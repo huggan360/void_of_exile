@@ -676,6 +676,7 @@ static func _plant(kind: String) -> Array:
 		height = 0.7
 		sway = 0.7
 	st.generate_normals()
+	st.index()  # faces share their corners: 4 vertices a face instead of 6
 	return [st.commit(), height, sway]
 
 
@@ -689,4 +690,4 @@ static func _box(st: SurfaceTool, lo: Vector3, hi: Vector3, color: Color) -> voi
 		var b: Vector3 = c[quad[1]]
 		var d: Vector3 = c[quad[2]]
 		var e: Vector3 = c[quad[3]]
-		for p: Vector3 in [a, b, d, a, d, e]: st.add_vertex(p)
+		for p: Vector3 in [a, d, b, a, e, d]: st.add_vertex(p)  # clockwise from outside: Godot's front face

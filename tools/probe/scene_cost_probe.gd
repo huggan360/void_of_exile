@@ -55,6 +55,10 @@ func _run() -> void:
 		["no meshes", {}, func(on: bool) -> void: _hide_kind("MeshInstance3D", on)],
 		["no voxel terrain", {}, func(on: bool) -> void: world.terrain.visible = not on],
 		["no npcs", {}, func(on: bool) -> void: _hide_group_scripts(on)],
+		# Surface flora: ground cover batches carry "flora_far"; the rest are trees.
+		["no ground cover", {}, func(on: bool) -> void: _hide_multi(on, true)],
+		["no trees", {}, func(on: bool) -> void: _hide_multi(on, false)],
+		["no batch shadows", {}, func(on: bool) -> void: _batch_shadows(on)],
 	]
 	if _args.has("phases"):  # --phases=base,dof+off (a + stands for a space)
 		var wanted: PackedStringArray = str(_args.phases).replace("+", " ").split(",")
@@ -68,8 +72,8 @@ func _run() -> void:
 		for i in 30: await get_tree().process_frame
 		var r := await _measure(PHASE_SECONDS)
 		if toggle.is_valid(): toggle.call(false)
-		print("COST %-18s fps %5.1f  gpu %5.1f ms  cpu-render %4.1f ms  frame %5.1f ms  draws %5d  prims %6dk  objects %5d" % [phase[0],
-			r.fps, r.gpu, r.cpu, r.frame, r.draws, r.prims / 1000, r.objects])
+		print("COST %-18s fps %5.1f  gpu %5.1f ms  cpu-render %4.1f ms  process %5.1f ms  physics %5.1f ms  frame %5.1f ms  draws %5d  prims %6dk  objects %5d" % [phase[0],
+			r.fps, r.gpu, r.cpu, r.process, r.physics, r.frame, r.draws, r.prims / 1000, r.objects])
 	AppSettings.set_graphics(_base)
 	get_tree().quit()
 
@@ -89,6 +93,36 @@ func _hide_kind(cls: String, on: bool) -> void:
 		_hidden.clear()
 
 
+## Ground cover (`cover`) or tree batches (the rest) of the Surface.
+func _hide_multi(on: bool, cover: bool) -> void:
+	if not on:
+		_hide_kind("", false)
+		return
+	_hidden.clear()
+	for n: Node in world.find_children("*", "MultiMeshInstance3D", true, false):
+		var m := n as MultiMeshInstance3D
+		if m.visible and m.has_meta("flora_far") == cover:
+			m.visible = false
+			_hidden.append(m)
+
+
+var _shadowed: Array[GeometryInstance3D] = []
+
+
+## Every batch (trees, bushes, rocks) stops casting shadows.
+func _batch_shadows(on: bool) -> void:
+	if on:
+		for n: Node in world.find_children("*", "MultiMeshInstance3D", true, false):
+			var m := n as MultiMeshInstance3D
+			if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_shadowed.append(m)
+	else:
+		for m in _shadowed:
+			if is_instance_valid(m): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_shadowed.clear()
+
+
 ## Townspeople and other characters (CharacterBody3D) in the world.
 func _hide_group_scripts(on: bool) -> void:
 	_hide_kind("CharacterBody3D", on)
@@ -102,6 +136,8 @@ func _measure(seconds: float) -> Dictionary:
 	var draws := 0
 	var prims := 0
 	var objects := 0
+	var process := 0.0
+	var physics := 0.0
 	var started := Time.get_ticks_usec()
 	while Time.get_ticks_usec() - started < seconds * 1000000.0:
 		await get_tree().process_frame
@@ -111,6 +147,9 @@ func _measure(seconds: float) -> Dictionary:
 		draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		prims += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		objects += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+		process += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		physics += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	var ms := (Time.get_ticks_usec() - started) / 1000.0
 	n = maxi(n, 1)
-	return {fps = n * 1000.0 / ms, frame = ms / n, gpu = gpu / n, cpu = cpu / n, draws = draws / n, prims = prims / n, objects = objects / n}
+	return {fps = n * 1000.0 / ms, frame = ms / n, gpu = gpu / n, cpu = cpu / n, draws = draws / n, prims = prims / n, objects = objects / n,
+		process = process / n, physics = physics / n}

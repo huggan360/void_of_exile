@@ -5,7 +5,10 @@ shader_type spatial;
 // enemies near the camera, set every frame on the client). They fade out by
 // dithering toward fade_end so a chunk never pops; their shadows don't dither
 // (a dithered shadow map is patchy) and end at fade_end.
-render_mode cull_disabled, world_vertex_coords;
+// One-sided: every plant is closed boxes (SurfaceFlora._box, voxel models),
+// so back faces were only shaded to be hidden (and the discards below keep
+// the GPU from rejecting hidden pixels early).
+render_mode world_vertex_coords;
 #include "res://shaders/include/glow_ripple.gdshaderinc"
 
 const int MAX_PUSHERS = 24;
@@ -62,10 +65,10 @@ void vertex() {
 	vec2 wind = vec2(sin(TIME * 1.8 + root.x * 0.4 + root.z * 0.3), cos(TIME * 1.5 + root.z * 0.37)) * (0.35 + gust * 0.65);
 	vec3 offset = vec3(wind.x, 0.0, wind.y * 0.6) * 0.12 * sway * bend;
 	offset -= up * dot(offset, up);
-	// Lean away from characters walking through.
+	// Lean away from characters walking through (packed at the front, nearest first).
 	for (int i = 0; i < MAX_PUSHERS; i++) {
 		vec4 p = pushers[i];
-		if (p.w <= 0.0) continue;
+		if (p.w <= 0.0) break;
 		vec3 away = root - p.xyz;
 		float rise = dot(away, up);
 		away -= up * rise;
