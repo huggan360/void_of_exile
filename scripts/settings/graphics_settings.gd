@@ -37,8 +37,8 @@ const FEATURES := [
 		"Low: fewer glowing projectile lights and no shadows from small lamps."],
 	["glow", "Glow / bloom", [["off", "Off"], ["on", "On"]],
 		"Bright magic, lava and loot beams bleed light."],
-	["depth_of_field", "Depth of field", [["off", "Off"], ["on", "On"]],
-		"On the Surface and in the Tavern, the distance and things close to the camera go softly out of focus. Pair it with an anti-aliasing method (SMAA, TAA or FSR 2) so the edges in front of the blur stay smooth."],
+	["depth_of_field", "Depth of field", [["off", "Off"], ["fast", "Fast"], ["on", "Full"]],
+		"On the Surface and in the Tavern, the distance and things close to the camera go softly out of focus. Fast blurs at half resolution (Full can take a third of the frame on a laptop GPU). Pair it with an anti-aliasing method (SMAA, TAA or FSR 2) so the edges in front of the blur stay smooth."],
 	["particles", "Ambient particles", [["off", "Off"], ["low", "Low"], ["high", "High"]],
 		"Embers, snow, spores and dust drifting around you."],
 	["view_distance", "View distance", [["short", "Short"], ["medium", "Medium"], ["far", "Far"]],
@@ -58,7 +58,7 @@ const PRESET_VALUES := {
 			glow = "on", lights = "high", particles = "high", depth_of_field = "on", view_distance = "far"},
 	medium = {upscaler = "fsr", render_scale = 85, supersampling = 100, sharpness = 80, antialiasing = "fxaa", msaa = "off",
 			shadows = "medium", gi = "low", ambient_occlusion = "low", indirect_light = "off", volumetric_fog = "medium",
-			glow = "on", lights = "high", particles = "low", depth_of_field = "on", view_distance = "medium"},
+			glow = "on", lights = "high", particles = "low", depth_of_field = "fast", view_distance = "medium"},
 	low = {upscaler = "fsr", render_scale = 67, supersampling = 100, sharpness = 80, antialiasing = "fxaa", msaa = "off",
 			shadows = "low", gi = "off", ambient_occlusion = "off", indirect_light = "off", volumetric_fog = "off",
 			glow = "off", lights = "low", particles = "low", depth_of_field = "off", view_distance = "short"},
@@ -189,11 +189,14 @@ static func apply_viewport(viewport: Viewport, values: Dictionary, base_scale: f
 	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
 	# Depth of field: the default (Low) blurs at half resolution with few
 	# samples, which shimmers on fine voxel detail while the camera moves.
-	# Hexagon at High runs at full size with 24 samples. Jittered samples hide
-	# the last sampling lines, but only a frame-blending method (TAA, FSR 2)
-	# settles their noise; without one the jitter crawls.
+	# Hexagon at High runs at full size with 24 samples. Fast (Medium) blurs at
+	# half size: the cost is the full-size passes, not the samples (Iris Xe,
+	# 1080p: ~10 ms at High and the same with 12 samples at full size). Jittered
+	# samples hide the last sampling lines, but only a frame-blending method
+	# (TAA, FSR 2) settles their noise; without one the jitter crawls.
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
-	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, temporal or viewport.use_taa)
+	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW
+			if values.get("depth_of_field", "on") == "fast" else RenderingServer.DOF_BLUR_QUALITY_HIGH, temporal or viewport.use_taa)
 	# High keeps the project's own renderer settings (the original look).
 	var high_gi := level(values, "gi") >= 3
 	RenderingServer.gi_set_use_half_resolution(not high_gi or _project("global_illumination/gi/use_half_resolution", false))

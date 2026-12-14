@@ -385,7 +385,7 @@ func _clear_view(subject: Vector3, eye: Vector3, progress: float) -> Vector3:
 ## Depth of field (when the Graphics setting allows it): sharp on the shot's
 ## focus point, the foreground and the far distance going soft.
 func _update_focus(point: Vector3, eye: Vector3) -> void:
-	if AppSettings.graphics.get("depth_of_field", "on")!="on":
+	if AppSettings.graphics.get("depth_of_field", "on")=="off":
 		_camera.attributes = null
 		return
 	_camera.attributes = _focus

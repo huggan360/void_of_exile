@@ -62,7 +62,7 @@ func _update_focus(camera: Camera3D, delta: float, off := false, target := Vecto
 	if camera != _focus_camera and is_instance_valid(_focus_camera) and _focus_camera.attributes == _focus:
 		_focus_camera.attributes = null
 	_focus_camera = camera
-	if off or AppSettings.graphics.get("depth_of_field", "on") != "on" or not is_instance_valid(camera):
+	if off or AppSettings.graphics.get("depth_of_field", "on") == "off" or not is_instance_valid(camera):
 		if _focus and is_instance_valid(camera) and camera.attributes == _focus: camera.attributes = null
 		_focus_distance = -1.0
 		return
