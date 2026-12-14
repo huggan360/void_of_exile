@@ -183,8 +183,11 @@ static func apply_viewport(viewport: Viewport, values: Dictionary, base_scale: f
 	if DisplayServer.get_name() == "headless":
 		return
 	RenderingServer.directional_shadow_atlas_set_size([256, 1024, 2048, 4096][shadows], true)
-	var soft: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD,
-			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][shadows]
+	# Soft at every level: hard edges also show the shadow map's texels, which
+	# tick along shadow edges as the sun turns. High samples most (PCSS with the
+	# sun's disc, see sun.light_angular_distance).
+	var soft: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][shadows]
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft)
 	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
 	# Depth of field: the default (Low) blurs at half resolution with few
@@ -251,11 +254,12 @@ static func apply_atmosphere(env: Environment, sun: DirectionalLight3D, values: 
 	env.volumetric_fog_length = volumetric_length(values)
 	env.fog_aerial_perspective = 0.35 if volumetric else 0.0
 	env.fog_sun_scatter = 0.25 if volumetric else 0.0
-	# A small sun disc: soft contact-hardening edges without the grain a wide
-	# penumbra gets over large outdoor scenes at these filter sample counts.
-	sun.light_angular_distance = 0.5
-	sun.shadow_blur = 1.0
+	# The sun's disc sets the penumbra (contact hardening: sharp at the foot of
+	# a wall, softer further out). Wider at the levels whose filter takes more
+	# samples, so it stays smooth rather than grainy.
 	var shadows := level(values, "shadows")
+	sun.light_angular_distance = [0.5, 0.5, 0.8, 1.2][shadows]
+	sun.shadow_blur = 1.0
 	sun.shadow_enabled = shadows > 0
 	sun.directional_shadow_max_distance = [40.0, 45.0, 60.0, 80.0][shadows]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadows >= 2 \
