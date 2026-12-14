@@ -1,0 +1,37 @@
+{
+  "mother": {
+    "focus": [
+      0.54,
+      0.25
+    ],
+    "caption": "Mother Mount"
+  },
+  "village": {
+    "focus": [
+      0.545,
+      0.59
+    ],
+    "caption": "Lantern Village"
+  },
+  "frost": {
+    "focus": [
+      0.553,
+      0.417
+    ],
+    "caption": "Frozen North"
+  },
+  "ember": {
+    "focus": [
+      0.515,
+      0.392
+    ],
+    "caption": "Ember Lands"
+  },
+  "void": {
+    "focus": [
+      0.571,
+      0.347
+    ],
+    "caption": "The Void"
+  }
+}
