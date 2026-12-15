@@ -122,6 +122,7 @@ func snap_to(biome: BiomeDef) -> void:
 
 
 func blend_to(biome: BiomeDef, delta: float) -> void:
+	GraphicsSettings.fit_sun_shadows(sun, AppSettings.graphics)  # overhead or free-look shadow map
 	if biome != _target:
 		_settled = false
 		_set_palette(biome)

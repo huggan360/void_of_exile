@@ -230,7 +230,12 @@ static func _project(setting: String, fallback: Variant) -> Variant:
 static func apply_atmosphere(env: Environment, sun: DirectionalLight3D, values: Dictionary) -> void:
 	var gi := level(values, "gi")
 	env.sdfgi_enabled = gi > 0
-	env.sdfgi_cascades = 6 if gi >= 3 else 4
+	# SDFGI centres its cascades on the camera: overhead, Low's finest (0.2 m
+	# cells, ~26 m) was mostly the air round the lens and the ground ~37 m below
+	# lay in the next one (0.4 m). Low starts at 0.4 m with one cascade fewer:
+	# the same cells on the ground, the same far reach, a cascade less to update.
+	env.sdfgi_cascades = 6 if gi >= 3 else 3
+	env.sdfgi_min_cell_size = 0.2 if gi >= 3 else 0.4
 	# Thin procedural walls need leak prevention at both GI quality levels.
 	env.sdfgi_use_occlusion = gi > 0
 	# Keep bounce subordinate to the authored lighting. Large-radius SSIL can
@@ -260,13 +265,33 @@ static func apply_atmosphere(env: Environment, sun: DirectionalLight3D, values: 
 	sun.shadow_blur = 1.0
 	var shadows := level(values, "shadows")
 	sun.shadow_enabled = shadows > 0
-	sun.directional_shadow_max_distance = [40.0, 45.0, 60.0, 80.0][shadows]
-	# Every caster is drawn once per cascade: four only at High (Medium is the
-	# integrated-GPU preset; two cover its 60 m from the top-down camera).
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadows >= 3 \
-			else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# Cross-fade the cascades so there is no visible seam where one ends.
 	sun.directional_shadow_blend_splits = shadows >= 2
+	fit_sun_shadows(sun, values)
+
+
+## The overhead camera's distance (GroundView sets it every frame; 0 in the
+## free-look views and wherever there is no ground camera).
+static var overhead_view := 0.0
+
+
+## The sun's shadow map for the current view (Atmosphere, every frame).
+## Overhead the screen holds ~45 m of depth: one map fitted to it (orthogonal)
+## gets the whole atlas and one pass, where the cascades spent their first on
+## the empty air in front of the lens and split the rest. Twice the texels on
+## the ground also keeps edges from stepping as the sun turns. Free-look views
+## look far along the ground and keep cascades: four at High, two at Medium.
+static func fit_sun_shadows(sun: DirectionalLight3D, values: Dictionary) -> void:
+	var shadows := level(values, "shadows")
+	var mode := DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadows >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var reach: float = [40.0, 45.0, 60.0, 80.0][shadows]
+	if overhead_view > 0.0:
+		mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		# The top of the screen meets the ground ~1.2x the camera distance off;
+		# a little more for trees and roofs just outside casting into view.
+		reach = overhead_view * 1.2 + 10.0
+	if sun.directional_shadow_mode != mode: sun.directional_shadow_mode = mode
+	if absf(sun.directional_shadow_max_distance - reach) > 0.5: sun.directional_shadow_max_distance = reach
 
 
 static func volumetric_fog_allowed(values: Dictionary) -> bool:

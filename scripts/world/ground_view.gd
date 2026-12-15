@@ -111,6 +111,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	# Films and other cinematics film with their own camera: no window, their own focus.
 	var own := camera == player.camera and not world.first_person_at(player.global_position)
+	GraphicsSettings.overhead_view = player.camera_distance if own and not free_look() else 0.0
 	_update_see_through(camera, delta, (0.2 if camera_mode == 0 else 0.3) if own else 0.0)
 	# Overhead the character is in focus; free-look views focus on what the
 	# crosshair is on (it was off there, so most play had no depth of field).
@@ -118,6 +119,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	GraphicsSettings.overhead_view = 0.0
 	_clear_view_effects()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if is_instance_valid(_fp_shield): _fp_shield.queue_free()
