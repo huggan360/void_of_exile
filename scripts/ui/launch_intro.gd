@@ -32,6 +32,8 @@ const LOADING_PLATE := 11.0
 const LOADING_FADE := 2.5
 const LOADING_PUSH := 0.012
 const LOADING_MIN := 2.2
+## The longest step the loading drift takes in one frame (seconds).
+const DRIFT_STEP := 1.0 / 30.0
 
 var _root := Control.new()
 var _stars := ColorRect.new()
@@ -382,6 +384,8 @@ func _loading() -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A different order every launch, so regular players see them all.
+	_loading_plates.shuffle()
 	for plate in _loading_plates:
 		plate.reparent(art, false)
 		plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -392,6 +396,12 @@ func _loading() -> void:
 	_curtain.modulate.a = 1.0
 	create_tween().tween_property(_curtain, "modulate:a", 0.0, 0.6)
 	var started := Time.get_ticks_msec()
+	# The drift runs on its own clock, each frame's step capped: a frame
+	# held up by a compile pauses the plates instead of making them jump.
+	var clock := [0.0]
+	var step := func() -> float:
+		clock[0] += minf(get_process_delta_time(), DRIFT_STEP)
+		return clock[0]
 	var running := [true]
 	if prepare:
 		var shown := func(done: int, total: int) -> void:
@@ -403,12 +413,12 @@ func _loading() -> void:
 			running[0] = false
 		compile.call()
 		while running[0] or Time.get_ticks_msec() - started < LOADING_MIN * 1000.0:
-			_drift(art, (Time.get_ticks_msec() - started) / 1000.0, card)
+			_drift(art, step.call(), card)
 			await get_tree().process_frame
 		warmup.disconnect("progressed", shown)
 	else:
 		while Time.get_ticks_msec() - started < LOADING_MIN * 500.0:
-			_drift(art, (Time.get_ticks_msec() - started) / 1000.0, card)
+			_drift(art, step.call(), card)
 			await get_tree().process_frame
 	card.status.text = "Ready"
 	card.bar.value = 1.0
@@ -419,8 +429,8 @@ func _loading() -> void:
 	await out.finished
 	# Keep the plates drifting under the title crossfade.
 	var settle := create_tween()
-	settle.tween_method(func(extra: float) -> void:
-		_drift(art, (Time.get_ticks_msec() - started) / 1000.0, card), 0.0, 1.0, 0.9)
+	settle.tween_method(func(_extra: float) -> void:
+		_drift(art, step.call(), card), 0.0, 1.0, 0.9)
 	await get_tree().process_frame
 	settle.finished.connect(stage.queue_free)
 

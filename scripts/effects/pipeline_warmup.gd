@@ -90,6 +90,13 @@ func _shader(path: String) -> Shader:
 	if _requested.has(path): return ResourceLoader.load_threaded_get(path) as Shader
 	return load(path) as Shader
 
+
+## Wait (rendering frames) until a worker has finished this shader file:
+## load_threaded_get would otherwise block the loading screen on it.
+func _await_shader(path: String) -> void:
+	while _requested.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+
 const SKIP_DIRS := ["res://.godot", "res://tools", "res://addons", "res://engine", "res://release", "res://perf_logs"]
 
 
@@ -128,8 +135,8 @@ func _warm_all() -> void:
 	var quad := QuadMesh.new()
 	var batch := Node3D.new()
 	viewport.add_child(batch)
-	var drawn := 0
 	for i in paths.size():
+		await _await_shader(paths[i])
 		var shader := _shader(paths[i])
 		if shader == null: continue
 		var mode := shader.get_mode()
@@ -157,16 +164,15 @@ func _warm_all() -> void:
 			instances.multimesh = multi
 			instances.material_override = material
 			batch.add_child(instances)
-		drawn += 1
-		# A few variants per frame, under the opaque loading screen.
-		if drawn % 4 == 0 or i == paths.size() - 1:
-			await RenderingServer.frame_post_draw
-			done_count = i + 1
-			progressed.emit(done_count, total_count)
-			batch.queue_free()
-			batch = Node3D.new()
-			viewport.add_child(batch)
-			_progress.call(0.9 + 0.03 * float(i + 1) / paths.size())
+		# One shader's variants per frame: the loading screen keeps moving
+		# between compiles instead of stalling on a batch.
+		await RenderingServer.frame_post_draw
+		done_count = i + 1
+		progressed.emit(done_count, total_count)
+		batch.queue_free()
+		batch = Node3D.new()
+		viewport.add_child(batch)
+		_progress.call(0.9 + 0.03 * float(i + 1) / paths.size())
 	batch.queue_free()
 	# Particle effects build their process shader on first sight (the first
 	# shedding tree a walk reached stalled ~100 ms): the falling leaves.

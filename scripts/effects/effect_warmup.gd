@@ -44,13 +44,13 @@ static func batches() -> Array[Dictionary]:
 		if item.kind == "Spell": spells.append(item)
 		if not item.projectile.is_empty(): weapons.append(item)
 		if GearFX.special(item): gear.append(item)
-	for chunk in _chunks(spells, 8): out.append({run = _spells.bind(chunk), count = chunk.size() * 4})
-	for chunk in _chunks(spells, 6): out.append({run = _shields.bind(chunk), count = chunk.size()})
-	for chunk in _chunks(weapons, 24): out.append({run = _shots.bind(chunk), count = chunk.size()})
-	for chunk in _chunks(_enemy_attacks(), 24): out.append({run = _bullets.bind(chunk), count = chunk.size()})
-	for chunk in _chunks(gear, 6): out.append({run = _gear.bind(chunk), count = chunk.size()})
+	for chunk in _chunks(spells, 4): out.append({run = _spells.bind(chunk), count = chunk.size() * 4})
+	for chunk in _chunks(spells, 3): out.append({run = _shields.bind(chunk), count = chunk.size()})
+	for chunk in _chunks(weapons, 12): out.append({run = _shots.bind(chunk), count = chunk.size()})
+	for chunk in _chunks(_enemy_attacks(), 12): out.append({run = _bullets.bind(chunk), count = chunk.size()})
+	for chunk in _chunks(gear, 3): out.append({run = _gear.bind(chunk), count = chunk.size()})
 	if BinbunFX.shows():
-		for chunk in _chunks(_binbun_scenes(), 16): out.append({run = _binbun.bind(chunk), count = chunk.size()})
+		for chunk in _chunks(_binbun_scenes(), 8): out.append({run = _binbun.bind(chunk), count = chunk.size()})
 	return out
 
 
