@@ -83,11 +83,12 @@ func _stamp() -> int:
 
 
 func _reload_art() -> void:
-	var cape := (figures[0] as CharacterMotion).cape_style if not figures.is_empty() else "back"
+	var capes := {}
+	for f in figures: capes[(f as CharacterMotion).class_id] = (f as CharacterMotion).cape_style
 	for f in figures: f.queue_free()
 	figures.clear()
 	_make_figures()
-	for f in figures: (f as CharacterMotion).set_cape(cape)
+	for f in figures: (f as CharacterMotion).set_cape(capes.get((f as CharacterMotion).class_id, (f as CharacterMotion).cape_style))
 	_set_mode(_mode)
 	_show(_focus)
 
@@ -240,7 +241,7 @@ func _build_controls() -> void:
 		_speed = [0.25, 0.5, 1.0, 1.5][index]
 		for f in figures: (f as CharacterMotion).playback_speed = _speed)
 	playback.add_child(speed)
-	_button_row(rows, "Cape", "cape", [["Back drape", "back"], ["One shoulder", "shoulder"]], _set_cape)
+	_button_row(rows, "Cape", "cape", [["Class mantles", "class"], ["All back", "back"], ["All one shoulder", "shoulder"]], _set_cape)
 	_refresh_controls()
 
 
@@ -269,8 +270,14 @@ func _set_view(view: String) -> void:
 	_refresh_controls()
 
 
+var _cape_choice := "class"
+
+
 func _set_cape(style: String) -> void:
-	for f in figures: (f as CharacterMotion).set_cape(style)
+	_cape_choice = style
+	for f in figures:
+		var figure := f as CharacterMotion
+		figure.set_cape(style if style != "class" else ("shoulder" if figure.class_id == "archer" else "back"))
 	_refresh_controls()
 
 
@@ -290,7 +297,7 @@ func _refresh_controls() -> void:
 			match group:
 				"character": active = entry[1] == _focus
 				"mode": active = entry[1] == _mode
-				"cape": active = entry[1] == (figures[0] as CharacterMotion).cape_style
+				"cape": active = entry[1] == _cape_choice
 				"view":
 					var yaw: float = {"front": 0.0, "three": deg_to_rad(28.0), "side": PI * 0.5, "back": PI, "game": deg_to_rad(35.0)}[entry[1]]
 					var pitch := deg_to_rad(55.0) if entry[1] == "game" else atan(0.28)

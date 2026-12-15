@@ -198,9 +198,10 @@ def archer():
     body, head = {}, {}
     torso(body, 'cloth', 'leather', 'gold')
     tunic_hem(body, 'shade')
-    box(body, 2, 4, HIP, NECK, 3, 5, 'leather')           # quiver, low on the back (the cape lies over it)
-    box(body, 2, 4, NECK, NECK + 2, 4, 6, 'paper')        # fletching, clear of the hood
-    body[(2, NECK + 1, 5)] = 'accent'
+    box(body, 1, 3, HIP - 1, NECK - 1, 2, 4, 'leather')   # quiver flat on the right of the back
+    box(body, 1, 3, HIP - 1, HIP, 2, 4, 'leather_dark')
+    box(body, 1, 3, NECK - 1, NECK + 1, 2, 4, 'paper')    # fletching, below the hood
+    body[(1, NECK, 3)] = 'accent'
     front = hood(head, 'hood', 'hood_c')
     box(head, -1, 1, 5, 7, 4, 5, 'hood')                  # the hoodie's point flops back
     box(head, -1, 1, 3, 5, 5, 6, 'hood_dark')
@@ -373,7 +374,7 @@ def save(name, builder):
         L['shin_' + side] = {'part': 'shin', 'name': 'Shin' + S, 'parent': 'leg_' + side, 'pivot': [0, -3, 0],
                              'mesh_scale': slim, 'mesh_offset': [-.43, 0, -.43]}
     write_png(folder / 'cape.png', cape_pixels(width, length, colour, edge, tail), palette)
-    write_png(folder / 'shoulder_cape.png', cape_pixels(width - 2, length + 1, colour, edge, tail), palette)
+    write_png(folder / 'shoulder_cape.png', cape_pixels(width + 2, length, colour, edge, tail), palette)
     rig['capes'] = {'back': {'image': 'cape.png', 'body': 'body'}, 'shoulder': {'image': 'shoulder_cape.png', 'body': 'body_shoulder'}}
     (folder / 'rig.json').write_text(json.dumps(rig, indent=1) + '\n')
     (folder / 'palette.json').write_text(json.dumps(palette, indent=1) + '\n')

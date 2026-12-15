@@ -53,12 +53,14 @@ func build(id: String) -> void:
 	# the front of the left shoulder over it and across the back.
 	var pins := {"back": [Vector3(-4.5, 11.3, 0.3), Vector3(-3.6, 11.5, 1.9), Vector3(-1.6, 11.6, 2.6),
 				Vector3(1.6, 11.6, 2.6), Vector3(3.6, 11.5, 1.9), Vector3(4.5, 11.3, 0.3)],
-			"shoulder": [Vector3(-4.6, 11.3, -1.0), Vector3(-4.5, 11.5, 0.8), Vector3(-3.4, 11.6, 2.3),
-				Vector3(-1.2, 11.6, 2.6), Vector3(1.2, 11.2, 2.6), Vector3(3.2, 10.4, 2.5)]}
+			# From the chest beside the neck over the left shoulder and arm, then
+			# across to the middle of the back (clear of the archer's quiver).
+			"shoulder": [Vector3(-3.3, 11.2, -2.65), Vector3(-5.0, 11.5, -1.7), Vector3(-5.6, 11.6, 0.0),
+				Vector3(-5.0, 11.6, 1.7), Vector3(-3.2, 11.6, 2.5), Vector3(-1.0, 11.35, 2.6), Vector3(0.7, 10.8, 2.6)]}
 	# What the cloth lies against: chest, hips, the arms (they move), a quiver.
 	var colliders := [[rig, _box(-3.2, 3.2, 5.0, 11.3, -2.2, 2.2)], [rig, _box(-3.2, 3.2, 0.5, 5.0, -2.2, 2.2)],
 			[nodes.arm_l, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)], [nodes.arm_r, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)]]
-	if class_id == "archer": colliders.append([rig, _box(2.0, 4.0, 6.0, 13.0, 3.0, 6.0)])
+	if class_id == "archer": colliders.append([rig, _box(1.0, 3.0, 5.0, 12.0, 2.0, 4.0)])
 	for style: String in data.capes:
 		var cape := CapeCloth.new()
 		cape.name = style.capitalize() + "Cape"
@@ -68,7 +70,8 @@ func build(id: String) -> void:
 		for pin: Vector3 in pins[style]: points.append(pin * UNIT)
 		cape.setup(rig, ImageTexture.create_from_image(image), points, colliders)
 		_capes[style] = cape
-	set_cape(cape_style)
+	# The archer wears the mantle over one shoulder; the others across the back.
+	set_cape("shoulder" if class_id == "archer" else "back")
 
 
 ## A box in voxels (min x, max x, min y, max y, min z, max z), in metres.
