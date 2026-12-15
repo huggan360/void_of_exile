@@ -7,8 +7,8 @@
   "body": {
    "frame_min": [
     -5,
-    3,
-    -4
+    5,
+    -3
    ],
    "glow": true
   },
@@ -27,18 +27,18 @@
     -2
    ]
   },
-  "mantle": {
+  "yoke": {
    "frame_min": [
-    -3,
-    -2,
-    0
+    -5,
+    10,
+    -3
    ]
   },
-  "mantle_hem": {
+  "shoulder_yoke": {
    "frame_min": [
-    -4,
-    -3,
-    0
+    -5,
+    10,
+    -3
    ]
   },
   "upper_arm": {
@@ -81,22 +81,21 @@
     0
    ]
   },
-  "mantle": {
-   "part": "mantle",
-   "name": "Mantle",
+  "yoke": {
+   "part": "yoke",
+   "name": "Yoke",
    "pivot": [
     0,
-    11,
-    3
+    0,
+    0
    ]
   },
-  "mantle_hem": {
-   "part": "mantle_hem",
-   "name": "MantleHem",
-   "parent": "mantle",
+  "shoulder_yoke": {
+   "part": "shoulder_yoke",
+   "name": "ShoulderYoke",
    "pivot": [
     0,
-    -3,
+    0,
     0
    ]
   },
@@ -215,6 +214,16 @@
     6,
     0
    ]
+  }
+ },
+ "capes": {
+  "back": {
+   "image": "cape.png",
+   "yoke": "yoke"
+  },
+  "shoulder": {
+   "image": "shoulder_cape.png",
+   "yoke": "shoulder_yoke"
   }
  }
 }

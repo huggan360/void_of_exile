@@ -4,6 +4,7 @@ extends Node3D
 ## (no clips): idle (a long, varied idle), walk, run and attack.
 const UNIT := 1.8 / 16.0
 const IDS := ["archer", "wizard", "priest", "alchemist", "merrow"]
+const CapeCloth = preload("res://tools/character_preview/cape_cloth.gd")
 
 var class_id := ""
 var mode := "idle"
@@ -14,6 +15,8 @@ var _phase := 0.0
 var _speed := 0.0  # 0 standing, 1 walking, 1.8 running (eased)
 var _offset := 0.0
 var _rest := {}
+var cape_style := "back"
+var _capes := {}
 
 
 func build(id: String) -> void:
@@ -35,6 +38,25 @@ func build(id: String) -> void:
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
 	_hold_weapon()
+	# Cloth capes: across the back from the yoke, or over the left shoulder.
+	var hip := 6.0
+	var ends := {"back": [Vector3(-4.5, hip + 5.6, 4.2), Vector3(4.5, hip + 5.6, 4.2)],
+			"shoulder": [Vector3(-5.6, hip + 6.2, -2.2), Vector3(2.6, hip + 5.2, 4.4)]}
+	for style: String in data.capes:
+		var cape := CapeCloth.new()
+		cape.name = style.capitalize() + "Cape"
+		add_child(cape)
+		var image := Image.load_from_file(ProjectSettings.globalize_path(folder + str(data.capes[style].image)))
+		cape.setup(rig, ImageTexture.create_from_image(image), ends[style][0] * UNIT, ends[style][1] * UNIT)
+		_capes[style] = cape
+	set_cape(cape_style)
+
+
+func set_cape(style: String) -> void:
+	cape_style = style
+	for key: String in _capes: (_capes[key] as Node3D).visible = key == style
+	if nodes.has("yoke"): (nodes.yoke as Node3D).visible = style == "back"
+	if nodes.has("shoulder_yoke"): (nodes.shoulder_yoke as Node3D).visible = style == "shoulder"
 
 
 func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, info: Dictionary) -> void:
@@ -99,12 +121,17 @@ func advance(delta: float) -> void:
 	var run := clampf(_speed - 1.0, 0.0, 0.8) / 0.8
 	_phase += delta * TAU * lerpf(0.95, 1.45, run) * walk
 	_pose(walk, run)
+	var cape := _capes.get(cape_style) as CapeCloth
+	if cape:
+		cape.velocity = Vector3(0, 0, -(2.4 * walk + 2.6 * run))  # walking toward -Z, in place
+		cape.step(delta)
 
 
 func _pose(walk: float, run: float) -> void:
 	var s := sin(_phase)
 	var t := _t + _offset
-	var stride := deg_to_rad(lerpf(22.0, 34.0, run)) * walk
+	var robe := class_id in ["wizard", "priest"]
+	var stride := deg_to_rad(lerpf(22.0, 34.0, run) * (0.6 if robe else 1.0)) * walk
 	# Body: bob on every step, lean into the walk, roll and twist with the stride.
 	var breath := sin(t * 1.6) * (1.0 - walk)
 	rig.position.y = absf(s) * lerpf(0.035, 0.06, run) * walk + breath * 0.006
@@ -141,14 +168,6 @@ func _pose(walk: float, run: float) -> void:
 		var tip := nodes.hat_tip as Node3D
 		tip.rotation = Vector3(deg_to_rad(10.0 + 8.0 * run) * walk + sin(_phase * 2.0 - 0.9) * deg_to_rad(9.0) * walk + sin(t * 1.3) * deg_to_rad(3.0),
 				0.0, sin(_phase - 0.6) * deg_to_rad(8.0) * walk)
-	# Mantle: lies back with the speed (most at a run), the hem trailing it,
-	# both fluttering a beat behind the stride; a slow breeze when standing.
-	var mantle := nodes.mantle as Node3D
-	mantle.rotation = Vector3(-deg_to_rad(4.0 + 20.0 * walk + 22.0 * run) - sin(_phase * 2.0) * deg_to_rad(4.0) * walk + sin(t * 0.9) * deg_to_rad(2.0) * (1.0 - walk),
-			0.0, sin(_phase - 0.4) * deg_to_rad(5.0) * walk)
-	var hem := nodes.mantle_hem as Node3D
-	hem.rotation = Vector3(-deg_to_rad(4.0 + 14.0 * walk + 16.0 * run) - sin(_phase * 2.0 - 1.1) * deg_to_rad(10.0) * walk - sin(t * 1.1 + 1.0) * deg_to_rad(3.0) * (1.0 - walk),
-			0.0, sin(_phase - 1.0) * deg_to_rad(7.0) * walk)
 
 
 ## The long idle: a 24 s loop of small things people do while waiting.

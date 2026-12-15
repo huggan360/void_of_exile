@@ -4,7 +4,7 @@ extends Node3D
 ## placed exactly as EquipmentAppearance places it.
 ##
 ## Interactive: 1-5 one character, 0 all five; I idle (long), W walk, R run,
-## A attack; arrow keys turn the view; Space pauses.
+## A attack; C back cape / shoulder cape; arrow keys turn the view; Space pauses.
 ## Stills and frames (in an invisible display):
 ##   godot --path . res://tools/character_preview/preview.tscn -- --shot=out.png
 ##       [--mode=idle|walk|run|attack] [--time=SECONDS] [--view=front|back|side|three]
@@ -35,6 +35,8 @@ func _ready() -> void:
 		add_child(figure)
 		figures.append(figure)
 	_set_mode(str(_args.get("mode", "idle")))
+	if _args.has("cape"):
+		for f in figures: (f as CharacterMotion).set_cape(str(_args.cape))
 	_yaw = {"front": 0.0, "back": PI, "side": PI * 0.5, "three": deg_to_rad(28.0)}.get(str(_args.get("view", "three")), 0.0)
 	add_child(_camera)
 	_camera.fov = 26.0
@@ -76,6 +78,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_W: _set_mode("walk")
 		KEY_R: _set_mode("run")
 		KEY_A: _set_mode("attack")
+		KEY_C:
+			for f in figures: (f as CharacterMotion).set_cape("shoulder" if (f as CharacterMotion).cape_style == "back" else "back")
 		KEY_SPACE: _paused = not _paused
 
 
