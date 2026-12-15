@@ -48,19 +48,32 @@ func build(id: String) -> void:
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
 	_hold_weapon()
-	# Cloth hangs from the back edge of the yoke (over both shoulders), or
-	# from the drape on the left shoulder down across the back.
-	var ends := {"back": [Vector3(-5.0, 11.7, 4.15), Vector3(5.0, 11.7, 4.15)],
-			"shoulder": [Vector3(-5.0, 11.9, 4.15), Vector3(2.6, 9.4, 3.1)]}
+	# Pinned on a curve round the base of the neck (shoulder, behind the neck,
+	# shoulder) so the cloth lies over both shoulders and down the back; or from
+	# the front of the left shoulder over it and across the back.
+	var pins := {"back": [Vector3(-4.5, 11.3, 0.3), Vector3(-3.6, 11.5, 1.9), Vector3(-1.6, 11.6, 2.6),
+				Vector3(1.6, 11.6, 2.6), Vector3(3.6, 11.5, 1.9), Vector3(4.5, 11.3, 0.3)],
+			"shoulder": [Vector3(-4.6, 11.3, -1.0), Vector3(-4.5, 11.5, 0.8), Vector3(-3.4, 11.6, 2.3),
+				Vector3(-1.2, 11.6, 2.6), Vector3(1.2, 11.2, 2.6), Vector3(3.2, 10.4, 2.5)]}
+	# What the cloth lies against: chest, hips, the arms (they move), a quiver.
+	var colliders := [[rig, _box(-3.2, 3.2, 5.0, 11.3, -2.2, 2.2)], [rig, _box(-3.2, 3.2, 0.5, 5.0, -2.2, 2.2)],
+			[nodes.arm_l, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)], [nodes.arm_r, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)]]
+	if class_id == "archer": colliders.append([rig, _box(2.0, 4.0, 6.0, 13.0, 3.0, 6.0)])
 	for style: String in data.capes:
 		var cape := CapeCloth.new()
 		cape.name = style.capitalize() + "Cape"
 		add_child(cape)
 		var image := Image.load_from_file(ProjectSettings.globalize_path(folder + str(data.capes[style].image)))
-		cape.collision_nodes = [nodes.body if style == "back" else nodes.body_shoulder, nodes.head]
-		cape.setup(rig, ImageTexture.create_from_image(image), ends[style][0] * UNIT, ends[style][1] * UNIT)
+		var points := PackedVector3Array()
+		for pin: Vector3 in pins[style]: points.append(pin * UNIT)
+		cape.setup(rig, ImageTexture.create_from_image(image), points, colliders)
 		_capes[style] = cape
 	set_cape(cape_style)
+
+
+## A box in voxels (min x, max x, min y, max y, min z, max z), in metres.
+func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> AABB:
+	return AABB(Vector3(x0, y0, z0) * UNIT, Vector3(x1 - x0, y1 - y0, z1 - z0) * UNIT)
 
 
 func set_cape(style: String) -> void:
@@ -216,7 +229,7 @@ func _pose(walk: float, run: float) -> void:
 	# Hat: bobs a little and its tip trails behind, swinging with the steps.
 	if nodes.has("hat"):
 		var hat := nodes.hat as Node3D
-		hat.position = _rest.hat + Vector3(0, absf(sin(_phase - 0.5)) * 0.022 * walk, 0)
+		hat.position = _rest.hat  # sits on the head; only its tip lags
 		hat.rotation.x = cos(_phase * 2.0) * deg_to_rad(3.0) * walk
 		var tip := nodes.hat_tip as Node3D
 		tip.rotation = Vector3(deg_to_rad(10.0 + 8.0 * run) * walk + sin(_phase * 2.0 - 0.9) * deg_to_rad(9.0) * walk + sin(t * 1.3) * deg_to_rad(3.0),

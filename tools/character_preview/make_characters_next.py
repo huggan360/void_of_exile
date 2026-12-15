@@ -198,9 +198,9 @@ def archer():
     body, head = {}, {}
     torso(body, 'cloth', 'leather', 'gold')
     tunic_hem(body, 'shade')
-    box(body, 1, 3, HIP + 1, NECK + 1, 2, 4, 'leather')   # quiver
-    box(body, 1, 3, NECK + 1, NECK + 3, 2, 4, 'paper')    # fletching
-    body[(1, NECK + 2, 3)] = 'accent'
+    box(body, 2, 4, HIP, NECK, 3, 5, 'leather')           # quiver, low on the back (the cape lies over it)
+    box(body, 2, 4, NECK, NECK + 2, 4, 6, 'paper')        # fletching, clear of the hood
+    body[(2, NECK + 1, 5)] = 'accent'
     front = hood(head, 'hood', 'hood_c')
     box(head, -1, 1, 5, 7, 4, 5, 'hood')                  # the hoodie's point flops back
     box(head, -1, 1, 3, 5, 5, 6, 'hood_dark')
@@ -326,9 +326,8 @@ def save(name, builder):
     palette = dict(COMMON); palette.update(spec)
     art = builder()
     colour, edge, width, length, tail = art['cape']
+    # No voxels on the shoulders: the cloth itself lies over them (cape_cloth.gd).
     body_back, body_shoulder = dict(art['body']), dict(art['body'])
-    yoke(body_back, colour, edge)
-    shoulder_drape(body_shoulder, colour, edge)
     thigh, shin = art['legs']
     parts = {'body': body_back, 'body_shoulder': body_shoulder, 'head': art['head'], 'thigh': thigh, 'shin': shin}
     parts.update(art['arms'])

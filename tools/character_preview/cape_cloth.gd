@@ -17,7 +17,7 @@ const REACH := 0.5        # of the cape's length: farthest a point strays from w
 
 var velocity := Vector3.ZERO
 var wind := Vector3(0.08, 0.0, 0.25)
-var collision_nodes: Array = []
+var collision_boxes: Array = []   # [Node3D, AABB in its space]
 var _colliders: Array[AABB] = []
 var rig: Node3D
 var _pins: Array[Vector3] = []   # rig space
@@ -31,14 +31,16 @@ var _left := 0.0
 var _material := ShaderMaterial.new()
 
 
-## `image`: the cape's pixels. `top`: rig-space points the top row is pinned
-## along (from the left end to the right end).
-func setup(p_rig: Node3D, image: Texture2D, top_from: Vector3, top_to: Vector3) -> void:
+## `image`: the cape's pixels. `pins`: rig-space points (metres) the top row
+## hangs from, left to right: a curve round the base of the neck lays it over
+## the shoulders. `colliders`: [node, local AABB] pairs the cloth lies against.
+func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_colliders: Array) -> void:
 	rig = p_rig
+	collision_boxes = p_colliders
 	var size := image.get_size()
-	# Long textures include empty hem rows. Fit the hanging sheet above the
-	# floor instead of compressing its lower rows into folds on the ground.
-	_length = minf(size.y * UNIT, minf(top_from.y, top_to.y) - 0.16)
+	var lowest := pins[0].y
+	for pin in pins: lowest = minf(lowest, pin.y)
+	_length = minf(size.y * UNIT, lowest - 0.16)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
 	plane.subdivide_width = int(size.x) - 1
@@ -51,18 +53,11 @@ func setup(p_rig: Node3D, image: Texture2D, top_from: Vector3, top_to: Vector3) 
 	_material.set_shader_parameter("rows", ROWS)
 	_material.set_shader_parameter("pixels", size)
 	material_override = _material
+	for pin in pins: _pins.append(pin)
 	_update_colliders()
-	# Hang as one clean sheet behind the hood, rather than threading the
-	# upper rows through the neck and folding them back out of the model.
-	var back := maxf(top_from.z, top_to.z)
-	for bounds: AABB in _colliders: back = maxf(back, bounds.end.z + 0.015)
-	top_from.z = back
-	top_to.z = back
-	for c in COLS:
-		_pins.append(top_from.lerp(top_to, float(c) / (COLS - 1)))
 	for r in ROWS:
 		for c in COLS:
-			var p := _collision_free(_hanging_point(r, c))
+			var p := _settle(_hanging_point(r, c))
 			_rest.append(p)
 			_p.append(p)
 			_prev.append(p)
@@ -76,13 +71,13 @@ func setup(p_rig: Node3D, image: Texture2D, top_from: Vector3, top_to: Vector3) 
 
 
 func _hanging_point(row: int, column: int) -> Vector3:
-	var t := float(row) / (ROWS - 1)
-	var pin := _pins[column]
-	# Wrap smoothly from the shoulder to the back over the upper rows.
-	var back := maxf(pin.z, 2.5 * UNIT)
-	var p := pin + Vector3.DOWN * _length * t
-	p.z = lerpf(pin.z, back, smoothstep(0.0, 0.45, t))
-	return rig.transform * p
+	return rig.transform * (_pins[column] + Vector3.DOWN * _length * float(row) / (ROWS - 1))
+
+
+## Push a resting point out of the body a few times (boxes can overlap).
+func _settle(p: Vector3) -> Vector3:
+	for k in 3: p = _collision_free(p)
+	return p
 
 
 func _link(a: int, b: int) -> void:
@@ -103,7 +98,7 @@ func _tick() -> void:
 	var gust := 0.6 + 0.4 * sin(_time * 1.3) * sin(_time * 0.37 + 1.0)
 	var air := wind * gust - velocity  # the air flowing past the wearer
 	for c in COLS:  # pins ride the rig (its bob, lean and sway)
-		_p[c] = _collision_free(rig.transform * _pins[c])
+		_p[c] = rig.transform * _pins[c]
 		_prev[c] = _p[c]
 	var top := _p[0].y
 	for i in range(COLS, _p.size()):
@@ -126,16 +121,10 @@ func _tick() -> void:
 			_p[i] = _keep(i, _p[i], top)
 
 
-## The cape stays behind the back and the legs, above the ground, below its
-## pins, and within REACH of where it hangs.
+## The cape stays outside the body, above the ground, hangs downward column
+## by column (a lower row never folds up over the one above) and stays within
+## REACH of where it hangs.
 func _keep(i: int, p: Vector3, top: float) -> Vector3:
-	var row := float(i / COLS) / (ROWS - 1)
-	var pin := _pins[i % COLS]
-	var clearance := lerpf(pin.z, maxf(pin.z, 2.3 * UNIT), smoothstep(0.0, 0.45, row))
-	var back := rig.transform * Vector3(pin.x, pin.y - _length * row, clearance)
-	if absf(p.x) < 4.6 * UNIT and p.y < top and p.z < back.z: p.z = back.z
-	# Each column hangs downward in order; a lower row cannot fold upward
-	# across the preceding one during a gust or a pose transition.
 	var above := _p[i - COLS].y
 	p.y = clampf(p.y, 0.03, minf(top - 0.02, above - _length / (ROWS - 1) * 0.55))
 	var home := _rest[i] + (rig.position - Vector3.ZERO)
@@ -156,25 +145,34 @@ func reset() -> void:
 	for r in ROWS:
 		for c in COLS:
 			var i := r * COLS + c
-			_p[i] = _collision_free(_hanging_point(r, c))
+			_p[i] = _settle(_hanging_point(r, c))
 			_rest[i] = _p[i]
 			_prev[i] = _p[i]
 	_send()
 
 
-## Keep the drape outside the actual hood and body, including a quiver.
-## Cache two bounds per tick, then use them for all cloth constraints.
+## The body's boxes in the character's space this tick (they follow the
+## arms, hips and lean).
 func _update_colliders() -> void:
 	_colliders.clear()
-	for pivot: Node3D in collision_nodes:
-		var art := pivot.get_child(0) as Node3D
-		for child in art.get_children():
-			var geometry := child as MeshInstance3D
-			var relative := rig.transform * pivot.transform * art.transform
-			_colliders.append((relative * geometry.mesh.get_aabb()).grow(0.018))
+	var owner_space := (get_parent() as Node3D).global_transform.affine_inverse()
+	for entry: Array in collision_boxes:
+		var node := entry[0] as Node3D
+		_colliders.append((owner_space * node.global_transform) * (entry[1] as AABB).grow(0.012))
 
 
+## Out of every box, along whichever side (left, right, front, back) is nearest.
 func _collision_free(p: Vector3) -> Vector3:
 	for bounds: AABB in _colliders:
-		if bounds.has_point(p): p.z = bounds.end.z + 0.008
+		if not bounds.has_point(p): continue
+		var end := bounds.end
+		var exits := [p.x - bounds.position.x, end.x - p.x, p.z - bounds.position.z, end.z - p.z]
+		var best := 0
+		for k in range(1, 4):
+			if exits[k] < exits[best]: best = k
+		match best:
+			0: p.x = bounds.position.x - 0.004
+			1: p.x = end.x + 0.004
+			2: p.z = bounds.position.z - 0.004
+			3: p.z = end.z + 0.004
 	return p

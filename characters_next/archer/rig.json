@@ -6,14 +6,14 @@
  "parts": {
   "body": {
    "frame_min": [
-    -5,
+    -3,
     5,
     -3
    ]
   },
   "body_shoulder": {
    "frame_min": [
-    -5,
+    -3,
     5,
     -3
    ]
