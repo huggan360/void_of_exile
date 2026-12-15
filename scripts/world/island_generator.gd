@@ -954,6 +954,12 @@ func _near_obstacle(pos: Vector3, rocks: Dictionary) -> bool:
 ## their densities, which makes each species' cap). 36 until 2026-12-09: the
 ## user barely met any enemies.
 const WILD_PER_KM2 := 110.0
+## Ordinary fauna on top, per square kilometre (2026-12-15: the user found the
+## world too empty). Only packs without a god in them: Bluelay, Fosen, Doom, the
+## deserts and the Deep Dark were mostly lone gods (finite, rare drops), so they
+## felt empty. A second pass with its own seed and ids (wild2f_), so the first
+## plan, and kills saved against it, stay as they were.
+const FAUNA_PER_KM2 := 70.0
 ## No enemy lives on the Mother Mount (its first riser is at about 400 m, the
 ## shelves' edges wander up to ~27 m) or in the Rootwell beneath it: the whole
 ## hill out past the cave mouths' yards is a no-go zone. Its foothills are not.
@@ -1024,6 +1030,48 @@ func plan_wild_packs(spawn_seed: int) -> void:
 				_wild_by_cell[key].append(_wild.size())
 				_wild.append(site)
 				placed += 1
+
+	# Second pass: more ordinary fauna (FAUNA_PER_KM2).
+	var fauna_rng := RandomNumberGenerator.new()
+	fauna_rng.seed = spawn_seed + 7919
+	var fauna_count := 0
+	var biome_ids := land.keys()
+	biome_ids.sort()  # the same order on every machine
+	for b: int in biome_ids:
+		var entries: Array = _biomes[b].enemy_packs.filter(func(e: Dictionary) -> bool: return _ordinary_fauna(str(e.pack)))
+		if entries.is_empty(): continue
+		var cells: Array = land[b]
+		var budget: float = FAUNA_PER_KM2 * float(cells.size()) * 32.0 * 32.0 / 1_000_000.0
+		var total := 0.0
+		for entry in entries: total += float(entry.density)
+		for entry in entries:
+			var cap := maxi(1, roundi(budget * float(entry.density) / total))
+			var placed := 0
+			for attempt in cap * 40:
+				if placed >= cap: break
+				var cell: Vector2i = cells[fauna_rng.randi_range(0, cells.size() - 1)]
+				var x := clampi(cell.x + fauna_rng.randi_range(0, 31), -half + 8, half - 8)
+				var z := clampi(cell.y + fauna_rng.randi_range(0, 31), -half + 8, half - 8)
+				if map.cell_biome(x, z) != b or not _wild_spot_ok(x, z): continue
+				var site := {id = "wild2f_%d" % fauna_count, pack = str(entry.pack), pos = surface(Vector2(x + 0.5, z + 0.5)),
+						finite = true, seed = fauna_rng.randi_range(0, 999_999) + realm_seed}
+				var key := Vector2i(floori(x / float(WILD_CELL)), floori(z / float(WILD_CELL)))
+				if not _wild_by_cell.has(key): _wild_by_cell[key] = []
+				_wild_by_cell[key].append(_wild.size())
+				_wild.append(site)
+				fauna_count += 1
+				placed += 1
+
+
+## A pack with no god in it (members and leader): plain fauna for the second pass.
+static func _ordinary_fauna(pack_id: String) -> bool:
+	var def := Enemies.pack(pack_id)
+	var ids: Array = def.get("members", []).map(func(m: Dictionary) -> String: return str(m.enemy))
+	if def.has("leader"): ids.append(str(def.leader.enemy))
+	for id: String in ids:
+		var enemy := Enemies.get_def(id)
+		if enemy == null or enemy.is_god: return false
+	return true
 
 
 func _wild_spot_ok(x: int, z: int) -> bool:
