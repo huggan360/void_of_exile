@@ -386,6 +386,10 @@ func _fall_guard() -> void:
 		velocity.y = 0.0
 
 
+var _speed_multiplier := 1.0
+var _speed_age := 0.0
+
+
 func _physics_process(delta: float) -> void:
 	_smooth_ok = false
 	_free_look_camera = false
@@ -417,7 +421,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Resolve magic before movement and weapon updates, including the first frame.
+	var t_magic := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_update_magic(delta)
+	if FrameTrace.enabled: FrameTrace.record("player/magic", t_magic)
+	var t_pace := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	if shield.active or Time.get_ticks_msec() < _beam_until or stats.buffs.has_effect("quiet") or controls_locked() or interacting(): _cancel_weapon_actions()
 	if not controls_locked():
 		camera_yaw += Input.get_axis("orbit_right", "orbit_left") * ORBIT_SPEED * delta
@@ -431,11 +438,19 @@ func _physics_process(delta: float) -> void:
 		_hop = 0.0
 	var dir := drunk_sway(Basis(Vector3.UP, camera_yaw) * Vector3(input.x, 0, input.y), Vector3.UP)
 	var shield_pace := 1.0 if SpellFX.ward(stats.gear.spell).free else SHIELD_MOVE_SPEED  # spirit wards don't slow you
-	var speed := BASE_SPEED * stats.move_speed_multiplier() * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
+	# The stat walks the gear and evaluates the perk modifiers (each builds its
+	# context): ten times a second is plenty for a speed.
+	_speed_age -= delta
+	if _speed_age <= 0.0:
+		_speed_age = 0.1
+		_speed_multiplier = stats.move_speed_multiplier()
+	var speed := BASE_SPEED * _speed_multiplier * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
 	# Roads are faster, but the pace eases in and out over half a second, so
 	# stepping on and off the paving (or a voxel edge that drops the floor flag
 	# for a frame) never jerks the speed up and down.
+	var t_road := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	var on_road: bool = road.is_valid() and (is_on_floor() or _step_grounded_time > 0.0) and road.call(global_position)
+	if FrameTrace.enabled: FrameTrace.record("player/road", t_road)
 	_road_pace = move_toward(_road_pace, ROAD_SPEED if on_road else 1.0, delta)
 	speed *= _road_pace
 	velocity.x = dir.x * speed + _knock.x
@@ -443,6 +458,7 @@ func _physics_process(delta: float) -> void:
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DRAG * delta))
 	# Never trap anyone: from a spot that is itself off limits (pushed into
 	# deep water), every way out is allowed.
+	var t_walk := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	if walkable.is_valid() and walkable.call(global_position):
 		# Check each axis on its own so the player slides along shorelines.
 		var look := 0.5
@@ -450,20 +466,28 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 		if not walkable.call(global_position + Vector3(0, 0, signf(velocity.z) * look)):
 			velocity.z = 0.0
+	if FrameTrace.enabled: FrameTrace.record("player/walkable", t_walk)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if _hop > 0.0:
 		velocity.y = _hop
 		_hop = 0.0
 
+	if FrameTrace.enabled: FrameTrace.record("player/pace", t_pace)
 	var prev_y := global_position.y
 	var t_slide := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_move_ground(delta)
 	_hold_on_deck()
 	if FrameTrace.enabled: FrameTrace.record("player/slide", t_slide)
+	var t_glide := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	glide_steps(global_position.y - prev_y, delta, _terrain_footing(delta))
+	if FrameTrace.enabled: FrameTrace.record("player/glide", t_glide)
 
+	var t_camera := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_update_camera(delta)
+	if FrameTrace.enabled: FrameTrace.record("player/camera", t_camera)
+	var t_combat := Time.get_ticks_usec() if FrameTrace.enabled else 0
 	_update_combat(delta,dir,speed)
+	if FrameTrace.enabled: FrameTrace.record("player/combat", t_combat)
 	_cam_base = camera.global_transform
 	_smooth_ok = true
 

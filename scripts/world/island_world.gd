@@ -564,9 +564,18 @@ func is_presentation_ready() -> bool:
 ## town your home.
 ## Inside a town's walk-in house or bar: the camera goes first person there.
 func first_person_at(position: Vector3) -> bool:
+	# Asked many times a tick for the same spot (every GroundView.free_look()):
+	# each answer walks every village's houses.
+	if position == _indoors_at: return _indoors_was
+	_indoors_at = position
+	_indoors_was = false
 	for v in generator.villages:
-		if v.indoors(position): return true
-	return false
+		if v.indoors(position):
+			_indoors_was = true
+			break
+	return _indoors_was
+var _indoors_at := Vector3.INF
+var _indoors_was := false
 
 
 ## Inside the Rootwell the camera goes over the shoulder (the user's choice: not first person there).
