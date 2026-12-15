@@ -183,8 +183,11 @@ static func apply_viewport(viewport: Viewport, values: Dictionary, base_scale: f
 	if DisplayServer.get_name() == "headless":
 		return
 	RenderingServer.directional_shadow_atlas_set_size([256, 1024, 2048, 4096][shadows], true)
+	# High keeps Medium's filter: the finer soft filters (SOFT_MEDIUM and up)
+	# scatter bright coloured sparks over shadowed surfaces on Iris Xe. High
+	# still gets the bigger map, four cascades and lamp shadows.
 	var soft: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD,
-			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][shadows]
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW][shadows]
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft)
 	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
 	# Depth of field: the default (Low) blurs at half resolution with few
