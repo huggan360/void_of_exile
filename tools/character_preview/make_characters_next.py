@@ -9,8 +9,8 @@ the game's real weapons from characters/equipment.
 Same scale and axes as the game's player rigs: 0.1125 m voxels, +Y up, -Z
 forward (the face side), +X right; shoulders at X +-4 / Y 9, hips at Y 4.
 New parts: a separate Head (looks around and down), Hat/HatTip (bobs), and a
-two-piece Mantle (sways behind). Skirts flare toward the hem so the legs swing
-inside them instead of through them.
+cloth cape (sways behind). Robes have a narrow split hem; legs have separate
+thigh and boot parts with a knee pivot.
 """
 import json, random, struct
 from pathlib import Path
@@ -86,24 +86,25 @@ HIP = 6      # hips (leg pivots); the body above is built at hip 4 and raised 2
 
 
 def skirt(v, hem, cloth, shade, trim=None, open_front=None):
-    """Below the hips. A tunic (hem at the hips) only adds a hem row; a robe
-    (lower hem) is a straight one-voxel wall a voxel clear of the legs, which
-    stride less under it, so they never come through."""
+    """A tunic hem at the hips, or a narrow robe with a split front."""
     if hem >= HIP - 1:
         box(v, -3, 3, HIP - 1, HIP, -2, 2, shade)       # tunic hem over the trousers
         clear(v, -2, 2, HIP - 1, HIP, -1, 1)
         if trim: box(v, -3, 3, HIP - 1, HIP, -2, -1, trim)
         return
+    # Follow the torso width instead of adding a box around the hips. The
+    # lower front is split so a bent knee can emerge through the opening.
     for y in range(hem, HIP):
-        x0, x1, z0, z1 = -4, 4, -3, 3
-        box(v, x0, x1, y, y + 1, z0, z1, cloth)
-        box(v, x0, x0 + 1, y, y + 1, z0, z1, shade)
-        box(v, x1 - 1, x1, y, y + 1, z0, z1, shade)
-        clear(v, x0 + 1, x1 - 1, y, y + 1, z0 + 1, z1 - 1)
-        if open_front: box(v, -1, 1, y, y + 1, z0, z0 + 1, open_front)
+        box(v, -3, 3, y, y + 1, -2, 2, cloth)
+        clear(v, -2, 2, y, y + 1, -1, 1)
+        box(v, -3, -2, y, y + 1, -2, 2, shade)
+        box(v, 2, 3, y, y + 1, -2, 2, shade)
+        if open_front: box(v, -1, 1, y, y + 1, -2, -1, open_front)
+        if y < hem + 2: clear(v, -1, 1, y, y + 1, -2, -1)
     if trim:
-        box(v, -4, 4, hem, hem + 1, -3, 3, trim)
-        clear(v, -3, 3, hem, hem + 1, -2, 2)
+        for x in range(-3, 3):
+            if x not in (-1, 0): v[(x, hem, -2)] = trim
+        box(v, -3, 3, hem, hem + 1, 1, 2, trim)
 
 
 def raise_body(v):
@@ -188,17 +189,16 @@ def cape_pixels(width, length, colour, edge, seed, tail=0, ragged=False):
     """The cape as a pixel grid (rows top down, one pixel per voxel): the top
     `width` wide, flaring a pixel each side below row 3, with a stepped hem.
     None where it is cut away."""
-    rnd = random.Random(seed)
     w = width + 2
     rows = [[None] * w for _ in range(length + 3)]
     for x in range(w):
         inner = 1 <= x <= width
-        drop = rnd.choice([0, 0, 1, 1, 2] if not ragged else [0, 1, 2, 3]) + (tail if x in (w // 2 - 1, w // 2) else 0)
+        drop = (1 if w // 3 <= x < w * 2 // 3 else 0) + (tail if x in (w // 2 - 1, w // 2) else 0)
         if not inner: drop = min(drop, 1) - 1
         bottom = length + drop
         for y in range(bottom):
             if not inner and y < 3: continue
-            rows[y][x] = edge if y >= bottom - 2 else colour
+            rows[y][x] = edge if y == bottom - 1 else colour
     return rows
 
 
@@ -215,32 +215,12 @@ def write_png(path, rows, palette):
     path.write_bytes(png + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
-def yoke(v, colour, edge=None):
-    """Where the cape lies over the shoulders: `yoke` round the neck for the
-    back cape, `shoulder_yoke` over the left shoulder for the shoulder cape.
-    Drawn into v['yoke'] / v['shoulder_yoke'] (rig parts riding with the body,
-    so they never lift off the shoulders), at hip-4 heights like the body."""
-    full, side = {}, {}
-    box(full, -5, 5, 8, 10, -3, 4, colour)
-    clear(full, -3, 3, 9, 10, -2, 3)                    # room for the neck
-    for c in [(-5, -3), (4, -3), (-5, 3), (4, 3)]:
-        full.pop((c[0], 9, c[1]), None)
-    if edge: box(full, -5, 5, 8, 9, -3, -2, edge)
-    box(side, -5, -2, 8, 10, -3, 4, colour)             # over the left shoulder
-    box(side, -2, 3, 8, 9, 2, 4, colour)                # across the shoulder blades
-    side.pop((-5, 9, -3), None); side.pop((-5, 9, 3), None)
-    if edge: box(side, -5, -2, 8, 9, -3, -2, edge)
-    v['yoke'] = full
-    v['shoulder_yoke'] = side
-
-
 # --- The five ----------------------------------------------------------------------
 
 def archer():
     body, head, hat, extra = {}, {}, {}, {}
     torso(body, 'cloth', 'leather', 'gold')
     skirt_args = dict(hem=HIP - 1, cloth='cloth', shade='shade')
-    yoke(extra, 'accent', 'accent_dark')                 # the lime cape over the shoulders
     box(body, -3, -1, 5, 8, -3, -2, 'accent')           # a scarf tail hanging in front
     body[(-3, 4, -3)] = 'accent_dark'
     box(body, 1, 3, 4, 10, 2, 4, 'leather')             # quiver
@@ -261,13 +241,12 @@ def archer():
 def wizard():
     body, head, hat, tip, extra = {}, {}, {}, {}, {}
     torso(body, 'cloth', 'accent', 'accent')
-    skirt_args = dict(hem=2, cloth='cloth', shade='shade', trim='accent')
-    yoke(extra, 'shade', 'accent')                       # mantle over the shoulders
+    skirt_args = dict(hem=3, cloth='cloth', shade='shade', trim='accent')
     box(body, -3, 3, 9, 10, -3, -2, 'cloth_light')      # high collar
     box(body, -1, 1, 5, 8, -3, -2, 'shade')             # robe seam
     body[(0, 6, -3)] = 'accent'
     # Under the hat only shadow and two warm eyes (cozy, not an old man).
-    box(head, -3, 3, 0, 6, -3, 3, 'void')
+    box(head, -3, 3, 0, 5, -3, 3, 'void')
     head[(-2, 3, -3)] = 'eye'
     head[(1, 3, -3)] = 'eye'
     # A big soft hat: brim, crown, band and a star; the tip is its own part.
@@ -290,8 +269,7 @@ def wizard():
 def priest():
     body, head, extra = {}, {}, {}
     torso(body, 'hood', 'accent', 'gold')
-    skirt_args = dict(hem=2, cloth='cloth', shade='shade', trim='accent', open_front='hood_dark')
-    yoke(extra, 'hood', 'accent')                        # ivory shawl over the shoulders
+    skirt_args = dict(hem=3, cloth='cloth', shade='shade', trim='accent', open_front='hood_dark')
     box(body, -4, 4, 7, 8, -3, -2, 'hood')
     box(body, -1, 1, 5, 7, -3, -2, 'gold')              # sun clasp
     body[(0, 5, -3)] = 'paper'
@@ -319,7 +297,6 @@ def alchemist():
     for x in (-1, 1):
         body[(x, 5, -3)] = 'glass'
         body[(x, 6, -3)] = 'potion'
-    box(body, -2, 2, 4, 10, 2, 4, 'leather')            # pack
     # Soft cap with brass goggles, a scarf pulled up: only the eyes show.
     box(head, -4, 4, 0, 6, -3, 4, 'hood')
     soften(head, -4, 4, 0, 6, -3, 4)
@@ -332,7 +309,6 @@ def alchemist():
         box(head, x, x + 2, 6, 7, -5, -4, 'gold')
         head[(x, 6, -5)] = 'glass'
     head[(0, 8, 0)] = 'gold'
-    yoke(extra, 'shade', 'hood_dark')
     mantle = dict(width=6, length=7, colour='shade', edge='hood_dark', seed=4)  # coat tails
     return dict(extra=extra, skirt=skirt_args, body=body, head=head, mantle=mantle, legs=leg_part('pants', 'boot'),
                 arms=arm_parts('cloth', 'leather'))
@@ -342,7 +318,6 @@ def merrow():
     body, head, extra = {}, {}, {}
     torso(body, 'cloth', 'shade', 'accent')
     skirt_args = dict(hem=HIP - 1, cloth='cloth', shade='shade', trim='fin')
-    yoke(extra, 'fin', 'fin_dark')
     body[(0, 8, -4)] = 'accent'                         # shell clasp
     # A sea hood: scaled, with fins at the sides and a crest along the top.
     box(head, -4, 4, 0, 7, -3, 4, 'hood')
@@ -394,12 +369,13 @@ def save(name, builder):
     art = builder()
     body = raise_body(art['body'])
     head = art['head']
-    if name != 'alchemist':
-        # The lowest layer sat inside the yoke (flicker, and a face a voxel long).
-        low = min(p[1] for p in head)
-        head = {p: c for p, c in head.items() if p[1] > low}
     skirt(body, **art['skirt'])
-    parts = {'body': body, 'head': head, 'leg': art['legs']}
+    # The full head owns the neck overlap; do not duplicate voxels in the body.
+    head_volume = {(x, y + HIP + 5, z) for x, y, z in head}
+    body = {p: c for p, c in body.items() if p not in head_volume}
+    parts = {'body': body, 'head': head,
+             'leg': {p: c for p, c in art['legs'].items() if p[1] >= -3},
+             'shin': {(x, y + 3, z): c for (x, y, z), c in art['legs'].items() if y < -3}}
     for label, v in art['extra'].items(): parts[label] = raise_body(v)
     parts.update(art['arms'])
     if 'hat' in art: parts['hat'] = art['hat']; parts['hat_tip'] = art['hat_tip']
@@ -419,14 +395,14 @@ def save(name, builder):
     L['body'] = {'part': 'body', 'pivot': [0, 0, 0]}
     L['head'] = {'part': 'head', 'name': 'Head', 'pivot': [0, HIP + 5, 0]}
     if 'hat' in parts:
-        L['hat'] = {'part': 'hat', 'name': 'Hat', 'parent': 'head', 'pivot': [0, 6, 0]}
+        L['hat'] = {'part': 'hat', 'name': 'Hat', 'parent': 'head', 'pivot': [0, 5, 0]}
         L['hat_tip'] = {'part': 'hat_tip', 'name': 'HatTip', 'parent': 'hat', 'pivot': [0, 5, 0]}
     for label in art['extra']: L[label] = {'part': label, 'name': label.title().replace('_', ''), 'pivot': [0, 0, 0]}
     # Cloth capes (preview: cape_cloth.gd): a back cape and a one-shoulder cape.
     m = art['mantle']
     write_png(folder / 'cape.png', cape_pixels(m['width'], m['length'], m['colour'], m['edge'], m['seed'], m.get('tail', 0)), palette)
-    write_png(folder / 'shoulder_cape.png', cape_pixels(m['width'] - 2, m['length'] + 2, m['colour'], m['edge'], m['seed'] + 10, ragged=True), palette)
-    rig['capes'] = {'back': {'image': 'cape.png', 'yoke': 'yoke'}, 'shoulder': {'image': 'shoulder_cape.png', 'yoke': 'shoulder_yoke'}}
+    write_png(folder / 'shoulder_cape.png', cape_pixels(m['width'] - 2, m['length'] + 2, m['colour'], m['edge'], m['seed'] + 10), palette)
+    rig['capes'] = {'back': {'image': 'cape.png'}, 'shoulder': {'image': 'shoulder_cape.png'}}
     for side, x in (('l', -4), ('r', 4)):
         S = side.upper()
         L['arm_' + side] = {'part': 'upper_arm', 'name': 'Arm' + S, 'pivot': [x, HIP + 5, 0], 'mesh_scale': [1, 1.25, 1]}
@@ -435,6 +411,7 @@ def save(name, builder):
         L['hand_' + side] = {'part': 'hand', 'name': 'LeftHand' if side == 'l' else 'RightHand', 'parent': 'forearm_' + side,
                              'pivot': [0, -3, 0], 'mesh_scale': [.7, .7, .7], 'mesh_offset': [-.35, 0, -.35]}
         L['leg_' + side] = {'part': 'leg', 'name': 'Leg' + S, 'pivot': [-2 if side == 'l' else 1, HIP, 0]}
+        L['shin_' + side] = {'part': 'shin', 'name': 'Shin' + S, 'parent': 'leg_' + side, 'pivot': [0, -3, 0]}
     (folder / 'rig.json').write_text(json.dumps(rig, indent=1) + '\n')
     (folder / 'palette.json').write_text(json.dumps(palette, indent=1) + '\n')
     return {'id': name, 'title': title, 'folder': 'characters_next/' + name}
@@ -444,6 +421,4 @@ if __name__ == '__main__':
     made = [save(n, f) for n, f in (('archer', archer), ('wizard', wizard), ('priest', priest),
                                      ('alchemist', alchemist), ('merrow', merrow))]
     (OUT / 'manifest.json').write_text(json.dumps(made, indent=1) + '\n')
-    (OUT / 'README.md').write_text('# Next player characters (preview only)\n\nNot used by the game. Made by '
-        '`tools/character_preview/make_characters_next.py`; seen in `tools/character_preview/preview.tscn`.\n')
     print('characters_next:', ', '.join(m['title'] for m in made))

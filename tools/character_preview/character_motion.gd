@@ -2,6 +2,7 @@ extends Node3D
 ## One preview character: built from characters_next/<id>/rig.json and its
 ## .vox parts, holding its class's real starting weapon, and animated by hand
 ## (no clips): idle (a long, varied idle), walk, run and attack.
+const ArmRig = preload("res://scripts/player_arm_rig.gd")
 const UNIT := 1.8 / 16.0
 const IDS := ["archer", "wizard", "priest", "alchemist", "merrow"]
 const CapeCloth = preload("res://tools/character_preview/cape_cloth.gd")
@@ -17,6 +18,13 @@ var _offset := 0.0
 var _rest := {}
 var cape_style := "back"
 var _capes := {}
+var _weapon: Node3D
+var _strings: Array[MeshInstance3D] = []
+var _arrow: Node3D
+var _flying_arrow: Node3D
+var _mode_time := 0.0
+var _last_mode := ""
+var playback_speed := 1.0
 
 
 func build(id: String) -> void:
@@ -38,15 +46,16 @@ func build(id: String) -> void:
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
 	_hold_weapon()
-	# Cloth capes: across the back from the yoke, or over the left shoulder.
+	# Cloth drapes pinned directly at the shoulders, with no solid cape pieces.
 	var hip := 6.0
-	var ends := {"back": [Vector3(-4.5, hip + 5.6, 4.2), Vector3(4.5, hip + 5.6, 4.2)],
-			"shoulder": [Vector3(-5.6, hip + 6.2, -2.2), Vector3(2.6, hip + 5.2, 4.4)]}
+	var ends := {"back": [Vector3(-3.8, hip + 5.0, 2.1), Vector3(3.8, hip + 5.0, 2.1)],
+			"shoulder": [Vector3(-4.3, hip + 5.7, -0.8), Vector3(2.8, hip + 4.8, 2.2)]}
 	for style: String in data.capes:
 		var cape := CapeCloth.new()
 		cape.name = style.capitalize() + "Cape"
 		add_child(cape)
 		var image := Image.load_from_file(ProjectSettings.globalize_path(folder + str(data.capes[style].image)))
+		cape.collision_nodes = [nodes.body, nodes.head]
 		cape.setup(rig, ImageTexture.create_from_image(image), ends[style][0] * UNIT, ends[style][1] * UNIT)
 		_capes[style] = cape
 	set_cape(cape_style)
@@ -55,8 +64,6 @@ func build(id: String) -> void:
 func set_cape(style: String) -> void:
 	cape_style = style
 	for key: String in _capes: (_capes[key] as Node3D).visible = key == style
-	if nodes.has("yoke"): (nodes.yoke as Node3D).visible = style == "back"
-	if nodes.has("shoulder_yoke"): (nodes.shoulder_yoke as Node3D).visible = style == "shoulder"
 
 
 func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, info: Dictionary) -> void:
@@ -79,6 +86,18 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 			glow.set_shader_parameter("glow_strength", 1.6)
 			geometry.material_override = glow
 		holder.add_child(geometry)
+	# Tiny geometric clearance between independently moving parts prevents
+	# coincident faces at cuffs, knees and the neck from fighting for depth.
+	# Scale both the solid and glowing voxels together about the part centre.
+	var bounds := AABB()
+	var first := true
+	for child in holder.get_children():
+		var geometry := child as MeshInstance3D
+		bounds = geometry.mesh.get_aabb() if first else bounds.merge(geometry.mesh.get_aabb())
+		first = false
+	const CLEARANCE := 0.008
+	holder.position += bounds.get_center() * holder.scale * CLEARANCE
+	holder.scale *= 1.0 - CLEARANCE
 
 
 ## The class's grade 1 weapon, from the same files, scale and offset the game
@@ -86,6 +105,7 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 func _hold_weapon() -> void:
 	var weapon: Item = PlayerClasses.gear_item(class_id, "weapon", 1)
 	var socket := Node3D.new()
+	_weapon = socket
 	socket.name = "Bow" if class_id == "archer" else "Staff"
 	socket.position = Vector3(0, 0, -1) * UNIT
 	(nodes.hand_r as Node3D).add_child(socket)
@@ -98,15 +118,32 @@ func _hold_weapon() -> void:
 		art.position = Vector3(profile.offset[0], profile.offset[1], profile.offset[2]) * UNIT
 		socket.add_child(art)
 	if class_id == "archer":
-		var string := MeshInstance3D.new()
-		var line := BoxMesh.new()
-		line.size = Vector3(0.02, 12.5 * UNIT, 0.02)
-		string.mesh = line
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color8(224, 222, 210)
-		string.material_override = material
-		string.position = Vector3(0, 0, 1.6) * UNIT
-		socket.add_child(string)
+		for i in 2:
+			var string := MeshInstance3D.new()
+			var line := BoxMesh.new()
+			line.size = Vector3(0.014, 1, 0.014)
+			string.mesh = line
+			string.material_override = material
+			socket.add_child(string)
+			_strings.append(string)
+		_arrow = _make_arrow(socket)
+		_flying_arrow = _make_arrow(self)
+
+
+func _make_arrow(parent: Node3D) -> Node3D:
+	var arrow := Node3D.new()
+	parent.add_child(arrow)
+	var art := MeshInstance3D.new()
+	art.mesh = VoxModel.load_mesh("res://characters/archer/arrow.vox")
+	art.material_override = VoxModel.material()
+	art.scale = Vector3.ONE * UNIT
+	# The source arrow runs along voxel X, which the importer maps to Z.
+	art.position = Vector3(-1.5, -1.5, -8) * UNIT
+	arrow.add_child(art)
+	arrow.visible = false
+	return arrow
 
 
 func _process(delta: float) -> void:
@@ -114,6 +151,11 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
+	delta *= playback_speed
+	if _last_mode != mode:
+		_mode_time = 0.0
+		_last_mode = mode
+	_mode_time += delta
 	_t += delta
 	var target := {"walk": 1.0, "run": 1.8}.get(mode, 0.0) as float
 	_speed = move_toward(_speed, target, delta * 2.5)
@@ -123,7 +165,7 @@ func advance(delta: float) -> void:
 	_pose(walk, run)
 	var cape := _capes.get(cape_style) as CapeCloth
 	if cape:
-		cape.velocity = Vector3(0, 0, -(2.4 * walk + 2.6 * run))  # walking toward -Z, in place
+		cape.velocity = Vector3(0, 0, -(1.1 * walk + 1.4 * run))  # walking toward -Z, in place
 		cape.step(delta)
 
 
@@ -131,29 +173,32 @@ func _pose(walk: float, run: float) -> void:
 	var s := sin(_phase)
 	var t := _t + _offset
 	var robe := class_id in ["wizard", "priest"]
-	var stride := deg_to_rad(lerpf(22.0, 34.0, run) * (0.6 if robe else 1.0)) * walk
+	var stride := deg_to_rad(lerpf(22.0, 34.0, run) * (0.55 if robe else 1.0)) * walk
 	# Body: bob on every step, lean into the walk, roll and twist with the stride.
 	var breath := sin(t * 1.6) * (1.0 - walk)
-	rig.position.y = absf(s) * lerpf(0.035, 0.06, run) * walk + breath * 0.006
+	rig.position = Vector3(0, absf(s) * lerpf(0.02, 0.035, run) * walk + breath * 0.004, 0)
 	rig.rotation = Vector3(-deg_to_rad(4.0 + 7.0 * run) * walk, sin(_phase) * deg_to_rad(4.0) * walk, s * deg_to_rad(3.0) * walk)
-	var idle := _idle(t) if walk < 0.99 else {}
+	var idle := _idle(t) if walk < 0.99 and mode != "attack" else {}
 	if not idle.is_empty():
 		rig.rotation.z += idle.roll * (1.0 - walk)
 		rig.position.x = idle.shift * (1.0 - walk)
-	(nodes.leg_l as Node3D).rotation.x = s * stride
-	(nodes.leg_r as Node3D).rotation.x = -s * stride
+	_leg("l", _phase, stride, walk, run)
+	_leg("r", _phase + PI, stride, walk, run)
 	# Arms: the free arm swings against the legs; the weapon arm holds the
 	# shaft out to the side, tilted away from the head and hat.
-	var attack := _attack_curve(t) if mode == "attack" else 0.0
+	var attack := _attack_curve(_mode_time) if mode == "attack" else 0.0
 	_arm(nodes.arm_l, -s * stride * 0.85 + breath * 0.02, deg_to_rad(18.0 + absf(s) * 14.0 * walk), 0.0, -deg_to_rad(9.0), 0.0)
+	_arm(nodes.arm_r, deg_to_rad(30.0) + s * deg_to_rad(5.0) * walk,
+			deg_to_rad(45.0), 0.0, deg_to_rad(16.0), deg_to_rad(-12.0))
 	if class_id == "archer":
-		_arm(nodes.arm_r, lerpf(deg_to_rad(18.0) + s * stride * 0.3, deg_to_rad(80.0), attack), lerpf(deg_to_rad(28.0), deg_to_rad(4.0), attack),
-				lerpf(0.0, deg_to_rad(-70.0), attack), deg_to_rad(10.0), deg_to_rad(-6.0))
-		if attack > 0.0: _arm(nodes.arm_l, deg_to_rad(70.0) * attack, deg_to_rad(95.0) * attack, 0.0, -deg_to_rad(9.0), 0.0)
-	else:
-		_arm(nodes.arm_r, lerpf(deg_to_rad(30.0) + s * deg_to_rad(5.0) * walk, deg_to_rad(88.0), attack),
-				lerpf(deg_to_rad(55.0), deg_to_rad(6.0), attack), lerpf(0.0, deg_to_rad(-35.0), attack),
-				deg_to_rad(20.0) * (1.0 - attack), deg_to_rad(-16.0) * (1.0 - attack))
+		_bow_pose(mode == "attack")
+	elif class_id == "merrow" and mode == "attack":
+		_trident_pose()
+	elif mode == "attack":
+		_arm(nodes.arm_r, lerpf(deg_to_rad(30.0), deg_to_rad(86.0), attack),
+				lerpf(deg_to_rad(55.0), deg_to_rad(12.0), attack), deg_to_rad(-40.0) * attack,
+				deg_to_rad(16.0) * (1.0 - attack), deg_to_rad(-12.0) * (1.0 - attack))
+		rig.rotation.y -= attack * 0.12
 	# Head: settles into each step; when standing, the idle's glances.
 	var head := nodes.head as Node3D
 	head.rotation = Vector3(sin(_phase * 2.0) * deg_to_rad(2.0) * walk, 0.0, -rig.rotation.z * 0.6)
@@ -170,9 +215,72 @@ func _pose(walk: float, run: float) -> void:
 				0.0, sin(_phase - 0.6) * deg_to_rad(8.0) * walk)
 
 
+## Sagittal two-bone leg: the planted foot tracks the floor while the
+## returning foot lifts, with the knee always bending forward.
+func _leg(side: String, phase: float, stride: float, walk: float, run: float) -> void:
+	var thigh := nodes["leg_" + side] as Node3D
+	var shin := nodes["shin_" + side] as Node3D
+	var swing := maxf(0.0, cos(phase))
+	var z := -sin(phase) * sin(stride) * 6.0 * UNIT
+	var lift := swing * swing * lerpf(0.10, 0.18, run) * walk
+	var hip: Vector3 = rig.transform * _rest["leg_" + side]
+	var ground := Vector3(hip.x, lift + 0.004, z)
+	var target := rig.transform.affine_inverse() * ground - thigh.position
+	var length := 3.0 * UNIT
+	var distance := clampf(Vector2(target.y, target.z).length(), 0.01, length * 2.0 - 0.0001)
+	var bend := acos(clampf(distance / (2.0 * length), 0.0, 1.0))
+	thigh.rotation.x = atan2(-target.z, -target.y) + bend
+	shin.rotation.x = -2.0 * bend
+
+
+func _bow_pose(shooting: bool) -> void:
+	var c := fmod(_mode_time, 1.0)
+	var raise_bow := smoothstep(0.0, 0.18, c) * (1.0 - smoothstep(0.78, 1.0, c)) if shooting else 0.0
+	var draw := smoothstep(0.18, 0.53, c) * (1.0 - smoothstep(0.56, 0.60, c)) if shooting else 0.0
+	var target := Vector3(4.5, 6.8, -2.0).lerp(Vector3(0.3, 10.0, -4.0), raise_bow) * UNIT
+	ArmRig.reach(nodes.arm_r, target, Vector3(1, -0.5, 0))
+	var nock := Vector3(0, 0, 1.6 + draw * 2.0) * UNIT
+	var hand_target := rig.to_local(_weapon.to_global(nock)) - ArmRig.GRIP
+	var free_hand := rig.to_local((nodes.hand_l as Node3D).global_position)
+	ArmRig.reach(nodes.arm_l, free_hand.lerp(hand_target, raise_bow), Vector3(-0.4, -0.25, -1))
+	_string_segment(_strings[0], Vector3(0, 6.0, 1.6) * UNIT, nock)
+	_string_segment(_strings[1], nock, Vector3(0, -6.0, 1.6) * UNIT)
+	_arrow.position = nock
+	_arrow.visible = shooting and c >= 0.12 and c < 0.56
+	_flying_arrow.visible = shooting and c >= 0.56 and c < 0.86
+	if _flying_arrow.visible:
+		# Start at the drawn string, then fly along the character's aim.
+		var origin := _weapon.to_global(Vector3(0, 0, 3.6) * UNIT)
+		_flying_arrow.global_transform = Transform3D(rig.global_basis, origin)
+		_flying_arrow.position.z -= (c - 0.56) * 13.0
+
+
+func _string_segment(segment: MeshInstance3D, start: Vector3, end: Vector3) -> void:
+	var offset := end - start
+	segment.position = (start + end) * 0.5
+	segment.basis = Basis(Quaternion(Vector3.UP, offset.normalized()))
+	segment.scale.y = offset.length()
+
+
+func _trident_pose() -> void:
+	var c := fmod(_mode_time, 0.85)
+	var level := smoothstep(0.0, 0.20, c) * (1.0 - smoothstep(0.62, 0.85, c))
+	var jab := smoothstep(0.25, 0.34, c) * (1.0 - smoothstep(0.39, 0.61, c))
+	# Lower to the hip, draw back, then drive the point straight forward.
+	var target := Vector3(4.2, 7.0, -1.0).lerp(Vector3(3.0, 7.2, 1.0 - jab * 4.7), level) * UNIT
+	ArmRig.reach(nodes.arm_r, target, Vector3(0.8, -0.5, 0))
+	(nodes.hand_r as Node3D).basis *= Basis(Vector3.RIGHT, -PI * 0.5 * level)
+	rig.position.z -= jab * 0.13
+	rig.rotation.x -= jab * 0.09
+	rig.rotation.y -= jab * 0.16
+	_arm(nodes.arm_l, deg_to_rad(25.0 + jab * 25.0), deg_to_rad(50.0), 0.0, deg_to_rad(-16.0), 0.0)
+
+
 ## The long idle: a 24 s loop of small things people do while waiting.
 func _idle(t: float) -> Dictionary:
 	var c := fmod(t, 24.0)
+	if mode == "look_around": c = 3.5 + fmod(_mode_time, 7.0)
+	if mode == "look_down": c = 10.5 + fmod(_mode_time, 5.0)
 	var left := _hold(c, 4.0, 6.5) * deg_to_rad(35.0)
 	var right := _hold(c, 7.5, 9.5) * deg_to_rad(-30.0)
 	var down := _hold(c, 11.0, 14.5) * deg_to_rad(-24.0)  # at the feet
@@ -186,12 +294,12 @@ func _hold(c: float, a: float, b: float) -> float:
 	return smoothstep(a, a + 0.6, c) * (1.0 - smoothstep(b - 0.6, b, c))
 
 
-## A cast every 1.6 s: wind up, strike, recover.
+## Quick cast: brief anticipation, decisive strike, then recovery.
 func _attack_curve(t: float) -> float:
-	var c := fmod(t, 1.6)
-	if c < 0.45: return smoothstep(0.0, 0.45, c) * 0.55
-	if c < 0.6: return lerpf(0.55, 1.0, smoothstep(0.45, 0.6, c))
-	return 1.0 - smoothstep(0.75, 1.4, c)
+	var c := fmod(t, 0.8)
+	if c < 0.2: return smoothstep(0.0, 0.2, c) * 0.35
+	if c < 0.28: return lerpf(0.35, 1.0, smoothstep(0.2, 0.28, c))
+	return 1.0 - smoothstep(0.36, 0.72, c)
 
 
 ## Shoulder pitch and spread, elbow bend; the wrist undoes the arm so the hand
@@ -210,3 +318,23 @@ func _arm(arm: Node3D, shoulder: float, elbow: float, wrist_pitch: float, spread
 
 func _vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
+
+
+## Sample a pose with fixed steps so scrubbing also settles the cloth.
+func seek(time: float) -> void:
+	_t = 0.0
+	_mode_time = 0.0
+	_phase = 0.0
+	_speed = 0.0
+	_last_mode = mode
+	var speed := playback_speed
+	playback_speed = 1.0
+	rig.transform = Transform3D.IDENTITY
+	advance(0.0)
+	for cape: CapeCloth in _capes.values(): cape.reset()
+	var remaining := time
+	while remaining > 0.00001:
+		var step := minf(remaining, 1.0 / 60.0)
+		advance(step)
+		remaining -= step
+	playback_speed = speed
