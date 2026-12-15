@@ -147,6 +147,48 @@ func _preload_worlds() -> void:
 		_open_kept(id)
 		print("[server] prepared %s in %d ms" % [id, Time.get_ticks_msec()-started])
 		await get_tree().process_frame
+	_prepare_spare()
+
+
+## Like a Minecraft server pre-generating: the next Surface that would open is
+## built on a worker (IslandWorld's constructor: the generator, towns and
+## residents, ~0.4 s that held the main thread, and everyone on it, per open).
+## Opening it then only adds it to the tree. Its save record is created now.
+var _spare_id := ""
+var _spare_thread: Thread
+
+
+func _prepare_spare() -> void:
+	if _spare_thread != null or _over_memory(): return
+	for i in range(1, int(config.value("realms", "max_realms", 8)) + 1):
+		var id := "realm_%d" % i
+		if realms.has(id) or realm_close.closing(id): continue
+		var record := WorldServer.get_or_create_realm(id)
+		record.name = "The Surface" if i == 1 else "The Surface %d" % i
+		var copy := record.duplicate(true)  # the worker never touches the live record
+		_spare_id = id
+		_spare_thread = Thread.new()
+		if _spare_thread.start(func() -> GameWorld: return IslandWorld.new(copy)) != OK:
+			_spare_thread = null
+			_spare_id = ""
+		return
+
+
+## The spare world for `id` (waiting for its worker if it hasn't finished), or null.
+func _take_spare(id: String, record: Dictionary) -> GameWorld:
+	if _spare_thread == null or _spare_id != id: return null
+	var world := _spare_thread.wait_to_finish() as GameWorld
+	_spare_thread = null
+	_spare_id = ""
+	if world is IslandWorld: (world as IslandWorld)._record = record  # the live record from here on
+	return world
+
+
+func _exit_tree() -> void:
+	if _spare_thread != null:
+		var world: Object = _spare_thread.wait_to_finish()
+		if is_instance_valid(world): world.free()
+		_spare_thread = null
 
 func _kept() -> PackedStringArray:
 	return str(config.value("realms", "keep_loaded", "realm_1,astral")).replace(" ", "").split(",", false)
@@ -737,11 +779,15 @@ func _open_realm(realm_id: String) -> RealmInstance:
 	var record := WorldServer.get_or_create_realm(realm_id)
 	var number := realm_id.trim_prefix("realm_")
 	record.name = "The Surface" if number=="1" else "The Surface %s" % number
-	return open_realm_record(realm_id, record)
+	var started := Time.get_ticks_msec()
+	var realm := open_realm_record(realm_id, record, _take_spare(realm_id, record))
+	print("[server] %s held the main thread %d ms" % [realm_id, Time.get_ticks_msec() - started])
+	_prepare_spare.call_deferred()  # the next one
+	return realm
 
 
-func open_realm_record(realm_id: String, record: Dictionary) -> RealmInstance:
-	var realm := RealmInstance.new(record)
+func open_realm_record(realm_id: String, record: Dictionary, prepared: GameWorld = null) -> RealmInstance:
+	var realm := RealmInstance.new(record, prepared)
 	realm.name = realm_id
 	add_child(realm)
 	realms[realm_id] = realm

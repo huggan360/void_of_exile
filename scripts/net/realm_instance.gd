@@ -20,8 +20,13 @@ var empty_for := 0.0
 var _bag_spots := LootBags.new()
 
 
-func _init(p_record: Dictionary) -> void:
+## `prepared`: a world already built on a worker (NetServer's spare Surface).
+var _prepared: GameWorld
+
+
+func _init(p_record: Dictionary, prepared: GameWorld = null) -> void:
 	record = p_record
+	_prepared = prepared
 	realm_id = record.id
 	own_world_3d = true
 	size = Vector2i(2, 2)
@@ -30,7 +35,10 @@ func _init(p_record: Dictionary) -> void:
 
 
 func _ready() -> void:
-	if record.get("castle", false):
+	if is_instance_valid(_prepared):
+		world = _prepared
+		_prepared = null
+	elif record.get("castle", false):
 		world = CastleWorld.new(record)
 	else:
 		world = Dungeons.create_world(record) if record.has("dungeon") else SpaceWorld.new(record) if record.get("space", false) else IslandWorld.new(record)
