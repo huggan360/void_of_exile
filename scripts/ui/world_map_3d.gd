@@ -197,6 +197,7 @@ func open() -> void:
 	_distance = _goal_distance * 1.8  # it swoops down as it opens
 	_hover = {}
 	_near_players = []
+	_container.stretch = true  # sized by the menu again (see the warm-up frame)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	show()
 	set_process(true)
@@ -281,6 +282,13 @@ func _finish_prepare() -> void:
 		_target = _ground(player.global_position.x, player.global_position.z)
 		_distance = clampf(_size * 0.18, 60.0, 900.0)
 		_place_camera()
+		# In the closed menu the container may be laid out at a pixel or two;
+		# SSAO's buffers need the view at least 32 px wide and tall (smaller,
+		# its depth mipmaps fail with a burst of render errors). Drawn at a
+		# fixed size then; open() hands the size back to the container.
+		if _container.size.x < 64.0 or _container.size.y < 64.0:
+			_container.stretch = false
+			_view.size = Vector2i(256, 256)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

@@ -17,7 +17,8 @@ const ArmRig = preload("res://scripts/player_arm_rig.gd")
 const UNIT := 1.8 / 16.0
 const IDS := ["archer", "wizard", "priest", "alchemist", "merrow"]
 const STRIDE_RATE := 11.0   # preview: stride phase (rad/s) at full speed
-const MAX_STRIDE_RATE := 26.0  # game: the stride follows the ground covered, up to this
+const MAX_STRIDE_RATE := 20.0  # game: the stride follows the ground covered, up to this
+const CADENCE := 0.8           # of the rate that keeps the feet planted: a calmer run
 const SHOT_TIME := 0.3      # release / strike and recovery after play_shot()
 const AIM_KEEP := 1.0       # the weapon stays up this long after a shot (redrawn between shots)
 const IDLE_AFTER := 5.0     # seconds standing still before the long idle
@@ -258,9 +259,9 @@ func animate(move_ratio: float, delta: float) -> void:
 	if game: run_blend = move_toward(run_blend, smoothstep(0.2, 0.6, ratio), delta * 3.0)
 	_walk = lerpf(_walk, clampf(ratio, 0.0, 1.0), minf(1.0, delta * 8.0))
 	if game:
-		# Feet planted: one stride cycle is two sweeps of the planted foot.
+		# One stride cycle is two sweeps of the planted foot.
 		var cycle := 4.0 * sin(_stride_angle(run_blend)) * 6.0 * UNIT
-		_phase += delta * minf(MAX_STRIDE_RATE, TAU * _ground_speed / cycle)
+		_phase += delta * minf(MAX_STRIDE_RATE, CADENCE * TAU * _ground_speed / cycle)
 	else:
 		_phase += delta * STRIDE_RATE * ratio * lerpf(1.0, 1.25, run_blend)
 	_phase = fmod(_phase, TAU * 8.0)
@@ -306,7 +307,7 @@ func _measure(delta: float, ratio: float) -> void:
 ## Thigh swing either side of hanging (radians, at full pace).
 func _stride_angle(run: float) -> float:
 	var robe := class_id in ["wizard", "priest"]
-	return deg_to_rad(lerpf(22.0, 32.0, run) * (lerpf(0.6, 0.85, run) if robe else 1.0))
+	return deg_to_rad(lerpf(22.0, 38.0, run) * (lerpf(0.6, 0.8, run) if robe else 1.0))
 
 
 ## 1 while the weapon is kept up after a shot, easing down after AIM_KEEP.
@@ -343,16 +344,18 @@ func _pose() -> void:
 	var run := run_blend * walk
 	var s := sin(_phase)
 	var stride := _stride_angle(run) * walk
-	# Body: lowest with the feet apart, highest as the legs pass, a small lean
-	# into the walk, a hint of sway; the head stays level.
+	# Body: lowest with the feet apart, highest as the legs pass; it rolls and
+	# sways over the planted foot (the old models' waddle) and leans into the
+	# pace, further the faster it goes.
 	var breath := sin(_time * 1.6) * (1.0 - walk)
 	var rise := 0.5 + 0.5 * cos(_phase * 2.0)
-	rig.position = Vector3(0, rise * lerpf(0.012, 0.03, run) * walk + breath * 0.004, 0)
-	rig.rotation = Vector3(-deg_to_rad(3.0 + 7.0 * run) * walk, s * deg_to_rad(2.0) * walk, s * deg_to_rad(1.0) * walk)
+	var pace := clampf(_ground_speed / 8.0, 0.0, 1.0)
+	rig.position = Vector3(s * lerpf(0.012, 0.022, run) * walk, rise * lerpf(0.012, 0.035, run) * walk + breath * 0.004, 0)
+	rig.rotation = Vector3(-deg_to_rad(3.0 + 12.0 * pace) * walk, s * deg_to_rad(3.0) * walk, s * deg_to_rad(lerpf(3.0, 6.5, run)) * walk)
 	var idle := _idle()
 	var still := _idle_weight * (1.0 - walk)
 	rig.rotation.z += idle.roll * still
-	rig.position.x = idle.shift * still
+	rig.position.x += idle.shift * still
 	_leg("l", _phase, stride, walk, run)
 	_leg("r", _phase + PI, stride, walk, run)
 	# Arms: the free arm swings against the legs; the weapon arm holds the
@@ -370,9 +373,9 @@ func _pose() -> void:
 	if class_id == "archer": _bow_pose(drawn, shot_t, aim)
 	elif _armed and class_id == "merrow": _trident_pose(maxf(drawn, aim), shot_t)
 	elif _armed: _cast_pose(maxf(drawn, aim * 0.55), shot_t)
-	# Head: level through the walk; standing, the idle's glances.
+	# Head: steadier than the body through the walk; standing, the idle's glances.
 	var head := nodes.head as Node3D
-	head.rotation = Vector3(-rig.rotation.x * 0.6 + sin(_phase * 2.0) * deg_to_rad(0.8) * walk, -rig.rotation.y, -rig.rotation.z)
+	head.rotation = Vector3(-rig.rotation.x * 0.6 + sin(_phase * 2.0) * deg_to_rad(0.8) * walk, -rig.rotation.y, -rig.rotation.z * 0.4)
 	head.rotation.y += idle.yaw * still
 	head.rotation.x += idle.pitch * still
 	# Hat: sits on the head; its tip trails behind and swings with the steps.
