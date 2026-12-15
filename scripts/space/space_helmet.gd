@@ -40,6 +40,7 @@ func _exit_tree() -> void:
 
 static func undress(model: Variant) -> void:
 	if not model is Node3D or not is_instance_valid(model): return
+	if model is HeroModel: (model as HeroModel).set_jetpack(false)
 	var body := _body(model as Node3D)
 	if body==null: return
 	for name in [HELMET, JETPACK]:
@@ -50,7 +51,19 @@ static func undress(model: Variant) -> void:
 static func _body(model: Node3D) -> Node3D:
 	var rig := model.get_node_or_null("Rig")
 	if rig==null: rig = model.find_child("Rig", true, false)
-	return rig.get_node_or_null("Body") as Node3D if rig else null
+	if rig==null: return null
+	if model is HeroModel:
+		# The hero's body pivot is in metres at the hips' centre (and hidden
+		# under the one-shoulder mantle): a frame in the old body's voxel units.
+		var frame := rig.get_node_or_null("SpaceFrame") as Node3D
+		if frame==null:
+			frame = Node3D.new()
+			frame.name = "SpaceFrame"
+			frame.position = Vector3(-8, 0, -8)*HeroModel.UNIT
+			frame.scale = Vector3.ONE*HeroModel.UNIT
+			rig.add_child(frame)
+		return frame
+	return rig.get_node_or_null("Body") as Node3D
 
 ## The head's box in body voxel units, from the class's body.vox.
 static func _head_box(model: Node3D) -> AABB:
@@ -78,6 +91,7 @@ static func _head_box(model: Node3D) -> AABB:
 
 ## The jetpack on the back (+Z, the character faces -Z), shown or hidden.
 static func _jetpack(model: Node3D, show: bool) -> Node3D:
+	if model is HeroModel: (model as HeroModel).set_jetpack(show)
 	var body := _body(model)
 	if body==null: return null
 	var pack := body.get_node_or_null(JETPACK) as Node3D

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dvdolif441ih7"
+path="res://.godot/imported/thigh.vox-2b9f1d6f4e3cd213a2d252df9f893fe9.tscn"
+
+[deps]
+
+source_file="res://characters/archer/thigh.vox"
+dest_files=["res://.godot/imported/thigh.vox-2b9f1d6f4e3cd213a2d252df9f893fe9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

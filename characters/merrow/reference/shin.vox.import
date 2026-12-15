@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ddx6ba4j6vpn0"
+path="res://.godot/imported/shin.vox-02effba2434998b98eb2e2644f8c6607.tscn"
+
+[deps]
+
+source_file="res://characters/merrow/reference/shin.vox"
+dest_files=["res://.godot/imported/shin.vox-02effba2434998b98eb2e2644f8c6607.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

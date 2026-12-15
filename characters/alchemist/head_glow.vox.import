@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://ihwykhki1cl5"
+path="res://.godot/imported/head_glow.vox-a0bf018a1d6bec0dd018a5f2f19d7bd2.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-a0bf018a1d6bec0dd018a5f2f19d7bd2.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

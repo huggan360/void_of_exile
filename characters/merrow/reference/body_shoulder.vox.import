@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c45umm8kxi1t1"
+path="res://.godot/imported/body_shoulder.vox-cbaa95103b0d9fa7e65c68ced8a2e0cb.tscn"
+
+[deps]
+
+source_file="res://characters/merrow/reference/body_shoulder.vox"
+dest_files=["res://.godot/imported/body_shoulder.vox-cbaa95103b0d9fa7e65c68ced8a2e0cb.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

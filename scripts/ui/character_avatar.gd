@@ -13,6 +13,7 @@ var _live := false
 var _gear: Dictionary = {}
 var _gear_key := "unset"
 static var _portrait_materials: Dictionary = {}
+static var _cut_shaders: Dictionary = {}  # Shader -> has the see-through cut
 
 
 ## size_px: square size; live: keeps animating (breathing) instead of a still.
@@ -61,19 +62,23 @@ func set_class(p_class_id: String) -> void:
 	_frame_head.call_deferred(_model)
 
 
-## The head is part of the body mesh. Select its vertices above the shoulder
-## pivots so hats and hair contribute to the fitted bounds, but weapons do not.
+## Frames the head and shoulders (the body and head vertices above the
+## shoulder pivots, so hats count but weapons do not), or the whole figure.
 func _frame_head(model: Node3D) -> void:
 	if not is_inside_tree():
 		await tree_entered
 	await get_tree().process_frame
 	if model != _model or not is_instance_valid(model):
 		return
+	# Let the mantle fall into place before the picture is taken (a still
+	# portrait never animates).
+	if model is HeroModel:
+		for i in 60: (model as HeroModel).animate(0.0, 1.0 / 60.0)
 	# Portraits have their own camera and must ignore the world's dissolve window.
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
 		var material := part.material_override as ShaderMaterial
-		if material == null: continue
+		if material == null or not _has_cut(material.shader): continue
 		var material_key := material.get_instance_id()
 		if not _portrait_materials.has(material_key):
 			var portrait_material := material.duplicate() as ShaderMaterial
@@ -87,7 +92,14 @@ func _frame_head(model: Node3D) -> void:
 		return
 	var points := PackedVector3Array()
 	var cutoff := shoulder.global_position.y
-	for node: Node in (model if full_body else body).find_children("*", "MeshInstance3D", true, false):
+	# Head and shoulders: the body and the head (its own part on the heroes),
+	# not the weapon.
+	var framed: Array = [model] if full_body else [body]
+	var head := model.find_child("Head", true, false)
+	if not full_body and head and not body.is_ancestor_of(head): framed.append(head)
+	var meshes: Array = []
+	for root: Node in framed: meshes.append_array(root.find_children("*", "MeshInstance3D", true, false))
+	for node: Node in meshes:
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
@@ -108,6 +120,13 @@ func _frame_head(model: Node3D) -> void:
 	_camera.size = maxf(bounds.size.x, bounds.size.y) * (1.14 if full_body else 1.22) + 0.04
 	_camera.look_at_from_position(center + Vector3(0, 0, -bounds.size.z - 3.0), center)
 	_sync_visibility()
+
+
+static func _has_cut(shader: Shader) -> bool:
+	if shader == null: return false
+	if not _cut_shaders.has(shader):
+		_cut_shaders[shader] = shader.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u.name == "see_through_cut")
+	return _cut_shaders[shader]
 
 
 func _ready() -> void:

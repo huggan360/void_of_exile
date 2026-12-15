@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cypgd1fjhtmfq"
+path="res://.godot/imported/upper_arm.vox-b5702f8c5d5286f2ce6b6f820a803f03.tscn"
+
+[deps]
+
+source_file="res://characters/priest/reference/upper_arm.vox"
+dest_files=["res://.godot/imported/upper_arm.vox-b5702f8c5d5286f2ce6b6f820a803f03.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

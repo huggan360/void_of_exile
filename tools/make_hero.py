@@ -163,6 +163,7 @@ def write_vox(path, vox, frame_min, frame_size):
 
 
 if __name__ == "__main__":
+    raise SystemExit('Retired: characters/<class>/ now holds the hand-edited hero parts (tools/character_preview/make_characters_next.py); this would overwrite them. Only the helpers are still imported.')
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "characters", "archer")
     os.makedirs(out, exist_ok=True)
     # name: (builder, frame min corner, frame size). Must match archer_model.gd.

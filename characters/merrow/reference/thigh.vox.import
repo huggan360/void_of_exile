@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dla3wh40b1j7k"
+path="res://.godot/imported/thigh.vox-8eb74991cc84ca828c1385ea5863db74.tscn"
+
+[deps]
+
+source_file="res://characters/merrow/reference/thigh.vox"
+dest_files=["res://.godot/imported/thigh.vox-8eb74991cc84ca828c1385ea5863db74.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

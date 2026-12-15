@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bisxu63qiiv0k"
+path="res://.godot/imported/upper_arm.vox-8c2abe6c9285e6f3ea2d73243b1cc92a.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/reference/upper_arm.vox"
+dest_files=["res://.godot/imported/upper_arm.vox-8c2abe6c9285e6f3ea2d73243b1cc92a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

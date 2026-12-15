@@ -10,7 +10,7 @@ const NAME_HEIGHT := 2.55
 
 var player_id := 0
 var solid := false
-var model: Node3D = ArcherModel.new()
+var model: Node3D = HeroModel.new("archer")
 var class_id := "archer"
 var shield := MagicShield.new()
 var aura := GearAura.new()

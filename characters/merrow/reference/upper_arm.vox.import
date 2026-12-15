@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://diogs744jvsix"
+path="res://.godot/imported/upper_arm.vox-42aa0c3799b529e03cf8da8196908d0a.tscn"
+
+[deps]
+
+source_file="res://characters/merrow/reference/upper_arm.vox"
+dest_files=["res://.godot/imported/upper_arm.vox-42aa0c3799b529e03cf8da8196908d0a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

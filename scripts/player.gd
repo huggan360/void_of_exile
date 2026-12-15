@@ -133,7 +133,7 @@ var debug_input := Vector2.ZERO
 var debug_aim := Vector3.ZERO  # world point
 
 var stats: PlayerStats
-## The class's figure (ArcherModel or ClassModel: animate, play_shot, hold).
+## The class's figure (HeroModel: animate, play_shot, hold).
 var model: Node3D
 var class_id := "archer"
 var camera: Camera3D

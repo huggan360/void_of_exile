@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bmfhs3cl2ohj1"
+path="res://.godot/imported/head.vox-cefe76ab37c96b0b75678fa3cc37e69e.tscn"
+
+[deps]
+
+source_file="res://characters/priest/head.vox"
+dest_files=["res://.godot/imported/head.vox-cefe76ab37c96b0b75678fa3cc37e69e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

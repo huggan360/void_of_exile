@@ -1,7 +1,7 @@
 extends Node3D
-## Preview of the next five player characters (characters_next/, not in the
-## game). Each holds its class's real starting weapon from characters/equipment,
-## placed exactly as EquipmentAppearance places it.
+## Preview of the five player characters (characters/<class>/, the game's
+## HeroModel), in their starting gear through the game's own
+## EquipmentAppearance.
 ##
 ## Interactive: 1-5 one character, 0 all five; I idle (long), W walk, R run,
 ## A attack; C back cape / shoulder cape; arrow keys turn the view; Space pauses.
@@ -39,6 +39,7 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_build_stage()
 	_convert_goxel_saves()
+	_store_edit_offsets()
 	_make_figures()
 	_art_stamp = _stamp()
 	_set_mode(str(_args.get("mode", "idle")))
@@ -61,10 +62,11 @@ func _ready() -> void:
 func _make_figures() -> void:
 	var ids: Array = [str(_args.only)] if _args.has("only") else IDS
 	for i in ids.size():
-		var figure := CharacterMotion.new()
-		figure.build(str(ids[i]))
+		var figure := CharacterMotion.new(str(ids[i]))
 		figure.position.x = (i - (ids.size() - 1) * 0.5) * SPACING
 		add_child(figure)
+		var gear := PlayerClasses.starting_gear(figure.class_id)
+		figure.set_equipment(gear.weapon, gear.armor)
 		figures.append(figure)
 
 
@@ -77,7 +79,7 @@ var _art_check := 0.0
 func _stamp() -> int:
 	var total := 0
 	for id: String in IDS:
-		var folder := "res://characters_next/%s/" % id
+		var folder := "res://characters/%s/" % id
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".vox") or file.ends_with(".png"): total += FileAccess.get_modified_time(folder + file)
 	return total
@@ -88,7 +90,7 @@ func _stamp() -> int:
 func _convert_goxel_saves() -> void:
 	var files := PackedStringArray()
 	for id: String in IDS:
-		var folder := ProjectSettings.globalize_path("res://characters_next/%s/" % id)
+		var folder := ProjectSettings.globalize_path("res://characters/%s/" % id)
 		for file in DirAccess.get_files_at(folder):
 			if not file.ends_with(".vox"): continue
 			var head := FileAccess.get_file_as_bytes(folder + file).slice(0, 4)
@@ -99,8 +101,32 @@ func _convert_goxel_saves() -> void:
 	print("".join(out))
 
 
+## A part edited in a voxel editor may have moved its origin when saved: work
+## out the shift that puts it back (HeroMesher.edit_offset) and keep it in the
+## class's rig.json, where the game reads it.
+func _store_edit_offsets() -> void:
+	for id: String in IDS:
+		var folder := "res://characters/%s/" % id
+		var path := ProjectSettings.globalize_path(folder + "rig.json")
+		var rig: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var changed := false
+		for part: String in rig.parts:
+			var offsets := {}
+			for suffix: String in ["", "_glow"]:
+				var file := folder + part + suffix + ".vox"
+				if not FileAccess.file_exists(file): continue
+				var shift := HeroMesher.edit_offset(file, folder + "reference/" + part + suffix + ".vox")
+				if shift != Vector3i.ZERO: offsets[suffix if suffix != "" else "base"] = [shift.x, shift.y, shift.z]
+			if offsets != rig.parts[part].get("offsets", {}):
+				if offsets.is_empty(): rig.parts[part].erase("offsets")
+				else: rig.parts[part]["offsets"] = offsets
+				changed = true
+		if changed: FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(rig, " "))
+
+
 func _reload_art() -> void:
 	_convert_goxel_saves()
+	_store_edit_offsets()
 	var capes := {}
 	for f in figures: capes[(f as CharacterMotion).class_id] = (f as CharacterMotion).cape_style
 	for f in figures: f.queue_free()

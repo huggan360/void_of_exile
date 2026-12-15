@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://b4nesf0wne3k6"
+path="res://.godot/imported/forearm.vox-22968be66e60d8b29e63c6f50a641ff5.tscn"
+
+[deps]
+
+source_file="res://characters/wizard/reference/forearm.vox"
+dest_files=["res://.godot/imported/forearm.vox-22968be66e60d8b29e63c6f50a641ff5.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

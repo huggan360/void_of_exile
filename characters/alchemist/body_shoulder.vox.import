@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cfbf20ox1nnwn"
+path="res://.godot/imported/body_shoulder.vox-7e79d4e741f837ed712ef350e752125d.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/body_shoulder.vox"
+dest_files=["res://.godot/imported/body_shoulder.vox-7e79d4e741f837ed712ef350e752125d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

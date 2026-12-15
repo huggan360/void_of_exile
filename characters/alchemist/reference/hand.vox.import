@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dkc662ak1p2vd"
+path="res://.godot/imported/hand.vox-626bc433192059311516cbf790c41f5c.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/reference/hand.vox"
+dest_files=["res://.godot/imported/hand.vox-626bc433192059311516cbf790c41f5c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

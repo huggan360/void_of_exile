@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://vltpov57kbnc"
+path="res://.godot/imported/shin.vox-dc0d0f1d82df6745be872009a942a400.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/reference/shin.vox"
+dest_files=["res://.godot/imported/shin.vox-dc0d0f1d82df6745be872009a942a400.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

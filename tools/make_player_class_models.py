@@ -203,6 +203,7 @@ def save(name,builder=None):
  return {'id':name,'name':title,'folder':'characters/'+name,'status':'playable','scene':'characters/'+name+'/model.tscn','voxel_size':UNIT,'held_in':'right_hand','rig_version':2}
 
 if __name__=='__main__':
+ raise SystemExit('Retired: characters/<class>/ now holds the hand-edited hero parts (tools/character_preview/make_characters_next.py); this would overwrite them. Only the helpers are still imported.')
  models=[save('archer')]+[save(n,fn) for n,fn in [('wizard',wizard),('priest',priest),('alchemist',alchemist),('merrow',merrow)]]
  (OUT/'class_model_manifest.json').write_text(json.dumps(models,indent=2)+'\n')
  print('Created articulated player rigs: Archer, Wizard, Priest, Alchemist, Merrow')

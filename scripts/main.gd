@@ -1962,7 +1962,7 @@ func _debug_online() -> void:
 			await Net.client.switched
 			await get_tree().create_timer(0.5).timeout
 			print("[test] switched: class %s, model %s, weapon %s, armor %s, hp %d/%d" % [stats.class_id,
-					player.model.get_class() if player.model is ArcherModel else (player.model as ClassModel).class_id,
+					str(player.model.get("class_id")),
 					stats.gear.weapon.id if stats.gear.weapon else "-", stats.gear.armor.id if stats.gear.armor else "-",
 					stats.hp, stats.max_hp])
 	if _args.has("realm"):

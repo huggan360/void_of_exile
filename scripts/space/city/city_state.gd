@@ -123,10 +123,15 @@ static func orb_trip(pos: Vector3) -> Vector3:
 	if pos.distance_to(CityLayout.attendant(true))<5.0: return down
 	return Vector3.INF
 
-## The player rigs share leg pivots. Applied after their normal animation.
+## The player rigs share leg pivots. Applied after their normal animation:
+## thighs forward (positive pitch swings a hanging limb toward -Z, the face
+## side), shins hanging from the knees.
 static func seated_pose(model: Node3D) -> void:
 	var rig := model.find_child("Rig", true, false) as Node3D
 	if rig==null: return
-	for name in ["LegL", "LegR"]:
-		var leg := rig.get_node_or_null(name) as Node3D
-		if leg: leg.rotation.x = -PI*0.45
+	for side in ["L", "R"]:
+		var leg := rig.get_node_or_null("Leg"+side) as Node3D
+		if leg==null: continue
+		leg.rotation.x = PI*0.45
+		var shin := leg.get_node_or_null("Shin"+side) as Node3D
+		if shin: shin.rotation.x = -PI*0.45

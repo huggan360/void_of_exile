@@ -51,9 +51,12 @@ static func apply(model: Node3D, weapon: Item, armor: Item) -> void:
 	VoxModel.mark_actor(model)  # the wand and gear stay whole in the see-through window
 	var armor_id := armor.id if armor else ""
 	var advanced := armor != null and armor.tier != 1 and profiles().has(armor_id)
-	var garment := model.get_meta("garment_mesh", null) as MeshInstance3D
+	var hero := model is HeroModel
+	var garment := model.get_meta("garment_mesh") as MeshInstance3D if model.has_meta("garment_mesh") else null
 	if garment:
 		garment.set_instance_shader_parameter("garment_glow", float(profiles()[armor_id].get("body_glow", 0.0)) if advanced else 0.0)
+	# HeroModel: every part (cloth flagged in UV.x) and its mantle carry the glow.
+	var parts := HERO_PARTS if hero else ["Body", "UpperArm", "Forearm", "Leg"]
 	if not _palettes.has(model.class_id):
 		_palettes[model.class_id] = JSON.parse_string(FileAccess.get_file_as_string("res://characters/%s/palette.json" % model.class_id))
 	var palette: Dictionary = _palettes[model.class_id]
@@ -62,7 +65,8 @@ static func apply(model: Node3D, weapon: Item, armor: Item) -> void:
 		if not part.has_meta("original_mesh"): part.set_meta("original_mesh", part.mesh)
 		var source: Mesh = part.get_meta("original_mesh")
 		var label := str(part.get_parent().name)
-		if label not in ["Body", "UpperArm", "Forearm", "Leg"]: continue
+		if label not in parts: continue
+		if hero: part.set_instance_shader_parameter("garment_glow", float(profiles()[armor_id].get("body_glow", 0.0)) if advanced else 0.0)
 		if not advanced:
 			part.mesh = source
 			continue
@@ -76,17 +80,21 @@ static func apply(model: Node3D, weapon: Item, armor: Item) -> void:
 				var arrays := source.surface_get_arrays(surface)
 				var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var cloth := PackedVector2Array()
+				cloth.resize(colors.size())
 				for i in colors.size():
 					# Merrow's fins are anatomy, even though the original art shares cloth colors.
-					if model.class_id == "merrow" and label == "Body" and vertices[i].y >= 9.0: continue
+					if not hero and model.class_id == "merrow" and label == "Body" and vertices[i].y >= 9.0: continue
 					for role: String in palette:
-						if not (role.begins_with("hood") or role in ["cloth", "cloth_light", "shade", "accent"] or (model.class_id == "archer" and role == "tunic_dark")): continue
+						if not _recoloured_role(role, model.class_id): continue
 						if Color(colors[i], 1.0).is_equal_approx(_color(palette[role])):
 							var mask := colors[i].a
-							colors[i] = accent if role == "accent" else main.darkened(0.28) if "dark" in role or role == "shade" else main.lightened(0.15) if role == "cloth_light" or role.ends_with("_c") else main
+							colors[i] = _role_colour(role, main, accent)
 							colors[i].a = mask
+							cloth[i] = Vector2(1, 0)
 							break
 				arrays[Mesh.ARRAY_COLOR] = colors
+				if hero: arrays[Mesh.ARRAY_TEX_UV] = cloth
 				mesh.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays)
 			_meshes[cache_key] = mesh
 		part.mesh = _meshes[cache_key]
@@ -123,6 +131,49 @@ static func fit_hands(model: Node3D) -> void:
 			part.mesh = _meshes[key]
 	prepare_garment(model)
 
+## HeroModel's parts an armour recolours (holder names, see HeroModel._add_part).
+const HERO_PARTS := ["Body", "BodyShoulder", "UpperArm", "Forearm", "Thigh", "Shin", "Head", "Hat", "HatTip"]
+
+
+## Palette roles an armour recolours: the class's cloth.
+static func _recoloured_role(role: String, class_id: String) -> bool:
+	return role.begins_with("hood") or role in ["cloth", "cloth_light", "shade", "accent", "accent_dark"] or (class_id == "archer" and role == "tunic_dark")
+
+
+static func _role_colour(role: String, main: Color, accent: Color) -> Color:
+	if role.begins_with("accent"): return accent.darkened(0.22) if role == "accent_dark" else accent
+	if "dark" in role or role == "shade": return main.darkened(0.28)
+	if role == "cloth_light" or role.ends_with("_c"): return main.lightened(0.15)
+	return main
+
+
+## The profile of an armour that changes how its wearer looks (grade 2 and
+## up, with art), or {}.
+static func armour_profile(armor: Item) -> Dictionary:
+	if armor == null or armor.tier == 1 or not profiles().has(armor.id): return {}
+	return profiles()[armor.id]
+
+
+## A mantle's pixels in an armour's colours (HeroModel), by the same roles.
+static func recolour_image(source: Image, class_id: String, profile: Dictionary) -> Image:
+	if not _palettes.has(class_id):
+		_palettes[class_id] = JSON.parse_string(FileAccess.get_file_as_string("res://characters/%s/palette.json" % class_id))
+	var palette: Dictionary = _palettes[class_id]
+	var main := _color(profile.main)
+	var accent := _color(profile.accent)
+	var image := source.duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a < 0.5: continue
+			for role: String in palette:
+				if _recoloured_role(role, class_id) and Color(c, 1.0).is_equal_approx(_color(palette[role])):
+					image.set_pixel(x, y, _role_colour(role, main, accent))
+					break
+	return image
+
+
 static func _color(rgb: Array) -> Color:
 	return Color8(int(rgb[0]), int(rgb[1]), int(rgb[2]))
 
@@ -133,7 +184,7 @@ static func _collar(rig: Node3D, id: String, class_id: String) -> void:
 	rig.add_child(root)
 	var profile: Dictionary = profiles()[id]
 	var key := "collar_" + id + class_id
-	var front := -3 if class_id in ["archer", "wizard"] else -4
+	var front := -3 if class_id in ["archer", "wizard"] or rig.get_parent() is HeroModel else -4
 	if not _meshes.has(key):
 		var buf := VoxelBuffer.new()
 		buf.create(16, 21, 16)
@@ -150,7 +201,7 @@ static func _collar(rig: Node3D, id: String, class_id: String) -> void:
 	part.mesh = _meshes[key]
 	part.material_override = accent_material()
 	part.scale = Vector3.ONE * UNIT
-	part.position = Vector3(-8, 0, -8) * UNIT
+	part.position = Vector3(-8, 2 if rig.get_parent() is HeroModel else 0, -8) * UNIT  # HeroModel's neck is 2 voxels higher
 	root.add_child(part)
 
 ## Only rear garment vertices receive a motion mask; bags, skin and arrows stay fixed.

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c5lc5ydrfh1d5"
+path="res://.godot/imported/body_shoulder.vox-752675ce8094cf2fb1d7834d8dff1295.tscn"
+
+[deps]
+
+source_file="res://characters/wizard/reference/body_shoulder.vox"
+dest_files=["res://.godot/imported/body_shoulder.vox-752675ce8094cf2fb1d7834d8dff1295.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

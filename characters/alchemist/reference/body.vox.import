@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cxcdpn1gkkbs5"
+path="res://.godot/imported/body.vox-180a2cf5dd428c9a9854da5004c3922a.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/reference/body.vox"
+dest_files=["res://.godot/imported/body.vox-180a2cf5dd428c9a9854da5004c3922a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

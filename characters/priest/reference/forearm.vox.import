@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://o45i5687el4w"
+path="res://.godot/imported/forearm.vox-6d65107dde1e25d0725babfba81b83be.tscn"
+
+[deps]
+
+source_file="res://characters/priest/reference/forearm.vox"
+dest_files=["res://.godot/imported/forearm.vox-6d65107dde1e25d0725babfba81b83be.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

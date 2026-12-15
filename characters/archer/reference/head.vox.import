@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dhnehfht5avhn"
+path="res://.godot/imported/head.vox-9df0d692a9a96b4498a9234dae5bb16c.tscn"
+
+[deps]
+
+source_file="res://characters/archer/reference/head.vox"
+dest_files=["res://.godot/imported/head.vox-9df0d692a9a96b4498a9234dae5bb16c.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

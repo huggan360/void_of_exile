@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bv8fjpc5oxett"
+path="res://.godot/imported/body_shoulder.vox-be1ede0da00a9975efef2e3ea18383c6.tscn"
+
+[deps]
+
+source_file="res://characters/priest/body_shoulder.vox"
+dest_files=["res://.godot/imported/body_shoulder.vox-be1ede0da00a9975efef2e3ea18383c6.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -130,9 +130,7 @@ static func starting_gear(class_id: String, tiers := {}) -> Dictionary:
 	return gear
 
 
-## The class's figure: the Archer's own model, or one built from the art in
-## characters/<id>/ (ClassModel). Both have animate(), play_shot() and hold.
+## The class's figure (HeroModel, from the art in characters/<id>/): animate(),
+## play_shot(), hold and set_equipment().
 static func make_model(class_id: String) -> Node3D:
-	if class_id == "archer" or not exists(class_id):
-		return ArcherModel.new()
-	return ClassModel.new(class_id)
+	return HeroModel.new(class_id if exists(class_id) else "archer")

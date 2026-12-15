@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bhhlo5cp1mmiv"
+path="res://.godot/imported/head_glow.vox-c9d51169b6ea5fa6743c377e27032456.tscn"
+
+[deps]
+
+source_file="res://characters/archer/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-c9d51169b6ea5fa6743c377e27032456.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

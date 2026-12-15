@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Preview art for the next five player characters (not used by the game).
+"""The five player characters' art (HeroModel, scripts/characters/hero_model.gd).
 
-Writes characters_next/<class>/: one .vox per rig part (and a _glow.vox for the
+Writes characters/<class>/: one .vox per rig part (and a _glow.vox for the
 lit voxels), rig.json (part pivots and parents), palette.json and the cloth
 capes' pixel images. The preview scene (tools/character_preview/preview.tscn)
-builds, rounds (bevel_mesher.gd) and animates them, holding the game's real
+builds, rounds (HeroMesher) and animates them, holding the game's real
 weapons from characters/equipment.
 
 0.1125 m voxels, +Y up, -Z forward (the face side), +X right. Hips at Y 6,
@@ -19,7 +19,7 @@ import json, random, shutil, struct, sys, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'characters_next'
+OUT = ROOT / 'characters'
 UNIT = 1.8 / 16
 HIP, NECK = 6, 11
 
@@ -195,17 +195,19 @@ def cape_pixels(width, length, colour, edge, tail=0, loop=False):
 # --- The five ----------------------------------------------------------------------
 
 def archer():
-    body, head = {}, {}
+    body, head, quiver = {}, {}, {}
     torso(body, 'cloth', 'leather', 'gold')
     tunic_hem(body, 'shade')
-    box(body, 1, 3, HIP - 1, NECK - 1, 2, 4, 'leather')   # quiver flat on the right of the back
-    box(body, 1, 3, HIP - 1, HIP, 2, 4, 'leather_dark')
-    box(body, 1, 3, NECK - 1, NECK + 1, 2, 4, 'paper')    # fletching, below the hood
-    body[(1, NECK, 3)] = 'accent'
+    # The quiver, flat on the right of the back: its own part, so space gear
+    # (the jetpack) can take it off.
+    box(quiver, 1, 3, HIP - 1, NECK - 1, 2, 4, 'leather')
+    box(quiver, 1, 3, HIP - 1, HIP, 2, 4, 'leather_dark')
+    box(quiver, 1, 3, NECK - 1, NECK + 1, 2, 4, 'paper')  # fletching, below the hood
+    quiver[(1, NECK, 3)] = 'accent'
     front = hood(head, 'hood', 'hood_c')
     box(head, -1, 1, 5, 7, 4, 5, 'hood')                  # the hoodie's point flops back
     box(head, -1, 1, 3, 5, 5, 6, 'hood_dark')
-    return dict(body=body, head=head, cape=('accent', 'accent_dark', 8, 9, 1),
+    return dict(body=body, head=head, quiver=quiver, cape=('accent', 'accent_dark', 8, 9, 1),
                 legs=legs('pants', 'boot'), arms=arm_parts('hood', 'leather'))
 
 
@@ -327,21 +329,25 @@ def save(name, builder):
     palette = dict(COMMON); palette.update(spec)
     art = builder()
     colour, edge, width, length, tail = art['cape']
-    # No voxels on the shoulders: the cloth itself lies over them (cape_cloth.gd).
+    # No voxels on the shoulders: the cloth itself lies over them (HeroCape).
     body_back, body_shoulder = dict(art['body']), dict(art['body'])
     thigh, shin = art['legs']
     parts = {'body': body_back, 'body_shoulder': body_shoulder, 'head': art['head'], 'thigh': thigh, 'shin': shin}
     parts.update(art['arms'])
     if 'hat' in art: parts['hat'] = art['hat']; parts['hat_tip'] = art['hat_tip']
+    if 'quiver' in art: parts['quiver'] = art['quiver']
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
     reference = folder / 'reference'
     reference.mkdir(exist_ok=True)
     rig = {'voxel_size': UNIT, 'facing': '-Z', 'right_hand': '+X', 'title': title, 'parts': {}, 'limbs': {}}
+    # Shifts the preview found for parts edited in a voxel editor (kept below).
+    old = json.loads((folder / 'rig.json').read_text()) if (folder / 'rig.json').exists() else {}
     for label, v in parts.items():
-        v = textured(v, hash((name, label)) & 0xffff)
+        v = textured(v, zlib.crc32(f'{name}/{label}'.encode()))  # the same noise every run
         lo, size = bounds(v)
         rig['parts'][label] = {'frame_min': list(lo)}
+        if 'offsets' in old.get('parts', {}).get(label, {}): rig['parts'][label]['offsets'] = old['parts'][label]['offsets']
         for suffix, voxels in (('', {p: c for p, c in v.items() if c not in GLOW}),
                                ('_glow', {p: c for p, c in v.items() if c in GLOW})):
             if not voxels: continue
@@ -358,6 +364,8 @@ def save(name, builder):
     L['body'] = {'part': 'body', 'name': 'Body', 'pivot': [0, 0, 0]}
     L['body_shoulder'] = {'part': 'body_shoulder', 'name': 'BodyShoulder', 'pivot': [0, 0, 0]}
     L['head'] = {'part': 'head', 'name': 'Head', 'pivot': [0, NECK, 0]}
+    if 'quiver' in parts:
+        L['quiver'] = {'part': 'quiver', 'name': 'Quiver', 'pivot': [0, 0, 0]}
     if 'hat' in parts:
         L['hat'] = {'part': 'hat', 'name': 'Hat', 'parent': 'head', 'pivot': [0, 5, 0]}
         L['hat_tip'] = {'part': 'hat_tip', 'name': 'HatTip', 'parent': 'hat', 'pivot': [0, 5, 0]}
@@ -380,11 +388,14 @@ def save(name, builder):
     rig['capes'] = {'back': {'image': 'cape.png', 'body': 'body'}, 'shoulder': {'image': 'shoulder_cape.png', 'body': 'body_shoulder'}}
     (folder / 'rig.json').write_text(json.dumps(rig, indent=1) + '\n')
     (folder / 'palette.json').write_text(json.dumps(palette, indent=1) + '\n')
-    return {'id': name, 'title': title, 'folder': 'characters_next/' + name}
+    return {'id': name, 'title': title, 'folder': 'characters/' + name}
 
 
 if __name__ == '__main__':
-    made = [save(n, f) for n, f in (('archer', archer), ('wizard', wizard), ('priest', priest),
-                                     ('alchemist', alchemist), ('merrow', merrow))]
-    (OUT / 'manifest.json').write_text(json.dumps(made, indent=1) + '\n')
-    print('characters_next:', ', '.join(m['title'] for m in made))
+    # --only archer,wizard rebuilds just those classes (edited parts are kept either way).
+    only = next((a.split('=', 1)[1].split(',') for a in sys.argv if a.startswith('--only=')), None)
+    classes = (('archer', archer), ('wizard', wizard), ('priest', priest), ('alchemist', alchemist), ('merrow', merrow))
+    made = [save(n, f) if not only or n in only else
+            {'id': n, 'title': CLASSES[n]['title'], 'folder': 'characters/' + n} for n, f in classes]
+    (OUT / 'next_manifest.json').write_text(json.dumps(made, indent=1) + '\n')
+    print('characters:', ', '.join(m['title'] for m in made))

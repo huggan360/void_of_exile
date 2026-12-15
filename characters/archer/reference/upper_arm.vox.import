@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://c2jjh71ha6r2c"
+path="res://.godot/imported/upper_arm.vox-8b2a2009f119dd78b11f7bd8b6ba40ab.tscn"
+
+[deps]
+
+source_file="res://characters/archer/reference/upper_arm.vox"
+dest_files=["res://.godot/imported/upper_arm.vox-8b2a2009f119dd78b11f7bd8b6ba40ab.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

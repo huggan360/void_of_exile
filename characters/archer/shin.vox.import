@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://da50e0dwl364a"
+path="res://.godot/imported/shin.vox-5726c22eda2011c6a809029239f78eab.tscn"
+
+[deps]
+
+source_file="res://characters/archer/shin.vox"
+dest_files=["res://.godot/imported/shin.vox-5726c22eda2011c6a809029239f78eab.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

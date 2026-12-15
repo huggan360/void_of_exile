@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://watyifmathp7"
+path="res://.godot/imported/hand.vox-1df6b72321f5aa5790c3cabd2bad803d.tscn"
+
+[deps]
+
+source_file="res://characters/archer/reference/hand.vox"
+dest_files=["res://.godot/imported/hand.vox-1df6b72321f5aa5790c3cabd2bad803d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

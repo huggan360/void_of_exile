@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cqeftyn6lm6op"
+path="res://.godot/imported/head_glow.vox-a4df280a614fdf5e71afa5f9af1bb1a4.tscn"
+
+[deps]
+
+source_file="res://characters/priest/head_glow.vox"
+dest_files=["res://.godot/imported/head_glow.vox-a4df280a614fdf5e71afa5f9af1bb1a4.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

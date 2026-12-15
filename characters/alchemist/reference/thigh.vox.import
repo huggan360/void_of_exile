@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bjkg7uc687jdl"
+path="res://.godot/imported/thigh.vox-2a688bb86151297e91cc91b22f51e4cf.tscn"
+
+[deps]
+
+source_file="res://characters/alchemist/reference/thigh.vox"
+dest_files=["res://.godot/imported/thigh.vox-2a688bb86151297e91cc91b22f51e4cf.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

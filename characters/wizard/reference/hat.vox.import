@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cq0v3l3x1rvv6"
+path="res://.godot/imported/hat.vox-73a0973dfbcb9e9ba0bad2803b93cc3d.tscn"
+
+[deps]
+
+source_file="res://characters/wizard/reference/hat.vox"
+dest_files=["res://.godot/imported/hat.vox-73a0973dfbcb9e9ba0bad2803b93cc3d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true
