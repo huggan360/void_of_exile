@@ -1,0 +1,230 @@
+diff --git a/meshers/blocky/voxel_mesher_blocky.cpp b/meshers/blocky/voxel_mesher_blocky.cpp
+--- a/meshers/blocky/voxel_mesher_blocky.cpp
++++ b/meshers/blocky/voxel_mesher_blocky.cpp
+@@ -826,6 +826,216 @@
+ 	return true;
+ }
+ 
++// Void Realms: the same greedy rectangles for the collision triangles (positions and indices only). Jolt builds a
++// tree over every triangle it gets, and a flat 16 x 16 voxel patch was 512 of them; merged it is a couple. Unit
++// squares on one plane facing the same way with the same winding merge; everything else is copied through. Walks
++// triangle by triangle, so other shapes in between don't shift the pairing.
++void merge_collision_quads(VoxelMesher::Output::CollisionSurface &cs) {
++	ZN_PROFILE_SCOPE();
++	const unsigned int vertex_count = cs.positions.size();
++	const unsigned int index_count = cs.indices.size();
++	if (index_count < 12 || index_count % 3 != 0 || cs.submesh_index_end >= 0) {
++		return;
++	}
++	struct Group {
++		uint8_t pattern[6];
++		int axis;
++		int plane;
++		StdUnorderedMap<int64_t, bool> cells;
++	};
++	std::unordered_map<uint64_t, unsigned int> group_of_key;
++	StdVector<Group> groups;
++	StdVector<uint8_t> merged; // per triangle
++	merged.resize(index_count / 3, 0);
++	unsigned int candidates = 0;
++
++	unsigned int t = 0;
++	while (t + 1 < index_count / 3) {
++		const int *ix = cs.indices.data() + t * 3;
++		int lo = ix[0];
++		int hi = ix[0];
++		for (int j = 1; j < 6; ++j) {
++			lo = math::min(lo, ix[j]);
++			hi = math::max(hi, ix[j]);
++		}
++		bool ok = hi - lo == 3 && lo >= 0 && hi < static_cast<int>(vertex_count);
++		Vector3i p[4];
++		int axis = -1;
++		int sign = 0;
++		if (ok) {
++			bool seen[4] = { false, false, false, false };
++			for (int j = 0; j < 6; ++j) {
++				seen[ix[j] - lo] = true;
++			}
++			ok = seen[0] && seen[1] && seen[2] && seen[3];
++		}
++		for (int j = 0; j < 4 && ok; ++j) {
++			const Vector3f &f = cs.positions[lo + j];
++			for (int k = 0; k < 3; ++k) {
++				const float r = Math::round(f[k]);
++				if (Math::abs(f[k] - r) > 1e-4f) {
++					ok = false;
++				}
++				p[j][k] = static_cast<int>(r);
++			}
++		}
++		if (ok) {
++			// Facing from the first triangle's winding.
++			const Vector3f a = cs.positions[ix[0]];
++			const Vector3f n = math::cross(cs.positions[ix[1]] - a, cs.positions[ix[2]] - a);
++			for (int k = 0; k < 3; ++k) {
++				if (Math::abs(n[k]) > 1e-6f && Math::abs(n[(k + 1) % 3]) < 1e-6f && Math::abs(n[(k + 2) % 3]) < 1e-6f) {
++					axis = k;
++					sign = n[k] > 0.f ? 1 : 0;
++				}
++			}
++			ok = axis >= 0;
++		}
++		int u0 = 0;
++		int v0 = 0;
++		uint32_t corner_vertex[4] = { ~0u, ~0u, ~0u, ~0u };
++		if (ok) {
++			const int b = axis == 0 ? 1 : 0;
++			const int c = axis == 2 ? 1 : 2;
++			u0 = p[0][b];
++			v0 = p[0][c];
++			for (int j = 1; j < 4; ++j) {
++				u0 = math::min(u0, p[j][b]);
++				v0 = math::min(v0, p[j][c]);
++				if (p[j][axis] != p[0][axis]) {
++					ok = false;
++				}
++			}
++			for (int j = 0; j < 4 && ok; ++j) {
++				const int du = p[j][b] - u0;
++				const int dv = p[j][c] - v0;
++				if (du < 0 || du > 1 || dv < 0 || dv > 1 || corner_vertex[du + 2 * dv] != ~0u) {
++					ok = false;
++					break;
++				}
++				corner_vertex[du + 2 * dv] = lo + j;
++			}
++		}
++		if (!ok) {
++			++t;
++			continue;
++		}
++		uint8_t pattern[6];
++		for (int j = 0; j < 6; ++j) {
++			for (uint8_t code = 0; code < 4; ++code) {
++				if (corner_vertex[code] == static_cast<uint32_t>(ix[j])) {
++					pattern[j] = code;
++				}
++			}
++		}
++		uint64_t key = static_cast<uint32_t>(p[0][axis]);
++		key = (key << 2) | static_cast<uint64_t>(axis);
++		key = (key << 1) | static_cast<uint64_t>(sign);
++		for (int j = 0; j < 6; ++j) {
++			key = (key << 2) | pattern[j];
++		}
++		auto it = group_of_key.find(key);
++		unsigned int group_index;
++		if (it == group_of_key.end()) {
++			group_index = groups.size();
++			group_of_key.emplace(key, group_index);
++			groups.push_back(Group());
++			Group &g = groups.back();
++			memcpy(g.pattern, pattern, sizeof(pattern));
++			g.axis = axis;
++			g.plane = p[0][axis];
++		} else {
++			group_index = it->second;
++		}
++		groups[group_index].cells[cell_key(u0, v0)] = false;
++		merged[t] = 1;
++		merged[t + 1] = 1;
++		++candidates;
++		t += 2;
++	}
++	if (candidates < 2) {
++		return;
++	}
++
++	StdVector<Vector3f> positions;
++	StdVector<int> indices;
++	StdVector<int> remap;
++	remap.resize(vertex_count, -1);
++	for (unsigned int tri = 0; tri < index_count / 3; ++tri) {
++		if (merged[tri]) {
++			continue;
++		}
++		for (int j = 0; j < 3; ++j) {
++			const int v = cs.indices[tri * 3 + j];
++			if (remap[v] < 0) {
++				remap[v] = positions.size();
++				positions.push_back(cs.positions[v]);
++			}
++			indices.push_back(remap[v]);
++		}
++	}
++	StdVector<int64_t> order;
++	for (Group &g : groups) {
++		const int b = g.axis == 0 ? 1 : 0;
++		const int c = g.axis == 2 ? 1 : 2;
++		order.clear();
++		for (const auto &cell : g.cells) {
++			order.push_back(cell.first);
++		}
++		std::sort(order.begin(), order.end(), [](int64_t x, int64_t y) {
++			const int xv = static_cast<int32_t>(static_cast<uint32_t>(x));
++			const int yv = static_cast<int32_t>(static_cast<uint32_t>(y));
++			const int xu = static_cast<int32_t>(x >> 32);
++			const int yu = static_cast<int32_t>(y >> 32);
++			return xv != yv ? xv < yv : xu < yu;
++		});
++		auto open = [&g](int u, int v) {
++			auto it = g.cells.find(cell_key(u, v));
++			return it != g.cells.end() && !it->second;
++		};
++		for (const int64_t start : order) {
++			const int u = static_cast<int32_t>(start >> 32);
++			const int v = static_cast<int32_t>(static_cast<uint32_t>(start));
++			if (!open(u, v)) {
++				continue;
++			}
++			int w = 1;
++			while (open(u + w, v)) {
++				++w;
++			}
++			int h = 1;
++			for (;;) {
++				bool row = true;
++				for (int k = 0; k < w && row; ++k) {
++					row = open(u + k, v + h);
++				}
++				if (!row) {
++					break;
++				}
++				++h;
++			}
++			for (int dv = 0; dv < h; ++dv) {
++				for (int du = 0; du < w; ++du) {
++					g.cells[cell_key(u + du, v + dv)] = true;
++				}
++			}
++			const int first = positions.size();
++			for (int code = 0; code < 4; ++code) {
++				Vector3f pos;
++				pos[g.axis] = static_cast<float>(g.plane);
++				pos[b] = static_cast<float>(u + (code & 1) * w);
++				pos[c] = static_cast<float>(v + (code >> 1) * h);
++				positions.push_back(pos);
++			}
++			for (int j = 0; j < 6; ++j) {
++				indices.push_back(first + g.pattern[j]);
++			}
++		}
++	}
++	cs.positions = std::move(positions);
++	cs.indices = std::move(indices);
++}
++
+ } // namespace blocky
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -1059,6 +1269,9 @@
+ 		for (unsigned int material_index = 0; material_index < material_count; ++material_index) {
+ 			blocky::merge_coplanar_quads(arrays_per_material[material_index]);
+ 		}
++		if (collision_surface != nullptr) {
++			blocky::merge_collision_quads(*collision_surface);
++		}
+ 	}
+ 
+ 	if (input.lod_index > 0) {

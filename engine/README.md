@@ -94,4 +94,9 @@ workflow after the checkout (`git apply`, made with `git diff` inside `modules/v
   `get_main_thread_time_budget_usec` for scripts (the project setting only sets the start). FrameBudget
   (scripts/world/frame_budget.gd) scales the 4 ms with the frame time, up to 2.5x: at 9 fps on Iris Xe the fixed
   budget applied a seventh of the blocks per second it does at 60 fps and a fast runner left the collision behind.
+- `voxel_collision_merge.patch` (2026-12-15, after voxel_greedy_merge): with `greedy_merge_enabled` the collision
+  triangles merge too (same rectangles: one plane, one facing, one winding; positions only). Jolt builds a tree over
+  every triangle it is given, and collision was never merged: a flat 16 x 16 voxel patch was 512 triangles, which is
+  why the ground's collision came in long after the visible ground. Load-in at 12 fps (collision_lag_probe
+  --settle=0): solid ground ahead at 12 m/s min 12 -> 24 m, at 28 m/s held at 40 m; walk_probe unchanged.
 - `godot_*.patch`: fixes to Godot itself, applied at the engine root (build script and workflow).

@@ -4,7 +4,7 @@ extends "res://scripts/main.gd"
 ## rays down at points ahead each physics tick; reports the collision horizon
 ## and how often the ground under the feet had no collision yet.
 ## Headless, offline: XDG_DATA_HOME=<dir> godot --headless --path .
-##   res://tools/probe/collision_lag_probe.tscn -- --speeds=8,12,18 --seconds=15
+##   res://tools/probe/collision_lag_probe.tscn -- --speeds=8,12,18 --seconds=15 [--fps=60] [--settle=180]
 const AHEAD := [0.0, 4.0, 8.0, 12.0, 16.0, 24.0, 32.0, 40.0]
 
 
@@ -33,7 +33,7 @@ func _has_ground(space: PhysicsDirectSpaceState3D, x: float, z: float) -> bool:
 func _run() -> void:
 	while not is_instance_valid(world) or _traveling or player.frozen:
 		await get_tree().process_frame
-	for i in 180: await get_tree().physics_frame  # settle
+	for i in int(_args.get("settle", 180)): await get_tree().physics_frame  # settle (--settle=0: run off right at load-in)
 	player.set_physics_process(false)
 	Engine.max_fps = int(_args.get("fps", 60))
 	var speeds := str(_args.get("speeds", "8,12,18")).split(",")
