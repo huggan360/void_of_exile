@@ -4,6 +4,7 @@
 wand.wav carried a quarter of its energy as a 45 Hz boom, a honky 1 kHz middle and
 a 0.6 s tail, so quick shots smeared into a thud. This keeps its attack and body:
 - high-passes the boom away (240 Hz, 24 dB per octave)
+- scoops the boxiness (-6 dB around 280 Hz, 200 to 400 Hz)
 - dips the honk (-5 dB at 1 kHz)
 - shortens the tail to 0.3 s
 - lays a quiet, gliding shimmer of bell partials over it, for the magic
@@ -61,6 +62,7 @@ def main():
         source = np.frombuffer(stream.readframes(stream.getnframes()), dtype=np.int16).astype(float) / 32768
     length = int(0.3 * RATE)
     body = highpass(highpass(source, 240), 240)
+    body = peak(body, 280, -6.0, 1.0)
     body = peak(body, 1000, -5.0, 0.9)[:length]
     time = np.arange(length) / RATE
     body *= np.where(time < 0.1, 1.0, np.exp(-(time - 0.1) * 11))
