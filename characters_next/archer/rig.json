@@ -1,0 +1,219 @@
+{
+ "voxel_size": 0.1125,
+ "facing": "-Z",
+ "right_hand": "+X",
+ "title": "Archer",
+ "parts": {
+  "body": {
+   "frame_min": [
+    -5,
+    4,
+    -3
+   ]
+  },
+  "head": {
+   "frame_min": [
+    -4,
+    0,
+    -4
+   ],
+   "glow": true
+  },
+  "leg": {
+   "frame_min": [
+    -1,
+    -6,
+    -2
+   ]
+  },
+  "mantle": {
+   "frame_min": [
+    -4,
+    -2,
+    0
+   ]
+  },
+  "mantle_hem": {
+   "frame_min": [
+    -5,
+    -6,
+    0
+   ]
+  },
+  "upper_arm": {
+   "frame_min": [
+    -1,
+    -2,
+    -1
+   ]
+  },
+  "forearm": {
+   "frame_min": [
+    -1,
+    -2,
+    -1
+   ]
+  },
+  "hand": {
+   "frame_min": [
+    -1,
+    -1,
+    -1
+   ]
+  }
+ },
+ "limbs": {
+  "body": {
+   "part": "body",
+   "pivot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "head": {
+   "part": "head",
+   "name": "Head",
+   "pivot": [
+    0,
+    11,
+    0
+   ]
+  },
+  "mantle": {
+   "part": "mantle",
+   "name": "Mantle",
+   "pivot": [
+    0,
+    11,
+    3
+   ]
+  },
+  "mantle_hem": {
+   "part": "mantle_hem",
+   "name": "MantleHem",
+   "parent": "mantle",
+   "pivot": [
+    0,
+    -3,
+    0
+   ]
+  },
+  "arm_l": {
+   "part": "upper_arm",
+   "name": "ArmL",
+   "pivot": [
+    -4,
+    11,
+    0
+   ],
+   "mesh_scale": [
+    1,
+    1.25,
+    1
+   ]
+  },
+  "forearm_l": {
+   "part": "forearm",
+   "name": "ForearmL",
+   "parent": "arm_l",
+   "pivot": [
+    0,
+    -2.5,
+    0
+   ],
+   "mesh_scale": [
+    0.9,
+    1.25,
+    0.8
+   ]
+  },
+  "hand_l": {
+   "part": "hand",
+   "name": "LeftHand",
+   "parent": "forearm_l",
+   "pivot": [
+    0,
+    -3,
+    0
+   ],
+   "mesh_scale": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "mesh_offset": [
+    -0.35,
+    0,
+    -0.35
+   ]
+  },
+  "leg_l": {
+   "part": "leg",
+   "name": "LegL",
+   "pivot": [
+    -2,
+    6,
+    0
+   ]
+  },
+  "arm_r": {
+   "part": "upper_arm",
+   "name": "ArmR",
+   "pivot": [
+    4,
+    11,
+    0
+   ],
+   "mesh_scale": [
+    1,
+    1.25,
+    1
+   ]
+  },
+  "forearm_r": {
+   "part": "forearm",
+   "name": "ForearmR",
+   "parent": "arm_r",
+   "pivot": [
+    0,
+    -2.5,
+    0
+   ],
+   "mesh_scale": [
+    0.9,
+    1.25,
+    0.8
+   ]
+  },
+  "hand_r": {
+   "part": "hand",
+   "name": "RightHand",
+   "parent": "forearm_r",
+   "pivot": [
+    0,
+    -3,
+    0
+   ],
+   "mesh_scale": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "mesh_offset": [
+    -0.35,
+    0,
+    -0.35
+   ]
+  },
+  "leg_r": {
+   "part": "leg",
+   "name": "LegR",
+   "pivot": [
+    1,
+    6,
+    0
+   ]
+  }
+ }
+}

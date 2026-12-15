@@ -1,0 +1,27 @@
+[
+ {
+  "id": "archer",
+  "title": "Archer",
+  "folder": "characters_next/archer"
+ },
+ {
+  "id": "wizard",
+  "title": "Wizard",
+  "folder": "characters_next/wizard"
+ },
+ {
+  "id": "priest",
+  "title": "Priest",
+  "folder": "characters_next/priest"
+ },
+ {
+  "id": "alchemist",
+  "title": "Alchemist",
+  "folder": "characters_next/alchemist"
+ },
+ {
+  "id": "merrow",
+  "title": "Merrow",
+  "folder": "characters_next/merrow"
+ }
+]
