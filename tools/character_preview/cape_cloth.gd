@@ -18,9 +18,11 @@ const REACH := 0.5        # of the cape's length: farthest a point strays from w
 var velocity := Vector3.ZERO
 var wind := Vector3(0.08, 0.0, 0.25)
 var collision_boxes: Array = []   # [Node3D, AABB in its space]
-var _colliders: Array[AABB] = []
+var _colliders: Array = []  # [AABB, can rest on top]
 var rig: Node3D
 var _pins: Array[Vector3] = []   # rig space
+var _shape: Array[Vector3] = []  # rig space: the cut, before it drapes
+const SHOULDERS := Vector2(5.3, 2.4) * (1.8 / 16.0)  # half width (arms) and half depth of the shoulders (m)
 var _rest: Array[Vector3] = []   # character space, hanging still
 var _p := PackedVector3Array()
 var _prev := PackedVector3Array()
@@ -62,14 +64,33 @@ func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_collider
 		while k < pins.size() - 1 and lengths[k] < at: k += 1
 		var span := maxf(0.0001, lengths[k] - lengths[k - 1])
 		_pins.append(pins[k - 1].lerp(pins[k], clampf((at - lengths[k - 1]) / span, 0.0, 1.0)))
-	_update_colliders()
+	# Its cut: each column runs from its pin straight out across the top of
+	# the shoulders (away from the neck) to where it leaves them (the arm's
+	# outer side, or the back), then falls. Nothing is cut wider than the body.
+	var centre := Vector3.ZERO
+	for pin in _pins: centre += pin
+	centre /= _pins.size()
+	for c in COLS:
+		var pin := _pins[c]
+		var out := pin - centre
+		out.y = 0.0
+		out = out.normalized() if out.length() > 0.001 else Vector3.BACK
+		var edge := pin
+		while absf(edge.x) < SHOULDERS.x and edge.z > -SHOULDERS.y and edge.z < SHOULDERS.y:
+			edge += out * 0.25 * UNIT
+		edge.y -= 0.25 * UNIT
+		var across := pin.distance_to(edge)
+		for r in ROWS:
+			var along := _length * float(r) / (ROWS - 1)
+			_shape.append(pin.lerp(edge, along / across) if along < across else edge + Vector3.DOWN * (along - across))
+	var by_rows: Array[Vector3] = []  # the loop above went column by column
 	for r in ROWS:
-		for c in COLS:
-			var p := _settle(_hanging_point(r, c))
-			_rest.append(p)
-			_p.append(p)
-			_prev.append(p)
-	for r in ROWS:
+		for c in COLS: by_rows.append(_shape[c * ROWS + r])
+	_shape = by_rows
+	for i in _shape.size():
+		_p.append(rig.transform * _shape[i])
+		_prev.append(_p[i])
+	for r in ROWS:  # rest lengths from the cut, before the body pushes it about
 		for c in COLS:
 			var i := r * COLS + c
 			if c + 1 < COLS: _link(i, i + 1)
@@ -78,11 +99,16 @@ func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_collider
 			# Bending: links over two points keep it from creasing like paper.
 			if c + 2 < COLS: _link(i, i + 2)
 			if r + 2 < ROWS: _link(i, i + COLS * 2)
+	_update_colliders()
+	for i in _p.size():
+		_p[i] = _settle(_p[i])
+		_prev[i] = _p[i]
+		_rest.append(_p[i])
 	_send()
 
 
 func _hanging_point(row: int, column: int) -> Vector3:
-	return rig.transform * (_pins[column] + Vector3.DOWN * _length * float(row) / (ROWS - 1))
+	return rig.transform * _shape[row * COLS + column]
 
 
 ## Push a resting point out of the body a few times (boxes can overlap).
@@ -136,8 +162,9 @@ func _tick() -> void:
 ## by column (a lower row never folds up over the one above) and stays within
 ## REACH of where it hangs.
 func _keep(i: int, p: Vector3, top: float) -> Vector3:
+	# It may lie level (across a shoulder) but never fold up over the row above.
 	var above := _p[i - COLS].y
-	p.y = clampf(p.y, 0.03, minf(top - 0.02, above - _length / (ROWS - 1) * 0.55))
+	p.y = clampf(p.y, 0.03, minf(top + 0.01, above + 0.006))
 	var home := _rest[i] + (rig.position - Vector3.ZERO)
 	var off := p - home
 	var reach := REACH * _length * float(i / COLS) / (ROWS - 1)
@@ -169,21 +196,24 @@ func _update_colliders() -> void:
 	var owner_space := (get_parent() as Node3D).global_transform.affine_inverse()
 	for entry: Array in collision_boxes:
 		var node := entry[0] as Node3D
-		_colliders.append((owner_space * node.global_transform) * (entry[1] as AABB).grow(0.012))
+		_colliders.append([(owner_space * node.global_transform) * (entry[1] as AABB).grow(0.012), entry.size() > 2 and entry[2]])
 
 
-## Out of every box, along whichever side (left, right, front, back) is nearest.
+## Out of every box, along whichever side is nearest: left, right, front,
+## back, or up onto its top for the boxes the cloth can lie on (shoulders).
 func _collision_free(p: Vector3) -> Vector3:
-	for bounds: AABB in _colliders:
+	for entry: Array in _colliders:
+		var bounds: AABB = entry[0]
 		if not bounds.has_point(p): continue
 		var end := bounds.end
-		var exits := [p.x - bounds.position.x, end.x - p.x, p.z - bounds.position.z, end.z - p.z]
+		var exits := [p.x - bounds.position.x, end.x - p.x, p.z - bounds.position.z, end.z - p.z, end.y - p.y if entry[1] else INF]
 		var best := 0
-		for k in range(1, 4):
+		for k in range(1, 5):
 			if exits[k] < exits[best]: best = k
 		match best:
 			0: p.x = bounds.position.x - 0.004
 			1: p.x = end.x + 0.004
 			2: p.z = bounds.position.z - 0.004
 			3: p.z = end.z + 0.004
+			4: p.y = end.y + 0.004
 	return p

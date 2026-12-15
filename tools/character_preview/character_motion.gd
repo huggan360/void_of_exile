@@ -48,18 +48,19 @@ func build(id: String) -> void:
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
 	_hold_weapon()
-	# Pinned on a curve round the base of the neck (shoulder, behind the neck,
-	# shoulder) so the cloth lies over both shoulders and down the back; or from
-	# the front of the left shoulder over it and across the back.
-	var pins := {"back": [Vector3(-4.5, 11.3, 0.3), Vector3(-3.6, 11.5, 1.9), Vector3(-1.6, 11.6, 2.6),
-				Vector3(1.6, 11.6, 2.6), Vector3(3.6, 11.5, 1.9), Vector3(4.5, 11.3, 0.3)],
-			# From the chest beside the neck over the left shoulder and arm, then
-			# across to the middle of the back (clear of the archer's quiver).
-			"shoulder": [Vector3(-3.3, 11.2, -2.65), Vector3(-5.0, 11.5, -1.7), Vector3(-5.6, 11.6, 0.0),
-				Vector3(-5.0, 11.6, 1.7), Vector3(-3.2, 11.6, 2.5), Vector3(-1.0, 11.35, 2.6), Vector3(0.7, 10.8, 2.6)]}
-	# What the cloth lies against: chest, hips, the arms (they move), a quiver.
-	var colliders := [[rig, _box(-3.2, 3.2, 5.0, 11.3, -2.2, 2.2)], [rig, _box(-3.2, 3.2, 0.5, 5.0, -2.2, 2.2)],
-			[nodes.arm_l, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)], [nodes.arm_r, _box(-1.15, 1.15, -6.2, 0.6, -1.15, 1.15)]]
+	# Pinned close round the square neck, just above the shoulders: the cloth
+	# lies across the shoulders and bends down over their edges. The back
+	# mantle goes from one side of the neck round behind to the other; the
+	# archer's from the front of the neck round the left to the back.
+	var pins := {"back": [Vector3(-2.5, 11.4, -0.4), Vector3(-2.5, 11.4, 1.2), Vector3(-1.6, 11.4, 2.5),
+				Vector3(1.6, 11.4, 2.5), Vector3(2.5, 11.4, 1.2), Vector3(2.5, 11.4, -0.4)],
+			"shoulder": [Vector3(-0.6, 11.4, -2.5), Vector3(-2.5, 11.4, -1.4), Vector3(-2.5, 11.4, 1.0),
+				Vector3(-1.6, 11.4, 2.5), Vector3(0.6, 11.4, 2.5), Vector3(2.0, 11.2, 2.4)]}
+	# What the cloth lies against: chest and arms (it can rest on their tops),
+	# the neck, the hips, and the archer's quiver.
+	var colliders := [[rig, _box(-3.2, 3.2, 5.0, 11.3, -2.2, 2.2), true], [rig, _box(-2.2, 2.2, 10.5, 12.3, -2.2, 2.2)],
+			[rig, _box(-3.2, 3.2, 0.5, 5.0, -2.2, 2.2)],
+			[nodes.arm_l, _box(-1.15, 1.15, -6.2, 0.7, -1.15, 1.15), true], [nodes.arm_r, _box(-1.15, 1.15, -6.2, 0.7, -1.15, 1.15), true]]
 	if class_id == "archer": colliders.append([rig, _box(1.0, 3.0, 5.0, 12.0, 2.0, 4.0)])
 	for style: String in data.capes:
 		var cape := CapeCloth.new()
@@ -96,8 +97,12 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 	for suffix: String in ["", "_glow"]:
 		var path := folder + part + suffix + ".vox"
 		if not FileAccess.file_exists(path): continue
+		var mesh := BevelMesher.load_mesh(path)
+		if mesh == null or mesh.get_surface_count() == 0:
+			push_warning("Could not read %s (save it as a MagicaVoxel .vox)" % path)
+			continue
 		var geometry := MeshInstance3D.new()
-		geometry.mesh = BevelMesher.load_mesh(path)
+		geometry.mesh = mesh
 		# An edited file may have moved its origin (see BevelMesher.edit_offset).
 		geometry.position = Vector3(BevelMesher.edit_offset(path, folder + "reference/" + part + suffix + ".vox"))
 		geometry.material_override = _material(suffix != "")

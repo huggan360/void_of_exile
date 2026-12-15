@@ -38,6 +38,7 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_build_stage()
+	_convert_goxel_saves()
 	_make_figures()
 	_art_stamp = _stamp()
 	_set_mode(str(_args.get("mode", "idle")))
@@ -82,7 +83,24 @@ func _stamp() -> int:
 	return total
 
 
+## Goxel's File > Save writes its own format even into a .vox: turn those
+## into MagicaVoxel files first (gox_to_vox.py keeps the Goxel file as .gox).
+func _convert_goxel_saves() -> void:
+	var files := PackedStringArray()
+	for id: String in IDS:
+		var folder := ProjectSettings.globalize_path("res://characters_next/%s/" % id)
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".vox"): continue
+			var head := FileAccess.get_file_as_bytes(folder + file).slice(0, 4)
+			if head == "GOX ".to_utf8_buffer(): files.append(folder + file)
+	if files.is_empty(): return
+	var out := []
+	OS.execute("python3", PackedStringArray([ProjectSettings.globalize_path("res://tools/character_preview/gox_to_vox.py")]) + files, out, true)
+	print("".join(out))
+
+
 func _reload_art() -> void:
+	_convert_goxel_saves()
 	var capes := {}
 	for f in figures: capes[(f as CharacterMotion).class_id] = (f as CharacterMotion).cape_style
 	for f in figures: f.queue_free()
