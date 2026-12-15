@@ -285,13 +285,48 @@ func target() -> Node3D:
 	return _target
 
 
+## Like Paper's entity activation range: an enemy that is only wandering or
+## walking home, more than FAR_TICK_DISTANCE from every player and off the
+## local screen (a server has none), thinks and moves every FAR_TICK_EVERY-th
+## tick with the time of all of them: the same path at a fraction of the work.
+## Fighting enemies always run every tick.
+const FAR_TICK_DISTANCE := 40.0
+const FAR_TICK_EVERY := 3
+var _far := false
+var _far_check := 0.0
+var _far_held := 0.0
+var _far_count := 0
+var _slide_scale := 1.0
+
+
 func _physics_process(delta: float) -> void:
+	if _skip_far_tick(delta): return
+	delta += _far_held
+	_slide_scale = delta / maxf(0.0001, get_physics_process_delta_time())
+	_far_held = 0.0
 	if not FrameTrace.enabled:
 		_physics_step(delta)
 		return
 	var started := Time.get_ticks_usec()
 	_physics_step(delta)
 	FrameTrace.record("enemies/move", started)
+
+
+func _skip_far_tick(delta: float) -> bool:
+	if mirror or director == null or not (state == State.IDLE or state == State.RETURNING):
+		_far = false
+		return false
+	_far_check -= delta
+	if _far_check <= 0.0:
+		_far_check = 0.25 + randf() * 0.05  # spread the checks over the ticks
+		var camera := get_viewport().get_camera_3d() if DisplayServer.get_name() != "headless" else null
+		_far = director._nearest_distance(global_position) > FAR_TICK_DISTANCE \
+				and (camera == null or not camera.is_position_in_frustum(global_position))
+	if not _far: return false
+	_far_count = (_far_count + 1) % FAR_TICK_EVERY
+	if _far_count == 0: return false
+	_far_held += delta
+	return true
 
 
 func _physics_step(delta: float) -> void:
@@ -398,7 +433,10 @@ func _physics_step(delta: float) -> void:
 		var held: bool = director.world.has_method("hold_enemy")
 		# Held to the ground and standing still: there is nothing for the physics to slide.
 		if not (held and velocity.x == 0.0 and velocity.z == 0.0):
+			# A far tick covers several ticks' time (_skip_far_tick): slide that far.
+			if _slide_scale != 1.0: velocity *= _slide_scale
 			move_and_slide()
+			if _slide_scale != 1.0: velocity /= _slide_scale
 		if FrameTrace.enabled: FrameTrace.record("enemies/slide", t_slide)
 		# Worlds without walkable collision everywhere (planets on the server) hold their enemies to the ground.
 		if held: director.world.hold_enemy(self)

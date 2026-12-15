@@ -159,7 +159,38 @@ func walk_to(destination: Vector3) -> void:
 	_request_left = 0.8
 
 
+## Off the screen (and not fleeing) a resident walks every OFFSCREEN_EVERY-th
+## tick with the time of all of them: the same walk at a third of the physics.
+## On screen every tick, so the drawn walk never moves in bursts.
+const OFFSCREEN_EVERY := 3
+var _offscreen := false
+var _offscreen_check := 0.0
+var _held_delta := 0.0
+var _tick_count := 0
+var _slide_scale := 1.0
+
+
+func _skip_offscreen_tick(delta: float) -> bool:
+	_offscreen_check -= delta
+	if _offscreen_check <= 0.0:
+		_offscreen_check = 0.25 + randf() * 0.05
+		var camera := get_viewport().get_camera_3d()
+		_offscreen = camera != null and not scared and not camera.is_position_in_frustum(global_position + Vector3.UP)
+	if not _offscreen or scared: return false
+	_tick_count = (_tick_count + 1) % OFFSCREEN_EVERY
+	if _tick_count == 0: return false
+	_held_delta += delta
+	return true
+
+
 func _physics_process(delta: float) -> void:
+	if _skip_offscreen_tick(delta):
+		_previous_position = global_position
+		_previous_yaw = _yaw
+		return
+	delta += _held_delta
+	_slide_scale = delta / maxf(0.0001, get_physics_process_delta_time())
+	_held_delta = 0.0
 	_previous_position = global_position
 	_previous_yaw = _yaw
 	_render_ready = true
@@ -267,7 +298,9 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 22.0 * delta
 	var before := global_position
 	var t_slide := Time.get_ticks_usec() if FrameTrace.enabled else 0
+	if _slide_scale != 1.0: velocity *= _slide_scale  # an off-screen tick covers several ticks' time
 	move_and_slide()
+	if _slide_scale != 1.0: velocity /= _slide_scale
 	if FrameTrace.enabled: FrameTrace.record("npc/slide", t_slide)
 	if is_on_wall() and not walk.is_zero_approx():
 		var terrain_wall := false
