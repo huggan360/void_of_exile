@@ -95,6 +95,8 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 		if not FileAccess.file_exists(path): continue
 		var geometry := MeshInstance3D.new()
 		geometry.mesh = BevelMesher.load_mesh(path)
+		# An edited file may have moved its origin (see BevelMesher.edit_offset).
+		geometry.position = Vector3(BevelMesher.edit_offset(path, folder + "reference/" + part + suffix + ".vox"))
 		geometry.material_override = _material(suffix != "")
 		holder.add_child(geometry)
 	# Tiny geometric clearance between independently moving parts prevents
@@ -194,11 +196,13 @@ func _pose(walk: float, run: float) -> void:
 	var s := sin(_phase)
 	var t := _t + _offset
 	var robe := class_id in ["wizard", "priest"]
-	var stride := deg_to_rad(lerpf(22.0, 34.0, run) * (0.55 if robe else 1.0)) * walk
-	# Body: bob on every step, lean into the walk, roll and twist with the stride.
+	var stride := deg_to_rad(lerpf(20.0, 32.0, run) * (0.55 if robe else 1.0)) * walk
+	# Body: lowest with the feet apart, highest as the legs pass (twice a
+	# stride), a small lean into the walk, a hint of sway; the head stays level.
 	var breath := sin(t * 1.6) * (1.0 - walk)
-	rig.position = Vector3(0, absf(s) * lerpf(0.02, 0.035, run) * walk + breath * 0.004, 0)
-	rig.rotation = Vector3(-deg_to_rad(4.0 + 7.0 * run) * walk, sin(_phase) * deg_to_rad(4.0) * walk, s * deg_to_rad(3.0) * walk)
+	var rise := 0.5 + 0.5 * cos(_phase * 2.0)
+	rig.position = Vector3(0, rise * lerpf(0.012, 0.03, run) * walk + breath * 0.004, 0)
+	rig.rotation = Vector3(-deg_to_rad(3.0 + 7.0 * run) * walk, s * deg_to_rad(2.0) * walk, s * deg_to_rad(1.0) * walk)
 	var idle := _idle(t) if walk < 0.99 and mode != "attack" else {}
 	if not idle.is_empty():
 		rig.rotation.z += idle.roll * (1.0 - walk)
@@ -208,7 +212,7 @@ func _pose(walk: float, run: float) -> void:
 	# Arms: the free arm swings against the legs; the weapon arm holds the
 	# shaft out to the side, tilted away from the head and hat.
 	var attack := _attack_curve(_mode_time) if mode == "attack" else 0.0
-	_arm(nodes.arm_l, -s * stride * 0.85 + breath * 0.02, deg_to_rad(18.0 + absf(s) * 14.0 * walk), 0.0, -deg_to_rad(9.0), 0.0)
+	_arm(nodes.arm_l, -s * stride * 0.7 + breath * 0.02, deg_to_rad(14.0 + maxf(0.0, -s) * 16.0 * walk + 18.0 * run), 0.0, -deg_to_rad(7.0), 0.0)
 	_arm(nodes.arm_r, deg_to_rad(30.0) + s * deg_to_rad(5.0) * walk,
 			deg_to_rad(45.0), 0.0, deg_to_rad(16.0), deg_to_rad(-12.0))
 	if class_id == "archer":
@@ -222,7 +226,8 @@ func _pose(walk: float, run: float) -> void:
 		rig.rotation.y -= attack * 0.12
 	# Head: settles into each step; when standing, the idle's glances.
 	var head := nodes.head as Node3D
-	head.rotation = Vector3(sin(_phase * 2.0) * deg_to_rad(2.0) * walk, 0.0, -rig.rotation.z * 0.6)
+	# Level: undo the body's lean, sway and twist so the head rides smoothly.
+	head.rotation = Vector3(-rig.rotation.x * 0.6 + sin(_phase * 2.0) * deg_to_rad(0.8) * walk, -rig.rotation.y, -rig.rotation.z)
 	if not idle.is_empty():
 		head.rotation.y = idle.yaw * (1.0 - walk)
 		head.rotation.x += idle.pitch * (1.0 - walk)
@@ -243,7 +248,7 @@ func _leg(side: String, phase: float, stride: float, walk: float, run: float) ->
 	var shin := nodes["shin_" + side] as Node3D
 	var swing := maxf(0.0, cos(phase))
 	var z := -sin(phase) * sin(stride) * 6.0 * UNIT
-	var lift := swing * swing * lerpf(0.10, 0.18, run) * walk
+	var lift := swing * swing * lerpf(0.045, 0.085, run) * walk
 	var hip: Vector3 = rig.transform * _rest["leg_" + side]
 	var ground := Vector3(hip.x, lift + 0.004, z)
 	var target := rig.transform.affine_inverse() * ground - thigh.position

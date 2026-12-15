@@ -38,13 +38,8 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_build_stage()
-	var ids: Array = [str(_args.only)] if _args.has("only") else IDS
-	for i in ids.size():
-		var figure := CharacterMotion.new()
-		figure.build(str(ids[i]))
-		figure.position.x = (i - (ids.size() - 1) * 0.5) * SPACING
-		add_child(figure)
-		figures.append(figure)
+	_make_figures()
+	_art_stamp = _stamp()
 	_set_mode(str(_args.get("mode", "idle")))
 	if _args.has("cape"):
 		for f in figures: (f as CharacterMotion).set_cape(str(_args.cape))
@@ -60,6 +55,41 @@ func _ready() -> void:
 		_sheet.call_deferred()
 	elif _args.has("shot") or _args.has("frames"):
 		_render.call_deferred()
+
+
+func _make_figures() -> void:
+	var ids: Array = [str(_args.only)] if _args.has("only") else IDS
+	for i in ids.size():
+		var figure := CharacterMotion.new()
+		figure.build(str(ids[i]))
+		figure.position.x = (i - (ids.size() - 1) * 0.5) * SPACING
+		add_child(figure)
+		figures.append(figure)
+
+
+## Live reload: a part saved from a voxel editor (Goxel, MagicaVoxel) shows
+## here within a second, with the same animation, cape and character in view.
+var _art_stamp := 0
+var _art_check := 0.0
+
+
+func _stamp() -> int:
+	var total := 0
+	for id: String in IDS:
+		var folder := "res://characters_next/%s/" % id
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".vox") or file.ends_with(".png"): total += FileAccess.get_modified_time(folder + file)
+	return total
+
+
+func _reload_art() -> void:
+	var cape := (figures[0] as CharacterMotion).cape_style if not figures.is_empty() else "back"
+	for f in figures: f.queue_free()
+	figures.clear()
+	_make_figures()
+	for f in figures: (f as CharacterMotion).set_cape(cape)
+	_set_mode(_mode)
+	_show(_focus)
 
 
 func _set_mode(mode: String) -> void:
@@ -82,6 +112,13 @@ func _place_camera() -> void:
 
 func _process(delta: float) -> void:
 	if _is_export(): return
+	_art_check -= delta
+	if _art_check <= 0.0:
+		_art_check = 1.0
+		var stamp := _stamp()
+		if stamp != _art_stamp:
+			_art_stamp = stamp
+			_reload_art()
 	for f in figures: f.process_mode = Node.PROCESS_MODE_DISABLED if _paused else Node.PROCESS_MODE_INHERIT
 	if Input.is_key_pressed(KEY_LEFT): _yaw -= delta * 1.5
 	if Input.is_key_pressed(KEY_RIGHT): _yaw += delta * 1.5

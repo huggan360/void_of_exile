@@ -7,8 +7,8 @@ extends MeshInstance3D
 ## the mesh is never rebuilt. Runs in the character's own space: `velocity`
 ## is how fast the wearer moves (the preview walks in place and passes it).
 const UNIT := 1.8 / 16.0
-const COLS := 6
-const ROWS := 7
+const COLS := 8
+const ROWS := 8
 const STEP := 1.0 / 60.0
 const ITERATIONS := 4
 const DAMPING := 0.985
@@ -53,7 +53,15 @@ func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_collider
 	_material.set_shader_parameter("rows", ROWS)
 	_material.set_shader_parameter("pixels", size)
 	material_override = _material
-	for pin in pins: _pins.append(pin)
+	# The top row spread evenly along the pin curve (by length, not by point).
+	var lengths: Array[float] = [0.0]
+	for k in range(1, pins.size()): lengths.append(lengths[k - 1] + pins[k].distance_to(pins[k - 1]))
+	for c in COLS:
+		var at := lengths[-1] * float(c) / (COLS - 1)
+		var k := 1
+		while k < pins.size() - 1 and lengths[k] < at: k += 1
+		var span := maxf(0.0001, lengths[k] - lengths[k - 1])
+		_pins.append(pins[k - 1].lerp(pins[k], clampf((at - lengths[k - 1]) / span, 0.0, 1.0)))
 	_update_colliders()
 	for r in ROWS:
 		for c in COLS:
@@ -67,6 +75,9 @@ func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_collider
 			if c + 1 < COLS: _link(i, i + 1)
 			if r + 1 < ROWS: _link(i, i + COLS)
 			if c + 1 < COLS and r + 1 < ROWS: _link(i, i + COLS + 1); _link(i + 1, i + COLS)
+			# Bending: links over two points keep it from creasing like paper.
+			if c + 2 < COLS: _link(i, i + 2)
+			if r + 2 < ROWS: _link(i, i + COLS * 2)
 	_send()
 
 

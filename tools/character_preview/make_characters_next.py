@@ -15,7 +15,7 @@ separate meshes lie on the same plane. Moving parts (head, arms, thighs, shins)
 meet the body without sharing faces: the head sits on the yoke, arms hang
 under it, legs are a little slimmer than the hips.
 """
-import json, random, struct, zlib
+import json, random, shutil, struct, sys, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -334,7 +334,8 @@ def save(name, builder):
     if 'hat' in art: parts['hat'] = art['hat']; parts['hat_tip'] = art['hat_tip']
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob('*.vox'): old.unlink()
+    reference = folder / 'reference'
+    reference.mkdir(exist_ok=True)
     rig = {'voxel_size': UNIT, 'facing': '-Z', 'right_hand': '+X', 'title': title, 'parts': {}, 'limbs': {}}
     for label, v in parts.items():
         v = textured(v, hash((name, label)) & 0xffff)
@@ -342,9 +343,16 @@ def save(name, builder):
         rig['parts'][label] = {'frame_min': list(lo)}
         for suffix, voxels in (('', {p: c for p, c in v.items() if c not in GLOW}),
                                ('_glow', {p: c for p, c in v.items() if c in GLOW})):
-            if voxels:
-                write_vox(folder / f'{label}{suffix}.vox', voxels, palette, lo, size)
-                if suffix: rig['parts'][label]['glow'] = True
+            if not voxels: continue
+            if suffix: rig['parts'][label]['glow'] = True
+            target, copy = folder / f'{label}{suffix}.vox', reference / f'{label}{suffix}.vox'
+            # A part edited in a voxel editor (it no longer matches the copy this
+            # script made) is kept; --force replaces it.
+            if target.exists() and copy.exists() and target.read_bytes() != copy.read_bytes() and '--force' not in sys.argv:
+                print('  kept edited', target.relative_to(ROOT))
+                continue
+            write_vox(target, voxels, palette, lo, size)
+            shutil.copyfile(target, copy)
     L = rig['limbs']
     L['body'] = {'part': 'body', 'name': 'Body', 'pivot': [0, 0, 0]}
     L['body_shoulder'] = {'part': 'body_shoulder', 'name': 'BodyShoulder', 'pivot': [0, 0, 0]}

@@ -13,6 +13,46 @@ static var _cache := {}
 const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 
 
+## Where an edited part now sits against the copy the generator made: voxel
+## editors crop a model to its voxels when saving, so adding or removing at an
+## edge moves its origin. The shift (up to 6 voxels each way) with the most
+## voxels in common puts it back. Zero for an unedited part.
+static func edit_offset(path: String, reference: String) -> Vector3i:
+	if not FileAccess.file_exists(reference): return Vector3i.ZERO
+	if FileAccess.get_file_as_bytes(path) == FileAccess.get_file_as_bytes(reference): return Vector3i.ZERO
+	var key := "offset|%s|%d" % [path, FileAccess.get_modified_time(path)]
+	if _cache.has(key): return _cache[key]
+	var now := _cells(path)
+	var was := _cells(reference)
+	var best := Vector3i.ZERO
+	var best_count := -1
+	for dx in range(-6, 7):
+		for dy in range(-6, 7):
+			for dz in range(-6, 7):
+				var d := Vector3i(dx, dy, dz)
+				var count := 0
+				for cell: Vector3i in now:
+					if was.has(cell + d): count += 1
+				if count > best_count or (count == best_count and d.length_squared() < best.length_squared()):
+					best_count = count
+					best = d
+	_cache[key] = best
+	return best
+
+
+static func _cells(path: String) -> Dictionary:
+	var out := {}
+	var data := VoxModel.load_vox(path)
+	if data.is_empty(): return out
+	var buf: VoxelBuffer = data[0]
+	var size := buf.get_size()
+	for x in size.x:
+		for y in size.y:
+			for z in size.z:
+				if buf.get_voxel(x, y, z, VoxelBuffer.CHANNEL_COLOR) != 0: out[Vector3i(x, y, z)] = true
+	return out
+
+
 static func load_mesh(path: String) -> ArrayMesh:
 	var key := "%s|%d" % [path, FileAccess.get_modified_time(path)]
 	if _cache.has(key): return _cache[key]
