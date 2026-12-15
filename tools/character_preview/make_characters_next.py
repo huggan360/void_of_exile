@@ -362,9 +362,11 @@ def save(name, builder):
         L['hat'] = {'part': 'hat', 'name': 'Hat', 'parent': 'head', 'pivot': [0, 5, 0]}
         L['hat_tip'] = {'part': 'hat_tip', 'name': 'HatTip', 'parent': 'hat', 'pivot': [0, 5, 0]}
     slim = [.86, 1, .86]  # thighs and shins a little slimmer than the hips: no shared faces
-    for side, x in (('l', -4), ('r', 4)):
+    for side, x in (('l', -3.9), ('r', 3.9)):
         S = side.upper()
-        L['arm_' + side] = {'part': 'upper_arm', 'name': 'Arm' + S, 'pivot': [x, NECK - 0.6, 0], 'mesh_scale': [.95, 1.2, .95]}
+        # Flush with the top of the shoulder and tucked a hair into the chest:
+        # attached, without faces on the chest's plane.
+        L['arm_' + side] = {'part': 'upper_arm', 'name': 'Arm' + S, 'pivot': [x, NECK - 0.1, 0], 'mesh_scale': [.95, 1.25, .95]}
         L['forearm_' + side] = {'part': 'forearm', 'name': 'Forearm' + S, 'parent': 'arm_' + side, 'pivot': [0, -2.5, 0],
                                 'mesh_scale': [.88, 1.25, .8]}
         L['hand_' + side] = {'part': 'hand', 'name': 'LeftHand' if side == 'l' else 'RightHand', 'parent': 'forearm_' + side,
