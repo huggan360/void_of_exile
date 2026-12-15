@@ -16,6 +16,9 @@ const SEAT_TITLES := {pilot = "Pilot's helm", turret_top = "Top cannon", turret_
 func _ready() -> void:
 	super._ready()
 	follows_player = kind=="outside"
+	# Shops, tales and travel get the large card; going out of the ship is held.
+	large = kind in ["table", "board", "rocket", "wright", "orb_up", "orb_down", "mark"]
+	hold = kind=="hatch"
 	reach = 3.0 if kind in ["seat", "hatch", "tap", "ladder", "repair", "deck_hatch"] else 3.5 if kind=="repair_out" else 6.0 if kind=="outside" else 4.0
 	match kind:
 		"table":

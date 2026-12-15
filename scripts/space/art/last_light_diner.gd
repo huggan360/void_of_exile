@@ -90,6 +90,7 @@ func build(server: bool) -> void:
 	host_target.response = str(Campaigns.NPCS.lastlight_host.greeting)
 	host_target.action_text = "Talk"
 	host_target.reach = 4.0
+	host_target.large = true
 	host_target.position = Vector3.UP
 	host.add_child(host_target)
 	host_target.activated.connect(func(_actor: Node3D) -> void:

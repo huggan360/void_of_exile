@@ -1,6 +1,9 @@
 class_name InteractionCard
 extends PanelContainer
 ## Reusable bottom-center proximity prompt, portrait and accepted conversation.
+## Only large targets (shops, tales, gates) show it while near; the rest
+## get the small prompt beside the player (InteractionPrompt, `small`) and
+## open the card once accepted, if they have something to say.
 ## It grows upward from above the health bars; a longer speech comes in
 ## pages (Next), the last button always leaves (Exit). Words marked in the
 ## text are highlighted (see TextMarkup).
@@ -14,6 +17,11 @@ var target: InteractionTarget
 var opened := false
 ## A party conversation owns this part of the screen until it finishes.
 var suppressed := false
+## The nearest target is a small one: InteractionPrompt shows it, not the card.
+var small := false
+## The picked one of the target's options.
+var choice := 0
+var _hold_cap := KeyCap.new("E", "hold", "interact", 30.0)
 var _portrait := TextureRect.new()
 var _title := Label.new()
 var _difficulty := HBoxContainer.new()
@@ -93,6 +101,8 @@ func _ready() -> void:
 	_extra.pressed.connect(_extra_pressed)
 	_extra.hide()
 	buttons.add_child(_extra)
+	_hold_cap.hide()
+	buttons.add_child(_hold_cap)
 	_accept.focus_mode = Control.FOCUS_NONE
 	UIStyle.button_styles(_accept)
 	UIStyle.text(_accept, 24)
@@ -119,6 +129,9 @@ func close() -> void:
 	opened = false
 	_accept.disabled = false
 	target = null
+	small = false
+	choice = 0
+	_hold_cap.hide()
 	_extra.hide()
 	hide()
 
@@ -176,9 +189,14 @@ func update_prompt(player: Player, blocked: bool) -> void:
 		if d < distance:
 			nearest = candidate
 			distance = d
+	if nearest != target:
+		choice = 0
+		HoldPress.cancel("interact")
 	target = nearest
-	visible = target != null
-	if visible:
+	small = target != null and not target.is_large()
+	visible = target != null and not small
+	if target:
+		choice = clampi(choice, 0, maxi(target.options.size()-1, 0))
 		target.refresh(player)
 		var person := target.get_parent() is TownNPC
 		_portrait.visible = not person and not _chair_target(target)
@@ -192,7 +210,20 @@ func update_prompt(player: Player, blocked: bool) -> void:
 		for index in 10:
 			(_difficulty.get_child(index) as TextureProgressBar).value = clampf(target.difficulty - index, 0.0, 1.0) * 100.0
 		_message.text = TextMarkup.to_bbcode(target.description)
-		_accept.text = "Sit" if _chair_target(target) else ("Talk" if person else target.action_text) + " ["+AppSettings.binding_text(target.key_action)+"]"
+		var held := target.holds(choice)
+		var key := AppSettings.binding_text(target.key_action)
+		if _hold_cap.text != key: _hold_cap.text = key
+		_hold_cap.action = target.key_action
+		_hold_cap.visible = held
+		_accept.text = action_label() + ("" if held else " ["+AppSettings.binding_text(target.key_action)+"]")
+		if held and HoldPress.fired(target.key_action): accept()
+
+## What the key does for the nearest target, as its prompt says it.
+func action_label() -> String:
+	if not is_instance_valid(target): return ""
+	if not target.options.is_empty(): return str((target.options[choice] as Dictionary).get("text", ""))
+	if _chair_target(target): return "Sit"
+	return "Talk" if target.get_parent() is TownNPC else target.action_text
 
 func accept() -> void:
 	if opened:
@@ -214,8 +245,11 @@ func accept() -> void:
 		close()
 		return
 	opened = true
+	show()
+	_hold_cap.hide()
 	player.begin_interaction(get_instance_id())
-	if not target.activate(player):
+	var stays := target.choose(player, choice) if not target.options.is_empty() else target.activate(player)
+	if not stays:
 		close()
 		return
 	# Activation callbacks may travel or remove the source.
@@ -273,8 +307,14 @@ func _sync_choices() -> void:
 	_extra.visible = last and (confirm or target.extra_text != "")
 
 func handle_input(event: InputEvent) -> bool:
-	if not visible: return false
+	if not visible and not small: return false
+	if small and event is InputEventMouseButton and event.pressed and target.options.size() > 1 \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		choice = wrapi(choice + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, target.options.size())
+		return true
 	if event.is_action_pressed("interact"):
+		# A held action answers in update_prompt once the hold completes.
+		if not opened and is_instance_valid(target) and target.holds(choice): return true
 		accept()
 		return true
 	if opened and (event.is_action_pressed("menu") or event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE):

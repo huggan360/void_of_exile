@@ -66,6 +66,7 @@ func _ready() -> void:
 	target.action_text = "Enter"
 	target.difficulty = -1.0 if data.get("exit", false) else float(definition.rating)
 	target.reach = 3.5
+	target.large = true
 	target.activated.connect(_enter)
 	add_child(target)
 	_process(0.0)

@@ -82,6 +82,10 @@ var _drop_zone := DropZone.new()
 var _boss_bar := BossBars.new()
 var event_banner := EventBanner.new()
 var interaction := InteractionCard.new()
+## The small prompt beside the player and the dot on the thing (benches, folk).
+var interaction_prompt := InteractionPrompt.new()
+## Tap a key again and again to fill it (boss fights, tale moments).
+var tap_challenge := TapChallenge.new()
 var chat: ChatPanel
 var social_panel: SocialPanel
 var party_invites: PartyInviteFeed
@@ -124,8 +128,12 @@ func _ready() -> void:
 	_fps_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIStyle.text(_fps_readout,16,UIStyle.TEXT_DIM)
 	root.add_child(_fps_readout)
+	interaction_prompt.card = interaction
+	interaction_prompt.player = player
+	root.add_child(interaction_prompt)
 	root.add_child(interaction)
 	interaction.set_meta("player", player)
+	root.add_child(tap_challenge)
 
 	# Top left: toasts, under the character picker (added last, so its
 	# dropdown draws over the rest).

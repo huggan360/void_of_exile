@@ -30,6 +30,7 @@ func _ready() -> void:
 	target.title = "Crystal Blessing"
 	target.description = "A gift with a price. Inspect the current global blessing."
 	target.action_text = "Read the crystal"
+	target.large = true
 	target.instant = true
 	target.position.y = .8
 	target.reach = reach

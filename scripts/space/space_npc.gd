@@ -20,6 +20,7 @@ func place(at: Vector3, basis: Basis) -> void:
 	target.response = str(info.get("greeting", ""))
 	target.action_text = "Talk"
 	target.reach = 4.0
+	target.large = true
 	target.position = Vector3.UP*1.0
 	add_child(target)
 	target.activated.connect(func(_player: Node3D) -> void:

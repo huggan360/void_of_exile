@@ -484,6 +484,7 @@ func _spawn_npc(npc: String, camp: Dictionary) -> void:
 	target.response = str(info.get("greeting","Bless the gate, more visitors. Mind the hoppers."))
 	target.portrait = load("res://creatures/%s/portrait.png" % model)
 	target.set_meta(&"greeting", target.response)
+	target.large = true
 	target.activated.connect(func(_p: Node3D) -> void: _talked(npc))
 	person.add_child(target)
 
@@ -563,6 +564,7 @@ func _spawn_object(o: Dictionary, step: Dictionary, side: bool) -> void:
 	target.action_text = str(step.get("verb", "Use"))
 	target.response = str(o.get("found", "")).replace("%s", "You").replace("You took", "You take").replace("You found", "You find")
 	target.reach = 3.0
+	target.large = true
 	target.activated.connect(func(_p: Node3D) -> void: social.quest("obj:" + str(o.id)))
 	root.add_child(target)
 

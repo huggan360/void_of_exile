@@ -124,6 +124,7 @@ func _interactions() -> void:
 	_board_target.title="Starling boarding hatch"
 	_board_target.action_text="Board"
 	_board_target.reach=4.0
+	_board_target.large=true
 	_board_target.response="Boarding the Starling. Waiting for every member of your party."
 	_board_target.activated.connect(func(_actor: Node3D) -> void:
 		if Net.is_client(): Net.client.send_action("camp",["quest","astral:board"]))

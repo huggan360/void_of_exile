@@ -248,6 +248,7 @@ func _process(delta: float) -> void:
 	_update_bars(zone)
 	_update_ports()
 	_update_hint()
+	_hold_actions()
 	_pin_to_hull()
 	if seat!="":
 		_seated(delta)
@@ -336,9 +337,9 @@ func _update_hint() -> void:
 			rows.append([["A", "D"], "Turn"])
 			if not outside.is_empty():
 				rows.append([["Ctrl"], "Reel in"])
-				rows.append([["@interact"], "Unhook line"])
+				rows.append([["@interact"], "Unhook line", "hold"])
 	if seat=="" and city_seat=="" and _lounge_seat=="" and world.zone_at(player.global_position)!="ship" and not world.jetpack_forbidden(player.global_position):
-		rows.append([["@jetpack_toggle"],"Detach jetpack" if jetpack_attached else "Attach jetpack"])
+		rows.append([["@jetpack_toggle"], "Detach jetpack", "hold"] if jetpack_attached else [["@jetpack_toggle"], "Attach jetpack"])
 		if jetpack_attached and not spacewalk and not _descent: rows.append([["@jetpack_thrust"],"Launch jetpack"])
 	if city_seat!="":
 		rows.append([["@interact"], "Sip"])
@@ -484,25 +485,19 @@ func _input(event: InputEvent) -> void:
 		else: return
 		get_viewport().set_input_as_handled()
 		return
-	if seat=="" and _lounge_seat=="" and city_seat=="" and not world is SurfaceShipWorld and world.zone_at(player.global_position)!="ship" and event.is_action_pressed("jetpack_toggle"):
+	if _can_toggle_jetpack() and event.is_action_pressed("jetpack_toggle"):
 		if world.jetpack_forbidden(player.global_position):
 			notice("Jetpacks are disabled in strongholds and boss fights.")
-		else:
-			_set_jetpack(not jetpack_attached)
-			notice("Jetpack attached. Space launches; Z detaches." if jetpack_attached else "Jetpack detached.")
+		elif not jetpack_attached:
+			_set_jetpack(true)
+			notice("Jetpack attached. Space launches; hold %s to take it off." % AppSettings.binding_text("jetpack_toggle"))
+		# Taking it off is a long press (_hold_actions).
 		get_viewport().set_input_as_handled()
 		return
-	if spacewalk and not outside.is_empty() and outside.flying and event.is_action_pressed("interact"):
-		var root := world.game_root()
-		var overlay: Variant = root.get("hud") if root else null
-		if overlay==null or overlay.interaction.target==null:
-			_jet = _hull(int(outside.ship)).basis*(outside.vel as Vector3)
-			outside = {}
-			_rope.visible = false
-			_rehook_after = Time.get_ticks_msec()+2500
-			notice("Line unhooked. Jetpack down to a planet, or fly back to her deck.")
-			get_viewport().set_input_as_handled()
-			return
+	# Letting go of the line is a long press too: the press only starts it.
+	if _can_unhook() and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		return
 	if seat=="pilot" and _ship!=null:
 		if event.is_action_pressed("ship_boost") and _ship.mode in ["berth", "landed"]:
 			world.request(["takeoff"])
@@ -510,6 +505,31 @@ func _input(event: InputEvent) -> void:
 			land()
 		elif not consumes_event(event): return
 		get_viewport().set_input_as_handled()
+
+func _can_toggle_jetpack() -> bool:
+	return seat=="" and _lounge_seat=="" and city_seat=="" and not world is SurfaceShipWorld and world.zone_at(player.global_position)!="ship"
+
+## Out on her line while she flies, with nothing else to interact with.
+func _can_unhook() -> bool:
+	if not spacewalk or outside.is_empty() or not outside.flying: return false
+	var root := world.game_root()
+	var overlay: Variant = root.get("hud") if root else null
+	return overlay==null or overlay.interaction.target==null
+
+## Long presses (HoldPress), so neither happens by a slip of the finger:
+## unhooking the line, taking the jetpack off.
+func _hold_actions() -> void:
+	if cinematic or player.controls_locked() or player.ui_blocked or player.interacting(): return
+	if map.visible: return
+	if _can_unhook() and HoldPress.fired("interact"):
+		_jet = _hull(int(outside.ship)).basis*(outside.vel as Vector3)
+		outside = {}
+		_rope.visible = false
+		_rehook_after = Time.get_ticks_msec()+2500
+		notice("Line unhooked. Jetpack down to a planet, or fly back to her deck.")
+	if jetpack_attached and _can_toggle_jetpack() and not world.jetpack_forbidden(player.global_position) and HoldPress.fired("jetpack_toggle"):
+		_set_jetpack(false)
+		notice("Jetpack detached.")
 
 ## The helm's land key: down to the Surface, onto a pad, or into a berth.
 func land() -> void:

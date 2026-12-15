@@ -87,6 +87,7 @@ func _ready() -> void:
 	_target.action_text = "Use the Throne Key"
 	_target.reach = 8.0
 	_target.difficulty = 7.0
+	_target.large = true
 	_target.enabled = false
 	_target.position = DOOR + Vector3(0, 0, 3.0)
 	_target.activated.connect(func(player: Node3D) -> void:

@@ -3,6 +3,8 @@ extends Node3D
 ## Attach to any NPC, prop or landmark. UI handles proximity; game code handles activation.
 signal activated(player: Node3D)
 signal confirmed(player: Node3D)
+## One of `options` was chosen (its index).
+signal chosen(player: Node3D, index: int)
 @export var title := "Interact"
 @export_multiline var description := "Would you like to interact?"
 @export var portrait: Texture2D
@@ -27,6 +29,16 @@ var key_action := "interact"
 var difficulty := -1.0
 ## Acts on the key press and closes the card at once (no response page).
 var instant := false
+## While near, the large card at the bottom (shops, tales, gates, travel).
+## Otherwise a small prompt beside the player and a dot on the target
+## (InteractionPrompt): benches, chairs, taps, everyday folk.
+var large := false
+## Held down rather than pressed (HoldPress): actions that are easy to
+## regret, like going out of the ship.
+var hold := false
+## Several actions on the small prompt, picked with the mouse wheel and
+## answered by choose(): [{text = "Sit", hold = false}].
+var options: Array = []
 
 func _ready() -> void:
 	add_to_group("interaction_targets")
@@ -41,6 +53,18 @@ func activate(player: Node3D) -> bool:
 	activated.emit(player)
 	return not instant
 
+## The large card: asked for, rated, asking a yes or no, or part of a tale.
+func is_large() -> bool:
+	if large or difficulty>=0.0 or confirm_text!="": return true
+	var near: Array[Node] = get_children()
+	if get_parent(): near.append_array(get_parent().get_children())
+	return near.any(func(node: Node) -> bool: return node is QuestMarker)
+
+## Whether the key must be held for this action (or for option `index`).
+func holds(index := 0) -> bool:
+	if options.is_empty(): return hold
+	return bool((options[clampi(index, 0, options.size()-1)] as Dictionary).get("hold", hold))
+
 ## Called before the card shows its texts, so a target can describe the moment.
 func refresh(_player: Node3D) -> void:
 	pass
@@ -52,6 +76,13 @@ func focus() -> Node3D:
 ## The second action was chosen.
 func extra(_player: Node3D) -> void:
 	pass
+
+
+## Option `index` was chosen on the prompt. True keeps the card open to read `response`.
+func choose(player: Node3D, index: int) -> bool:
+	if not available(player): return false
+	chosen.emit(player, index)
+	return false
 
 
 func confirm(player: Node3D) -> bool:

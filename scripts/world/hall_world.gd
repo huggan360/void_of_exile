@@ -114,6 +114,7 @@ func _ready() -> void:
 				target.action_text = "Talk"
 				target.response = marker.greeting
 				target.portrait = load("res://creatures/npc_%s/portrait.png" % marker.role)
+				target.large = marker.role in ["smith", "magician"]
 				npc.add_child(target)
 				if marker.role == "smith":
 					target.response = marker.greeting + "|Lay anything on the anvil and the forge turns it into Dots."

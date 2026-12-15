@@ -35,6 +35,7 @@ func _ready() -> void:
 	target.description = str(def.title)
 	target.response = str(def.hello[0])
 	target.action_text = "Trade"
+	target.large = true
 	target.reach = reach
 	target.position = Vector3.UP
 	add_child(target)

@@ -106,6 +106,7 @@ func build(p_world: GameWorld) -> void:
 	_wright = InteractionTarget.new()
 	_wright.title = "Shipwright Odessa"
 	_wright.reach = 4.5
+	_wright.large = true
 	_wright.position = Vector3(0, 1.0, 0.4)
 	wright.add_child(_wright)
 	_wright.activated.connect(_on_wright)
@@ -113,11 +114,13 @@ func build(p_world: GameWorld) -> void:
 	_fence.pad = self
 	_fence.title = "Your battleship"
 	_fence.reach = 3.0
+	_fence.large = true
 	add_child(_fence)
 	_fence.activated.connect(_on_launch)
 	_gangway_gate = InteractionTarget.new()
 	_gangway_gate.title = "Your battleship"
 	_gangway_gate.reach = 2.5
+	_gangway_gate.large = true
 	_gangway_gate.position = gangway_end()+Vector3(0, 1.0, -0.6)
 	add_child(_gangway_gate)
 	_gangway_gate.activated.connect(_on_launch)

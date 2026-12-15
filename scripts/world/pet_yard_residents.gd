@@ -29,6 +29,7 @@ func setup(world: PetYardWorld) -> void:
 	talk.description = "Care for your pets."
 	talk.response = "A full bowl and a little care go a long way."
 	talk.action_text = "Pets"
+	talk.large = true
 	talk.instant = true
 	talk.position = Vector3.UP
 	_caretaker.add_child(talk)

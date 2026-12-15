@@ -392,6 +392,7 @@ func _publish_puzzle(puzzle: TheoryPuzzle) -> void:
 	target.action_text = "Read"
 	target.position = puzzle.frame*(Vector3(-5,1.1,0) if puzzle.id==2 else Vector3(-7.6,1.1,7.8))
 	target.reach = 4.5
+	target.large = true
 	add_child(target)
 
 func _paint_board(puzzle: TheoryPuzzle) -> void:

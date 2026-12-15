@@ -9,6 +9,7 @@ func _ready() -> void:
 	super._ready()
 	follows_player = true
 	key_action = "ship_land"
+	large = true
 
 func available(player: Node3D) -> bool:
 	if not enabled or not is_inside_tree() or not is_instance_valid(traversal) or traversal.seat!="pilot": return false

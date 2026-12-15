@@ -602,6 +602,7 @@ func _talk_target(resident: Dictionary) -> InteractionTarget:
 	target.reach = 3.0
 	var service := str(resident.get("service", ""))
 	if service != "":
+		target.large = true
 		_service_talk(target, service, village)
 		return target
 	if role == "steward":

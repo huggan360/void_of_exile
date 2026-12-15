@@ -13,6 +13,7 @@ var _key: Item
 func _ready() -> void:
 	super._ready()
 	action_text = "Inspect"
+	large = true
 	add_child(_focus)
 	# The gate's middle, a few blocks inward from where the lock is offered.
 	_focus.position = Vector3(0.5, 2.5, 5.0 if position.z < 0.0 else -5.0)

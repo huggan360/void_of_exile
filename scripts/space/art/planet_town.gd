@@ -150,6 +150,7 @@ func _trader(p: Dictionary, which: String, model_id: String, title: String, line
 		target.description = line
 		target.response = line
 		target.action_text = "Sell items"
+		target.large = true
 		target.reach = 4.0
 		target.position = Vector3.UP
 		holder.add_child(target)
