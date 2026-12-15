@@ -16,15 +16,18 @@ extends Node3D
 const ArmRig = preload("res://scripts/player_arm_rig.gd")
 const UNIT := 1.8 / 16.0
 const IDS := ["archer", "wizard", "priest", "alchemist", "merrow"]
-const STRIDE_RATE := 11.0   # stride phase (rad/s) at full speed; the old models used 13
+const STRIDE_RATE := 11.0   # preview: stride phase (rad/s) at full speed
+const MAX_STRIDE_RATE := 26.0  # game: the stride follows the ground covered, up to this
 const SHOT_TIME := 0.3      # release / strike and recovery after play_shot()
+const AIM_KEEP := 1.0       # the weapon stays up this long after a shot (redrawn between shots)
 const IDLE_AFTER := 5.0     # seconds standing still before the long idle
 const CAPE_RANGE := 32.0    # mantles further than this from the camera hold still (cost)
 
 var class_id := ""
 ## 0..1: how far a shot is wound up, drawn or charged (Player sets it).
 var hold := 0.0
-## 0 walk .. 1 run (films and the preview; the game walks).
+## 0 walk .. 1 run. The game runs whenever the character moves at pace; films
+## and the preview set it.
 var run_blend := 0.0
 ## The preview walks in place: the air its mantle feels (model space). INF:
 ## worked out from how the model actually moves.
@@ -52,7 +55,11 @@ var _still := 0.0
 var _idle_weight := 0.0
 var _idle_time := 0.0
 var _shot := 0.0
+var _since_shot := 99.0
 var _last_position := Vector3.INF
+var _velocity := Vector3.ZERO   # model space, from how the model moved
+var _ground_speed := 0.0
+var _teleported := false
 var _cape_check := 0.0
 var _cape_near := true
 
@@ -246,11 +253,21 @@ func animate(move_ratio: float, delta: float) -> void:
 	if not _built: return
 	_time += delta
 	var ratio := clampf(move_ratio, 0.0, 1.5)
+	var game := demo_velocity == Vector3.INF
+	_measure(delta, ratio)
+	if game: run_blend = move_toward(run_blend, smoothstep(0.2, 0.6, ratio), delta * 3.0)
 	_walk = lerpf(_walk, clampf(ratio, 0.0, 1.0), minf(1.0, delta * 8.0))
-	_phase = fmod(_phase + delta * STRIDE_RATE * ratio * lerpf(1.0, 1.25, run_blend), TAU * 8.0)
+	if game:
+		# Feet planted: one stride cycle is two sweeps of the planted foot.
+		var cycle := 4.0 * sin(_stride_angle(run_blend)) * 6.0 * UNIT
+		_phase += delta * minf(MAX_STRIDE_RATE, TAU * _ground_speed / cycle)
+	else:
+		_phase += delta * STRIDE_RATE * ratio * lerpf(1.0, 1.25, run_blend)
+	_phase = fmod(_phase, TAU * 8.0)
 	_shot = maxf(0.0, _shot - delta)
+	_since_shot += delta
 	# The long idle only after standing still (and not shooting) a while.
-	var resting := ratio < 0.05 and hold < 0.01 and _shot <= 0.0
+	var resting := ratio < 0.05 and hold < 0.01 and _since_shot > AIM_KEEP
 	_still = _still + delta if resting else 0.0
 	var idle_on := idle_override >= 0.0 or _still > IDLE_AFTER
 	_idle_weight = move_toward(_idle_weight, 1.0 if idle_on else 0.0, delta * (0.8 if idle_on else 4.0))
@@ -261,7 +278,40 @@ func animate(move_ratio: float, delta: float) -> void:
 
 func play_shot() -> void:
 	_shot = SHOT_TIME
+	_since_shot = 0.0
 	_still = 0.0
+
+
+## How the model actually moves (model space; the game moves it, the preview
+## gives demo_velocity): the stride keeps pace with it, the mantle feels it.
+func _measure(delta: float, ratio: float) -> void:
+	_teleported = false
+	if demo_velocity != Vector3.INF:
+		_velocity = demo_velocity
+		_ground_speed = Vector2(demo_velocity.x, demo_velocity.z).length()
+		return
+	var here := global_position if is_inside_tree() else Vector3.ZERO
+	var moved := Vector3.ZERO if _last_position == Vector3.INF or delta <= 0.0 else (here - _last_position) / delta
+	_last_position = here
+	if moved.length() > 20.0:  # a teleport, a warp: settle where it lands
+		moved = Vector3.ZERO
+		_teleported = true
+	_velocity = global_basis.inverse() * moved if is_inside_tree() else moved
+	# Positions step with physics while frames are drawn faster: smoothed, the
+	# speed is the true average. Standing still (or carried along) is no stride.
+	var ground := minf(Vector2(_velocity.x, _velocity.z).length(), 12.0) if ratio >= 0.05 else 0.0
+	_ground_speed = lerpf(_ground_speed, ground, minf(1.0, delta * 10.0))
+
+
+## Thigh swing either side of hanging (radians, at full pace).
+func _stride_angle(run: float) -> float:
+	var robe := class_id in ["wizard", "priest"]
+	return deg_to_rad(lerpf(22.0, 32.0, run) * (lerpf(0.6, 0.85, run) if robe else 1.0))
+
+
+## 1 while the weapon is kept up after a shot, easing down after AIM_KEEP.
+func _ready_aim() -> float:
+	return 1.0 - smoothstep(AIM_KEEP - 0.3, AIM_KEEP, _since_shot) if _armed else 0.0
 
 
 ## The jetpack goes on the back where the mantle and quiver were.
@@ -275,16 +325,8 @@ func set_jetpack(on: bool) -> void:
 func _step_cape(delta: float) -> void:
 	var mantle := cape()
 	if mantle == null or jetpack: return
-	var velocity := demo_velocity
-	if velocity == Vector3.INF:
-		var here := global_position if is_inside_tree() else Vector3.ZERO
-		velocity = Vector3.ZERO if _last_position == Vector3.INF or delta <= 0.0 else (here - _last_position) / delta
-		_last_position = here
-		if velocity.length() > 20.0:  # a teleport, a warp: settle where it lands
-			mantle.reset()
-			velocity = Vector3.ZERO
-		velocity = global_basis.inverse() * velocity if is_inside_tree() else velocity
-	mantle.velocity = velocity
+	if _teleported: mantle.reset()
+	mantle.velocity = _velocity
 	# Far from the camera (or out of view) the mantle holds still: cloth for
 	# a crowd costs; the character in view always moves.
 	_cape_check -= delta
@@ -300,8 +342,7 @@ func _pose() -> void:
 	var walk := _walk
 	var run := run_blend * walk
 	var s := sin(_phase)
-	var robe := class_id in ["wizard", "priest"]
-	var stride := deg_to_rad(lerpf(22.0, 32.0, run) * (0.6 if robe else 1.0)) * walk
+	var stride := _stride_angle(run) * walk
 	# Body: lowest with the feet apart, highest as the legs pass, a small lean
 	# into the walk, a hint of sway; the head stays level.
 	var breath := sin(_time * 1.6) * (1.0 - walk)
@@ -316,16 +357,19 @@ func _pose() -> void:
 	_leg("r", _phase + PI, stride, walk, run)
 	# Arms: the free arm swings against the legs; the weapon arm holds the
 	# shaft out to the side, tilted away from the head and hat.
-	_arm(nodes.arm_l, -s * stride * 0.7 + breath * 0.02, deg_to_rad(14.0 + maxf(0.0, -s) * 16.0 * walk + 18.0 * run), 0.0, -deg_to_rad(7.0), 0.0)
+	# Running, the arms pump bent at the elbow.
+	var swing := lerpf(0.7, 1.3, run)
+	_arm(nodes.arm_l, -s * stride * swing + breath * 0.02, deg_to_rad(14.0 + maxf(0.0, -s) * 16.0 * walk + 55.0 * run), 0.0, -deg_to_rad(7.0), 0.0)
 	if not _armed:
-		_arm(nodes.arm_r, s * stride * 0.7, deg_to_rad(14.0 + maxf(0.0, s) * 16.0 * walk), 0.0, deg_to_rad(7.0), 0.0)
+		_arm(nodes.arm_r, s * stride * swing, deg_to_rad(14.0 + maxf(0.0, s) * 16.0 * walk + 55.0 * run), 0.0, deg_to_rad(7.0), 0.0)
 	else:
-		_arm(nodes.arm_r, deg_to_rad(30.0) + s * deg_to_rad(5.0) * walk, deg_to_rad(45.0), 0.0, deg_to_rad(16.0), deg_to_rad(-12.0))
+		_arm(nodes.arm_r, deg_to_rad(30.0 + 10.0 * run) + s * deg_to_rad(5.0 + 7.0 * run) * walk, deg_to_rad(45.0 + 15.0 * run), 0.0, deg_to_rad(16.0), deg_to_rad(-12.0))
 	var shot_t := 1.0 - _shot / SHOT_TIME if _shot > 0.0 else 1.0
 	var drawn := clampf(hold, 0.0, 1.0)
-	if class_id == "archer": _bow_pose(drawn, shot_t)
-	elif _armed and class_id == "merrow": _trident_pose(drawn, shot_t)
-	elif _armed: _cast_pose(drawn, shot_t)
+	var aim := _ready_aim()
+	if class_id == "archer": _bow_pose(drawn, shot_t, aim)
+	elif _armed and class_id == "merrow": _trident_pose(maxf(drawn, aim), shot_t)
+	elif _armed: _cast_pose(maxf(drawn, aim * 0.55), shot_t)
 	# Head: level through the walk; standing, the idle's glances.
 	var head := nodes.head as Node3D
 	head.rotation = Vector3(-rig.rotation.x * 0.6 + sin(_phase * 2.0) * deg_to_rad(0.8) * walk, -rig.rotation.y, -rig.rotation.z)
@@ -373,12 +417,15 @@ func _cast_pose(wind: float, shot_t: float) -> void:
 
 
 ## The bow: `hold` raises it and draws the string toward the cheek;
-## play_shot() lets go (the string snaps past its rest) and lowers the bow.
-func _bow_pose(draw: float, shot_t: float) -> void:
+## play_shot() lets go (the string snaps past its rest). While shots keep
+## coming (`aim`) the bow stays up and the hand nocks and draws the next
+## arrow; after AIM_KEEP it lowers.
+func _bow_pose(draw: float, shot_t: float, aim: float) -> void:
 	var shooting := shot_t < 1.0
-	var raise_bow := maxf(smoothstep(0.0, 0.35, draw) if _armed else 0.0, 1.0 - smoothstep(0.45, 1.0, shot_t) if shooting else 0.0)
-	var pull := 0.0 if shooting else draw
-	var snap := -0.35 * (1.0 - smoothstep(0.0, 0.18, shot_t)) if shooting else 0.0
+	var raise_bow := maxf(smoothstep(0.0, 0.35, draw) if _armed else 0.0, aim)
+	var redraw := smoothstep(0.1, 0.32, _since_shot) * 0.85 * aim
+	var pull := maxf(draw, redraw) if not shooting else redraw
+	var snap := -0.35 * (1.0 - smoothstep(0.0, 0.12, _since_shot)) if _since_shot < 0.12 else 0.0
 	var target := Vector3(4.5, 6.8, -2.0).lerp(Vector3(0.3, 10.0, -4.0), raise_bow) * UNIT
 	ArmRig.reach(nodes.arm_r, target, Vector3(1, -0.5, 0))
 	var nock := Vector3(0, 0, 1.6 + pull * 2.0 + snap) * UNIT

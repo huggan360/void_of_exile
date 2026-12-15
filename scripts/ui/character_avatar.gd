@@ -58,7 +58,7 @@ func set_class(p_class_id: String) -> void:
 	_model = PlayerClasses.make_model(class_id)
 	_viewport.add_child(_model)
 	set_gear(_gear)
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sync_visibility()
 	_frame_head.call_deferred(_model)
 
 
@@ -131,10 +131,14 @@ static func _has_cut(shader: Shader) -> bool:
 
 func _ready() -> void:
 	visibility_changed.connect(_sync_visibility)
+	resized.connect(_sync_visibility)
 	_sync_visibility()
 
+## Draws only while shown and laid out: a viewport rendered at a pixel or two
+## (before layout, or squeezed) fails to make its screen buffers' mipmaps.
 func _sync_visibility() -> void:
-	if not is_visible_in_tree(): _viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if not is_inside_tree() or not is_visible_in_tree() or size.x < 8.0 or size.y < 8.0:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	else: _viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _live else SubViewport.UPDATE_ONCE
 
 func _process(delta: float) -> void:

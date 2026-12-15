@@ -58,6 +58,7 @@ func seek(time: float) -> void:
 	_idle_weight = 1.0 if mode in ["idle", "look_around", "look_down"] else 0.0
 	_idle_time = 0.0
 	_shot = 0.0
+	_since_shot = 99.0
 	_cycle_shot = false
 	_last_mode = mode
 	var speed := playback_speed
