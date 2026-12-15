@@ -15,7 +15,9 @@ uniform float flash = 0.0;
 uniform vec2 screen_size = vec2(1600.0, 900.0);
 
 void fragment() {
-	vec4 art = texture(TEXTURE, UV) * COLOR;
+	// COLOR already holds the texture times the modulate: sampling TEXTURE
+	// again would square every pixel (a ~2.0 gamma, far too dark).
+	vec4 art = COLOR;
 	float d = distance(FRAGCOORD.xy, reveal_center);
 	float mask = 1.0 - smoothstep(reveal_radius - reveal_soft, reveal_radius, d);
 	// Cinematic grade: lift the glow points, keep the shadows deep.
