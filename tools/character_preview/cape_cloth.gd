@@ -7,7 +7,7 @@ extends MeshInstance3D
 ## the mesh is never rebuilt. Runs in the character's own space: `velocity`
 ## is how fast the wearer moves (the preview walks in place and passes it).
 const UNIT := 1.8 / 16.0
-const COLS := 8
+const COLS := 12
 const ROWS := 8
 const STEP := 1.0 / 60.0
 const ITERATIONS := 4
@@ -74,9 +74,15 @@ func setup(p_rig: Node3D, image: Texture2D, pins: PackedVector3Array, p_collider
 		var pin := _pins[c]
 		var out := pin - centre
 		out.y = 0.0
+		# In front of the neck it runs sideways over the shoulder, not out over
+		# the chest: a mantle clasped at the throat falls at the sides and back.
+		if pin.z < centre.z - 0.5 * UNIT: out = Vector3(signf(pin.x) if absf(pin.x) > 0.01 else 1.0, 0, 0)
 		out = out.normalized() if out.length() > 0.001 else Vector3.BACK
 		var edge := pin
-		while absf(edge.x) < SHOULDERS.x and edge.z > -SHOULDERS.y and edge.z < SHOULDERS.y:
+		# The two ends beside the clasp only reach the shoulder joint and hang
+		# as the front edges; the rest run out over the arms or down the back.
+		var reach_x := 3.4 * UNIT if pin.z < centre.z - 2.0 * UNIT else SHOULDERS.x
+		while absf(edge.x) < reach_x and edge.z > -SHOULDERS.y and edge.z < SHOULDERS.y:
 			edge += out * 0.25 * UNIT
 		edge.y -= 0.25 * UNIT
 		var across := pin.distance_to(edge)

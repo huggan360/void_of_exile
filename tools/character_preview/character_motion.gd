@@ -50,10 +50,11 @@ func build(id: String) -> void:
 	_hold_weapon()
 	# Pinned close round the square neck, just above the shoulders: the cloth
 	# lies across the shoulders and bends down over their edges. The back
-	# mantle goes from one side of the neck round behind to the other; the
+	# mantle goes all the way round and is clasped under the chin; the
 	# archer's from the front of the neck round the left to the back.
-	var pins := {"back": [Vector3(-2.5, 11.4, -0.4), Vector3(-2.5, 11.4, 1.2), Vector3(-1.6, 11.4, 2.5),
-				Vector3(1.6, 11.4, 2.5), Vector3(2.5, 11.4, 1.2), Vector3(2.5, 11.4, -0.4)],
+	var pins := {"back": [Vector3(-0.8, 11.4, -2.55), Vector3(-2.55, 11.4, -1.6), Vector3(-2.55, 11.4, 1.0),
+				Vector3(-1.6, 11.4, 2.55), Vector3(1.6, 11.4, 2.55), Vector3(2.55, 11.4, 1.0),
+				Vector3(2.55, 11.4, -1.6), Vector3(0.8, 11.4, -2.55)],
 			"shoulder": [Vector3(-0.6, 11.4, -2.5), Vector3(-2.5, 11.4, -1.4), Vector3(-2.5, 11.4, 1.0),
 				Vector3(-1.6, 11.4, 2.5), Vector3(0.6, 11.4, 2.5), Vector3(2.0, 11.2, 2.4)]}
 	# What the cloth lies against: chest and arms (it can rest on their tops),
@@ -70,6 +71,20 @@ func build(id: String) -> void:
 		var points := PackedVector3Array()
 		for pin: Vector3 in pins[style]: points.append(pin * UNIT)
 		cape.setup(rig, ImageTexture.create_from_image(image), points, colliders)
+		if style == "back":  # the clasp where the two ends meet under the chin
+			var clasp := MeshInstance3D.new()
+			var shape := BoxMesh.new()
+			shape.size = Vector3(1.6, 0.9, 0.6) * UNIT
+			clasp.mesh = shape
+			var metal := StandardMaterial3D.new()
+			metal.albedo_color = Color8(220, 184, 98)
+			metal.metallic = 0.6
+			metal.roughness = 0.45
+			clasp.material_override = metal
+			clasp.position = Vector3(0, 11.2, -2.6) * UNIT
+			clasp.name = "Clasp"
+			rig.add_child(clasp)
+			cape.set_meta("clasp", clasp)
 		_capes[style] = cape
 	# The archer wears the mantle over one shoulder; the others across the back.
 	set_cape("shoulder" if class_id == "archer" else "back")
@@ -83,6 +98,7 @@ func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> A
 func set_cape(style: String) -> void:
 	cape_style = style
 	for key: String in _capes: (_capes[key] as Node3D).visible = key == style
+	if _capes.has("back") and (_capes.back as Node3D).has_meta("clasp"): ((_capes.back as Node3D).get_meta("clasp") as Node3D).visible = style == "back"
 	(nodes.body as Node3D).visible = style == "back"
 	(nodes.body_shoulder as Node3D).visible = style == "shoulder"
 
@@ -275,8 +291,10 @@ func _bow_pose(shooting: bool) -> void:
 	ArmRig.reach(nodes.arm_r, target, Vector3(1, -0.5, 0))
 	var nock := Vector3(0, 0, 1.6 + draw * 2.0) * UNIT
 	var hand_target := rig.to_local(_weapon.to_global(nock)) - ArmRig.GRIP
-	var free_hand := rig.to_local((nodes.hand_l as Node3D).global_position)
-	ArmRig.reach(nodes.arm_l, free_hand.lerp(hand_target, raise_bow), Vector3(-0.4, -0.25, -1))
+	# The free arm keeps the same walk and idle as everyone's until it draws.
+	if raise_bow > 0.001:
+		var free_hand := rig.to_local((nodes.hand_l as Node3D).global_position)
+		ArmRig.reach(nodes.arm_l, free_hand.lerp(hand_target, raise_bow), Vector3(-0.4, -0.25, -1))
 	_string_segment(_strings[0], Vector3(0, 6.0, 1.6) * UNIT, nock)
 	_string_segment(_strings[1], nock, Vector3(0, -6.0, 1.6) * UNIT)
 	_arrow.position = nock

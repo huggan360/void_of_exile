@@ -175,14 +175,14 @@ def legs(pants, boot, webbed=False):
     return thigh, shin
 
 
-def cape_pixels(width, length, colour, edge, tail=0):
+def cape_pixels(width, length, colour, edge, tail=0, loop=False):
     """The cloth cape as a pixel grid (rows top down, one pixel per voxel):
     `width` wide at the top, a pixel wider each side below row 3, with a
     stepped hem. None where it is cut away."""
     w = width + 2
     rows = [[None] * w for _ in range(length + 3)]
     for x in range(w):
-        inner = 1 <= x <= width
+        inner = loop or 1 <= x <= width   # a mantle round the neck has no cut-away corners
         drop = (1 if w // 3 <= x < w * 2 // 3 else 0) + (tail if x in (w // 2 - 1, w // 2) else 0) + (x % 3 == 1)
         if not inner: drop = min(drop, 1) - 1
         bottom = length + drop
@@ -373,7 +373,7 @@ def save(name, builder):
                             'mesh_scale': slim, 'mesh_offset': [-.43, 0, -.43]}
         L['shin_' + side] = {'part': 'shin', 'name': 'Shin' + S, 'parent': 'leg_' + side, 'pivot': [0, -3, 0],
                              'mesh_scale': slim, 'mesh_offset': [-.43, 0, -.43]}
-    write_png(folder / 'cape.png', cape_pixels(width, length, colour, edge, tail), palette)
+    write_png(folder / 'cape.png', cape_pixels(width + 6, length, colour, edge, tail, loop=True), palette)  # round the whole neck
     write_png(folder / 'shoulder_cape.png', cape_pixels(width + 2, length, colour, edge, tail), palette)
     rig['capes'] = {'back': {'image': 'cape.png', 'body': 'body'}, 'shoulder': {'image': 'shoulder_cape.png', 'body': 'body_shoulder'}}
     (folder / 'rig.json').write_text(json.dumps(rig, indent=1) + '\n')

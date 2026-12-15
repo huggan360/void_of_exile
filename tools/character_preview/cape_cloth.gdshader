@@ -5,7 +5,7 @@ shader_type spatial;
 // voxel, sampled sharp, with the stepped hem cut out of the alpha.
 render_mode cull_disabled;
 
-const int MAX_POINTS = 64;
+const int MAX_POINTS = 128;
 uniform sampler2D cape : source_color, filter_nearest;
 uniform vec3 points[MAX_POINTS];
 uniform int cols = 6;
