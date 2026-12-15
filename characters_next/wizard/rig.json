@@ -6,8 +6,15 @@
  "parts": {
   "body": {
    "frame_min": [
-    -3,
-    3,
+    -5,
+    2,
+    -3
+   ]
+  },
+  "body_shoulder": {
+   "frame_min": [
+    -5,
+    2,
     -3
    ]
   },
@@ -19,7 +26,7 @@
    ],
    "glow": true
   },
-  "leg": {
+  "thigh": {
    "frame_min": [
     -1,
     -3,
@@ -72,6 +79,16 @@
  "limbs": {
   "body": {
    "part": "body",
+   "name": "Body",
+   "pivot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "body_shoulder": {
+   "part": "body_shoulder",
+   "name": "BodyShoulder",
    "pivot": [
     0,
     0,
@@ -112,13 +129,13 @@
    "name": "ArmL",
    "pivot": [
     -4,
-    11,
+    10.4,
     0
    ],
    "mesh_scale": [
-    1,
-    1.25,
-    1
+    0.95,
+    1.2,
+    0.95
    ]
   },
   "forearm_l": {
@@ -131,7 +148,7 @@
     0
    ],
    "mesh_scale": [
-    0.9,
+    0.88,
     1.25,
     0.8
    ]
@@ -157,12 +174,22 @@
    ]
   },
   "leg_l": {
-   "part": "leg",
+   "part": "thigh",
    "name": "LegL",
    "pivot": [
-    -2,
+    -1.5,
     6,
     0
+   ],
+   "mesh_scale": [
+    0.86,
+    1,
+    0.86
+   ],
+   "mesh_offset": [
+    -0.43,
+    0,
+    -0.43
    ]
   },
   "shin_l": {
@@ -173,6 +200,16 @@
     0,
     -3,
     0
+   ],
+   "mesh_scale": [
+    0.86,
+    1,
+    0.86
+   ],
+   "mesh_offset": [
+    -0.43,
+    0,
+    -0.43
    ]
   },
   "arm_r": {
@@ -180,13 +217,13 @@
    "name": "ArmR",
    "pivot": [
     4,
-    11,
+    10.4,
     0
    ],
    "mesh_scale": [
-    1,
-    1.25,
-    1
+    0.95,
+    1.2,
+    0.95
    ]
   },
   "forearm_r": {
@@ -199,7 +236,7 @@
     0
    ],
    "mesh_scale": [
-    0.9,
+    0.88,
     1.25,
     0.8
    ]
@@ -225,12 +262,22 @@
    ]
   },
   "leg_r": {
-   "part": "leg",
+   "part": "thigh",
    "name": "LegR",
    "pivot": [
-    1,
+    1.5,
     6,
     0
+   ],
+   "mesh_scale": [
+    0.86,
+    1,
+    0.86
+   ],
+   "mesh_offset": [
+    -0.43,
+    0,
+    -0.43
    ]
   },
   "shin_r": {
@@ -241,15 +288,27 @@
     0,
     -3,
     0
+   ],
+   "mesh_scale": [
+    0.86,
+    1,
+    0.86
+   ],
+   "mesh_offset": [
+    -0.43,
+    0,
+    -0.43
    ]
   }
  },
  "capes": {
   "back": {
-   "image": "cape.png"
+   "image": "cape.png",
+   "body": "body"
   },
   "shoulder": {
-   "image": "shoulder_cape.png"
+   "image": "shoulder_cape.png",
+   "body": "body_shoulder"
   }
  }
 }

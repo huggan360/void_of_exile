@@ -12,8 +12,8 @@ const ROWS := 7
 const STEP := 1.0 / 60.0
 const ITERATIONS := 4
 const DAMPING := 0.985
-const AIR := 5.0          # how strongly the air drags the cloth along with it
-const REACH := 0.75       # of the cape's length: farthest a point strays from where it hangs
+const AIR := 2.2          # how strongly the air drags the cloth along with it
+const REACH := 0.5        # of the cape's length: farthest a point strays from where it hangs
 
 var velocity := Vector3.ZERO
 var wind := Vector3(0.08, 0.0, 0.25)

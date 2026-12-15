@@ -2,57 +2,59 @@
 """Preview art for the next five player characters (not used by the game).
 
 Writes characters_next/<class>/: one .vox per rig part (and a _glow.vox for the
-lit voxels), rig.json (part pivots and parents) and palette.json. The preview
-scene (tools/character_preview/preview.tscn) builds and animates them, holding
-the game's real weapons from characters/equipment.
+lit voxels), rig.json (part pivots and parents), palette.json and the cloth
+capes' pixel images. The preview scene (tools/character_preview/preview.tscn)
+builds, rounds (bevel_mesher.gd) and animates them, holding the game's real
+weapons from characters/equipment.
 
-Same scale and axes as the game's player rigs: 0.1125 m voxels, +Y up, -Z
-forward (the face side), +X right; shoulders at X +-4 / Y 9, hips at Y 4.
-New parts: a separate Head (looks around and down), Hat/HatTip (bobs), and a
-cloth cape (sways behind). Robes have a narrow split hem; legs have separate
-thigh and boot parts with a knee pivot.
+0.1125 m voxels, +Y up, -Z forward (the face side), +X right. Hips at Y 6,
+shoulders at X +-4 / Y 11, head pivot at the neck (Y 11). Two bodies per class,
+one for each cape: the yoke over both shoulders (back cape) or a drape over
+the left shoulder (shoulder cape), each one mesh with the torso so no faces of
+separate meshes lie on the same plane. Moving parts (head, arms, thighs, shins)
+meet the body without sharing faces: the head sits on the yoke, arms hang
+under it, legs are a little slimmer than the hips.
 """
-import json, random, struct
+import json, random, struct, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'characters_next'
 UNIT = 1.8 / 16
+HIP, NECK = 6, 11
 
 COMMON = {
-    'void': (20, 22, 28), 'void_b': (28, 30, 38),
-    'glove': (74, 62, 52), 'boot': (70, 52, 40), 'boot_dark': (48, 36, 30),
-    'pants': (66, 64, 62), 'pants_b': (58, 56, 56),
-    'leather': (118, 82, 54), 'leather_dark': (86, 60, 42),
-    'silver': (200, 206, 200), 'silver_dark': (150, 158, 154),
-    'gold': (218, 182, 96), 'gold_dark': (156, 122, 64),
-    'wood': (124, 88, 58), 'paper': (232, 222, 196),
+    'void': (22, 24, 30), 'void_b': (30, 32, 40),
+    'boot': (78, 58, 44), 'boot_dark': (52, 40, 32),
+    'pants': (70, 68, 66), 'pants_b': (62, 60, 60),
+    'leather': (122, 86, 56), 'leather_dark': (90, 62, 44),
+    'gold': (220, 184, 98), 'gold_dark': (158, 124, 66),
+    'paper': (234, 224, 198), 'pearl': (228, 226, 214),
 }
-# Each class: cloth roles keep the game's names (cloth, cloth_light, shade,
-# accent, hood*) so armour recolouring keeps working once they move in.
+# Cloth roles keep the game's names (cloth, cloth_light, shade, accent, hood*)
+# so armour recolouring keeps working once they move into the game.
 CLASSES = {
     'archer': dict(title='Archer', eye=(236, 240, 200),
-        hood=(110, 142, 94), hood_b=(100, 132, 86), hood_c=(122, 152, 102), hood_dark=(80, 106, 70),
-        cloth=(214, 206, 182), cloth_light=(232, 226, 204), shade=(178, 170, 148),
-        accent=(158, 200, 82), accent_dark=(120, 160, 62)),
+        hood=(112, 144, 96), hood_b=(104, 136, 88), hood_c=(124, 156, 106), hood_dark=(82, 108, 72),
+        cloth=(216, 208, 184), cloth_light=(232, 226, 206), shade=(180, 172, 150),
+        accent=(160, 202, 84), accent_dark=(122, 162, 64)),
     'wizard': dict(title='Wizard', eye=(255, 214, 120),
-        hat=(62, 64, 124), hat_b=(70, 72, 136), hat_dark=(44, 46, 92),
-        cloth=(76, 84, 154), cloth_light=(98, 108, 180), shade=(52, 56, 108),
-        accent=(222, 196, 120), accent_dark=(170, 144, 84), star=(250, 232, 150)),
+        hat=(64, 66, 126), hat_b=(72, 74, 138), hat_dark=(46, 48, 94),
+        cloth=(78, 86, 156), cloth_light=(100, 110, 182), shade=(54, 58, 110),
+        accent=(222, 196, 122), accent_dark=(172, 146, 86), star=(250, 232, 150)),
     'priest': dict(title='Priest', eye=(190, 226, 255),
-        hood=(228, 222, 202), hood_b=(218, 212, 192), hood_c=(236, 232, 214), hood_dark=(190, 184, 164),
-        cloth=(62, 66, 72), cloth_light=(80, 84, 92), shade=(46, 50, 56),
-        accent=(162, 200, 104), accent_dark=(122, 158, 76)),
-    'alchemist': dict(title='Alchemist', eye=(255, 196, 120),
-        hood=(70, 134, 122), hood_b=(62, 124, 112), hood_c=(80, 146, 132), hood_dark=(48, 98, 90),
-        cloth=(70, 134, 122), cloth_light=(92, 158, 142), shade=(48, 98, 90),
-        accent=(176, 104, 70), accent_dark=(140, 80, 54), glass=(130, 196, 190), potion=(150, 220, 110)),
+        hood=(228, 222, 204), hood_b=(220, 214, 194), hood_c=(238, 234, 216), hood_dark=(192, 186, 166),
+        cloth=(64, 68, 74), cloth_light=(82, 86, 94), shade=(48, 52, 58),
+        accent=(164, 202, 106), accent_dark=(124, 160, 78)),
+    'alchemist': dict(title='Alchemist', eye=(255, 198, 122),
+        hood=(72, 136, 124), hood_b=(64, 126, 114), hood_c=(82, 148, 134), hood_dark=(50, 100, 92),
+        cloth=(72, 136, 124), cloth_light=(94, 160, 144), shade=(50, 100, 92),
+        accent=(196, 148, 72), accent_dark=(150, 110, 56), glass=(132, 198, 192), potion=(152, 222, 112)),
     'merrow': dict(title='Merrow', eye=(150, 240, 235),
-        hood=(74, 140, 162), hood_b=(66, 128, 150), hood_c=(84, 154, 174), hood_dark=(52, 102, 124),
-        cloth=(82, 150, 150), cloth_light=(104, 176, 172), shade=(56, 110, 116),
-        accent=(226, 224, 210), accent_dark=(190, 188, 176), fin=(120, 196, 196), fin_dark=(90, 160, 166)),
+        hood=(76, 142, 164), hood_b=(68, 130, 152), hood_c=(86, 156, 176), hood_dark=(54, 104, 126),
+        cloth=(84, 152, 152), cloth_light=(106, 178, 174), shade=(58, 112, 118),
+        accent=(228, 226, 214), accent_dark=(192, 190, 178), fin=(122, 198, 198), fin_dark=(92, 162, 168)),
 }
-# Voxels of a base colour pick one of its shades, so cloth reads woven, not flat.
 VARIANTS = {'hood': ['hood', 'hood', 'hood_b', 'hood_c'], 'hat': ['hat', 'hat', 'hat_b'],
             'pants': ['pants', 'pants_b'], 'void': ['void', 'void', 'void_b']}
 GLOW = {'eye', 'potion', 'star_glow'}
@@ -73,127 +75,115 @@ def clear(v, x0, x1, y0, y1, z0, z1):
                 v.pop((x, y, z), None)
 
 
-# --- Shared pieces ---------------------------------------------------------------
+def blob(v, cx, cy, cz, a, b, c, colour, power=2.6, y_min=None):
+    """A rounded box (superellipsoid) of voxels: hoods and caps."""
+    for x in range(int(cx - a) - 1, int(cx + a) + 2):
+        for y in range(int(cy - b) - 1, int(cy + b) + 2):
+            for z in range(int(cz - c) - 1, int(cz + c) + 2):
+                if y_min is not None and y < y_min: continue
+                px, py, pz = x + 0.5 - cx, y + 0.5 - cy, z + 0.5 - cz
+                if abs(px / a) ** power + abs(py / b) ** power + abs(pz / c) ** power <= 1.0:
+                    v[(x, y, z)] = colour
 
-def torso(v, top, belt, trim=None):
-    """Chest y 4..9 with a belt, and a collar ring."""
-    box(v, -3, 3, 4, 9, -2, 2, top)
-    box(v, -3, 3, 4, 5, -2, 2, belt)
-    if trim: box(v, -1, 1, 4, 5, -3, -2, trim)
+
+# --- Shared pieces ----------------------------------------------------------------
+
+def torso(v, top, belt, buckle=None):
+    """Chest from the hips to the neck, with a belt at the waist."""
+    box(v, -3, 3, HIP, NECK, -2, 2, top)
+    box(v, -3, 3, HIP + 1, HIP + 2, -2, 2, belt)
+    if buckle: box(v, -1, 1, HIP + 1, HIP + 2, -3, -2, buckle)
 
 
-HIP = 6      # hips (leg pivots); the body above is built at hip 4 and raised 2
+def tunic_hem(v, colour, trim=None):
+    """A hem row round the top of the thighs (a ring: the legs show inside)."""
+    box(v, -3, 3, HIP - 1, HIP, -2, 2, colour)
+    clear(v, -2, 2, HIP - 1, HIP, -1, 1)
+    if trim: box(v, -3, 3, HIP - 1, HIP, -2, -1, trim)
 
 
-def skirt(v, hem, cloth, shade, trim=None, open_front=None):
-    """A tunic hem at the hips, or a narrow robe with a split front."""
-    if hem >= HIP - 1:
-        box(v, -3, 3, HIP - 1, HIP, -2, 2, shade)       # tunic hem over the trousers
-        clear(v, -2, 2, HIP - 1, HIP, -1, 1)
-        if trim: box(v, -3, 3, HIP - 1, HIP, -2, -1, trim)
-        return
-    # Follow the torso width instead of adding a box around the hips. The
-    # lower front is split so a bent knee can emerge through the opening.
+def robe(v, hem, cloth, shade, trim, panel=None):
+    """A straight robe from the hips to `hem`, the torso's width: a one-voxel
+    wall with the legs (a little slimmer) striding inside it."""
     for y in range(hem, HIP):
         box(v, -3, 3, y, y + 1, -2, 2, cloth)
         clear(v, -2, 2, y, y + 1, -1, 1)
         box(v, -3, -2, y, y + 1, -2, 2, shade)
         box(v, 2, 3, y, y + 1, -2, 2, shade)
-        if open_front: box(v, -1, 1, y, y + 1, -2, -1, open_front)
-        if y < hem + 2: clear(v, -1, 1, y, y + 1, -2, -1)
-    if trim:
-        for x in range(-3, 3):
-            if x not in (-1, 0): v[(x, hem, -2)] = trim
-        box(v, -3, 3, hem, hem + 1, 1, 2, trim)
+        if panel: box(v, -1, 1, y, y + 1, -2, -1, panel)
+    for x in range(-3, 3):
+        v[(x, hem, -2)] = trim
+        v[(x, hem, 1)] = trim
+    v[(-3, hem, -1)] = v[(-3, hem, 0)] = v[(2, hem, -1)] = v[(2, hem, 0)] = trim
 
 
-def raise_body(v):
-    """The body is drawn with its hips at y 4; lift everything there and above
-    to the real hips (HIP), leaving room for longer legs."""
-    return {(x, y + HIP - 4 if y >= 4 else y, z): c for (x, y, z), c in v.items()}
+def yoke(v, colour, edge):
+    """The back cape's top: over both shoulders and round the neck."""
+    box(v, -5, 5, NECK - 1, NECK + 1, -3, 4, colour)
+    clear(v, -2, 2, NECK, NECK + 1, -2, 2)              # the neck
+    for x, z in [(-5, -3), (4, -3), (-5, 3), (4, 3)]:
+        v.pop((x, NECK, z), None)
+    box(v, -5, 5, NECK - 1, NECK, -3, -2, edge)
 
 
-def shadow_face(v, rim, z_front=-3):
-    """A hood's opening: a brim standing a voxel proud round a deep shadow with
-    two small soft eyes. No mouth or nose."""
-    clear(v, -2, 2, 1, 4, z_front, z_front + 2)
-    box(v, -2, 2, 1, 4, z_front + 2, z_front + 3, 'void')
-    v[(-2, 2, z_front + 2)] = 'eye'
-    v[(1, 2, z_front + 2)] = 'eye'
-    box(v, -3, 3, 4, 5, z_front - 1, z_front, rim)      # brim over the brow
-    box(v, -3, -2, 1, 4, z_front - 1, z_front, rim)
-    box(v, 2, 3, 1, 4, z_front - 1, z_front, rim)
+def shoulder_drape(v, colour, edge):
+    """The shoulder cape's top: folded over the left shoulder, a strap across."""
+    box(v, -5, -1, NECK - 2, NECK + 1, -3, 4, colour)
+    for x, z in [(-5, -3), (-5, 3)]:
+        v.pop((x, NECK, z), None)
+    box(v, -5, -1, NECK - 2, NECK - 1, -3, -2, edge)
+    for i in range(5):                                  # strap to the right hip
+        v[(-1 + i, NECK - 1 - i, -3)] = 'leather_dark'
+        v[(-1 + i, NECK - 1 - i, 2)] = 'leather_dark'
 
 
-def soften(v, x0, x1, y0, y1, z0, z1):
-    """Round a block: drop its four vertical edges and its top edge ring."""
-    for y in range(y0, y1):
-        for x, z in ((x0, z0), (x0, z1 - 1), (x1 - 1, z0), (x1 - 1, z1 - 1)):
-            v.pop((x, y, z), None)
-    round_top(v, y1 - 1, x0, x1, z0, z1)
-
-
-def round_top(v, y, x0, x1, z0, z1):
-    """Bevel the top layer's edge so a hood reads soft rather than boxy."""
-    for x in range(x0, x1):
-        for z in range(z0, z1):
-            if x in (x0, x1 - 1) or z in (z0, z1 - 1):
-                v.pop((x, y, z), None)
+def hood(v, colour, rim, depth_shift=0.3):
+    """A rounded hood on the head (y from the neck pivot), with a deep shadowed
+    opening and two small soft eyes: no mouth or nose."""
+    blob(v, 0, 3.95, depth_shift, 3.6, 3.1, 3.75, colour, power=4.0, y_min=1)
+    box(v, -2, 2, 0, 1, -2, 2, colour + '_dark' if colour == 'hood' else colour)   # neck plug
+    front = min(z for (x, y, z) in v if y == 3 and x == 0)
+    clear(v, -2, 2, 2, 5, front, front + 2)
+    box(v, -2, 2, 2, 5, front + 2, front + 3, 'void')
+    v[(-2, 3, front + 2)] = 'eye'
+    v[(1, 3, front + 2)] = 'eye'
+    for x in range(-2, 2):                              # a soft brow over the opening
+        v[(x, 5, front)] = rim
+    return front
 
 
 def arm_parts(sleeve, cuff):
-    upper, forearm = {}, {}
+    upper, forearm, hand = {}, {}, {}
     box(upper, -1, 1, -2, 0, -1, 1, sleeve)
-    box(upper, -1, 1, 0, 1, -1, 1, sleeve)   # shoulder cap
     box(forearm, -1, 1, -2, 0, -1, 1, sleeve)
     box(forearm, -1, 1, -2, -1, -1, 1, cuff)
-    hand = {}
     # A mitten round an empty centre column: shafts pass through it.
     box(hand, -1, 2, -1, 1, -1, 2, 'leather_dark')
     hand.pop((0, -1, 0)); hand.pop((0, 0, 0))
     return {'upper_arm': upper, 'forearm': forearm, 'hand': hand}
 
 
-def leg_part(pants, boot, webbed=False):
-    v = {}
-    box(v, -1, 2, -4, 0, -1, 2, pants)
-    box(v, -1, 2, -6, -3, -1, 2, boot)
-    box(v, -1, 2, -6, -4, -2, -1, boot)        # toe
-    box(v, -1, 2, -6, -5, -2, 2, 'boot_dark')  # sole
-    if webbed:
-        box(v, -2, 3, -6, -5, -3, -1, boot)
-    return v
+def legs(pants, boot, webbed=False):
+    """Thigh (hip to knee, 3) and shin with boot (knee to floor, 3)."""
+    thigh, shin = {}, {}
+    box(thigh, -1, 2, -3, 0, -1, 2, pants)
+    box(shin, -1, 2, -1, 0, -1, 2, pants)
+    box(shin, -1, 2, -3, -1, -1, 2, boot)
+    box(shin, -1, 2, -3, -2, -2, -1, boot)              # toe
+    box(shin, -1, 2, -3, -2, -1, 2, 'boot_dark')        # sole
+    if webbed: box(shin, -2, 3, -3, -2, -3, -1, boot)
+    return thigh, shin
 
 
-def jagged_mantle(width, length, colour, edge, seed, tail=0):
-    """A cape hanging below its pivot (y 0 down), one voxel thick, in two hinged
-    pieces. The lower piece flares a voxel each side and ends in a stepped pixel
-    hem, like the capes in the launch art."""
-    rnd = random.Random(seed)
-    upper, lower = {}, {}
-    half = width // 2
-    split = 3
-    for x in range(-half, half):
-        for y in range(0, -split, -1):
-            upper[(x, y, 0)] = colour
-    for x in range(-half - 1, half + 1):
-        drop = rnd.choice([0, 0, 1, 1, 2]) + (tail if x in (-1, 0) else 0)
-        if x in (-half - 1, half): drop = min(drop, 1) - 1   # the flared corners stay shorter
-        bottom = -(length - split) - drop
-        for y in range(0, bottom, -1):
-            lower[(x, y, 0)] = edge if y <= bottom + 1 else colour
-    return upper, lower
-
-
-def cape_pixels(width, length, colour, edge, seed, tail=0, ragged=False):
-    """The cape as a pixel grid (rows top down, one pixel per voxel): the top
-    `width` wide, flaring a pixel each side below row 3, with a stepped hem.
-    None where it is cut away."""
+def cape_pixels(width, length, colour, edge, tail=0):
+    """The cloth cape as a pixel grid (rows top down, one pixel per voxel):
+    `width` wide at the top, a pixel wider each side below row 3, with a
+    stepped hem. None where it is cut away."""
     w = width + 2
     rows = [[None] * w for _ in range(length + 3)]
     for x in range(w):
         inner = 1 <= x <= width
-        drop = (1 if w // 3 <= x < w * 2 // 3 else 0) + (tail if x in (w // 2 - 1, w // 2) else 0)
+        drop = (1 if w // 3 <= x < w * 2 // 3 else 0) + (tail if x in (w // 2 - 1, w // 2) else 0) + (x % 3 == 1)
         if not inner: drop = min(drop, 1) - 1
         bottom = length + drop
         for y in range(bottom):
@@ -202,139 +192,96 @@ def cape_pixels(width, length, colour, edge, seed, tail=0, ragged=False):
     return rows
 
 
-def write_png(path, rows, palette):
-    """RGBA PNG from a pixel grid of palette names (None: transparent)."""
-    import zlib
-    h, w = len(rows), len(rows[0])
-    raw = b''
-    for row in rows:
-        raw += b'\0' + b''.join(bytes((*palette[c], 255)) if c else b'\0\0\0\0' for c in row)
-    def chunk(k, data):
-        return struct.pack('>I', len(data)) + k + data + struct.pack('>I', zlib.crc32(k + data) & 0xffffffff)
-    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
-    path.write_bytes(png + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
-
-
 # --- The five ----------------------------------------------------------------------
 
 def archer():
-    body, head, hat, extra = {}, {}, {}, {}
+    body, head = {}, {}
     torso(body, 'cloth', 'leather', 'gold')
-    skirt_args = dict(hem=HIP - 1, cloth='cloth', shade='shade')
-    box(body, -3, -1, 5, 8, -3, -2, 'accent')           # a scarf tail hanging in front
-    body[(-3, 4, -3)] = 'accent_dark'
-    box(body, 1, 3, 4, 10, 2, 4, 'leather')             # quiver
-    box(body, 1, 3, 10, 12, 2, 4, 'paper')              # fletching
-    body[(1, 11, 3)] = 'accent'
-    # Hoodie: soft, rounded, with a little point that flops back.
-    box(head, -4, 4, 0, 7, -3, 4, 'hood')
-    soften(head, -4, 4, 0, 7, -3, 4)
-    box(head, -4, 4, 0, 1, -3, 4, 'hood_dark')
-    box(head, -1, 1, 4, 6, 4, 5, 'hood')                # the hoodie's point flops back
-    box(head, -1, 1, 2, 4, 5, 6, 'hood_dark')
-    shadow_face(head, 'hood_c')
-    mantle = dict(width=8, length=9, colour='accent', edge='accent_dark', seed=1, tail=1)
-    return dict(extra=extra, skirt=skirt_args, body=body, head=head, mantle=mantle, legs=leg_part('pants', 'boot'),
-                arms=arm_parts('hood', 'leather'))
+    tunic_hem(body, 'shade')
+    box(body, 1, 3, HIP + 1, NECK + 1, 2, 4, 'leather')   # quiver
+    box(body, 1, 3, NECK + 1, NECK + 3, 2, 4, 'paper')    # fletching
+    body[(1, NECK + 2, 3)] = 'accent'
+    front = hood(head, 'hood', 'hood_c')
+    box(head, -1, 1, 5, 7, 4, 5, 'hood')                  # the hoodie's point flops back
+    box(head, -1, 1, 3, 5, 5, 6, 'hood_dark')
+    return dict(body=body, head=head, cape=('accent', 'accent_dark', 8, 9, 1),
+                legs=legs('pants', 'boot'), arms=arm_parts('hood', 'leather'))
 
 
 def wizard():
-    body, head, hat, tip, extra = {}, {}, {}, {}, {}
+    body, head, hat, tip = {}, {}, {}, {}
     torso(body, 'cloth', 'accent', 'accent')
-    skirt_args = dict(hem=3, cloth='cloth', shade='shade', trim='accent')
-    box(body, -3, 3, 9, 10, -3, -2, 'cloth_light')      # high collar
-    box(body, -1, 1, 5, 8, -3, -2, 'shade')             # robe seam
-    body[(0, 6, -3)] = 'accent'
+    robe(body, 2, 'cloth', 'shade', 'accent', panel='shade')
+    box(body, -1, 1, HIP + 2, NECK - 1, -3, -2, 'shade')  # robe seam
+    body[(0, HIP + 3, -3)] = 'accent'
     # Under the hat only shadow and two warm eyes (cozy, not an old man).
-    box(head, -3, 3, 0, 5, -3, 3, 'void')
+    blob(head, 0, 2.7, 0, 3.0, 2.6, 3.0, 'void', y_min=0)
     head[(-2, 3, -3)] = 'eye'
     head[(1, 3, -3)] = 'eye'
     # A big soft hat: brim, crown, band and a star; the tip is its own part.
-    box(hat, -5, 5, 0, 1, -5, 4, 'hat_dark')
-    for c in [(-5, -5), (4, -5), (-5, 3), (4, 3)]:
-        hat.pop((c[0], 0, c[1]), None)
+    blob(hat, 0, 0.5, -0.4, 5.0, 0.5, 4.6, 'hat_dark', power=2.2)
     box(hat, -3, 3, 1, 3, -3, 3, 'hat')
-    box(hat, -3, 3, 1, 2, -3, 3, 'accent')              # band
-    hat[(0, 1, -4)] = 'gold'                            # buckle
+    box(hat, -3, 3, 1, 2, -3, 3, 'accent')                # band
+    hat[(0, 1, -4)] = 'gold'                              # buckle
     box(hat, -2, 2, 3, 5, -2, 2, 'hat')
     box(tip, -1, 1, 0, 2, -1, 1, 'hat')
     box(tip, -1, 1, 2, 3, 0, 2, 'hat_b')
     box(tip, 0, 1, 3, 4, 1, 3, 'hat_dark')
     tip[(1, 1, -1)] = 'star'
-    mantle = dict(width=8, length=10, colour='shade', edge='accent', seed=2)
-    return dict(extra=extra, skirt=skirt_args, body=body, head=head, hat=hat, hat_tip=tip, mantle=mantle,
-                legs=leg_part('shade', 'boot'), arms=arm_parts('cloth', 'accent'))
+    return dict(body=body, head=head, hat=hat, hat_tip=tip, cape=('shade', 'accent', 8, 10, 0),
+                legs=legs('shade', 'boot'), arms=arm_parts('cloth', 'accent'))
 
 
 def priest():
-    body, head, extra = {}, {}, {}
+    body, head = {}, {}
     torso(body, 'hood', 'accent', 'gold')
-    skirt_args = dict(hem=3, cloth='cloth', shade='shade', trim='accent', open_front='hood_dark')
-    box(body, -4, 4, 7, 8, -3, -2, 'hood')
-    box(body, -1, 1, 5, 7, -3, -2, 'gold')              # sun clasp
-    body[(0, 5, -3)] = 'paper'
-    # A draped cowl, rounder and longer than the archer's hoodie.
-    box(head, -4, 4, -1, 7, -3, 5, 'hood')
-    soften(head, -4, 4, -1, 7, -3, 5)
-    box(head, -1, 1, 7, 8, -3, 2, 'hood')               # the cowl's soft peak
-    box(head, -4, 4, -1, 0, -3, 5, 'hood_dark')
-    shadow_face(head, 'accent')
-    head[(0, 5, -4)] = 'gold'                           # circlet star
-    mantle = dict(width=8, length=10, colour='hood', edge='accent', seed=3)
-    return dict(extra=extra, skirt=skirt_args, body=body, head=head, mantle=mantle, legs=leg_part('shade', 'boot'),
-                arms=arm_parts('hood', 'accent'))
+    robe(body, 2, 'cloth', 'shade', 'accent', panel='hood_dark')
+    box(body, -1, 1, HIP + 2, HIP + 4, -3, -2, 'gold')    # sun clasp
+    body[(0, HIP + 2, -3)] = 'paper'
+    hood(head, 'hood', 'accent')
+    box(head, -1, 1, 7, 8, -2, 2, 'hood')                 # the cowl's soft peak
+    head[(0, 5, -4)] = 'gold'                             # circlet star
+    return dict(body=body, head=head, cape=('hood', 'accent', 8, 10, 0),
+                legs=legs('shade', 'boot'), arms=arm_parts('hood', 'accent'))
 
 
 def alchemist():
-    body, head, extra = {}, {}, {}
+    body, head = {}, {}
     torso(body, 'cloth', 'leather', 'gold')
-    skirt_args = dict(hem=HIP - 1, cloth='cloth', shade='leather')
-    box(body, -4, 4, 8, 9, -3, 3, 'accent')             # wool scarf round the neck
-    box(body, 1, 3, 6, 8, -3, -2, 'accent')
-    # Satchel on the left hip with two lit bottles; vials on the belt.
-    box(body, -5, -3, 4, 7, -2, 2, 'leather_dark')
-    body[(-5, 6, -2)] = 'gold'
-    for x in (-1, 1):
-        body[(x, 5, -3)] = 'glass'
-        body[(x, 6, -3)] = 'potion'
-    # Soft cap with brass goggles, a scarf pulled up: only the eyes show.
-    box(head, -4, 4, 0, 6, -3, 4, 'hood')
-    soften(head, -4, 4, 0, 6, -3, 4)
-    shadow_face(head, 'hood_c')
-    box(head, -5, 5, 6, 7, -4, 5, 'leather')            # a wide, flat beret
-    soften(head, -5, 5, 6, 7, -4, 5)
-    box(head, -3, 3, 7, 8, -3, 3, 'leather')
-    box(head, -3, 3, 6, 7, -5, -4, 'gold_dark')         # goggle strap
-    for x in (-3, 1):                                   # goggles pushed up on the beret
-        box(head, x, x + 2, 6, 7, -5, -4, 'gold')
-        head[(x, 6, -5)] = 'glass'
+    tunic_hem(body, 'leather')
+    box(body, -1, 1, HIP, NECK - 1, -3, -2, 'leather')    # apron
+    box(body, -5, -3, HIP - 1, HIP + 2, -2, 2, 'leather_dark')  # satchel on the left hip
+    body[(-5, HIP + 1, -2)] = 'gold'
+    for x in (-3, 2):                                     # vials on the belt
+        body[(x, HIP + 1, -3)] = 'glass'
+        body[(x, HIP + 2, -3)] = 'potion'
+    hood(head, 'hood', 'hood_c')
+    blob(head, 0, 7.2, 0.4, 3.7, 0.9, 3.7, 'leather', power=3.0)   # a soft, flat beret
     head[(0, 8, 0)] = 'gold'
-    mantle = dict(width=6, length=7, colour='shade', edge='hood_dark', seed=4)  # coat tails
-    return dict(extra=extra, skirt=skirt_args, body=body, head=head, mantle=mantle, legs=leg_part('pants', 'boot'),
-                arms=arm_parts('cloth', 'leather'))
+    for x in (-3, 1):                                     # goggles pushed up on the beret
+        box(head, x, x + 2, 7, 8, -5, -4, 'gold')
+        head[(x, 7, -5)] = 'glass'
+    return dict(body=body, head=head, cape=('shade', 'hood_dark', 6, 7, 0),
+                legs=legs('pants', 'boot'), arms=arm_parts('cloth', 'leather'))
 
 
 def merrow():
-    body, head, extra = {}, {}, {}
+    body, head = {}, {}
     torso(body, 'cloth', 'shade', 'accent')
-    skirt_args = dict(hem=HIP - 1, cloth='cloth', shade='shade', trim='fin')
-    body[(0, 8, -4)] = 'accent'                         # shell clasp
-    # A sea hood: scaled, with fins at the sides and a crest along the top.
-    box(head, -4, 4, 0, 7, -3, 4, 'hood')
-    soften(head, -4, 4, 0, 7, -3, 4)
-    for x in range(-4, 4):
-        for y in range(1, 6):
-            if (x + y) % 3 == 0: head[(x, y, 2)] = 'hood_dark'
-    for side in (-5, 4):
-        box(head, side, side + 1, 2, 6, -1, 3, 'fin')
-        box(head, side, side + 1, 5, 7, 1, 3, 'fin_dark')
-    for z in range(-2, 4):
+    tunic_hem(body, 'shade', trim='fin')
+    for x in range(-3, 3):                                # scales down the chest
+        for y in range(HIP + 2, NECK):
+            if (x + y) % 3 == 0: body[(x, y, -2)] = 'cloth_light'
+    hood(head, 'hood', 'hood_c')
+    for side in (-1, 1):                                  # side fins, thin and swept back
+        x = -5 if side < 0 else 4
+        for i, (y0, y1) in enumerate([(3, 6), (3, 7), (4, 7)]):
+            box(head, x, x + 1, y0, y1, i, i + 1, 'fin' if i < 2 else 'fin_dark')
+    for z in range(-1, 4):                                # crest along the top
         head[(0, 7, z)] = 'fin'
-        if z >= 0: head[(0, 8, z)] = 'fin_dark'
-    shadow_face(head, 'hood_c')
-    mantle = dict(width=8, length=9, colour='fin', edge='fin_dark', seed=5, tail=1)
-    return dict(extra=extra, skirt=skirt_args, body=body, head=head, mantle=mantle, legs=leg_part('cloth', 'fin', webbed=True),
-                arms=arm_parts('cloth', 'fin'))
+        if z >= 1: head[(0, 8, z)] = 'fin_dark'
+    return dict(body=body, head=head, cape=('fin', 'fin_dark', 8, 9, 1),
+                legs=legs('shade', 'fin', webbed=True), arms=arm_parts('cloth', 'fin'))
 
 
 # --- Writing ------------------------------------------------------------------------
@@ -357,6 +304,17 @@ def write_vox(path, v, palette, lo, size):
     path.write_bytes(b'VOX ' + struct.pack('<I', 150) + b'MAIN' + struct.pack('<II', 0, len(children)) + children)
 
 
+def write_png(path, rows, palette):
+    """RGBA PNG from a pixel grid of palette names (None: transparent)."""
+    raw = b''
+    for row in rows:
+        raw += b'\0' + b''.join(bytes((*palette[c], 255)) if c else b'\0\0\0\0' for c in row)
+    def chunk(k, data):
+        return struct.pack('>I', len(data)) + k + data + struct.pack('>I', zlib.crc32(k + data) & 0xffffffff)
+    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', len(rows[0]), len(rows), 8, 6, 0, 0, 0))
+    path.write_bytes(png + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
 def textured(v, seed):
     rnd = random.Random(seed)
     return {p: (rnd.choice(VARIANTS[c]) if c in VARIANTS else c) for p, c in v.items()}
@@ -367,22 +325,19 @@ def save(name, builder):
     title = spec.pop('title')
     palette = dict(COMMON); palette.update(spec)
     art = builder()
-    body = raise_body(art['body'])
-    head = art['head']
-    skirt(body, **art['skirt'])
-    # The full head owns the neck overlap; do not duplicate voxels in the body.
-    head_volume = {(x, y + HIP + 5, z) for x, y, z in head}
-    body = {p: c for p, c in body.items() if p not in head_volume}
-    parts = {'body': body, 'head': head,
-             'leg': {p: c for p, c in art['legs'].items() if p[1] >= -3},
-             'shin': {(x, y + 3, z): c for (x, y, z), c in art['legs'].items() if y < -3}}
-    for label, v in art['extra'].items(): parts[label] = raise_body(v)
+    colour, edge, width, length, tail = art['cape']
+    body_back, body_shoulder = dict(art['body']), dict(art['body'])
+    yoke(body_back, colour, edge)
+    shoulder_drape(body_shoulder, colour, edge)
+    thigh, shin = art['legs']
+    parts = {'body': body_back, 'body_shoulder': body_shoulder, 'head': art['head'], 'thigh': thigh, 'shin': shin}
     parts.update(art['arms'])
     if 'hat' in art: parts['hat'] = art['hat']; parts['hat_tip'] = art['hat_tip']
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob('*.vox'): old.unlink()
     rig = {'voxel_size': UNIT, 'facing': '-Z', 'right_hand': '+X', 'title': title, 'parts': {}, 'limbs': {}}
-    for i, (label, v) in enumerate(parts.items()):
+    for label, v in parts.items():
         v = textured(v, hash((name, label)) & 0xffff)
         lo, size = bounds(v)
         rig['parts'][label] = {'frame_min': list(lo)}
@@ -392,26 +347,27 @@ def save(name, builder):
                 write_vox(folder / f'{label}{suffix}.vox', voxels, palette, lo, size)
                 if suffix: rig['parts'][label]['glow'] = True
     L = rig['limbs']
-    L['body'] = {'part': 'body', 'pivot': [0, 0, 0]}
-    L['head'] = {'part': 'head', 'name': 'Head', 'pivot': [0, HIP + 5, 0]}
+    L['body'] = {'part': 'body', 'name': 'Body', 'pivot': [0, 0, 0]}
+    L['body_shoulder'] = {'part': 'body_shoulder', 'name': 'BodyShoulder', 'pivot': [0, 0, 0]}
+    L['head'] = {'part': 'head', 'name': 'Head', 'pivot': [0, NECK, 0]}
     if 'hat' in parts:
         L['hat'] = {'part': 'hat', 'name': 'Hat', 'parent': 'head', 'pivot': [0, 5, 0]}
         L['hat_tip'] = {'part': 'hat_tip', 'name': 'HatTip', 'parent': 'hat', 'pivot': [0, 5, 0]}
-    for label in art['extra']: L[label] = {'part': label, 'name': label.title().replace('_', ''), 'pivot': [0, 0, 0]}
-    # Cloth capes (preview: cape_cloth.gd): a back cape and a one-shoulder cape.
-    m = art['mantle']
-    write_png(folder / 'cape.png', cape_pixels(m['width'], m['length'], m['colour'], m['edge'], m['seed'], m.get('tail', 0)), palette)
-    write_png(folder / 'shoulder_cape.png', cape_pixels(m['width'] - 2, m['length'] + 2, m['colour'], m['edge'], m['seed'] + 10), palette)
-    rig['capes'] = {'back': {'image': 'cape.png'}, 'shoulder': {'image': 'shoulder_cape.png'}}
+    slim = [.86, 1, .86]  # thighs and shins a little slimmer than the hips: no shared faces
     for side, x in (('l', -4), ('r', 4)):
         S = side.upper()
-        L['arm_' + side] = {'part': 'upper_arm', 'name': 'Arm' + S, 'pivot': [x, HIP + 5, 0], 'mesh_scale': [1, 1.25, 1]}
+        L['arm_' + side] = {'part': 'upper_arm', 'name': 'Arm' + S, 'pivot': [x, NECK - 0.6, 0], 'mesh_scale': [.95, 1.2, .95]}
         L['forearm_' + side] = {'part': 'forearm', 'name': 'Forearm' + S, 'parent': 'arm_' + side, 'pivot': [0, -2.5, 0],
-                                'mesh_scale': [.9, 1.25, .8]}
+                                'mesh_scale': [.88, 1.25, .8]}
         L['hand_' + side] = {'part': 'hand', 'name': 'LeftHand' if side == 'l' else 'RightHand', 'parent': 'forearm_' + side,
                              'pivot': [0, -3, 0], 'mesh_scale': [.7, .7, .7], 'mesh_offset': [-.35, 0, -.35]}
-        L['leg_' + side] = {'part': 'leg', 'name': 'Leg' + S, 'pivot': [-2 if side == 'l' else 1, HIP, 0]}
-        L['shin_' + side] = {'part': 'shin', 'name': 'Shin' + S, 'parent': 'leg_' + side, 'pivot': [0, -3, 0]}
+        L['leg_' + side] = {'part': 'thigh', 'name': 'Leg' + S, 'pivot': [-1.5 if side == 'l' else 1.5, HIP, 0],
+                            'mesh_scale': slim, 'mesh_offset': [-.43, 0, -.43]}
+        L['shin_' + side] = {'part': 'shin', 'name': 'Shin' + S, 'parent': 'leg_' + side, 'pivot': [0, -3, 0],
+                             'mesh_scale': slim, 'mesh_offset': [-.43, 0, -.43]}
+    write_png(folder / 'cape.png', cape_pixels(width, length, colour, edge, tail), palette)
+    write_png(folder / 'shoulder_cape.png', cape_pixels(width - 2, length + 1, colour, edge, tail), palette)
+    rig['capes'] = {'back': {'image': 'cape.png', 'body': 'body'}, 'shoulder': {'image': 'shoulder_cape.png', 'body': 'body_shoulder'}}
     (folder / 'rig.json').write_text(json.dumps(rig, indent=1) + '\n')
     (folder / 'palette.json').write_text(json.dumps(palette, indent=1) + '\n')
     return {'id': name, 'title': title, 'folder': 'characters_next/' + name}

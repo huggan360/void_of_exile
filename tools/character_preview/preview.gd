@@ -290,6 +290,7 @@ func _render() -> void:
 func _sheet() -> void:
 	var dir := str(_args.sheet)
 	DirAccess.make_dir_recursive_absolute(dir)
+	_zoom = float(_args.get("zoom", 0.42))
 	for i in figures.size():
 		_show(i)
 		for shot: Array in [["idle", 2.0, deg_to_rad(30.0), "front"], ["walk", 2.35, PI * 0.5 + 0.35, "walk"], ["idle", 2.0, PI + 0.4, "back"]]:

@@ -6,6 +6,8 @@ const ArmRig = preload("res://scripts/player_arm_rig.gd")
 const UNIT := 1.8 / 16.0
 const IDS := ["archer", "wizard", "priest", "alchemist", "merrow"]
 const CapeCloth = preload("res://tools/character_preview/cape_cloth.gd")
+const BevelMesher = preload("res://tools/character_preview/bevel_mesher.gd")
+static var _materials := {}
 
 var class_id := ""
 var mode := "idle"
@@ -46,16 +48,16 @@ func build(id: String) -> void:
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
 	_hold_weapon()
-	# Cloth drapes pinned directly at the shoulders, with no solid cape pieces.
-	var hip := 6.0
-	var ends := {"back": [Vector3(-3.8, hip + 5.0, 2.1), Vector3(3.8, hip + 5.0, 2.1)],
-			"shoulder": [Vector3(-4.3, hip + 5.7, -0.8), Vector3(2.8, hip + 4.8, 2.2)]}
+	# Cloth hangs from the back edge of the yoke (over both shoulders), or
+	# from the drape on the left shoulder down across the back.
+	var ends := {"back": [Vector3(-5.0, 11.7, 4.15), Vector3(5.0, 11.7, 4.15)],
+			"shoulder": [Vector3(-5.0, 11.9, 4.15), Vector3(2.6, 9.4, 3.1)]}
 	for style: String in data.capes:
 		var cape := CapeCloth.new()
 		cape.name = style.capitalize() + "Cape"
 		add_child(cape)
 		var image := Image.load_from_file(ProjectSettings.globalize_path(folder + str(data.capes[style].image)))
-		cape.collision_nodes = [nodes.body, nodes.head]
+		cape.collision_nodes = [nodes.body if style == "back" else nodes.body_shoulder, nodes.head]
 		cape.setup(rig, ImageTexture.create_from_image(image), ends[style][0] * UNIT, ends[style][1] * UNIT)
 		_capes[style] = cape
 	set_cape(cape_style)
@@ -64,6 +66,8 @@ func build(id: String) -> void:
 func set_cape(style: String) -> void:
 	cape_style = style
 	for key: String in _capes: (_capes[key] as Node3D).visible = key == style
+	(nodes.body as Node3D).visible = style == "back"
+	(nodes.body_shoulder as Node3D).visible = style == "shoulder"
 
 
 func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, info: Dictionary) -> void:
@@ -77,14 +81,8 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 		var path := folder + part + suffix + ".vox"
 		if not FileAccess.file_exists(path): continue
 		var geometry := MeshInstance3D.new()
-		geometry.mesh = VoxModel.load_mesh(path)
-		if suffix == "":
-			geometry.material_override = VoxModel.material()
-		else:
-			var glow := ShaderMaterial.new()
-			glow.shader = preload("res://shaders/voxel_model.gdshader")
-			glow.set_shader_parameter("glow_strength", 1.6)
-			geometry.material_override = glow
+		geometry.mesh = BevelMesher.load_mesh(path)
+		geometry.material_override = _material(suffix != "")
 		holder.add_child(geometry)
 	# Tiny geometric clearance between independently moving parts prevents
 	# coincident faces at cuffs, knees and the neck from fighting for depth.
@@ -98,6 +96,16 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 	const CLEARANCE := 0.008
 	holder.position += bounds.get_center() * holder.scale * CLEARANCE
 	holder.scale *= 1.0 - CLEARANCE
+
+
+## Rounded-edge voxel material (character_voxel.gdshader); `glow` lights it.
+static func _material(glow: bool) -> ShaderMaterial:
+	if not _materials.has(glow):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://tools/character_preview/character_voxel.gdshader")
+		material.set_shader_parameter("glow_strength", 1.6 if glow else 0.0)
+		_materials[glow] = material
+	return _materials[glow]
 
 
 ## The class's grade 1 weapon, from the same files, scale and offset the game
