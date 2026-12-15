@@ -38,6 +38,8 @@ var world_map := WorldMap3D.new()
 var player_card: PlayerCard
 ## The keys for what you are doing now, right above the minimap (KeyHelp).
 var key_help := KeyHelp.new()
+## Debug: key help rows shown instead of the Tavern's own (main.gd --prompts).
+var debug_key_rows: Array = []
 var _map_backdrop := ColorRect.new()
 var _drunk_overlay := ColorRect.new()
 var _drunk := 0.0
@@ -607,7 +609,7 @@ func _process(_delta: float) -> void:
 	FrameTrace.record("ui/hud",started)
 
 func _profile_process(_delta: float) -> void:
-	if not is_instance_valid(player.spatial_controller): key_help.set_rows(Leisure.hint_rows(player.player_id))
+	if not is_instance_valid(player.spatial_controller): key_help.set_rows(debug_key_rows if not debug_key_rows.is_empty() else Leisure.hint_rows(player.player_id))
 	_keep_world_ui_opaque()
 	_fps_readout.visible = AppSettings.video.show_fps
 	_fps_timer -= _delta
@@ -641,7 +643,10 @@ func _profile_process(_delta: float) -> void:
 		_inventory.visible = open
 		if not open:
 			_tooltip.hide()
-	interaction.update_prompt(player, dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible)
+	var prompt_blocked := dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible
+	interaction_prompt.menu = _seat_menu() if not prompt_blocked and not interaction.suppressed and not player.frozen and not player.input_locked else []
+	interaction.menu_shown = not interaction_prompt.menu.is_empty()
+	interaction.update_prompt(player, prompt_blocked)
 	if social_panel and social_panel.visible:
 		social_panel.reset_size()
 		social_panel.global_position = Vector2(chat.button_row.global_position.x,
@@ -664,6 +669,13 @@ func _profile_process(_delta: float) -> void:
 			GameServer.request_use(player.player_id, {kind = "quick", key = 0})
 		if Input.is_action_just_pressed("quick_2") and (flight==null or not flight.blocks_action("quick_2")):
 			GameServer.request_use(player.player_id, {kind = "quick", key = 1})
+
+
+## Sitting: Stand up, Cigar... in the list beside the player.
+func _seat_menu() -> Array:
+	var flight := player.spatial_controller as SpaceTraversal
+	var menu: Array = flight.seat_menu() if flight else []
+	return menu if not menu.is_empty() else Leisure.seat_menu(player)
 
 
 ## Keep the same steady GUI opacity in the Tavern and every other world.
@@ -738,6 +750,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if player.controls_locked() or player.frozen: return
+	if interaction_prompt.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if player.spatial_controller is SpaceTraversal and (player.spatial_controller as SpaceTraversal).consumes_event(event): return
 	if Leisure.handle_input(player, event, interaction): return
 	if interaction.handle_input(event):

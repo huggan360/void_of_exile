@@ -109,8 +109,14 @@ func _warm_audio() -> void:
 func _customize_events() -> void:
 	events["combat.enemy_death"] = {paths=["res://assets/audio/sfx/enemiy_die_sound_1.wav"],gain_db=-3.0,pitch_variance=.025}
 	events["combat.small_enemy_death"] = {paths=["res://assets/audio/sfx/smalle_enemy_die.wav"],gain_db=-3.0,pitch_variance=.025}
-	for cue in ["click", "hover", "open", "close"]:
-		events["ui."+cue] = {paths=["res://assets/audio/sfx/tactical/"+cue+".wav"],gain_db=-13.0 if cue=="hover" else -9.0,pitch_variance=.015,positional=false,loop=false}
+	# Ticks (tools/build_tactical_ui_sounds.py): hover and click have variants so rows of buttons don't machine-gun.
+	var tactical := "res://assets/audio/sfx/tactical/"
+	events["ui.hover"] = {paths=[tactical+"hover_1.wav",tactical+"hover_2.wav",tactical+"hover_3.wav"],gain_db=-16.0,pitch_variance=.03,positional=false,loop=false}
+	events["ui.click"] = {paths=[tactical+"click_1.wav",tactical+"click_2.wav"],gain_db=-10.0,pitch_variance=.02,positional=false,loop=false}
+	for cue in ["open", "close"]:
+		events["ui."+cue] = {paths=[tactical+cue+".wav"],gain_db=-12.0,pitch_variance=.015,positional=false,loop=false}
+	# The wand's shot without the old boom and long tail (tools/build_wand_cast.py).
+	events["projectile.wand"] = {paths=["res://assets/audio/sfx/wand_cast.wav"],gain_db=-6.0,pitch_variance=.06,positional=true,loop=false}
 	# Similar filenames describe different surfaces, not random alternatives.
 	for entry in [["arrow_impact","arrow_projectile_hit_wall_or_object.wav"],["trident_impact","trident_projectile_hit_wall_or_object.wav"],["wand_impact","wand_projectile_hit_wall_or_object.wav"],["shield_hit","hit_shield.wav"],["boss_dragon_hurt","boss_dragon_hurt_sound.wav"],["forge","forge.wav"],["forge_dismantle","forge_dismantle.wav"]]:
 		events[entry[0]] = {paths=["res://assets/audio/sfx/"+entry[1]],gain_db=-8.0,pitch_variance=.035}

@@ -60,6 +60,11 @@ func is_large() -> bool:
 	if get_parent(): near.append_array(get_parent().get_children())
 	return near.any(func(node: Node) -> bool: return node is QuestMarker)
 
+## Where the prompt's dot sits: chest height for folk and for targets left
+## on the ground, where they are for ones already placed higher.
+func marker_position() -> Vector3:
+	return global_position + Vector3.UP*(1.2 if position.y < 0.5 else 0.0)
+
 ## Whether the key must be held for this action (or for option `index`).
 func holds(index := 0) -> bool:
 	if options.is_empty(): return hold

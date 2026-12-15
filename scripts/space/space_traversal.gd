@@ -313,8 +313,6 @@ func _update_hint() -> void:
 				rows.append([["@ship_boost"], "Launch"])
 			elif _ship.mode=="flying":
 				rows.append([["@ship_forward", "@ship_reverse"], "Throttle"])
-				if _ship.climbing!="": rows.append([["@ship_forward"], "Climbing to orbit"])
-				elif _ship.orbit!="": rows.append([["Steer"], "In orbit: %s - steer to leave" % str(SpaceLayout.planet(_ship.orbit).get("name", ""))])
 				rows.append([["@ship_left", "@ship_right"], "Turn"])
 				rows.append([["@ship_pitch_down", "@ship_pitch_up"], "Nose down / up"])
 				rows.append([["@ship_roll_left", "@ship_roll_right"], "Roll"])
@@ -324,11 +322,10 @@ func _update_hint() -> void:
 			if _ship!=null and _ship.mode=="flying":
 				rows.append([["Mouse"], "Aim"])
 				rows.append([["@ship_fire"], "Fire"])
-		"chair_0", "chair_1", "chair_2", "chair_3":
-			rows.append([["@leisure_smoke"], "Cigar"])
 	if seat!="":
 		rows.append([["@seat_camera"], "Change camera"])
-		rows.append([["@seat_stand"], "Stand up"])
+		# Chairs stand up from the seat menu beside the player (seat_menu).
+		if not seat.begins_with("chair"): rows.append([["@seat_stand"], "Stand up"])
 	elif spacewalk or _descent:
 		if deck: rows.append([["@jetpack_thrust"], "Fly"])
 		else:
@@ -341,14 +338,10 @@ func _update_hint() -> void:
 	if seat=="" and city_seat=="" and _lounge_seat=="" and world.zone_at(player.global_position)!="ship" and not world.jetpack_forbidden(player.global_position):
 		rows.append([["@jetpack_toggle"], "Detach jetpack", "hold"] if jetpack_attached else [["@jetpack_toggle"], "Attach jetpack"])
 		if jetpack_attached and not spacewalk and not _descent: rows.append([["@jetpack_thrust"],"Launch jetpack"])
-	if city_seat!="":
-		rows.append([["@interact"], "Sip"])
-		rows.append([["C"], "Order"])
-		rows.append([["Z"], "Stand up"])
 	_hint.text = ""
 	var game := world.game_root()
 	var hud: Variant = game.get("hud") if game else null
-	rows.append_array(Leisure.hint_rows(player.player_id))
+	rows.append_array(Leisure.hint_rows(player.player_id, seat.begins_with("chair") or city_seat!=""))
 	if _lounge_seat!="": rows.append([["@seat_camera"], "Change camera"])
 	if hud: hud.key_help.set_rows(rows)
 
@@ -440,6 +433,8 @@ func _input(event: InputEvent) -> void:
 	if cinematic or player.controls_locked() or player.ui_blocked or player.interacting(): return
 	if map.visible and not (event.is_action("seat_camera") or event.is_action("seat_stand")): return
 	var game := world.game_root()
+	# The seat menu beside the player has the interact key and the wheel (InteractionPrompt).
+	if game and game.get("hud") and game.hud.interaction_prompt.claims(event): return
 	if game and game.get("hud") and Leisure.handle_input(player, event, game.hud.interaction): return
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		var motion: Vector2 = event.relative*MOUSE_SENSITIVITY
@@ -530,6 +525,17 @@ func _hold_actions() -> void:
 	if jetpack_attached and _can_toggle_jetpack() and not world.jetpack_forbidden(player.global_position) and HoldPress.fired("jetpack_toggle"):
 		_set_jetpack(false)
 		notice("Jetpack detached.")
+
+## What the seated player can do, in the list beside them (InteractionPrompt):
+## a ship's chairs and the city's café seats. Lounge seats are Leisure's.
+func seat_menu() -> Array:
+	if seat.begins_with("chair"):
+		return [{text = "Stand up", run = world.request.bind(["stand"])},
+			{text = "Put cigar away" if Leisure.smoking(player.player_id) else "Cigar", run = Leisure.request.bind(player, ["cigar"])}]
+	if city_seat!="":
+		return [{text = "Stand up", run = world.request.bind(["city", "stand"])},
+			{text = "Order", run = world.request.bind(["city", "order"])}, {text = "Sip", run = world.request.bind(["city", "sip"])}]
+	return []
 
 ## The helm's land key: down to the Surface, onto a pad, or into a berth.
 func land() -> void:

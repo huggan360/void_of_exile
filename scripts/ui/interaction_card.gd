@@ -21,6 +21,8 @@ var suppressed := false
 var small := false
 ## The picked one of the target's options.
 var choice := 0
+## The prompt shows a seat menu and answers the key itself (InteractionPrompt.menu).
+var menu_shown := false
 var _hold_cap := KeyCap.new("E", "hold", "interact", 30.0)
 var _portrait := TextureRect.new()
 var _title := Label.new()
@@ -216,7 +218,7 @@ func update_prompt(player: Player, blocked: bool) -> void:
 		_hold_cap.action = target.key_action
 		_hold_cap.visible = held
 		_accept.text = action_label() + ("" if held else " ["+AppSettings.binding_text(target.key_action)+"]")
-		if held and HoldPress.fired(target.key_action): accept()
+		if held and not menu_shown and HoldPress.fired(target.key_action): accept()
 
 ## What the key does for the nearest target, as its prompt says it.
 func action_label() -> String:
@@ -311,6 +313,7 @@ func handle_input(event: InputEvent) -> bool:
 	if small and event is InputEventMouseButton and event.pressed and target.options.size() > 1 \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		choice = wrapi(choice + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, target.options.size())
+		GameAudio.play("ui.hover", Vector3.INF, {cooldown = .03})
 		return true
 	if event.is_action_pressed("interact"):
 		# A held action answers in update_prompt once the hold completes.

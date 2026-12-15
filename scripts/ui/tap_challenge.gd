@@ -21,7 +21,7 @@ var _hint := UIStyle.label("Tap", 16, UIStyle.TEXT_DIM)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_top = -230

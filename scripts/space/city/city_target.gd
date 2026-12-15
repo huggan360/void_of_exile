@@ -16,6 +16,9 @@ func refresh(_actor: Node3D) -> void:
 		description = "Sit down for a while"
 		action_text = "Sit"
 
+func marker_position() -> Vector3:
+	return global_position+Vector3.UP*(0.7 if kind=="seat" and position.y<0.5 else 0.0)
+
 func activate(actor: Node3D) -> bool:
 	if not available(actor): return false
 	if kind=="seat": Leisure.request(actor as Player, ["use", seat])

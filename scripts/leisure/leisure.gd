@@ -367,18 +367,27 @@ func handle_input(actor: Player, event: InputEvent, interaction: InteractionCard
 	actor.get_viewport().set_input_as_handled()
 	return true
 
-func hint_rows(pid: int) -> Array:
+## The key help's rows. Seated, the seat menu beside the player has the
+## rest (seat_menu), and the interact key belongs to it.
+func hint_rows(pid: int, seated := false) -> Array:
 	var rows: Array = []
 	var s := state(pid)
+	seated = seated or str(s.get("seat", ""))!=""
 	if smoking(pid):
 		rows.append([["@leisure_sip"], "Puff"])
-		rows.append([["@interact"], "Put cigar away"])
+		if not seated: rows.append([["@interact"], "Put cigar away"])
 	elif not s.get("cup", {}).is_empty():
-		rows.append([["@leisure_sip"], "%s  %d/4" % [str(s.cup.kind).capitalize(), int(s.cup.sips)]])
-		rows.append([["@interact"], "Use table / tap, or drop cup"])
-	if str(s.get("seat", ""))!="": rows.append([["@seat_stand"], "Stand up"])
-	if hands_busy(pid) or str(s.get("seat", ""))!="": rows.append([["@leisure_smoke"], "Cigar"])
+		rows.append([["@leisure_sip"], "Sip"])
+		if not seated: rows.append([["@interact"], "Drop cup"])
+	if hands_busy(pid) and not seated and not smoking(pid): rows.append([["@leisure_smoke"], "Cigar"])
 	return rows
+
+## What a seated player can do, in the list beside them (InteractionPrompt):
+## stand up first, then the cigar.
+func seat_menu(actor: Player) -> Array:
+	if str(state(actor.player_id).get("seat", ""))=="": return []
+	return [{text = "Stand up", run = request.bind(actor, ["stand"])},
+		{text = "Put cigar away" if smoking(actor.player_id) else "Cigar", run = request.bind(actor, ["cigar"])}]
 
 ## The shared Tavern has no running RealmInstance on the dedicated server.
 ## Read only its authored bench transforms; do not build its terrain or visuals.

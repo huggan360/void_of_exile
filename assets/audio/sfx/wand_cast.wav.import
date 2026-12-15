@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://clies4jm12tmj"
-path="res://.godot/imported/click.wav-051dff5d80dff995596f415506f165b9.sample"
+uid="uid://uhcdf5qrq8m3"
+path="res://.godot/imported/wand_cast.wav-4be39609fc59f614a76231d9d6b9ecce.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/tactical/click.wav"
-dest_files=["res://.godot/imported/click.wav-051dff5d80dff995596f415506f165b9.sample"]
+source_file="res://assets/audio/sfx/wand_cast.wav"
+dest_files=["res://.godot/imported/wand_cast.wav-4be39609fc59f614a76231d9d6b9ecce.sample"]
 
 [params]
 

@@ -76,6 +76,11 @@ func _ready() -> void:
 			description = "Part of your tale."
 			action_text = "Search" if not title.begins_with("Cracked") and not title.begins_with("Shattered") and not title.begins_with("Jammed") else "Mend"
 
+## Chairs and helms show the dot on the seat, lower than a person's chest.
+func marker_position() -> Vector3:
+	if kind=="seat" and position.y<0.5: return global_position+Vector3.UP*0.7
+	return super.marker_position()
+
 func available(actor: Node3D) -> bool:
 	# Seated crew use their seat's own controls (X lands the ship).
 	if kind=="mark": return super.available(actor)

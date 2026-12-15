@@ -30,6 +30,11 @@ func spec() -> Dictionary:
 		return {kind = kind, key = key, pos = frame.origin+frame.basis.y*(seat_height-0.6), basis = frame.basis.orthonormalized(), yaw = 0.0, stand = global_transform*stand, drink = drink}
 	return {kind = kind, key = key, pos = global_position, basis = global_basis, drink = drink}
 
+## The dot sits on the seat itself, or at the height of a tap or table.
+func marker_position() -> Vector3:
+	if kind=="seat": return (global_transform*pose).origin+Vector3.UP*(seat_height+0.2)
+	return super.marker_position()
+
 func available(actor: Node3D) -> bool:
 	if not super.available(actor): return false
 	# Furniture built before it joined its world (WorldProps benches) finds the world now.

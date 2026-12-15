@@ -44,6 +44,8 @@ extends Node3D
 ## default Blue Dragon) [--boss-hp=N] (its base health, for quick tests)
 ## [--hatch] (break its shell at once) [--boss-phase=N] (skip to phase N: 1-3)
 ## [--interact=smith|magician|baker] [--accept-interaction] (home service review)
+## [--prompts] (beside a Tavern bench: the small prompt, saved as <shot>_single.png,
+## then seated on it with the seat menu, a tap challenge and some key help)
 ## [--godmode] (take no damage) [--wait=SECONDS] (before the shot; default 4)
 ## to save a screenshot after the world loads and quit. Debug runs skip the
 ## start screen and travel without the transition.
@@ -1597,6 +1599,8 @@ func _take_screenshot() -> void:
 		await get_tree().create_timer(3.4).timeout
 		player.cast_ring()
 		await get_tree().create_timer(0.3).timeout  # ring halfway out
+	elif _args.has("prompts"):
+		await _prompt_demo()
 	elif _args.has("levelup"):
 		await get_tree().create_timer(3.4).timeout
 		GameServer.debug_grant_xp(player.player_id, stats.xp_to_next())
@@ -1607,6 +1611,24 @@ func _take_screenshot() -> void:
 		return  # an offline look around (--shot --world=realm --play): stay in the game
 	get_viewport().get_texture().get_image().save_png(_args.shot)
 	get_tree().quit()
+
+
+## --prompts: the interaction prompts and key help, for a look at them.
+func _prompt_demo() -> void:
+	var bench: LeisureTarget
+	for node in get_tree().get_nodes_in_group("leisure_targets"):
+		if node is LeisureTarget and node.kind == "seat" and world.is_ancestor_of(node):
+			if bench == null or node.global_position.distance_to(player.global_position) < bench.global_position.distance_to(player.global_position): bench = node
+	if bench == null: return
+	_place_player(bench.global_position + bench.global_basis.z*1.4 + Vector3(1.0, 0, 0))
+	await _wait_for_ground()
+	await get_tree().create_timer(3.0).timeout
+	get_viewport().get_texture().get_image().save_png(str(_args.shot).get_basename() + "_single.png")
+	Leisure.request(player, ["use", bench.key])
+	hud.debug_key_rows = [[["@leisure_sip"], "Sip"], [["Ctrl"], "Reel in"], [["@interact"], "Unhook line", "hold"]]
+	hud.tap_challenge.start("Pull free", "jetpack_thrust", Callable(), 10, 0.0)
+	hud.tap_challenge.fill = 0.6
+	await get_tree().create_timer(2.0).timeout
 
 
 ## Walks up to the nearest obstacle, shoots it until it breaks, and returns
