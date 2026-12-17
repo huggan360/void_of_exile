@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    0.8500000000000001,
+    2.2,
+    0.55
+  ],
+  "solid_offset": [
+    -0.025,
+    1.1,
+    0.025
+  ],
+  "front": "-Z",
+  "construction": "lantern_post",
+  "stage": 1,
+  "slot_size": "M"
+}

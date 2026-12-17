@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://qllc0tk2modn"
+path="res://.godot/imported/windows_glow_upper.vox-75e0eca5e64a181ac3cd7fac98631771.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/house_t4/windows_glow_upper.vox"
+dest_files=["res://.godot/imported/windows_glow_upper.vox-75e0eca5e64a181ac3cd7fac98631771.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

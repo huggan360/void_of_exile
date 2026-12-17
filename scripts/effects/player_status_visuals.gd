@@ -4,6 +4,9 @@ extends Node3D
 var effects: StatusEffects
 var player_name := ""
 var nameplate := Label3D.new()
+## The fellowship's name, shown in brackets under the player's name ("" = none).
+var fellowship := ""
+var fellowship_plate := Label3D.new()
 var _flags := {}
 var _revision := -1
 var _ice := Node3D.new()
@@ -25,6 +28,14 @@ func _ready() -> void:
 	nameplate.outline_size = 10
 	nameplate.modulate = Color(.92,.9,1)
 	add_child(nameplate)
+	fellowship_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fellowship_plate.position.y = 2.06
+	fellowship_plate.font = UIStyle.bold()
+	fellowship_plate.font_size = 26
+	fellowship_plate.pixel_size = .005
+	fellowship_plate.outline_size = 8
+	fellowship_plate.modulate = UIStyle.ACCENT.lerp(Color.WHITE, 0.25)
+	add_child(fellowship_plate)
 	add_child(_ice)
 	add_child(_quiet)
 	add_child(_sparks)
@@ -61,6 +72,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	nameplate.text = player_name
+	fellowship_plate.text = "[%s]" % fellowship if fellowship != "" else ""
+	fellowship_plate.visible = nameplate.visible and fellowship != ""
 	if effects == null: return
 	# Authority resolves periodic damage before retiring expired effects.
 	if Net.is_client(): effects.tick()

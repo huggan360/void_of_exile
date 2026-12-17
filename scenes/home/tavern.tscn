@@ -577,6 +577,12 @@ transform = Transform3D(-1, 0, -7.2399803e-06, 0, 1, 0, 7.2399803e-06, 0, -1, 0.
 [node name="ChambersGate" type="Marker3D" parent="."]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 82, 10, -8)
 
+[node name="FellowshipHall" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 35, 10, -55)
+
+[node name="PetStore" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -34, 10, -50)
+
 [node name="PetYardGate" type="Marker3D" parent="."]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 82, 10, 4)
 
@@ -1128,9 +1134,6 @@ transform = Transform3D(-0.9640657, 0, -0.26566407, 0, 1, 0, 0.26566407, 0, -0.9
 [node name="House11" parent="Buildings" unique_id=2081361956 instance=ExtResource("E17")]
 transform = Transform3D(0.02949199, 0, -0.999565, 0, 1, 0, 0.999565, 0, 0.02949199, 53.8456, 10, -47.6226)
 
-[node name="House12" parent="Buildings" unique_id=276405628 instance=ExtResource("E24")]
-transform = Transform3D(0.90183437, 0, 0.43208188, 0, 1, 0, -0.43208188, 0, 0.90183437, 39.6389, 10, -62.4395)
-
 [node name="House13" parent="Buildings" unique_id=446198230 instance=ExtResource("E15")]
 transform = Transform3D(-0.7926258, 0, -0.6097085, 0, 1, 0, 0.6097085, 0, -0.7926258, -48.9154, 10, 17.6266)
 
@@ -1200,17 +1203,11 @@ transform = Transform3D(0.62051266, 0, 0.78419644, 0, 1, 0, -0.78419644, 0, 0.62
 [node name="House35" parent="Buildings" unique_id=881059087 instance=ExtResource("E17")]
 transform = Transform3D(0.23011543, 0, 0.97316337, 0, 1, 0, -0.97316337, 0, 0.23011543, 80.5456, 10, 26.4417)
 
-[node name="House36" parent="Buildings" unique_id=38762020 instance=ExtResource("E24")]
-transform = Transform3D(0.019895032, 0, -0.99980205, 0, 1, 0, 0.99980205, 0, 0.019895032, -31.0882, 10, -50.2639)
-
 [node name="House37" parent="Buildings" unique_id=176625683 instance=ExtResource("E15")]
 transform = Transform3D(-0.032797817, 0, -0.999462, 0, 1, 0, 0.999462, 0, -0.032797817, -30.8251, 10, 41.0038)
 
 [node name="House38" parent="Buildings" unique_id=1604338242 instance=ExtResource("E16")]
 transform = Transform3D(0.51935524, 0, -0.85455847, 0, 1, 0, 0.85455847, 0, 0.51935524, -26.6787, 10, 78.3266)
-
-[node name="House39" parent="Buildings" unique_id=2116504875 instance=ExtResource("E17")]
-transform = Transform3D(0.019895032, 0, 0.99980205, 0, 1, 0, -0.99980205, 0, 0.019895032, 31.1182, 10, -51.7737)
 
 [node name="House40" parent="Buildings" unique_id=1489987941 instance=ExtResource("E18")]
 transform = Transform3D(-0.019502401, 0, 0.9998098, 0, 1, 0, -0.9998098, 0, -0.019502401, 30.0775, 10, 36.1503)

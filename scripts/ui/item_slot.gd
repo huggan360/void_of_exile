@@ -174,6 +174,12 @@ func _draw() -> void:
 func _draw_labels(canvas: Control) -> void:
 	if item != null and not artwork_hidden():
 		var badge := item.badge()
+		if Essences.is_essence(item.infusion):
+			var symbol := Items.make(item.infusion).icon()
+			canvas.draw_texture_rect(symbol, Rect2(size - Vector2(24, 24), Vector2(16, 16)), false)
+			# Keep the grade legible beside the binding symbol.
+			canvas.draw_string(UIStyle.bold(), Vector2(7, size.y - 7), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.grade_color(item))
+			badge = ""
 		canvas.draw_string(UIStyle.bold(),size-Vector2(UIStyle.bold().get_string_size(badge,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+7,7),badge,HORIZONTAL_ALIGNMENT_LEFT,-1,14,UIStyle.grade_color(item))
 		if item.stack_max>1 and item.count>1:
 			var count_text := str(item.count)
@@ -198,6 +204,7 @@ func _ready() -> void:
 	add_child(_art)
 	_labels.slot = self
 	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_labels.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_labels)
 	UIStyle.add_shadow(self)
 	UIStyle.add_glass(self,_frame_style(false))

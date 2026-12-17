@@ -496,6 +496,8 @@ func _place_name(realm_id: String) -> String:
 		return "Tavern"
 	if PetYardWorld.is_pet_yard(realm_id):
 		return "Pet Yard"
+	if FellowshipValleyWorld.is_valley(realm_id):
+		return "Fellowship Valley"
 	if Campaigns.is_tavern(realm_id):
 		return "Campaign Tavern"
 	if Campaigns.is_campaign_realm(realm_id):
@@ -575,7 +577,7 @@ func warp(player_id: int, realm_id: String, pos: Vector3) -> void:
 func _fog_key(p: Dictionary) -> String:
 	if Campaigns.is_campaign_realm(p.realm):
 		return p.realm
-	if PetYardWorld.is_pet_yard(p.realm): return ""
+	if PetYardWorld.is_pet_yard(p.realm) or FellowshipValleyWorld.is_valley(p.realm): return ""
 	if p.realm != "" and not Campaigns.is_tavern(p.realm) and party_of.has(p.player_id):
 		return "%s|%d" % [p.realm, party_of[p.player_id]]
 	return ""

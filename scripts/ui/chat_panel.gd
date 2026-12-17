@@ -26,6 +26,7 @@ var _last_line := -100.0
 var button_row := HBoxContainer.new()
 var _friends := Button.new()
 var _party := Button.new()
+var _fellowship := Button.new()
 
 
 func _ready() -> void:
@@ -71,7 +72,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	for b: Array in [[_friends, "Friends", "friends"], [_party, "Party", "party"]]:
+	for b: Array in [[_friends, "Friends", "friends"], [_party, "Party", "party"], [_fellowship, "Fellowship", "fellowship"]]:
 		var button: Button = b[0]
 		button.text = b[1]
 		UIStyle.button_styles(button)
@@ -84,6 +85,7 @@ func _ready() -> void:
 	social.invited.connect(func(_leader: String) -> void: _social_badges())
 	social.party_changed.connect(_social_badges)
 	Account.friends_changed.connect(_social_badges)
+	FellowshipClient.events.changed.connect(_social_badges)
 	_social_badges()
 	_redraw()
 
@@ -101,7 +103,9 @@ func _social_badges() -> void:
 	var friend_count := Account.friend_requests.filter(func(r: Dictionary) -> bool: return not bool(r.get("outgoing",false))).size()
 	_party.text = "Party  [%d]" % party_count if party_count>0 else "Party"
 	_friends.text = "Friends  [%d]" % friend_count if friend_count>0 else "Friends"
-	for spec in [[_party,party_count],[_friends,friend_count]]:
+	var fellowship_count := FellowshipClient.invites.size() if not FellowshipClient.member() else 0
+	_fellowship.text = "Fellowship  [%d]" % fellowship_count if fellowship_count>0 else "[%s]" % FellowshipClient.name() if FellowshipClient.member() else "Fellowship"
+	for spec in [[_party,party_count],[_friends,friend_count],[_fellowship,fellowship_count]]:
 		(spec[0] as Button).add_theme_color_override("font_color",UIStyle.ACCENT if int(spec[1])>0 else UIStyle.TEXT)
 
 

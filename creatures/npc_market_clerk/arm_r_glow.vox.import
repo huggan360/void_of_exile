@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://4orcpx65f6ck"
+path="res://.godot/imported/arm_r_glow.vox-15a4a4760d9ed847544b2538b7eb17cd.tscn"
+
+[deps]
+
+source_file="res://creatures/npc_market_clerk/arm_r_glow.vox"
+dest_files=["res://.godot/imported/arm_r_glow.vox-15a4a4760d9ed847544b2538b7eb17cd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

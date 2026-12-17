@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.5,
+    2.15,
+    1.4500000000000002
+  ],
+  "solid_offset": [
+    0.0,
+    1.075,
+    0.025
+  ],
+  "front": "-Z",
+  "construction": "soulforge",
+  "stage": 1,
+  "slot_size": "M"
+}

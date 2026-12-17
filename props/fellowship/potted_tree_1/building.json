@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.0,
+    2.2,
+    0.9
+  ],
+  "solid_offset": [
+    0.0,
+    1.1,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "potted_tree",
+  "stage": 1,
+  "slot_size": "S"
+}

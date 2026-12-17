@@ -167,7 +167,29 @@ static func roll(def: EnemyDef, damage_by: Dictionary, rng: RandomNumberGenerato
 		public.clear()
 	_pack(bags, rarest_per_kind(public), GameServer.PUBLIC)
 	for p in personal: _pack(bags, rarest_per_kind(personal[p]), p)
+	_fellowship_drops(bags, def, _roll_rng(seed_value, "fellowship"))
 	return bags
+
+
+## Shared gathering rewards use their own stream and gray bag, even beside personal gear.
+static func _fellowship_drops(bags: Array[Dictionary], def: EnemyDef, rng: RandomNumberGenerator) -> void:
+	if not def is BossDef and (def.xp <= 0 or def.loot.is_empty()): return
+	var items: Array[Item] = []
+	var material := Materials.roll(def, rng)
+	if material: items.append(material)
+	if def is BossDef:
+		items.append(Items.make("EB_" + def.id))
+	elif rng.randf() < 1.0 / 3.0:
+		var essence := Items.make("E_" + Essences.family(def.id))
+		essence.count = rng.randi_range(1, 3)
+		items.append(essence)
+	if items.is_empty(): return
+	for bag: Dictionary in bags:
+		if bag.viewer == GameServer.PUBLIC and bag.type == "gray":
+			bag.items.append_array(items)
+			return
+	bags.append({items=items,viewer=GameServer.PUBLIC,type="gray"})
+
 
 static func _roll_rng(seed_value: int, stream: String) -> RandomNumberGenerator:
 	var random := RandomNumberGenerator.new()
@@ -301,4 +323,5 @@ static func upgrade(item: Item, chance: float, rng: RandomNumberGenerator, two_c
 	if not Items.exists(next_id): return item
 	var higher := Items.make(next_id)
 	higher.count = item.count
+	higher.infusion = item.infusion
 	return higher

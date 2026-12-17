@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.1500000000000001,
+    2.1,
+    1.2000000000000002
+  ],
+  "solid_offset": [
+    0.025,
+    1.05,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "cooking_station",
+  "stage": 2,
+  "slot_size": "S"
+}

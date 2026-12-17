@@ -1,0 +1,69 @@
+[valley] PASS realm ids
+[valley] PASS server build creates layout data only
+[valley] PASS display name and arrival
+[valley] PASS spawn is walkable
+[valley] PASS gate is walkable
+[valley] PASS outdoors keeps the selected camera
+[valley] PASS ten housing plots
+[valley] PASS Green is outside all plots
+[valley] PASS plot 0 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 0 including corners
+[valley] PASS plot 0 drive reachable from Valley Green
+[valley] PASS plot 0 drive connects road to house door
+[valley] PASS plot 1 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 1 including corners
+[valley] PASS plot 1 drive reachable from Valley Green
+[valley] PASS plot 1 drive connects road to house door
+[valley] PASS plot 2 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 2 including corners
+[valley] PASS plot 2 drive reachable from Valley Green
+[valley] PASS plot 2 drive connects road to house door
+[valley] PASS plot 3 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 3 including corners
+[valley] PASS plot 3 drive reachable from Valley Green
+[valley] PASS plot 3 drive connects road to house door
+[valley] PASS plot 4 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 4 including corners
+[valley] PASS plot 4 drive reachable from Valley Green
+[valley] PASS plot 4 drive connects road to house door
+[valley] PASS plot 5 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 5 including corners
+[valley] PASS plot 5 drive reachable from Valley Green
+[valley] PASS plot 5 drive connects road to house door
+[valley] PASS plot 6 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 6 including corners
+[valley] PASS plot 6 drive reachable from Valley Green
+[valley] PASS plot 6 drive connects road to house door
+[valley] PASS plot 7 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 7 including corners
+[valley] PASS plot 7 drive reachable from Valley Green
+[valley] PASS plot 7 drive connects road to house door
+[valley] PASS plot 8 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 8 including corners
+[valley] PASS plot 8 drive reachable from Valley Green
+[valley] PASS plot 8 drive connects road to house door
+[valley] PASS plot 9 flat at its declared height (spread 0.00 m)
+[valley] PASS plot_at recognizes plot 9 including corners
+[valley] PASS plot 9 drive reachable from Valley Green
+[valley] PASS plot 9 drive connects road to house door
+[valley] PASS plot pads never overlap
+[valley] PASS entire loop road stays walkable
+[valley] PASS all trees and furniture stay outside plot pads
+[valley] PASS continuous mountain perimeter blocks exit
+[valley] PASS water query is limited to pond and river
+[valley] PASS pond bed cannot be walked
+[valley] PASS bridge 0 is dry and reachable
+[valley] PASS bridge 0 has walkable approaches
+[valley] PASS bridge 1 is dry and reachable
+[valley] PASS bridge 1 has walkable approaches
+[valley] PASS bridge 2 is dry and reachable
+[valley] PASS bridge 2 has walkable approaches
+[valley] PASS bridge 3 is dry and reachable
+[valley] PASS bridge 3 has walkable approaches
+[valley] PASS server blocks the Green's old oak trunk
+[valley] PASS quarter-metre bridge deck is generated
+[valley] PASS bridge leaves air over the riverbed
+[valley] PASS riverbed remains below bridge
+[valley] PASS world loader recognizes fvl_7
+[valley] PASS world loader recognizes valley_test
+[valley] complete failures=0 elapsed=4.14s

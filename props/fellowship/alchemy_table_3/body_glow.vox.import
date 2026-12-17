@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cqasyg3j8jqc7"
+path="res://.godot/imported/body_glow.vox-e80fc3f3a62ba4d3708f83b1e2c73b1d.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/alchemy_table_3/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-e80fc3f3a62ba4d3708f83b1e2c73b1d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

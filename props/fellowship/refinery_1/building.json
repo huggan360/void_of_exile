@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.85,
+    1.9000000000000001,
+    1.25
+  ],
+  "solid_offset": [
+    0.025,
+    0.9500000000000001,
+    -0.025
+  ],
+  "front": "-Z",
+  "construction": "refinery",
+  "stage": 1,
+  "slot_size": "M"
+}

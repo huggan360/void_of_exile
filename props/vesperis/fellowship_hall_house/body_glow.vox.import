@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://fr5tghsalcts"
+path="res://.godot/imported/body_glow.vox-aabbf121cedabd1760d47054fcd20044.tscn"
+
+[deps]
+
+source_file="res://props/vesperis/fellowship_hall_house/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-aabbf121cedabd1760d47054fcd20044.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

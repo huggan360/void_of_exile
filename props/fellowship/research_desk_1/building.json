@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.9000000000000001,
+    1.85,
+    1.2000000000000002
+  ],
+  "solid_offset": [
+    0.0,
+    0.925,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "research_desk",
+  "stage": 1,
+  "slot_size": "M"
+}

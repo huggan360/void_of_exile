@@ -1,0 +1,14 @@
+{
+  "closed": false,
+  "solid_size": [
+    0.55,
+    1.05,
+    0.55
+  ],
+  "solid_offset": [
+    0.025,
+    0.525,
+    0.025
+  ],
+  "front": "-Z"
+}

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dydvcypp816jn"
+path="res://.godot/imported/model.vox-ad2be5f40f8c76eff8303971ef4127fa.tscn"
+
+[deps]
+
+source_file="res://props/vesperis/fellowship_hall_house/model.vox"
+dest_files=["res://.godot/imported/model.vox-ad2be5f40f8c76eff8303971ef4127fa.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

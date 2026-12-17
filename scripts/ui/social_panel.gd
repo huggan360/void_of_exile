@@ -24,7 +24,7 @@ var _discovery := false
 var _online_only := false
 var _query_version := 0
 var _busy := {}
-var _queries := {friends="",party=""}
+var _queries := {friends="",party="",fellowship=""}
 var _updating := false
 var _problem_version := 0
 
@@ -50,7 +50,7 @@ func _ready() -> void:
 	column.add_child(header)
 	var navigation := HBoxContainer.new()
 	navigation.add_theme_constant_override("separation",8)
-	for key in ["friends","requests","party"]:
+	for key in ["friends","requests","party","fellowship"]:
 		var button := UIStyle.button(key.capitalize())
 		button.toggle_mode = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -94,6 +94,9 @@ func _ready() -> void:
 	Account.friends_changed.connect(_rebuild)
 	Account.problem.connect(_problem)
 	Account.changed.connect(_account_changed)
+	FellowshipClient.events.changed.connect(_rebuild)
+	FellowshipClient.events.failed.connect(func(_op: String,text: String) -> void:
+		if visible and tab=="fellowship": _problem(text))
 	resized.connect(_fit_body)
 	hide()
 
@@ -105,7 +108,7 @@ func show_tab(which: String) -> void:
 	Account.friends(true)
 
 func _select_tab(which: String) -> void:
-	if which not in ["friends","requests","party"]: return
+	if which not in ["friends","requests","party","fellowship"]: return
 	if not tab.is_empty() and _queries.has(tab): _queries[tab]=_search.text
 	if tab!=which: _query_version+=1
 	tab=which
@@ -167,18 +170,20 @@ func _rebuild() -> void:
 	_navigation.friends.text="Friends %d/%d" % [online,Account.friend_list.size()]
 	_navigation.requests.text="Requests"+ (" [%d]" % incoming if incoming>0 else "")
 	_navigation.party.text="Party %d/%d" % [social.party.get("members",[]).size(),SocialServer.MAX_PARTY]
+	_navigation.fellowship.text=("[%s]" % FellowshipClient.name()) if FellowshipClient.member() else "Fellowship"+(" [%d]" % FellowshipClient.invites.size() if not FellowshipClient.invites.is_empty() else "")
 	for key: String in _navigation: _navigation[key].set_pressed_no_signal(key==tab)
-	_search_row.visible=tab!="requests"
+	_search_row.visible=tab!="requests" and (tab!="fellowship" or FellowshipClient.can("invite"))
 	_filter_row.visible=tab=="friends" and not _discovery
 	_all.set_pressed_no_signal(not _online_only)
 	_online.set_pressed_no_signal(_online_only)
-	_search.placeholder_text="Filter friends or find a new player" if tab=="friends" else "Invite a player by exact name"
+	_search.placeholder_text="Filter friends or find a new player" if tab=="friends" else "Invite a player to the fellowship by exact name" if tab=="fellowship" else "Invite a player by exact name"
 	_find.text="Searching..." if _searching and tab=="friends" else "Find player" if tab=="friends" else "Invite"
-	_find.disabled=_search.text.strip_edges().is_empty() or (tab=="friends" and _searching) or not Account.is_logged_in() or (tab=="party" and not _can_invite())
+	_find.disabled=_search.text.strip_edges().is_empty() or (tab=="friends" and _searching) or not Account.is_logged_in() or (tab=="party" and not _can_invite()) or (tab=="fellowship" and not _connected())
 	if Account.social_error!="":
 		_notice("Social service unavailable. Your last roster is shown. "+Account.social_error,UIStyle.BAD)
 	if tab=="friends": _friends()
 	elif tab=="requests": _requests()
+	elif tab=="fellowship": FellowshipTab.build(self)
 	else: _party()
 	_fit_body.call_deferred()
 	_restore_scroll.call_deferred(position_before)
@@ -298,7 +303,14 @@ func _party() -> void:
 	_action(footer,"Leave party",_confirm.bind("Leave party?","Leave this party? Leadership passes to another member if you lead it.",social.party_op.bind("leave")),_connected(),"",false,true)
 
 func _submit() -> void:
-	if tab=="party": _invite(_search.text.strip_edges())
+	if tab=="fellowship":
+		var who := _search.text.strip_edges()
+		if who.is_empty() or not _connected(): return
+		FellowshipClient.send("invite",{username=who})
+		_status.text="Invitation sent to %s." % who
+		_status.add_theme_color_override("font_color",UIStyle.TEXT_DIM)
+		_search.clear()
+	elif tab=="party": _invite(_search.text.strip_edges())
 	elif tab=="friends": _do_search()
 
 func _do_search() -> void:

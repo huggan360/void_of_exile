@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dam4bhqf28536"
+path="res://.godot/imported/trim.vox-adfbda61fb2e22760b63eb13925bb22a.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/house_t4/trim.vox"
+dest_files=["res://.godot/imported/trim.vox-adfbda61fb2e22760b63eb13925bb22a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

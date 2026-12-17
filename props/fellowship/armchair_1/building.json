@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.05,
+    1.25,
+    0.9
+  ],
+  "solid_offset": [
+    0.025,
+    0.625,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "armchair",
+  "stage": 1,
+  "slot_size": "S"
+}

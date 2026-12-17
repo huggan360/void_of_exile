@@ -1,0 +1,2079 @@
+{
+ "version": 1,
+ "rules": {
+  "creation_cost": 2500,
+  "name_min": 2,
+  "name_max": 10,
+  "max_members": 20,
+  "ranks": [
+   "leader",
+   "officer",
+   "member"
+  ],
+  "permissions": {
+   "invite": "officer",
+   "kick": "officer",
+   "build": "officer",
+   "fund": "member",
+   "bank_withdraw": "officer",
+   "storage": "member",
+   "decorate": "officer",
+   "craft": "member",
+   "chest_settings": "officer",
+   "ranks": "leader"
+  },
+  "parallel_projects": [
+   1,
+   2,
+   2,
+   3,
+   4
+  ],
+  "xp": {
+   "per_contribution_points": 20,
+   "craft_daily_cap": 3000,
+   "min_member_hours_for_share": 0
+  },
+  "log_keep": 300
+ },
+ "tiers": [
+  {
+   "tier": 1,
+   "name": "Wizard's Cottage",
+   "cost": {
+    "dots": 0,
+    "items": {}
+   },
+   "time": 0,
+   "max_level": 1,
+   "chests": 2,
+   "slots": [
+    "bench",
+    "i1",
+    "i2",
+    "i3",
+    "y1",
+    "y2"
+   ]
+  },
+  {
+   "tier": 2,
+   "name": "Enchanted Cottage",
+   "cost": {
+    "dots": 6000,
+    "items": {
+     "M_wood": 30,
+     "M_ore": 15,
+     "M_herb": 10
+    }
+   },
+   "time": 1800,
+   "max_level": 2,
+   "chests": 3,
+   "slots": [
+    "i4",
+    "i5",
+    "pet_yard"
+   ]
+  },
+  {
+   "tier": 3,
+   "name": "Wizard's Residence",
+   "cost": {
+    "dots": 25000,
+    "items": {
+     "M_plank": 30,
+     "M_ingot": 20,
+     "M_crystal": 15,
+     "M_fragment": 2
+    }
+   },
+   "time": 10800,
+   "max_level": 3,
+   "chests": 4,
+   "slots": [
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "y3"
+   ]
+  },
+  {
+   "tier": 4,
+   "name": "Arcane Manor",
+   "cost": {
+    "dots": 80000,
+    "items": {
+     "M_plank": 60,
+     "M_ingot": 50,
+     "M_prism": 20,
+     "M_arcane": 20,
+     "M_fragment": 6
+    }
+   },
+   "time": 28800,
+   "max_level": 4,
+   "chests": 6,
+   "slots": [
+    "vault",
+    "i6",
+    "u5",
+    "u6",
+    "y4"
+   ]
+  },
+  {
+   "tier": 5,
+   "name": "Grand Wizard Estate",
+   "cost": {
+    "dots": 200000,
+    "items": {
+     "M_ingot": 100,
+     "M_prism": 50,
+     "M_arcane": 50,
+     "M_moonpetal": 20,
+     "M_fragment": 15
+    }
+   },
+   "time": 86400,
+   "max_level": 5,
+   "chests": 8,
+   "slots": [
+    "i7",
+    "u7",
+    "u8",
+    "y5",
+    "y6"
+   ]
+  }
+ ],
+ "slots": {
+  "bench": {
+   "size": "bench",
+   "area": "inside",
+   "floor": 0
+  },
+  "i1": {
+   "size": "M",
+   "area": "inside",
+   "floor": 0
+  },
+  "i2": {
+   "size": "S",
+   "area": "inside",
+   "floor": 0
+  },
+  "i3": {
+   "size": "S",
+   "area": "inside",
+   "floor": 0
+  },
+  "i4": {
+   "size": "M",
+   "area": "inside",
+   "floor": 0
+  },
+  "i5": {
+   "size": "S",
+   "area": "inside",
+   "floor": 0
+  },
+  "i6": {
+   "size": "M",
+   "area": "inside",
+   "floor": 0
+  },
+  "i7": {
+   "size": "L",
+   "area": "inside",
+   "floor": 0
+  },
+  "u1": {
+   "size": "M",
+   "area": "inside",
+   "floor": 1
+  },
+  "u2": {
+   "size": "M",
+   "area": "inside",
+   "floor": 1
+  },
+  "u3": {
+   "size": "S",
+   "area": "inside",
+   "floor": 1
+  },
+  "u4": {
+   "size": "S",
+   "area": "inside",
+   "floor": 1
+  },
+  "u5": {
+   "size": "M",
+   "area": "inside",
+   "floor": 1
+  },
+  "u6": {
+   "size": "S",
+   "area": "inside",
+   "floor": 1
+  },
+  "u7": {
+   "size": "L",
+   "area": "inside",
+   "floor": 1
+  },
+  "u8": {
+   "size": "M",
+   "area": "inside",
+   "floor": 1
+  },
+  "vault": {
+   "size": "XL",
+   "area": "inside",
+   "floor": 0
+  },
+  "y1": {
+   "size": "L",
+   "area": "yard",
+   "floor": 0
+  },
+  "y2": {
+   "size": "M",
+   "area": "yard",
+   "floor": 0
+  },
+  "y3": {
+   "size": "L",
+   "area": "yard",
+   "floor": 0
+  },
+  "y4": {
+   "size": "L",
+   "area": "yard",
+   "floor": 0
+  },
+  "y5": {
+   "size": "L",
+   "area": "yard",
+   "floor": 0
+  },
+  "y6": {
+   "size": "M",
+   "area": "yard",
+   "floor": 0
+  },
+  "pet_yard": {
+   "size": "yard",
+   "area": "yard",
+   "floor": 0
+  }
+ },
+ "sizes": {
+  "S": 1,
+  "M": 2,
+  "L": 3,
+  "XL": 4
+ },
+ "constructions": {
+  "house_bench": {
+   "name": "House Bench",
+   "kind": "bench",
+   "size": "bench",
+   "fixed": true,
+   "tier": 1,
+   "blurb": "The heart of the house: upgrades, constructions and the house's look.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 0,
+      "items": {}
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "chest": {
+   "name": "Storage Chest",
+   "kind": "storage",
+   "size": "S",
+   "tier": 1,
+   "max_by_tier": [
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   "blurb": "Shared storage for the fellowship.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 400,
+      "items": {}
+     },
+     "time": 0,
+     "tier": 1,
+     "capacity": 8
+    },
+    {
+     "cost": {
+      "dots": 1500,
+      "items": {
+       "M_wood": 6
+      }
+     },
+     "time": 600,
+     "tier": 2,
+     "capacity": 12
+    },
+    {
+     "cost": {
+      "dots": 4000,
+      "items": {
+       "M_plank": 8,
+       "M_ingot": 2
+      }
+     },
+     "time": 1800,
+     "tier": 3,
+     "capacity": 16
+    }
+   ]
+  },
+  "potion_cabinet": {
+   "name": "Potion Cabinet",
+   "kind": "storage",
+   "accepts": "consumable",
+   "size": "S",
+   "tier": 2,
+   "max_by_tier": [
+    0,
+    1,
+    2,
+    2,
+    3
+   ],
+   "blurb": "Holds potions, elixirs and pet food.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 1200,
+      "items": {
+       "M_wood": 8
+      }
+     },
+     "time": 300,
+     "tier": 2,
+     "capacity": 12
+    },
+    {
+     "cost": {
+      "dots": 3500,
+      "items": {
+       "M_plank": 6,
+       "M_prism": 1
+      }
+     },
+     "time": 1800,
+     "tier": 3,
+     "capacity": 20
+    }
+   ]
+  },
+  "vault": {
+   "name": "Fellowship Vault",
+   "kind": "storage",
+   "size": "XL",
+   "tier": 4,
+   "max_by_tier": [
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "blurb": "A warded vault with room for the whole fellowship.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 40000,
+      "items": {
+       "M_ingot": 20,
+       "M_prism": 10,
+       "M_arcane": 10
+      }
+     },
+     "time": 14400,
+     "tier": 4,
+     "capacity": 48
+    },
+    {
+     "cost": {
+      "dots": 90000,
+      "items": {
+       "M_ingot": 40,
+       "M_prism": 20,
+       "M_arcane": 20,
+       "M_moonpetal": 5
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "capacity": 80
+    }
+   ]
+  },
+  "refinery": {
+   "name": "Material Refinery",
+   "kind": "crafter",
+   "facility": "refinery",
+   "size": "M",
+   "tier": 1,
+   "max_by_tier": [
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "blurb": "Turns raw materials into planks, ingots, prisms and arcane dust.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 800,
+      "items": {
+       "M_wood": 6,
+       "M_ore": 4
+      }
+     },
+     "time": 300,
+     "tier": 1,
+     "queue": 1,
+     "speed": 1.0
+    },
+    {
+     "cost": {
+      "dots": 4000,
+      "items": {
+       "M_wood": 15,
+       "M_ore": 10
+      }
+     },
+     "time": 1800,
+     "tier": 2,
+     "queue": 2,
+     "speed": 0.9
+    },
+    {
+     "cost": {
+      "dots": 15000,
+      "items": {
+       "M_plank": 12,
+       "M_ingot": 8
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "queue": 2,
+     "speed": 0.8
+    },
+    {
+     "cost": {
+      "dots": 40000,
+      "items": {
+       "M_ingot": 20,
+       "M_prism": 6
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "queue": 3,
+     "speed": 0.65
+    }
+   ]
+  },
+  "cooking_station": {
+   "name": "Cooking Station",
+   "kind": "crafter",
+   "facility": "cooking",
+   "size": "S",
+   "tier": 1,
+   "max_by_tier": [
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "blurb": "Pet treats and feasts.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 600,
+      "items": {
+       "M_wood": 4
+      }
+     },
+     "time": 120,
+     "tier": 1,
+     "queue": 1,
+     "speed": 1.0
+    },
+    {
+     "cost": {
+      "dots": 3000,
+      "items": {
+       "M_plank": 4,
+       "M_ore": 6
+      }
+     },
+     "time": 1800,
+     "tier": 2,
+     "queue": 2,
+     "speed": 0.85
+    },
+    {
+     "cost": {
+      "dots": 10000,
+      "items": {
+       "M_ingot": 6,
+       "M_moonpetal": 2
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "queue": 3,
+     "speed": 0.7
+    }
+   ]
+  },
+  "alchemy_table": {
+   "name": "Alchemy Table",
+   "kind": "crafter",
+   "facility": "alchemy",
+   "size": "M",
+   "tier": 2,
+   "max_by_tier": [
+    0,
+    1,
+    1,
+    2,
+    2
+   ],
+   "blurb": "Brews potions from herbs, materials and essences.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 3000,
+      "items": {
+       "M_wood": 10,
+       "M_crystal": 4
+      }
+     },
+     "time": 900,
+     "tier": 2,
+     "queue": 1,
+     "speed": 1.0
+    },
+    {
+     "cost": {
+      "dots": 12000,
+      "items": {
+       "M_plank": 10,
+       "M_crystal": 10
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "queue": 2,
+     "speed": 0.9
+    },
+    {
+     "cost": {
+      "dots": 35000,
+      "items": {
+       "M_prism": 8,
+       "M_arcane": 6
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "queue": 2,
+     "speed": 0.8
+    },
+    {
+     "cost": {
+      "dots": 80000,
+      "items": {
+       "M_prism": 16,
+       "M_arcane": 12,
+       "M_moonpetal": 6
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "queue": 3,
+     "speed": 0.65
+    }
+   ]
+  },
+  "soulforge": {
+   "name": "The Soulforge",
+   "kind": "soulforge",
+   "facility": "soulforge",
+   "size": "M",
+   "tier": 3,
+   "max_by_tier": [
+    0,
+    0,
+    1,
+    1,
+    1
+   ],
+   "blurb": "Infuses gear with the essences of enemies and bosses.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 15000,
+      "items": {
+       "M_ingot": 12,
+       "M_crystal": 10,
+       "M_fragment": 1
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "grade": 1
+    },
+    {
+     "cost": {
+      "dots": 30000,
+      "items": {
+       "M_ingot": 20,
+       "M_prism": 6
+      }
+     },
+     "time": 14400,
+     "tier": 3,
+     "grade": 2
+    },
+    {
+     "cost": {
+      "dots": 60000,
+      "items": {
+       "M_prism": 12,
+       "M_arcane": 10
+      }
+     },
+     "time": 28800,
+     "tier": 4,
+     "grade": 3
+    },
+    {
+     "cost": {
+      "dots": 100000,
+      "items": {
+       "M_prism": 20,
+       "M_arcane": 16,
+       "M_fragment": 4
+      }
+     },
+     "time": 43200,
+     "tier": 4,
+     "grade": 4
+    },
+    {
+     "cost": {
+      "dots": 180000,
+      "items": {
+       "M_prism": 30,
+       "M_arcane": 30,
+       "M_moonpetal": 10,
+       "M_fragment": 8
+      }
+     },
+     "time": 86400,
+     "tier": 5,
+     "grade": 5
+    }
+   ]
+  },
+  "research_desk": {
+   "name": "Arcane Research Desk",
+   "kind": "research",
+   "size": "M",
+   "tier": 3,
+   "max_by_tier": [
+    0,
+    0,
+    1,
+    1,
+    1
+   ],
+   "blurb": "Research that makes the whole house better.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 12000,
+      "items": {
+       "M_plank": 10,
+       "M_crystal": 8
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "research": 1
+    },
+    {
+     "cost": {
+      "dots": 40000,
+      "items": {
+       "M_prism": 8,
+       "M_arcane": 8
+      }
+     },
+     "time": 28800,
+     "tier": 4,
+     "research": 2
+    },
+    {
+     "cost": {
+      "dots": 90000,
+      "items": {
+       "M_prism": 16,
+       "M_arcane": 16,
+       "M_fragment": 6
+      }
+     },
+     "time": 86400,
+     "tier": 5,
+     "research": 3
+    }
+   ]
+  },
+  "greenhouse": {
+   "name": "Magical Greenhouse",
+   "kind": "crafter",
+   "facility": "greenhouse",
+   "size": "L",
+   "area": "yard",
+   "tier": 3,
+   "max_by_tier": [
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   "blurb": "Grows herbs, mushrooms and moonpetals over time.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 10000,
+      "items": {
+       "M_plank": 12,
+       "M_crystal": 6
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "queue": 2,
+     "speed": 1.0
+    },
+    {
+     "cost": {
+      "dots": 30000,
+      "items": {
+       "M_plank": 20,
+       "M_prism": 6
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "queue": 3,
+     "speed": 0.85
+    },
+    {
+     "cost": {
+      "dots": 70000,
+      "items": {
+       "M_prism": 12,
+       "M_moonpetal": 4
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "queue": 4,
+     "speed": 0.7
+    }
+   ]
+  },
+  "bookshelf": {
+   "name": "Magical Bookshelf",
+   "kind": "decor",
+   "size": "S",
+   "tier": 1,
+   "max_by_tier": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "blurb": "Every shelf makes research a little faster.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 900,
+      "items": {
+       "M_wood": 6
+      }
+     },
+     "time": 300,
+     "tier": 1,
+     "research_speed": 0.05
+    },
+    {
+     "cost": {
+      "dots": 5000,
+      "items": {
+       "M_plank": 6,
+       "M_dust": 4
+      }
+     },
+     "time": 3600,
+     "tier": 3,
+     "research_speed": 0.1
+    }
+   ]
+  },
+  "trophy_case": {
+   "name": "Trophy Case",
+   "kind": "display",
+   "size": "M",
+   "tier": 2,
+   "max_by_tier": [
+    0,
+    1,
+    1,
+    2,
+    3
+   ],
+   "blurb": "Shows off boss essences and rare finds.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 2500,
+      "items": {
+       "M_wood": 8,
+       "M_crystal": 2
+      }
+     },
+     "time": 900,
+     "tier": 2,
+     "capacity": 4
+    },
+    {
+     "cost": {
+      "dots": 9000,
+      "items": {
+       "M_plank": 6,
+       "M_prism": 2
+      }
+     },
+     "time": 7200,
+     "tier": 4,
+     "capacity": 8
+    }
+   ]
+  },
+  "pet_yard": {
+   "name": "Pet Yard",
+   "kind": "pet_yard",
+   "size": "yard",
+   "area": "yard",
+   "tier": 2,
+   "max_by_tier": [
+    0,
+    1,
+    1,
+    1,
+    1
+   ],
+   "blurb": "A fenced yard where the fellowship's pets live and train.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 5000,
+      "items": {
+       "M_wood": 20,
+       "M_herb": 10
+      }
+     },
+     "time": 1800,
+     "tier": 2,
+     "pets": 2
+    },
+    {
+     "cost": {
+      "dots": 12000,
+      "items": {
+       "M_plank": 12,
+       "M_hide": 10
+      }
+     },
+     "time": 7200,
+     "tier": 2,
+     "pets": 3
+    },
+    {
+     "cost": {
+      "dots": 30000,
+      "items": {
+       "M_plank": 24,
+       "M_leather": 10
+      }
+     },
+     "time": 21600,
+     "tier": 3,
+     "pets": 4
+    },
+    {
+     "cost": {
+      "dots": 60000,
+      "items": {
+       "M_ingot": 20,
+       "M_moonpetal": 6
+      }
+     },
+     "time": 43200,
+     "tier": 4,
+     "pets": 6
+    },
+    {
+     "cost": {
+      "dots": 120000,
+      "items": {
+       "M_prism": 20,
+       "M_moonpetal": 12
+      }
+     },
+     "time": 86400,
+     "tier": 5,
+     "pets": 8
+    }
+   ]
+  },
+  "armchair": {
+   "name": "Reading Armchair",
+   "kind": "decor",
+   "size": "S",
+   "tier": 1,
+   "max_by_tier": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 300,
+      "items": {}
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "dining_table": {
+   "name": "Dining Table",
+   "kind": "decor",
+   "size": "M",
+   "tier": 1,
+   "max_by_tier": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 700,
+      "items": {
+       "M_wood": 4
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "crystal_lamp": {
+   "name": "Crystal Lamp",
+   "kind": "decor",
+   "size": "S",
+   "tier": 1,
+   "max_by_tier": [
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 450,
+      "items": {
+       "M_crystal": 1
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "potted_tree": {
+   "name": "Potted Moon Tree",
+   "kind": "decor",
+   "size": "S",
+   "tier": 2,
+   "max_by_tier": [
+    0,
+    2,
+    3,
+    4,
+    6
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 800,
+      "items": {
+       "M_herb": 4
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "garden_bed": {
+   "name": "Flower Garden",
+   "kind": "decor",
+   "size": "M",
+   "area": "yard",
+   "tier": 1,
+   "max_by_tier": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 400,
+      "items": {
+       "M_herb": 2
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "lantern_post": {
+   "name": "Rune Lantern",
+   "kind": "decor",
+   "size": "M",
+   "area": "yard",
+   "tier": 1,
+   "max_by_tier": [
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 350,
+      "items": {
+       "M_ore": 1
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "wizard_statue": {
+   "name": "Wizard Statue",
+   "kind": "decor",
+   "size": "L",
+   "area": "yard",
+   "tier": 3,
+   "max_by_tier": [
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 12000,
+      "items": {
+       "M_fragment": 2,
+       "M_ingot": 6
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  },
+  "fountain": {
+   "name": "Moonwell Fountain",
+   "kind": "decor",
+   "size": "L",
+   "area": "yard",
+   "tier": 4,
+   "max_by_tier": [
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "levels": [
+    {
+     "cost": {
+      "dots": 30000,
+      "items": {
+       "M_prism": 6,
+       "M_moonpetal": 2
+      }
+     },
+     "time": 0,
+     "tier": 1
+    }
+   ]
+  }
+ },
+ "recipes": {
+  "plank": {
+   "facility": "refinery",
+   "level": 1,
+   "inputs": {
+    "M_wood": 3
+   },
+   "dots": 20,
+   "time": 120,
+   "output": {
+    "M_plank": 1
+   },
+   "xp": 6,
+   "unlock": ""
+  },
+  "ingot": {
+   "facility": "refinery",
+   "level": 1,
+   "inputs": {
+    "M_ore": 3
+   },
+   "dots": 30,
+   "time": 180,
+   "output": {
+    "M_ingot": 1
+   },
+   "xp": 8,
+   "unlock": ""
+  },
+  "leather": {
+   "facility": "refinery",
+   "level": 1,
+   "inputs": {
+    "M_hide": 2
+   },
+   "dots": 20,
+   "time": 120,
+   "output": {
+    "M_leather": 1
+   },
+   "xp": 5,
+   "unlock": ""
+  },
+  "prism": {
+   "facility": "refinery",
+   "level": 2,
+   "inputs": {
+    "M_crystal": 2,
+    "M_gem": 1
+   },
+   "dots": 60,
+   "time": 300,
+   "output": {
+    "M_prism": 1
+   },
+   "xp": 14,
+   "unlock": ""
+  },
+  "arcane": {
+   "facility": "refinery",
+   "level": 2,
+   "inputs": {
+    "M_dust": 4
+   },
+   "dots": 40,
+   "time": 240,
+   "output": {
+    "M_arcane": 1
+   },
+   "xp": 12,
+   "unlock": ""
+  },
+  "pet_treat": {
+   "facility": "cooking",
+   "level": 1,
+   "inputs": {
+    "M_herb": 1,
+    "M_hide": 1
+   },
+   "dots": 15,
+   "time": 60,
+   "output": {
+    "F_pet_treat": 2
+   },
+   "xp": 4,
+   "unlock": ""
+  },
+  "pet_feast": {
+   "facility": "cooking",
+   "level": 2,
+   "inputs": {
+    "M_mushroom": 2,
+    "M_hide": 2,
+    "M_moonpetal": 1
+   },
+   "dots": 120,
+   "time": 600,
+   "output": {
+    "F_pet_feast": 1
+   },
+   "xp": 20,
+   "unlock": ""
+  },
+  "potion_regen": {
+   "facility": "alchemy",
+   "level": 1,
+   "inputs": {
+    "M_herb": 3,
+    "M_mushroom": 1
+   },
+   "dots": 60,
+   "time": 300,
+   "output": {
+    "P_regen": 2
+   },
+   "xp": 12,
+   "unlock": ""
+  },
+  "potion_focus": {
+   "facility": "alchemy",
+   "level": 1,
+   "inputs": {
+    "M_herb": 2,
+    "M_crystal": 1
+   },
+   "dots": 60,
+   "time": 300,
+   "output": {
+    "P_focus": 2
+   },
+   "xp": 12,
+   "unlock": ""
+  },
+  "potion_swift": {
+   "facility": "alchemy",
+   "level": 1,
+   "inputs": {
+    "M_herb": 2,
+    "M_dust": 2
+   },
+   "dots": 70,
+   "time": 360,
+   "output": {
+    "P_swift": 2
+   },
+   "xp": 14,
+   "unlock": ""
+  },
+  "potion_pet": {
+   "facility": "alchemy",
+   "level": 1,
+   "inputs": {
+    "M_herb": 2,
+    "F_pet_treat": 1
+   },
+   "dots": 50,
+   "time": 300,
+   "output": {
+    "P_pet": 1
+   },
+   "xp": 10,
+   "unlock": ""
+  },
+  "potion_might": {
+   "facility": "alchemy",
+   "level": 2,
+   "inputs": {
+    "M_mushroom": 2,
+    "M_bone": 1,
+    "E_ember": 2
+   },
+   "dots": 150,
+   "time": 900,
+   "output": {
+    "P_might": 2
+   },
+   "xp": 30,
+   "unlock": ""
+  },
+  "potion_ward": {
+   "facility": "alchemy",
+   "level": 2,
+   "inputs": {
+    "M_herb": 2,
+    "M_ore": 1,
+    "E_stone": 2
+   },
+   "dots": 150,
+   "time": 900,
+   "output": {
+    "P_ward": 2
+   },
+   "xp": 30,
+   "unlock": ""
+  },
+  "potion_fortune": {
+   "facility": "alchemy",
+   "level": 3,
+   "inputs": {
+    "M_moonpetal": 1,
+    "M_gem": 2,
+    "E_holy": 2
+   },
+   "dots": 400,
+   "time": 1800,
+   "output": {
+    "P_fortune": 1
+   },
+   "xp": 60,
+   "unlock": "lore_fortune"
+  },
+  "grow_herb": {
+   "facility": "greenhouse",
+   "level": 1,
+   "inputs": {
+    "M_seed": 1
+   },
+   "dots": 30,
+   "time": 1800,
+   "output": {
+    "M_herb": 6
+   },
+   "xp": 10,
+   "unlock": ""
+  },
+  "grow_mushroom": {
+   "facility": "greenhouse",
+   "level": 1,
+   "inputs": {
+    "M_seed": 1,
+    "M_dust": 1
+   },
+   "dots": 40,
+   "time": 2400,
+   "output": {
+    "M_mushroom": 6
+   },
+   "xp": 12,
+   "unlock": ""
+  },
+  "grow_moonpetal": {
+   "facility": "greenhouse",
+   "level": 2,
+   "inputs": {
+    "M_seed": 2,
+    "M_arcane": 1
+   },
+   "dots": 200,
+   "time": 7200,
+   "output": {
+    "M_moonpetal": 2
+   },
+   "xp": 40,
+   "unlock": ""
+  }
+ },
+ "research": {
+  "swift_hands": {
+   "name": "Swift Hands",
+   "blurb": "Crafting in every facility takes less time.",
+   "desk": 1,
+   "levels": [
+    {
+     "cost": {
+      "dots": 5000,
+      "items": {
+       "M_crystal": 4
+      }
+     },
+     "time": 3600,
+     "tier": 3,
+     "effect": {
+      "craft_speed": 0.1
+     }
+    },
+    {
+     "cost": {
+      "dots": 15000,
+      "items": {
+       "M_prism": 4
+      }
+     },
+     "time": 14400,
+     "tier": 3,
+     "effect": {
+      "craft_speed": 0.2
+     }
+    },
+    {
+     "cost": {
+      "dots": 40000,
+      "items": {
+       "M_prism": 10,
+       "M_arcane": 6
+      }
+     },
+     "time": 43200,
+     "tier": 4,
+     "effect": {
+      "craft_speed": 0.3
+     }
+    }
+   ]
+  },
+  "master_builder": {
+   "name": "Master Builders",
+   "blurb": "Constructions and upgrades finish sooner.",
+   "desk": 1,
+   "levels": [
+    {
+     "cost": {
+      "dots": 8000,
+      "items": {
+       "M_plank": 10
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "effect": {
+      "build_speed": 0.1
+     }
+    },
+    {
+     "cost": {
+      "dots": 25000,
+      "items": {
+       "M_ingot": 10
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "effect": {
+      "build_speed": 0.2
+     }
+    },
+    {
+     "cost": {
+      "dots": 60000,
+      "items": {
+       "M_prism": 12
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "effect": {
+      "build_speed": 0.3
+     }
+    }
+   ]
+  },
+  "deep_pockets": {
+   "name": "Deep Pockets",
+   "blurb": "Every chest holds 4 more.",
+   "desk": 2,
+   "levels": [
+    {
+     "cost": {
+      "dots": 20000,
+      "items": {
+       "M_leather": 10,
+       "M_ingot": 6
+      }
+     },
+     "time": 14400,
+     "tier": 4,
+     "effect": {
+      "chest_bonus": 4
+     }
+    },
+    {
+     "cost": {
+      "dots": 50000,
+      "items": {
+       "M_leather": 20,
+       "M_prism": 6
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "effect": {
+      "chest_bonus": 8
+     }
+    }
+   ]
+  },
+  "essence_binding": {
+   "name": "Essence Binding",
+   "blurb": "Lesser infusions need fewer essences.",
+   "desk": 2,
+   "levels": [
+    {
+     "cost": {
+      "dots": 25000,
+      "items": {
+       "M_arcane": 8
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "effect": {
+      "essence_saving": 1
+     }
+    },
+    {
+     "cost": {
+      "dots": 60000,
+      "items": {
+       "M_arcane": 16,
+       "M_fragment": 3
+      }
+     },
+     "time": 43200,
+     "tier": 5,
+     "effect": {
+      "essence_saving": 2
+     }
+    }
+   ]
+  },
+  "green_thumb": {
+   "name": "Green Thumb",
+   "blurb": "The greenhouse yields one more of everything.",
+   "desk": 1,
+   "levels": [
+    {
+     "cost": {
+      "dots": 10000,
+      "items": {
+       "M_herb": 20,
+       "M_seed": 2
+      }
+     },
+     "time": 10800,
+     "tier": 3,
+     "effect": {
+      "greenhouse_yield": 1
+     }
+    }
+   ]
+  },
+  "lore_fortune": {
+   "name": "Lore of Fortune",
+   "blurb": "Teaches the Potion of Fortune.",
+   "desk": 2,
+   "levels": [
+    {
+     "cost": {
+      "dots": 30000,
+      "items": {
+       "M_gem": 10,
+       "M_fragment": 2
+      }
+     },
+     "time": 21600,
+     "tier": 4,
+     "effect": {
+      "unlock": "potion_fortune"
+     }
+    }
+   ]
+  }
+ },
+ "cosmetics": {
+  "wall": [
+   {
+    "id": "cream",
+    "name": "Cream Plaster",
+    "color": "#f0dec4",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "rose",
+    "name": "Rose Plaster",
+    "color": "#ecc4be",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "sage",
+    "name": "Sage Plaster",
+    "color": "#b9cfa8",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "sky",
+    "name": "Sky Plaster",
+    "color": "#b8d0ea",
+    "cost": 2500,
+    "tier": 2
+   },
+   {
+    "id": "slate",
+    "name": "Slate Stone",
+    "color": "#8c939c",
+    "cost": 5000,
+    "tier": 3
+   },
+   {
+    "id": "midnight",
+    "name": "Midnight Stone",
+    "color": "#3e4466",
+    "cost": 12000,
+    "tier": 4
+   },
+   {
+    "id": "pearl",
+    "name": "Pearl Marble",
+    "color": "#f5f2ec",
+    "cost": 30000,
+    "tier": 5
+   }
+  ],
+  "roof": [
+   {
+    "id": "teal",
+    "name": "Teal Slate",
+    "color": "#468c88",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "terracotta",
+    "name": "Terracotta",
+    "color": "#b8603e",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "plum",
+    "name": "Plum Shingles",
+    "color": "#7a4a82",
+    "cost": 2500,
+    "tier": 2
+   },
+   {
+    "id": "moss",
+    "name": "Moss Thatch",
+    "color": "#6f8a3c",
+    "cost": 2500,
+    "tier": 2
+   },
+   {
+    "id": "ash",
+    "name": "Ash Slate",
+    "color": "#4c5058",
+    "cost": 6000,
+    "tier": 3
+   },
+   {
+    "id": "starlit",
+    "name": "Starlit Indigo",
+    "color": "#2c3470",
+    "cost": 15000,
+    "tier": 4
+   },
+   {
+    "id": "gold",
+    "name": "Gold Leaf",
+    "color": "#e2b44a",
+    "cost": 40000,
+    "tier": 5
+   }
+  ],
+  "trim": [
+   {
+    "id": "oak",
+    "name": "Oak Beams",
+    "color": "#7a5232",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "walnut",
+    "name": "Walnut Beams",
+    "color": "#4a3020",
+    "cost": 1000,
+    "tier": 1
+   },
+   {
+    "id": "birch",
+    "name": "Birch Beams",
+    "color": "#d8c8a8",
+    "cost": 2000,
+    "tier": 2
+   },
+   {
+    "id": "gilded",
+    "name": "Gilded Trim",
+    "color": "#d4a840",
+    "cost": 20000,
+    "tier": 4
+   }
+  ],
+  "door": [
+   {
+    "id": "oak",
+    "name": "Oak Door",
+    "color": "#8a5a34",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "azure",
+    "name": "Azure Arch Door",
+    "color": "#3c6ab0",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "crimson",
+    "name": "Crimson Door",
+    "color": "#a8343c",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "iron",
+    "name": "Iron-bound Door",
+    "color": "#50545c",
+    "cost": 6000,
+    "tier": 3
+   },
+   {
+    "id": "crystal",
+    "name": "Crystal Door",
+    "color": "#8ae0f0",
+    "cost": 25000,
+    "tier": 5
+   }
+  ],
+  "window": [
+   {
+    "id": "warm",
+    "name": "Warm Glass",
+    "color": "#ffd890",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "moon",
+    "name": "Moonlit Glass",
+    "color": "#a8c8ff",
+    "cost": 2000,
+    "tier": 2
+   },
+   {
+    "id": "rose",
+    "name": "Rose Glass",
+    "color": "#ffa8c8",
+    "cost": 2000,
+    "tier": 2
+   },
+   {
+    "id": "verdant",
+    "name": "Verdant Glass",
+    "color": "#b8ff90",
+    "cost": 8000,
+    "tier": 3
+   },
+   {
+    "id": "aurora",
+    "name": "Aurora Glass",
+    "color": "#c8a8ff",
+    "cost": 20000,
+    "tier": 5
+   }
+  ],
+  "banner": [
+   {
+    "id": "none",
+    "name": "No Banner",
+    "color": "#00000000",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "lime",
+    "name": "Lime Banner",
+    "color": "#c6f566",
+    "cost": 1000,
+    "tier": 1
+   },
+   {
+    "id": "crimson",
+    "name": "Crimson Banner",
+    "color": "#c03848",
+    "cost": 1000,
+    "tier": 1
+   },
+   {
+    "id": "azure",
+    "name": "Azure Banner",
+    "color": "#3870d0",
+    "cost": 1000,
+    "tier": 1
+   },
+   {
+    "id": "violet",
+    "name": "Violet Banner",
+    "color": "#8850c8",
+    "cost": 3000,
+    "tier": 2
+   },
+   {
+    "id": "gold",
+    "name": "Gold Banner",
+    "color": "#e0b040",
+    "cost": 10000,
+    "tier": 4
+   }
+  ],
+  "lights": [
+   {
+    "id": "warm",
+    "name": "Warm Lanterns",
+    "color": "#ffc070",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "moon",
+    "name": "Moon Lanterns",
+    "color": "#90b8ff",
+    "cost": 2500,
+    "tier": 2
+   },
+   {
+    "id": "ember",
+    "name": "Ember Lanterns",
+    "color": "#ff7040",
+    "cost": 2500,
+    "tier": 2
+   },
+   {
+    "id": "spirit",
+    "name": "Spirit Lanterns",
+    "color": "#a0ffc0",
+    "cost": 9000,
+    "tier": 3
+   }
+  ],
+  "floor": [
+   {
+    "id": "oak",
+    "name": "Oak Planks",
+    "color": "#a87a4c",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "walnut",
+    "name": "Walnut Planks",
+    "color": "#6a4630",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "flagstone",
+    "name": "Flagstones",
+    "color": "#9a9890",
+    "cost": 3000,
+    "tier": 2
+   },
+   {
+    "id": "marble",
+    "name": "Marble",
+    "color": "#e8e4dc",
+    "cost": 15000,
+    "tier": 4
+   }
+  ],
+  "wallpaper": [
+   {
+    "id": "plaster",
+    "name": "Plain Plaster",
+    "color": "#e8d8c0",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "stripes",
+    "name": "Sage Stripes",
+    "color": "#a8c098",
+    "cost": 1500,
+    "tier": 1
+   },
+   {
+    "id": "stars",
+    "name": "Starry Night",
+    "color": "#384078",
+    "cost": 5000,
+    "tier": 3
+   },
+   {
+    "id": "vines",
+    "name": "Climbing Vines",
+    "color": "#5c8a50",
+    "cost": 5000,
+    "tier": 3
+   }
+  ],
+  "particles": [
+   {
+    "id": "none",
+    "name": "None",
+    "color": "#00000000",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "fireflies",
+    "name": "Fireflies",
+    "color": "#e8ff90",
+    "cost": 3000,
+    "tier": 2
+   },
+   {
+    "id": "petals",
+    "name": "Drifting Petals",
+    "color": "#ffb8d0",
+    "cost": 6000,
+    "tier": 3
+   },
+   {
+    "id": "runes",
+    "name": "Floating Runes",
+    "color": "#90f0ff",
+    "cost": 15000,
+    "tier": 4
+   },
+   {
+    "id": "stars",
+    "name": "Falling Stars",
+    "color": "#fff0b0",
+    "cost": 40000,
+    "tier": 5
+   }
+  ]
+ },
+ "materials": {
+  "M_herb": 15,
+  "M_mushroom": 15,
+  "M_wood": 15,
+  "M_ore": 20,
+  "M_crystal": 30,
+  "M_gem": 40,
+  "M_bone": 15,
+  "M_hide": 15,
+  "M_dust": 20,
+  "M_seed": 50,
+  "M_fragment": 120,
+  "M_plank": 60,
+  "M_ingot": 80,
+  "M_prism": 150,
+  "M_arcane": 120,
+  "M_leather": 45,
+  "M_moonpetal": 200,
+  "M_spectral_silk": 300,
+  "M_whisperwood": 300,
+  "M_runeforged_steel": 500,
+  "M_ancient_bone": 400,
+  "M_astral_shard": 800,
+  "F_pet_treat": 30,
+  "F_pet_feast": 250,
+  "P_regen": 80,
+  "P_focus": 80,
+  "P_swift": 90,
+  "P_pet": 70,
+  "P_might": 200,
+  "P_ward": 200,
+  "P_fortune": 600
+ },
+ "essences": {
+  "families": [
+   "fungal",
+   "verdant",
+   "ember",
+   "frost",
+   "tide",
+   "sand",
+   "shadow",
+   "storm",
+   "stone",
+   "holy",
+   "void",
+   "astral",
+   "bone",
+   "beast"
+  ],
+  "lesser_value": 25,
+  "boss_value": 250,
+  "lesser_count": 6,
+  "boss_count": 1,
+  "infuse_dots": [
+   0,
+   500,
+   1500,
+   4000,
+   10000,
+   25000
+  ]
+ }
+}

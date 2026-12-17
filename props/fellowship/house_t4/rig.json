@@ -1,0 +1,151 @@
+{
+  "voxel_size": 0.125,
+  "frame_min": [
+    -144,
+    -3,
+    -100
+  ],
+  "frame_size": [
+    164,
+    108,
+    115
+  ],
+  "parts": {
+    "body": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "body_glow": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": true
+    },
+    "walls": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "wallpaper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "floor": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "trim": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "door": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "windows_glow": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": true
+    },
+    "roof": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "banner": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "body_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "body_glow_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": true
+    },
+    "walls_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "wallpaper_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "floor_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "trim_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": false
+    },
+    "windows_glow_upper": {
+      "frame_min": [
+        -144,
+        -3,
+        -100
+      ],
+      "glow": true
+    }
+  }
+}

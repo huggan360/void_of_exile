@@ -34,6 +34,7 @@ func prepare(destination: String, record: Dictionary) -> GameWorld:
 		kind = "castle"
 		detached = CastleWorld.new(record)
 	elif record.get("pet_yard",false) or PetYardWorld.is_pet_yard(destination): kind = "pet_yard"
+	elif record.get("valley",false) or FellowshipValleyWorld.is_valley(destination): kind = "fellowship_valley"
 	elif record.get("chambers",false): kind = "chambers"
 	elif record.get("space",false): kind = "space"
 	elif record.has("dungeon"): kind = "dungeon"
@@ -90,6 +91,7 @@ func _prepare(kind: String, record: Dictionary, detached: GameWorld, layout: Dic
 		"island": result = IslandWorld.new(record,layout)
 		"dungeon": result = Dungeons.create_world(record)
 		"pet_yard": result = PetYardWorld.new(record)
+		"fellowship_valley": result = FellowshipValleyWorld.new(record)
 		"chambers": result = ChambersWorld.new(record)
 		"space": result = SpaceWorld.new(record)
 	_set_progress(0.18)

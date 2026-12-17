@@ -42,6 +42,15 @@ const ARTIFACT := -2
 @export var drop_bag := ""
 ## How many are in this stack (consumables).
 var count := 1
+## Per-instance Soulforge binding, persisted as inf in inventory data.
+var infusion := ""
+
+
+func _get_property_list() -> Array[Dictionary]:
+	# Storage-only properties also survive Resource.duplicate without appearing in the inspector.
+	return [{name="infusion",type=TYPE_STRING,usage=PROPERTY_USAGE_STORAGE},
+		{name="count",type=TYPE_INT,usage=PROPERTY_USAGE_STORAGE}]
+
 
 @export_group("Weapon")
 ## Base damage range before Attack. Each shot receives its explicit share.
@@ -179,13 +188,16 @@ func soulbound() -> bool:
 
 ## "G3", "D" for Divine, "L" for Legendary, "A" for Artifact; no badge for consumables or keys.
 func badge() -> String:
-	if slot == "pet" or is_consumable() or is_key() or is_story():
+	if slot in ["pet", "material", "essence", "consumable"] or is_consumable() or is_key() or is_story():
 		return ""
 	return "A" if is_artifact() else "L" if is_legendary() else "D" if is_divine() else "G%d" % tier
 
 
 func grade_name() -> String:
 	if slot == "pet": return "Pet item"
+	if slot == "material": return "Material"
+	if slot == "essence": return "Essence"
+	if slot == "consumable": return "Consumable"
 	if is_consumable():
 		return "Consumable"
 	if is_key():

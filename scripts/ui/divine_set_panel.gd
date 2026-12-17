@@ -12,6 +12,9 @@ var _labels: Array[Label] = []
 var _numerals: Array[TextureRect] = []
 var _set: Dictionary = {}
 
+static func header_style(color: Color) -> StyleBoxFlat:
+	return UIStyle.flat(Color(color,.12),Color(color,.3),4,6)
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
@@ -19,7 +22,7 @@ func _ready() -> void:
 	# the strip so the brush's feathered edges don't thin out the body.
 	var header := PanelContainer.new()
 	header.custom_minimum_size.y = 26
-	var stroke := UIStyle.flat(Color(UIStyle.DIVINE_COLOR,.12),Color(UIStyle.DIVINE_COLOR,.3),4,6)
+	var stroke := header_style(UIStyle.DIVINE_COLOR)
 	header.add_theme_stylebox_override("panel", stroke)
 	header.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(header)

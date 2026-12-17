@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dq1m0m0iolrl8"
+path="res://.godot/imported/body.vox-b329708f80001a0f0204a3109a102b4b.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/pet_fence/body.vox"
+dest_files=["res://.godot/imported/body.vox-b329708f80001a0f0204a3109a102b4b.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

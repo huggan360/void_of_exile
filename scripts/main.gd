@@ -371,6 +371,8 @@ static func place_name(destination: String) -> String:
 		return "The Tavern"
 	if PetYardWorld.is_pet_yard(destination):
 		return "Pet Yard"
+	if FellowshipValleyWorld.is_valley(destination):
+		return "Fellowship Valley"
 	if ChambersWorld.is_chambers(destination):
 		return "Chambers"
 	if SpaceWorld.is_space(destination):
@@ -429,6 +431,18 @@ func set_port_arrival(kind: String) -> void:
 			_offline_ship_transfer = {cups = Leisure.ship_tables(source.realm_id, vessel), wire = vessel.wire().duplicate(true), smoking = vessel.smoking.duplicate(),
 				imported = {}, passengers = {player.player_id: player.global_position-SpaceLayout.pocket_origin(vessel.slot)}}
 
+## A gate was walked into. The Tavern's realm gate and the valley's waygate
+## open the travel map (WorldTravelMap); every other gate leads straight on.
+func _on_portal(dest: String) -> void:
+	if dest == "map" or (world is HallWorld and dest == "realm_1" and not (world as HallWorld).campaign_tavern):
+		if _traveling or _dead or is_instance_valid(_travel_map): return
+		var here := "hall" if world is HallWorld else "fellowship_valley" if world is FellowshipValleyWorld else ""
+		_travel_map = WorldTravelMap.open(self, here, func(chosen: String) -> void: travel.call_deferred(chosen))
+		return
+	travel.call_deferred(dest)
+
+var _travel_map: WorldTravelMap
+
 func travel(destination: String, at := Vector3.INF, cinematic_departure := false) -> void:
 	if _traveling or _dead:
 		return
@@ -437,6 +451,9 @@ func travel(destination: String, at := Vector3.INF, cinematic_departure := false
 		return
 	if ChambersWorld.is_chambers(destination) and not Net.is_client():
 		hud.toasts.push("The Chambers open when you play online or in Singleplayer.", UIStyle.HP_LIGHT, 3.0)
+		return
+	if FellowshipValleyWorld.is_valley(destination) and not Net.is_client():
+		hud.toasts.push("Fellowship Valley opens when you play online or in Singleplayer.", UIStyle.HP_LIGHT, 3.0)
 		return
 	_traveling = true
 	if Campaigns.is_tavern(destination):
@@ -597,6 +614,8 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 			world.display_name = str(record.get("name", world.display_name))
 	elif record.get("pet_yard", false) or PetYardWorld.is_pet_yard(destination):
 		world = PetYardWorld.new(record)
+	elif record.get("valley", false) or FellowshipValleyWorld.is_valley(destination):
+		world = FellowshipValleyWorld.new(record)
 	elif record.get("chambers", false):
 		world = ChambersWorld.new(record)
 	elif record.get("space", false):
@@ -609,7 +628,7 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 		world = IslandWorld.new(record)
 	add_child(world)
 	Leisure.enter_world(world, player, record.get("leisure_state", {}))
-	world.portal_entered.connect(func(dest: String) -> void: travel.call_deferred(dest))
+	world.portal_entered.connect(_on_portal)
 	world.obstacle_broken.connect(func(o: Obstacle) -> void:
 		if Net.is_client():
 			Net.client.obstacle_broken(o)
@@ -662,13 +681,13 @@ func _load_world(destination: String, online_record := {}, spawn_resolver := Cal
 	_place_player(arrive)
 	player.set_spatial_world(world)
 	player.facing = PI  # face the camera on arrival
-	atmosphere.day_cycle = world is IslandWorld or world is HallWorld or world is PetYardWorld
+	atmosphere.day_cycle = world is IslandWorld or world is HallWorld or world is PetYardWorld or world is FellowshipValleyWorld
 	atmosphere.snap_to(world.biome_at(world.spawn_point))
 	hud.set_world(world, fog_of_war)
 	hud.picker.enabled = Net.is_client() and Campaigns.is_tavern(world.realm_id)
 	hud.quest_banner.place = world.realm_id
 	# The Hollow Castle is meant to be seen whole: no fog of war inside it.
-	atmosphere.fog_of_war_hidden = world is CastleWorld or world is ChambersWorld or world is PetYardWorld or world is SpatialWorld
+	atmosphere.fog_of_war_hidden = world is CastleWorld or world is ChambersWorld or world is PetYardWorld or world is SpatialWorld or world is FellowshipValleyWorld
 	campaign.set_world(world)
 	hud.toasts.push("Entered %s" % world.display_name, Color(0.75, 0.55, 1.0), 2.5)
 
@@ -1877,6 +1896,12 @@ func _debug_online() -> void:
 		qa.main = self
 		add_child(qa)
 		await qa.run(_args)
+		return
+	if _args.has("fellowship-test"):
+		var fq := FellowshipQA.new()
+		fq.main = self
+		add_child(fq)
+		await fq.run()
 		return
 	if _args.has("economy-test"):
 		await _economy_test()

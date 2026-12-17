@@ -1,0 +1,90 @@
+{
+  "level_to_stage": {
+    "1": 1,
+    "2": 2,
+    "3": 2,
+    "4": 3,
+    "5": 3
+  },
+  "assets": {
+    "house_bench": {
+      "1": "res://props/fellowship/house_bench_1"
+    },
+    "chest": {
+      "1": "res://props/fellowship/chest_1",
+      "2": "res://props/fellowship/chest_2"
+    },
+    "potion_cabinet": {
+      "1": "res://props/fellowship/potion_cabinet_1",
+      "2": "res://props/fellowship/potion_cabinet_2"
+    },
+    "vault": {
+      "1": "res://props/fellowship/vault_1",
+      "2": "res://props/fellowship/vault_2"
+    },
+    "refinery": {
+      "1": "res://props/fellowship/refinery_1",
+      "2": "res://props/fellowship/refinery_2",
+      "3": "res://props/fellowship/refinery_3"
+    },
+    "cooking_station": {
+      "1": "res://props/fellowship/cooking_station_1",
+      "2": "res://props/fellowship/cooking_station_2"
+    },
+    "alchemy_table": {
+      "1": "res://props/fellowship/alchemy_table_1",
+      "2": "res://props/fellowship/alchemy_table_2",
+      "3": "res://props/fellowship/alchemy_table_3"
+    },
+    "soulforge": {
+      "1": "res://props/fellowship/soulforge_1",
+      "2": "res://props/fellowship/soulforge_2",
+      "3": "res://props/fellowship/soulforge_3"
+    },
+    "research_desk": {
+      "1": "res://props/fellowship/research_desk_1",
+      "2": "res://props/fellowship/research_desk_2"
+    },
+    "greenhouse": {
+      "1": "res://props/fellowship/greenhouse_1",
+      "2": "res://props/fellowship/greenhouse_2"
+    },
+    "bookshelf": {
+      "1": "res://props/fellowship/bookshelf_1",
+      "2": "res://props/fellowship/bookshelf_2"
+    },
+    "trophy_case": {
+      "1": "res://props/fellowship/trophy_case_1",
+      "2": "res://props/fellowship/trophy_case_2"
+    },
+    "pet_yard": {
+      "1": "res://props/fellowship/pet_yard_1",
+      "2": "res://props/fellowship/pet_yard_2",
+      "3": "res://props/fellowship/pet_yard_3"
+    },
+    "armchair": {
+      "1": "res://props/fellowship/armchair_1"
+    },
+    "dining_table": {
+      "1": "res://props/fellowship/dining_table_1"
+    },
+    "crystal_lamp": {
+      "1": "res://props/fellowship/crystal_lamp_1"
+    },
+    "potted_tree": {
+      "1": "res://props/fellowship/potted_tree_1"
+    },
+    "garden_bed": {
+      "1": "res://props/fellowship/garden_bed_1"
+    },
+    "lantern_post": {
+      "1": "res://props/fellowship/lantern_post_1"
+    },
+    "wizard_statue": {
+      "1": "res://props/fellowship/wizard_statue_1"
+    },
+    "fountain": {
+      "1": "res://props/fellowship/fountain_1"
+    }
+  }
+}

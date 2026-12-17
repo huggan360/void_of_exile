@@ -45,6 +45,7 @@ var travel := RealmTravel.new()
 var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
 var pets := PetServer.new()
+var fellowship := FellowshipServer.new()
 var progression := LegacyServer.new()
 ## The Skyward Launch Pad and the way between the Surface and Space.
 var surface_port := PortServer.new()
@@ -125,6 +126,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(economy)
 	pets.server = self
 	add_child(pets)
+	fellowship.server = self
+	add_child(fellowship)
 	fleet.server = self
 	add_child(fleet)
 	surface_port.server = self
@@ -325,6 +328,7 @@ func on_hello(peer_id: int, protocol: int, token: String, character_id: int, acc
 	by_player[player_id] = peer_id
 	economy.send_shops.call_deferred(p)
 	pets.send_state.call_deferred(p)
+	fellowship.on_join.call_deferred(p)
 	stats.changed.connect(_on_stats_changed.bind(peer_id))
 	stats.leveled_up.connect(func(level: int, gains: Dictionary) -> void:
 		_to_peer(peer_id, ["lvl", level, gains]))
@@ -461,6 +465,7 @@ func _switch_character(peer_id: int, p: Dictionary, token: String, character_id:
 	_send_character(peer_id)
 	_to_peer(peer_id, ["switched", character_id, stats.class_id, p.acct_xp, stats.to_data()])  # (after dying they ask to enter the Tavern)
 	progression.send(p)
+	fellowship.on_join(p)
 	print("[server] %s switched to character #%d (%s)" % [p.name, character_id, stats.class_id])
 
 
@@ -483,6 +488,7 @@ func _on_peer_left(peer_id: int) -> void:
 	_leave_realm(p)
 	social.on_left(p)
 	campaigns.on_left(p)
+	fellowship.on_left(p)
 	await pets.leave(p)
 	if not p.dead and not p.switching:
 		await _save_record(p)
@@ -573,6 +579,11 @@ func on_enter(peer_id: int, destination: String) -> void:
 			Net.c_entered.rpc_id(peer_id, {error = "That Pet Yard belongs to another account."})
 			return
 		record = {id = own_yard, pet_yard = true, name = "Your Pet Yard", arrival_pos = PetYardWorld.SPAWN_POINT}
+	elif FellowshipValleyWorld.is_valley(destination):
+		if int(p.account_id) <= 0:
+			Net.c_entered.rpc_id(peer_id, {error = "Fellowship Valley needs an account."})
+			return
+		record = {id = destination, valley = true}  # the plot is chosen once they've left (below)
 	elif ChambersWorld.is_chambers(destination):
 		if p.account_id == 0:
 			Net.c_entered.rpc_id(peer_id, {error = "The Chambers need an account."})
@@ -636,6 +647,8 @@ func on_enter(peer_id: int, destination: String) -> void:
 			Net.c_entered.rpc_id(peer_id, {error = "Every realm is full right now. Try again in a moment."})
 			return
 	_leave_realm(p)
+	if record.get("valley", false):
+		record = fellowship.valley.enter_record(p, destination)
 	if record.get("pet_yard", false) and not _pet_yards.has(record.id):
 		var yard := PetYardWorld.new(record)
 		yard.server_build = true
@@ -691,7 +704,12 @@ func on_enter(peer_id: int, destination: String) -> void:
 	if realm:
 		for g: Dictionary in realm.graves:
 			_to_peer(peer_id, ["grave", g.pos, g.title, false])
-	if record.get("pet_yard", false):
+	if record.get("valley", false):
+		if record.get("visitor", false):
+			social.system(p.player_id, "Fellowship Valley. You have no fellowship yet: the Registrar in the Tavern's Fellowship Hall can found one." if int(p.get("fellowship_id", 0)) == 0 else "Fellowship Valley.")
+		else:
+			social.system(p.player_id, "Home to [b][%s][/b]. The House Bench inside runs the house." % str(p.get("fellowship_name", "")))
+	elif record.get("pet_yard", false):
 		social.system(p.player_id, "Your Pet Yard. The Caretaker and Pet Store are by the nest.")
 	elif record.get("chambers", false):
 		social.system(p.player_id, "Your Chambers: %d chests, shared by every character of your account." % record.chests)
@@ -717,6 +735,8 @@ func _leave_realm(p: Dictionary) -> void:
 		realm.world.surface_ships.player_left(p.player_id)
 	if realm:
 		realm.remove_player(p.player_id)
+	if fellowship.valley.is_valley(p.realm):
+		fellowship.valley.left_realm(p, p.realm)
 	if _pet_yards.has(p.realm):
 		var occupied := false
 		for other: Dictionary in peers.values():
@@ -1040,6 +1060,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			if args.size() == 3: economy.buy(p, str(args[0]), str(args[1]), int(args[2]))
 		"fleet":
 			fleet.on_action(p, args)
+		"fellowship":  # [op, args]: docs/FELLOWSHIP.md
+			fellowship.on_action(p, args)
 		"port":  # ["buy"] / ["launch"] at the Skyward Launch Pad
 			surface_port.on_action(p, args)
 		"forge":  # [place, item id]: dismantle it at the forge for Dots
@@ -1095,7 +1117,7 @@ func on_pong(peer_id: int, t: float) -> void:
 func _unstuck(peer_id: int, p: Dictionary, pos: Vector3, spawn := false) -> void:
 	var t := Net.now()
 	var realm: RealmInstance = realms.get(p.realm)
-	var place: GameWorld = realm.world if realm else _pet_yards.get(p.realm)
+	var place: GameWorld = realm.world if realm else _pet_yards.get(p.realm, fellowship.valley.world_of(p.realm))
 	var allowed: bool = p.get("spawn_fix", false) if spawn else t - float(p.get("unstuck_at", -100.0)) >= Unstuck.COOLDOWN - 0.5
 	if spawn: p.spawn_fix = false
 	var ok := place != null and allowed and pos.is_finite() and pos.distance_to(p.pos) <= Unstuck.MAX_DISTANCE + 3.0 \
@@ -1552,7 +1574,7 @@ func _tick_peer(peer_id: int, p: Dictionary, t: float) -> void:
 		seen_players[o.player_id] = true
 		var gear := _gear_of(o.player_id)
 		if p.known_players.get(o.player_id, "") != gear:
-			events.append([t, "p+", o.player_id, o.name, gear, {pet = pets.looks(o)}])
+			events.append([t, "p+", o.player_id, o.name, gear, {pet = pets.looks(o), fellowship = str(o.get("fellowship_name", ""))}])
 		var other_stats := GameServer.character(o.player_id)
 		if other_stats and p.known_effects.get(o.player_id,-1) != other_stats.buffs.revision:
 			events.append([t,"buffs",o.player_id,other_stats.buffs.wire()])
@@ -1681,7 +1703,7 @@ func _gear_key(player_id: int) -> String:
 	for slot in PlayerStats.GEAR_SLOTS:
 		ids.append(stats.gear[slot].id if stats.gear[slot] else "")
 	var p: Dictionary = peers.get(by_player.get(player_id, 0), {})
-	return stats.class_id + "|" + ",".join(ids) + "|" + JSON.stringify(pets.looks(p))
+	return stats.class_id + "|" + ",".join(ids) + "|" + JSON.stringify(pets.looks(p)) + "|" + str(p.get("fellowship_name", ""))
 
 
 # --- Finding the server -----------------------------------------------------------

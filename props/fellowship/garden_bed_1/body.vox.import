@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://pftd78rt20ff"
+path="res://.godot/imported/body.vox-dd3292a338c6ebb3417097c8c8a9422f.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/garden_bed_1/body.vox"
+dest_files=["res://.godot/imported/body.vox-dd3292a338c6ebb3417097c8c8a9422f.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

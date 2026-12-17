@@ -7,6 +7,7 @@ extends PanelContainer
 var _text := RichTextLabel.new()
 var stats: PlayerStats
 var _set_panel := DivineSetPanel.new()
+var _infusion_panel := InfusionPanel.new()
 var _item: Item
 var _gear_signature := ""
 var _fit_step := 0
@@ -30,6 +31,7 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", 10)
 	add_child(content)
 	content.add_child(_text)
+	content.add_child(_infusion_panel)
 	content.add_child(_set_panel)
 	hide()
 
@@ -88,6 +90,14 @@ func show_item(item: Item) -> void:
 		numbers.append("[b]Permanent[/b]  " + UIStyle.stat_text(str(use.stat), int(use.amount)))
 	if use.has("backpack"):
 		numbers.append(TextMarkup.key_value("Capacity", "+2 backpack rows", UIStyle.GOOD))
+	if item.slot == "essence":
+		var infused := PackedStringArray()
+		for stat: String in Essences.stats(item.id):
+			infused.append("%+d %s" % [int(Essences.stats(item.id)[stat]), PlayerStats.STAT_NAMES.get(stat, stat.capitalize())])
+		numbers.append(TextMarkup.key_value("Infuses", "  ".join(infused), UIStyle.ARTIFACT_COLOR))
+		numbers.append(TextMarkup.color("Soulforge grade %d" % Essences.grade(item.id), UIStyle.TEXT_DIM))
+	var used_in := Materials.used_in(item.id)
+	if used_in != "": numbers.append(TextMarkup.color(used_in, UIStyle.TEXT_DIM))
 	lines.append_array(numbers)
 	var abilities := PackedStringArray()
 	abilities.append_array(_effect_lines(item.primary_effects, "On hit"))
@@ -103,7 +113,7 @@ func show_item(item: Item) -> void:
 		abilities.append("- " + TextMarkup.escape(short))
 	if item.soulbound():
 		abilities.append("[b]%s[/b]" % TextMarkup.color("Soulbound", UIStyle.SOULBOUND))
-	if stats and not item.is_consumable() and not item.usable_by(stats.class_id):
+	if stats and item.slot in PlayerStats.GEAR_SLOTS and not item.usable_by(stats.class_id):
 		abilities.append(TextMarkup.color("Cannot equip - " + PlayerClasses.display_name(stats.class_id), UIStyle.BAD))
 	if not abilities.is_empty():
 		lines.append("")
@@ -114,6 +124,7 @@ func show_item(item: Item) -> void:
 			lore = lore.left(107).rsplit(" ", true, 1)[0] + "…"
 		lines.append("\n[i]%s[/i]" % TextMarkup.color(lore, UIStyle.TEXT_DIM))
 	_text.text = "\n".join(lines)
+	_infusion_panel.show_infusion(item)
 	_set_panel.show_set(item, stats)
 	_gear_signature = _equipment_signature()
 	reset_size()
@@ -161,12 +172,12 @@ func _reset_text_size() -> void:
 
 
 func _equipment_signature() -> String:
-	if stats == null: return ""
+	if stats == null: return _item.infusion if _item else ""
 	var ids := PackedStringArray()
 	for slot: String in PlayerStats.GEAR_SLOTS:
 		var item: Item = stats.gear.get(slot)
-		ids.append(item.id if item else "")
-	return "/".join(ids)
+		ids.append(item.id + ":" + item.infusion if item else "")
+	return "/".join(ids) + ":" + (_item.infusion if _item else "")
 
 
 func _effect_lines(effects: Array[Dictionary], source: String) -> PackedStringArray:

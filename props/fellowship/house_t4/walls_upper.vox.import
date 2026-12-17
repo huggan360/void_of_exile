@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cdxj2vxhw2dsj"
+path="res://.godot/imported/walls_upper.vox-17d6a325551515a7be5c4e95eb5a6bbd.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/house_t4/walls_upper.vox"
+dest_files=["res://.godot/imported/walls_upper.vox-17d6a325551515a7be5c4e95eb5a6bbd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    2.0,
+    1.7142857142857142,
+    0.23809523809523808
+  ],
+  "solid_offset": [
+    0.0,
+    0.8571428571428571,
+    0.023809523809523808
+  ],
+  "front": "-Z",
+  "construction": "pet_yard",
+  "stage": 3,
+  "slot_size": "yard"
+}

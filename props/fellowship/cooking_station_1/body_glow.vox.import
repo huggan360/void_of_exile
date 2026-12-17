@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bdnna0hf7reue"
+path="res://.godot/imported/body_glow.vox-a617f9db535bf13a79dd7d4f88568763.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/cooking_station_1/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-a617f9db535bf13a79dd7d4f88568763.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -1,0 +1,67 @@
+Fellowship Valley implementation summary
+
+Implemented FellowshipValleyWorld with shared deterministic server layout,
+fvl_<n> realm ids, ten empty client plot roots and the two-line WorldLoader
+registration. Every plot has its own ground-level frame and a level 48 x 48 m
+grass pad, six-metre gravel driveway, external stone border and corner markers.
+Existing props/fellowship/plot_marker art is used when available; the fallback
+is a stone post with a glowing lantern cap.
+
+The roughly 260 x 260 m valley floor sits inside steep enclosing mountains.
+SurfaceBlocks quarter-metre terrain is cached using the Pet Yard pattern.
+Silverfall feeds a winding river and Willow Pond, crossed by four timber
+bridges. The loop road passes every plot front. Footpaths meet the cobbled
+Valley Green with an old oak, benches, flower beds, notice board and waygate.
+The waygate currently targets hall. Warm biome lighting uses the existing
+Atmosphere and VolumetricLight systems.
+
+Surface tree prefabs, bushes, flowers and rocks stay outside the reserved pads.
+Repeated furniture and tree meshes are batched. SurfaceFlora streams in 24 m
+chunks. One distant mountain mesh preserves the enclosing skyline. Four ducks
+reuse the existing voxel pet model and 28 instanced fireflies add ambient life.
+No dedicated river or bird loops exist in the current audio manifest, so the
+world exposes set_ambient_events() and leaves an explicit asset TODO.
+
+Validation
+
+- Ran the requested Godot headless import with the supplied editor binary.
+  The import process returned exit 0, but its log contains unrelated parse
+  errors in scripts/fellowship/ui/world_travel_map.gd at lines 53 and 214:
+  Cannot infer the type of variables main and on. These files are being edited
+  concurrently and were left untouched.
+- Import also reports restricted local TCP listening and inability to save
+  /home/hugo/Godot/editor_data/editor_settings-4.7.tres outside the workspace.
+  An escalation attempt was unavailable (approval request failed).
+- The dedicated layout check returned exit 0 with 68 passing checks in 4.14 s.
+  See server_check_output.txt.
+- The final extended headless client check returned exit 0 with 76 passing
+  checks in 6.65 s. See check_output.txt. All ten plot height spreads were
+  0.00 m. The grid BFS reached every plot drive and bridge. The entire loop
+  and bridge approaches are walkable. Server layout adds no scene children.
+  Actual native terrain streamed around arrival. Client roots, portal,
+  distant mountain mesh and pond wildlife all built. Duck movement stayed
+  on pond water during a 20-second simulation.
+- The preview script loads in the normal headless scene test. Standalone
+  --check-only --script does not initialize this project's autoload globals,
+  so that invocation is unsuitable for validating world scripts here.
+- The headless checks also print the unrelated travel-map dependency errors
+  above; the valley-specific assertions pass. The full project import is
+  therefore not a clean global validation yet.
+- Checked valley files for the two forbidden separator glyphs and checked
+  the WorldLoader edit for whitespace errors.
+
+Handoff
+
+- Layout and editing guide: tools/fellowship/VALLEY.md. The task also requested
+  docs/VALLEY.md, but restricted new files to valley scripts and tools/fellowship.
+  The guide stays inside the allowed directory pending an explicit exception.
+- Headless check: tools/fellowship/check_valley.tscn. Add --client after -- for
+  the extended scene, terrain and wildlife checks. --output=<path> writes results.
+- User-run still preview: tools/fellowship/valley_preview.tscn, followed by
+  -- <out.png> <x> <y> <z> <look_x> <look_y> <look_z>.
+  Example: -- /tmp/valley.png 205 155 205 0 0 0
+- No windows were opened. Rendered appearance and actual GPU frame cost remain
+  for the supplied still-preview tool and an interactive performance check.
+- No commits, tags, publishing or deployment. Manual edits were confined to
+  scripts/world/fellowship_valley_*.gd, tools/fellowship/* and the two registration
+  lines in scripts/world/world_loader.gd. Godot generated companion UID files.

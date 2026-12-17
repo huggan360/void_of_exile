@@ -1,0 +1,12 @@
+--- a/scripts/game/player_stats.gd
++++ b/scripts/game/player_stats.gd
+@@ -546,6 +546,9 @@
+ 		add_backpack()
+ 	elif item.consumable.has("stat"):
+ 		if _raise(item.consumable.stat, item.consumable.amount) == 0:
++			return false
++	elif item.consumable.has("brew"):
++		if not BrewedPotions.apply(self, str(item.consumable.brew)):
+ 			return false
+ 	elif item.consumable.has("hp") and hp >= max_hp and not item.consumable.has("mp"):
+ 		return false  # already full: don't waste it

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bon0pvsk5nxp0"
+path="res://.godot/imported/body_glow.vox-01477207f0bd7e5f6744b3586e3b2b0e.tscn"
+
+[deps]
+
+source_file="res://creatures/npc_market_clerk/body_glow.vox"
+dest_files=["res://.godot/imported/body_glow.vox-01477207f0bd7e5f6744b3586e3b2b0e.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

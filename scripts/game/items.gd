@@ -247,6 +247,9 @@ static func all() -> Array[Item]:
 		out.append(stat_elixir(stat))
 	out.append(backpack())
 	out.append(pet_egg())
+	out.append_array(Materials.all())
+	out.append_array(Essences.all())
+	out.append_array(BrewedPotions.all())
 	for id in GATE_KEYS:
 		out.append(gate_key(id))
 	for id in STORY_ITEMS:

@@ -1,0 +1,13 @@
+{
+  "footprint": [
+    17.375,
+    13.375
+  ],
+  "height": 10.0,
+  "center": [
+    0.0625,
+    0.0625
+  ],
+  "kind": "fellowship_hall_roof",
+  "colliders": []
+}

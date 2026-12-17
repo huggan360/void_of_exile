@@ -57,6 +57,8 @@ uniform bool see_through_cut = true;
 // 1 on characters, creatures, pets and held gear (VoxModel.mark_actor): the
 // window clears the world and its objects in front of you, never the living.
 instance uniform float actor = 0.0;
+// A colour multiplied into the palette (fellowship house walls, roofs... take the cosmetic colour; white = none).
+instance uniform vec4 tint = vec4(1.0);
 
 // Interleaved gradient noise: a fine, even per-pixel dither.
 float dither(vec2 p) {
@@ -88,7 +90,7 @@ void fragment() {
 	vec3 voxel = floor(local_pos - local_normal * 0.5);
 	float h = hash3(voxel) - 0.5;
 	float warm = hash3(voxel + 11.7) - 0.5;
-	vec3 color = srgb_to_linear(COLOR.rgb);
+	vec3 color = srgb_to_linear(COLOR.rgb) * srgb_to_linear(tint.rgb);
 	color *= 1.0 + h * 2.0 * jitter;
 	color *= vec3(1.0 + warm * jitter * 0.6, 1.0, 1.0 - warm * jitter * 0.6);
 	ALBEDO = glow_strength > 0.0 ? color * 0.4 : color;

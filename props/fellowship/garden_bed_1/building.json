@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.75,
+    0.6000000000000001,
+    1.25
+  ],
+  "solid_offset": [
+    0.025,
+    0.30000000000000004,
+    0.025
+  ],
+  "front": "-Z",
+  "construction": "garden_bed",
+  "stage": 1,
+  "slot_size": "M"
+}

@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    2.5500000000000003,
+    2.0,
+    2.5500000000000003
+  ],
+  "solid_offset": [
+    0.025,
+    1.0,
+    0.025
+  ],
+  "front": "-Z",
+  "construction": "fountain",
+  "stage": 1,
+  "slot_size": "L"
+}

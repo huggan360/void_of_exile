@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.75,
+    2.1,
+    1.3
+  ],
+  "solid_offset": [
+    0.025,
+    1.05,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "alchemy_table",
+  "stage": 2,
+  "slot_size": "M"
+}

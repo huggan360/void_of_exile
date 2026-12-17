@@ -1,0 +1,95 @@
+{
+  "voxel_size": 0.125,
+  "frame_min": [
+    -116,
+    -3,
+    -68
+  ],
+  "frame_size": [
+    108,
+    82,
+    83
+  ],
+  "parts": {
+    "body": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "body_glow": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": true
+    },
+    "walls": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "wallpaper": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "floor": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "trim": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "door": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "windows_glow": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": true
+    },
+    "roof": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    },
+    "banner": {
+      "frame_min": [
+        -116,
+        -3,
+        -68
+      ],
+      "glow": false
+    }
+  }
+}

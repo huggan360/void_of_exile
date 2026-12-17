@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cb0dkyv8ornhf"
+path="res://.godot/imported/body.vox-05b2631bd71d746e57a9ca7ac6ee4aed.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/house_t3/body.vox"
+dest_files=["res://.godot/imported/body.vox-05b2631bd71d746e57a9ca7ac6ee4aed.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

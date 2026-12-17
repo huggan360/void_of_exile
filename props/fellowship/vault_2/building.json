@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    3.45,
+    2.6500000000000004,
+    2.8000000000000003
+  ],
+  "solid_offset": [
+    0.025,
+    1.3250000000000002,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "vault",
+  "stage": 2,
+  "slot_size": "XL"
+}

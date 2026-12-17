@@ -4,10 +4,10 @@ extends RefCounted
 ## One entry per canonical type. Only a longer remaining duration replaces it.
 signal changed
 const IDS := ["speed", "attack", "dexterity", "defense", "magic", "hp", "mp",
-	"regeneration", "mana_regeneration", "static", "quiet", "burning", "armour_broken", "loot_chance", "loot_tier", "immune", "invincible", "drunk"]
+	"regeneration", "mana_regeneration", "static", "quiet", "burning", "armour_broken", "loot_chance", "loot_tier", "immune", "invincible", "drunk", "damage", "pet_xp"]
 const NAMES := {"speed":"Speed", "attack":"Attack", "dexterity":"Dexterity", "defense":"Defence", "magic":"Magic",
 	"hp":"Health", "mp":"Magic points", "regeneration":"Regeneration", "mana_regeneration":"Mana regeneration",
-	"static":"Static", "quiet":"Quiet", "burning":"Burning", "armour_broken":"Armour broken", "loot_chance":"Loot chance", "loot_tier":"Loot tier", "immune":"Immune", "invincible":"Invincible", "drunk":"Drunk"}
+	"static":"Static", "quiet":"Quiet", "burning":"Burning", "armour_broken":"Armour broken", "loot_chance":"Loot chance", "loot_tier":"Loot tier", "immune":"Immune", "invincible":"Invincible", "drunk":"Drunk", "damage":"Damage", "pet_xp":"Pet XP"}
 const ALIASES := {stasis="static", frozen="static", freeze="static", silence="quiet", burn="burning", defence="defense",
 	health="hp", magic_points="mp", armor_broken="armour_broken", armour_breaking="armour_broken",
 	mp_regen="mana_regeneration", regen="regeneration", higher_loot_chance="loot_chance", higher_loot_tiers="loot_tier"}
@@ -51,6 +51,7 @@ static func normalize(id: String, amount: Variant) -> Variant:
 	var number := text.to_float() / (100.0 if percent else 1.0)
 	if not is_finite(number): return null
 	if id in ["static","quiet","burning","armour_broken","immune","invincible","drunk"]: return 1.0
+	if id in ["damage","pet_xp"]: return clampf(number,0.0,1.0)
 	if id in ["loot_chance","loot_tier"]: return clampf(number,0.0,10.0 if id == "loot_chance" else 1.0)
 	if id in ["regeneration","mana_regeneration"]: return clampf(number,0.0,100.0)
 	return clampf(roundf(number),-100000.0,100000.0)
@@ -212,7 +213,7 @@ static func banner(e: Dictionary) -> String:
 	return "red" if negative else "green"
 
 static func icon(id: String) -> String:
-	return {hp="health",mp="magic_points",defense="defence",mana_regeneration="magic_points",immune="magic",invincible="defence"}.get(id,id)
+	return {hp="health",mp="magic_points",defense="defence",mana_regeneration="magic_points",immune="magic",invincible="defence",damage="attack",pet_xp="loot_chance"}.get(id,id)
 
 static func time_text(left: float) -> String:
 	if left>=3600: return "%dh" % ceili(left/3600.0)
@@ -224,7 +225,7 @@ static func description(e: Dictionary) -> String:
 	if e.id == "drunk": return "Drunk: the world sways. Another beer refreshes the timer."
 	var amount := str(e.amount)
 	if not e.amount is String:
-		if e.id in ["loot_chance","loot_tier"]: amount = "+%s%%" % String.num(float(e.amount)*100.0,1)
+		if e.id in ["loot_chance","loot_tier","damage","pet_xp"]: amount = "+%s%%" % String.num(float(e.amount)*100.0,1)
 		elif e.id in ["regeneration","mana_regeneration"]: amount = "%s%%" % String.num(float(e.amount)*100.0,1)
 		elif e.id in ["static","quiet","armour_broken","immune","invincible","drunk"]: amount = ""
 		else: amount = "%+d" % int(e.amount)

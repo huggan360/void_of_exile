@@ -268,6 +268,7 @@ func gear_bonus(stat: String) -> int:
 	for item: Item in gear.values():
 		if item:
 			total += item.bonuses.get(stat, 0)
+			total += int(Essences.stats(item.infusion).get(stat, 0))
 	return total
 
 
@@ -401,7 +402,7 @@ func move(from: Dictionary, to: Dictionary) -> void:
 ## Same consumable with room left: dropping one onto the other merges them.
 func _stacks(item: Item, onto: Item) -> bool:
 	return item != null and onto != null and item != onto and item.id == onto.id \
-			and onto.stack_max > 1 and onto.count < onto.stack_max
+			and item.infusion == onto.infusion and onto.stack_max > 1 and onto.count < onto.stack_max
 
 
 func _bag(place: Dictionary) -> Dictionary:
@@ -422,6 +423,7 @@ func give(items: Array) -> int:
 ## Elixirs top up a matching quickslot stack first, then backpack stacks;
 ## everything else goes in the first free backpack slot.
 func _add(item: Item) -> bool:
+	if item == null or item.count <= 0: return false
 	if item.stack_max > 1:
 		for other in quick + backpack:
 			if _stacks(item, other):
@@ -430,6 +432,13 @@ func _add(item: Item) -> bool:
 				item.count -= take
 				if item.count <= 0:
 					return true
+	while item.count > maxi(1, item.stack_max):
+		var split_slot := backpack.find(null)
+		if split_slot < 0: return false
+		var split := item.duplicate(true) as Item
+		split.count = maxi(1, item.stack_max)
+		backpack[split_slot] = split
+		item.count -= split.count
 	var free := backpack.find(null)
 	if free < 0:
 		return false
@@ -537,6 +546,9 @@ func use(place: Dictionary) -> bool:
 		add_backpack()
 	elif item.consumable.has("stat"):
 		if _raise(item.consumable.stat, item.consumable.amount) == 0:
+			return false
+	elif item.consumable.has("brew"):
+		if not BrewedPotions.apply(self, str(item.consumable.brew)):
 			return false
 	elif item.consumable.has("hp") and hp >= max_hp and not item.consumable.has("mp"):
 		return false  # already full: don't waste it
@@ -747,7 +759,7 @@ func carried_count() -> int:
 
 
 static func _item_data(item: Variant) -> Variant:
-	return {id = item.id, count = item.count} if item != null else null
+	return {id = item.id, count = item.count, inf = item.infusion} if item != null else null
 
 
 static func _item_from(data: Variant) -> Item:
@@ -755,4 +767,6 @@ static func _item_from(data: Variant) -> Item:
 		return null
 	var item := Items.make(str(data.id))
 	item.count = clampi(int(data.get("count", 1)), 1, maxi(1, item.stack_max))
+	var infusion := str(data.get("inf", ""))
+	item.infusion = infusion if Essences.can_infuse(item, infusion) == "" else ""
 	return item

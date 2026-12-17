@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.8,
+    1.6,
+    0.9
+  ],
+  "solid_offset": [
+    0.0,
+    0.8,
+    0.0
+  ],
+  "front": "-Z",
+  "construction": "house_bench",
+  "stage": 1,
+  "slot_size": "bench"
+}

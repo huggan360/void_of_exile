@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://de1g5jn52ribb"
+path="res://.godot/imported/walls.vox-2d260c116018f3cbd2b3bdba7fcf90e9.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/house_t1/walls.vox"
+dest_files=["res://.godot/imported/walls.vox-2d260c116018f3cbd2b3bdba7fcf90e9.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

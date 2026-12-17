@@ -88,6 +88,9 @@ func _init() -> void:
 	social_event.connect(func(ev: Array) -> void:
 		if ev.size() == 2 and str(ev[0]) == "pets" and ev[1] is Dictionary: PetsClient.receive(ev[1]))
 	PetsClient.changed.connect(_sync_local_pet)
+	social_event.connect(func(ev: Array) -> void:
+		if ev.size() >= 2 and str(ev[0]) in ["fellowship", "fellowship_error", "fellowship_fx", "valley_plot"]:
+			FellowshipClient.receive(ev))
 
 
 func start(p_address: String, p_port: int, p_token: String, p_character_id: int, p_name: String) -> void:
@@ -628,6 +631,7 @@ func _remote_player(pid: int, player_name: String, gear: String, looks: Dictiona
 			r.global_position = s[0]
 		_remote[pid] = r
 	r.set_look(player_name, gear.get_slice("|", 0) + "|" + gear.get_slice("|", 1))
+	r.status_visuals.fellowship = str(looks.get("fellowship", ""))
 	_set_pet(pid, r, looks.get("pet", {}))
 
 

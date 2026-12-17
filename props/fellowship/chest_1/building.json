@@ -1,0 +1,17 @@
+{
+  "closed": false,
+  "solid_size": [
+    0.9500000000000001,
+    0.8,
+    0.9500000000000001
+  ],
+  "solid_offset": [
+    0.025,
+    0.4,
+    -0.025
+  ],
+  "front": "-Z",
+  "construction": "chest",
+  "stage": 1,
+  "slot_size": "S"
+}

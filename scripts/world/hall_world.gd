@@ -14,6 +14,8 @@ var _map_fountain := Vector2.ZERO
 ## A party's private copy for its campaign: both gates lead into its realm.
 var campaign_tavern := false
 var realm_portal: Portal
+## The Fellowship Hall and the Pet Store (walk-ins at the scene's markers).
+var walk_ins := TavernWalkIns.new()
 ## The chapel market (ShopKeeper) on the cobbled MarketSquare before the chapel:
 ## two rows of red and white stalls facing each other across the walk to the
 ## chapel door, each keeper standing inside their stall behind the counter.
@@ -40,6 +42,9 @@ func _init() -> void:
 	display_name = "The Tavern"
 	realm_id = "hall"
 	half_extent = 120
+
+func first_person_at(pos: Vector3) -> bool:
+	return walk_ins.inside(pos)
 
 func is_water(pos: Vector3) -> bool:
 	return pos.y<=IslandGenerator.SEA_LEVEL+0.7
@@ -83,6 +88,7 @@ func _ready() -> void:
 		if bench.get_meta("voxel_source", "") != "res://props/town/bench/model.vox": continue
 		for mesh: MeshInstance3D in bench.find_children("*", "MeshInstance3D", true, false): mesh.material_override = bench_material
 	if navigation==null: _prepare_navigation()
+	walk_ins.build(self)
 	if has_node("Residents"):
 		var index := 0
 		for marker in $Residents.get_children():

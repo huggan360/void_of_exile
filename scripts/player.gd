@@ -221,7 +221,7 @@ func set_spatial_world(place: GameWorld) -> void:
 		spatial_controller = (place as SpatialWorld).make_controller(self)
 		if spatial_controller!=null: add_child(spatial_controller)
 
-	if place is HallWorld or place is IslandWorld or place is ChambersWorld or place is PetYardWorld or place is DungeonWorld or place is CastleWorld:
+	if place is HallWorld or place is IslandWorld or place is ChambersWorld or place is PetYardWorld or place is FellowshipValleyWorld or place is DungeonWorld or place is CastleWorld:
 		ground_view = GroundView.new()
 		ground_view.player = self
 		ground_view.world = place
@@ -341,6 +341,7 @@ func _process(delta: float) -> void:
 	if stats:
 		status_visuals.effects = stats.buffs
 		status_visuals.player_name = Net.client.account_name if Net.is_client() and Net.client else Account.username() if Account.username() != "" else "Adventurer"
+		status_visuals.fellowship = FellowshipClient.name()
 	# Torch shimmer: a few out-of-step waves so the flicker never looks regular.
 	_torch_time += delta
 	var t := _torch_time
