@@ -25,7 +25,10 @@ func enter_record(p: Dictionary, destination: String) -> Dictionary:
 	var realm_id := ""
 	var arrival := FellowshipValleyWorld.SPAWN_POINT
 	if fid != 0 and fellowships.views.has(fid):
-		if not homes.has(fid): _allocate(fid)
+		if not homes.has(fid):
+			_allocate(fid)
+			_world(str(homes[fid][0]))
+			fellowships.storage.open_house(fid, str(homes[fid][0]), int(homes[fid][1]), p)
 		realm_id = str(homes[fid][0])
 		var drive := FellowshipValleyWorld.plot_transform(int(homes[fid][1])) * Vector3(0, 0, 21)
 		arrival = Vector3(drive.x, _ground(realm_id, drive), drive.z)
@@ -114,6 +117,7 @@ func left_realm(p: Dictionary, realm_id: String) -> void:
 	var plots: Dictionary = instances[realm_id].plots
 	for i: int in plots.keys():
 		if not still.has(int(plots[i])):
+			fellowships.storage.close_house(int(plots[i]), p)
 			homes.erase(int(plots[i]))
 			plots.erase(i)
 			_announce(realm_id, i)

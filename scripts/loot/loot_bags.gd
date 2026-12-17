@@ -76,6 +76,8 @@ func _on_chest_changed(chest_id: int) -> void:
 	if not is_instance_valid(view): return
 	var record := GameServer.bag(chest_id)
 	if bool(record.get("opened", false)) and view.type != "vault": view.open_chest()
+	# A fellowship chest is drawn by its construction in the house; the bag only opens it.
+	if record.get("hidden", false): view.visible = false
 
 
 func _on_bag_removed(bag_id: int) -> void:

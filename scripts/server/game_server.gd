@@ -472,6 +472,12 @@ func request_move(player_id: int, from: Dictionary, to: Dictionary) -> bool:
 	var stats := character(player_id)
 	if stats == null or not _may_touch(player_id, from) or not _may_touch(player_id, to) or not stats.can_move(from, to):
 		return false
+	# A potion cabinet only takes potions, elixirs and pet food.
+	for pair: Array in [[from, to], [to, from]]:
+		var into: Dictionary = pair[1]
+		var moving := stats.item_at(pair[0])
+		if into.kind == "bag" and str(bag(into.bag).get("accepts", "")) == "consumable" and moving != null and not moving.is_consumable():
+			return false
 	stats.move(from, to)
 	_bags_touched([from, to])
 	return true
@@ -622,7 +628,7 @@ func spawn_fixed_bag(realm_id: String, items: Array, pos: Vector3, viewer: int, 
 	if Net.is_client():
 		return 0
 	var contents := items.duplicate()
-	contents.resize(LootBag.SLOTS)
+	contents.resize(maxi(LootBag.SLOTS, int(extra.get("slots", LootBag.SLOTS))))
 	var record := {id = _new_id(), realm = realm_id, type = bag_type, viewer = viewer, items = contents, pos = pos,
 		opened = false, expires = 1 << 62}
 	record.merge(extra)
@@ -642,6 +648,8 @@ func _remove_bag(bag_id: int) -> void:
 
 
 func _visible_to(b: Dictionary, player_id: int) -> bool:
+	# Shared chests (a fellowship's storage) list who may see them.
+	if b.has("viewers"): return (b.viewers as Dictionary).has(player_id)
 	return b.viewer == PUBLIC or b.viewer == player_id
 
 

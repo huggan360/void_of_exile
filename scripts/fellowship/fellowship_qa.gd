@@ -65,7 +65,39 @@ func run() -> void:
 	await _until(func() -> bool: return FellowshipServer.count_of(main.stats, "M_plank") > 0, 6.0)
 	print("[fq] planks carried: %d" % FellowshipServer.count_of(main.stats, "M_plank"))
 	if FellowshipServer.count_of(main.stats, "M_plank") <= 0: return _quit(6, "collect failed")
+	# Storage: put the plank in the house's chest, leave, come back: still there.
+	var chest := _chest()
+	print("[fq] chest bag: %s" % [chest.get("label", "none")])
+	if chest.is_empty(): return _quit(7, "no chest bag")
+	await _walk_to(chest.pos)
+	var held: int = main.stats.backpack.find_custom(func(i: Variant) -> bool: return i != null and i.id == "M_plank")
+	GameServer.request_move(main.player.player_id, {kind = "pack", key = held}, {kind = "bag", key = 0, bag = int(chest.id)})
+	await _wait(4.0)
+	print("[fq] chest now: %s" % [GameServer.bag(int(chest.id)).items.map(func(i: Variant) -> String: return i.id if i else "-")])
+	await main.travel("hall")
+	await _wait(3.0)
+	await main.travel("fellowship_valley")
+	await _wait(4.0)
+	chest = _chest()
+	var kept: Array = chest.get("items", []).filter(func(i: Variant) -> bool: return i != null and i.id == "M_plank")
+	print("[fq] after a trip the chest holds %d plank stack(s)" % kept.size())
+	if kept.is_empty(): return _quit(8, "chest lost the plank")
 	_quit(0, "all good")
+
+
+func _chest() -> Dictionary:
+	for b: Dictionary in GameServer.bags_in(main.world.realm_id, main.player.player_id):
+		if b.type == "vault": return b
+	return {}
+
+
+func _walk_to(at: Vector3) -> void:
+	var start: Vector3 = main.player.global_position
+	var steps := maxi(30, ceili(start.distance_to(at) / 0.2))
+	for k in steps:
+		main.player.global_position = start.lerp(Vector3(at.x, at.y + 0.1, at.z), (k + 1.0) / steps)
+		await get_tree().create_timer(0.05).timeout
+	await _wait(1.0)
 
 
 func _give(id: String, n: int) -> void:

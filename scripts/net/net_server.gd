@@ -1262,6 +1262,11 @@ func save_record(p: Dictionary, extra := {}) -> Dictionary:
 	var stats := GameServer.character(p.player_id)
 	if stats == null or config.test_mode:
 		return {ok = false, error = "test mode"}
+	# A member beside their fellowship's chests is saved with them (never apart:
+	# an item taken out must not be saved twice).
+	if extra.is_empty() and fellowship.storage.holds(p):
+		await fellowship.storage.flush_with(p)
+		return {ok = true, data = {}}
 	while p.get("saving", false):
 		await get_tree().process_frame
 	if p.dead:
@@ -1449,14 +1454,20 @@ func _share_id(list: Array) -> int:
 func _bag_wire(record: Dictionary) -> Dictionary:
 	var wire := {id = record.id, realm = record.realm, type = record.type, viewer = record.viewer,
 		items = Net.encode_items(record.items), pos = record.pos, opened = record.get("opened", false)}
-	for key in ["yaw", "label"]:
+	for key in ["yaw", "label", "hidden"]:
 		if record.has(key):
 			wire[key] = record[key]
+	# Shared chests reach only their viewers: to them they are simply visible.
+	if record.has("viewers"): wire.viewer = GameServer.PUBLIC
 	return wire
 
 
 func _on_bag_added(record: Dictionary) -> void:
 	_bag_realms[record.id] = record.realm
+	if record.has("viewers"):
+		for pid: int in record.viewers:
+			if by_player.has(pid): _to_realm(record.realm, Vector3.INF, ["bag+", _bag_wire(record)], 0, 0, by_player[pid])
+		return
 	var only: int = by_player.get(record.viewer, -1) if record.viewer != GameServer.PUBLIC else 0
 	if only != -1:
 		# Realm-wide, like the bag updates and removals: a player who was out of
@@ -1468,6 +1479,10 @@ func _on_bag_added(record: Dictionary) -> void:
 func _on_bag_changed(bag_id: int) -> void:
 	var record := GameServer.bag(bag_id)
 	if record.is_empty():
+		return
+	if record.has("viewers"):
+		for pid: int in record.viewers:
+			if by_player.has(pid): _to_realm(record.realm, Vector3.INF, ["bag~", bag_id, Net.encode_items(record.items), record.get("opened", false)], 0, 0, by_player[pid])
 		return
 	var only: int = by_player.get(record.viewer, -1) if record.viewer != GameServer.PUBLIC else 0
 	if only != -1:

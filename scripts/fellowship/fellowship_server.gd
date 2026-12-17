@@ -18,6 +18,7 @@ const PLAIN_OPS := ["state", "create", "invite", "respond", "leave", "kick", "se
 
 var server: NetServer
 var valley := ValleyHousing.new()
+var storage := FellowshipStorage.new()
 ## fellowship id -> its last view from the account service
 var views := {}
 var _poll := POLL_EVERY
@@ -27,6 +28,8 @@ var _busy := {}  # player id -> true while an op of theirs is on its way
 func _ready() -> void:
 	valley.fellowships = self
 	add_child(valley)
+	storage.fellowships = self
+	add_child(storage)
 
 
 func _process(delta: float) -> void:
@@ -54,7 +57,31 @@ func on_join(p: Dictionary) -> void:
 	if not p.has("fellowship_id"):
 		p.fellowship_id = 0
 		p.fellowship_name = ""
-	if available(): await _call(p, "state", {})
+	if not available(): return
+	var r := await _call(p, "state", {})
+	if r.ok: await _deliver_mail(p, r.data.get("result", {}).get("mail", []))
+
+
+## Items the account service holds for this account (crafts from a fellowship
+## they left, refunds): into the backpack with the claim, when there is room.
+func _deliver_mail(p: Dictionary, mail: Array) -> void:
+	if mail.is_empty(): return
+	var stats := GameServer.character(p.player_id)
+	if stats == null: return
+	var items: Array = Net.decode_items(mail).filter(func(i: Variant) -> bool: return i != null)
+	if stats.backpack.count(null) < items.size():
+		server.social.system(p.player_id, "Fellowship mail is waiting for you: make room for %d item%s and travel once." % [items.size(), "" if items.size() == 1 else "s"])
+		return
+	if not await _synced(p): return
+	var given := stats.give(items)
+	var r: Dictionary = await server.api.call_api("POST", "/server/fellowship", {character_id = p.character_id, op = "mail", args = {}, data = stats.to_data()})
+	if r.ok:
+		server.social.system(p.player_id, "Fellowship mail: %d item%s added to your backpack." % [given, "" if given == 1 else "s"])
+	else:
+		for item: Item in items:
+			var place := stats.find_item(item.id)
+			if not place.is_empty(): stats.take(place)
+		stats.changed.emit()
 
 
 func on_left(p: Dictionary) -> void:
@@ -140,6 +167,8 @@ func _take(p: Dictionary, answer: Dictionary, op: String) -> void:
 	if int(p.fellowship_id) != 0:
 		_push(int(p.fellowship_id), p)
 		valley.fellowship_changed(int(p.fellowship_id))
+		storage.refresh(int(p.fellowship_id))
+	if before != 0 and before != int(p.fellowship_id): storage.refresh(before)
 
 
 ## Every other member playing here gets the new view; one who is no longer
