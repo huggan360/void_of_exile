@@ -139,6 +139,27 @@ static func jobs_in(slot_id: String) -> Array:
 	return (data().get("jobs", []) as Array).filter(func(j: Dictionary) -> bool: return str(j.get("slot", "")) == slot_id)
 
 
+## Whether `player_name` is in my fellowship (not me).
+static func is_fellow(player_name: String) -> bool:
+	if not member() or player_name == "": return false
+	for m: Dictionary in view.get("members", []):
+		if str(m.get("username", "")).nocasecmp_to(player_name) == 0:
+			return int(m.get("account_id", -1)) != int(me.get("account_id", 0))
+	return false
+
+
+## Fellows online on this game server, by name (party invites reach them).
+static func fellows_here() -> Array[String]:
+	var out: Array[String] = []
+	if not member() or not Net.is_client() or Net.client == null: return out
+	var here := {}
+	for entry: Array in Net.client.roster: here[str(entry[1]).to_lower()] = true
+	for m: Dictionary in view.get("members", []):
+		var who := str(m.get("username", ""))
+		if int(m.get("account_id", -1)) != int(me.get("account_id", 0)) and here.has(who.to_lower()): out.append(who)
+	return out
+
+
 static func username_of(account_id: int) -> String:
 	for m: Dictionary in view.get("members", []):
 		if int(m.get("account_id", -1)) == account_id: return str(m.get("username", "?"))

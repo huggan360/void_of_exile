@@ -24,11 +24,7 @@ static func open(host: Node, p_stats: PlayerStats, p_slot: String, anchor: Node3
 	p.slot_id = p_slot
 	p._anchor = anchor
 	p._setup()
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	layer.add_child(p)
-	host.add_child(layer)
-	p.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, p, 30)
 	return p
 
 
@@ -54,6 +50,7 @@ func _setup() -> void:
 		{id = "work", name = "At work", color = FellowshipUI.BUILD_COLOR, icon = "upgrades", blurb = "What this %s is making now. It keeps going while you are away." % str(_facility().get("name", "facility")).to_lower()},
 	]
 	page = "craft"
+	fellowship = true
 	emblem_icon = ICONS.get(facility, "home")
 	reach = 6.0
 

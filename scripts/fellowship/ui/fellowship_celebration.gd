@@ -6,24 +6,20 @@ extends Control
 
 var title := ""
 var subtitle := ""
-var color := UIStyle.ACCENT
+var color := UIStyle.FELLOWSHIP
 var _t := 0.0
 var _sparks: Array = []
 
 const LIFE := 3.6
 
 
-static func play(host: Node, p_title: String, p_subtitle := "", p_color := UIStyle.ACCENT) -> void:
+static func play(host: Node, p_title: String, p_subtitle := "", p_color := UIStyle.FELLOWSHIP) -> void:
 	if host == null: return
 	var c := FellowshipCelebration.new()
 	c.title = p_title
 	c.subtitle = p_subtitle
 	c.color = p_color
-	var layer := CanvasLayer.new()
-	layer.layer = 60
-	layer.add_child(c)
-	host.add_child(layer)
-	c.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, c, 60)
 
 
 func _ready() -> void:

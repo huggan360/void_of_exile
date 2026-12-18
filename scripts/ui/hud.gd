@@ -544,6 +544,15 @@ func _on_valley_plot(_realm: String, _index: int, _wire: Variant) -> void:
 	refresh_markers.call_deferred()
 
 
+## A menu that wants the mouse is open: a full screen (GameScreen), a dialog
+## (UIModal) or anything else in the "cursor_ui" group. The camera then
+## frees the mouse in first person and over the shoulder.
+func _cursor_ui_open() -> bool:
+	for node in get_tree().get_nodes_in_group("cursor_ui"):
+		if node is CanvasItem and (node as CanvasItem).is_visible_in_tree(): return true
+	return false
+
+
 ## A dialog or full-screen view over the HUD (death records, new character).
 func add_dialog(dialog: Control) -> void:
 	if account_bar.is_open(): account_bar.toggle()
@@ -671,7 +680,8 @@ func _profile_process(_delta: float) -> void:
 		social_panel.reset_size()
 		social_panel.global_position = Vector2(chat.button_row.global_position.x,
 				chat.button_row.global_position.y - social_panel.size.y - 4.0)
-	player.ui_blocked = tab or interaction.opened or account_bar.is_open() or dossier.visible or blessing_panel.visible
+	player.ui_blocked = tab or interaction.opened or account_bar.is_open() or dossier.visible or blessing_panel.visible \
+			or social_panel.visible or _cursor_ui_open()
 	player.map_open = dossier.visible or minimap.expanded
 	_boss_bar.track_list(Boss.active_near(player.global_position, 2))
 	# In a boss fight the boss bars take the account bar's place at the top

@@ -306,3 +306,28 @@ pets are prioritised in yard display snapshots and labelled `Training`.
 The existing pet action route, HUD dialog host and plot updates are reused.
 No wiring changes are required in the protected house, fellowship UI or network
 files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
+
+## 11. Fellowship look and menus
+
+- **Fellowship red** (`UIStyle.FELLOWSHIP`): everything that belongs to the fellowship is red, never the
+  character's lime. Button skins `fellowship` (main buttons) and `fellowship_tab` (red when chosen). GameScreens
+  with `fellowship = true` (House screen, crafting, Registrar) turn the chosen rail entry, main buttons, chips
+  and emblem red; categories keep their own colours for headers and icons.
+- **Names**: fellows' names are red over heads and in chat (`SocialClient.name_color`): you, then party
+  (purple), then fellowship (red), then friends.
+- **Character menu (U), Fellowship tab**: `FellowshipView`: level badge, name, house tier, score tiles,
+  member cards (latest character's class and level, rank, last seen, given), rank actions, invite, leave.
+  The backdrop's bright band turns red on this tab.
+- **Score and level** (`FellowshipCatalog.score`, client side): a tenth of all members' contributions,
+  400 per house tier past the first, 60 per construction level, 150 per research level. Level n starts at
+  100 (n-1)^2.
+- **Fellowship Registrar**: a full GameScreen (Found with a live name preview, Invitations, Guide; for members
+  their FellowshipView).
+- **Party tab**: "Invite fellowship" invites every fellow on this game server not yet in the party.
+- **Menus and the mouse**: full screens (`GameScreen`), dialogs (`UIModal`), the Social panel and anything in
+  the `cursor_ui` group set `player.ui_blocked` through the Hud, so the camera frees the mouse in first person
+  and over the shoulder. GameScreens mount on a `ResponsiveUILayer` (`GameScreen.mount`) that follows the GUI
+  size (never below their designed size on windows 1500 px wide or more) and hide the HUD while open.
+- Account service: fellowship members now carry `class` and `level` of their latest character.
+- Stills: `--ui-tour=<dir>` (FellowshipUITour) on an online client; tools/dev/house_screen_preview.tscn
+  `--registrar[=outsider]`.

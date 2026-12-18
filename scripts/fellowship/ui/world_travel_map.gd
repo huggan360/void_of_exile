@@ -40,11 +40,7 @@ static func open(host: Node, here: String, done: Callable) -> WorldTravelMap:
 	var map := WorldTravelMap.new()
 	map.current = here
 	map.chosen.connect(done)
-	var layer := CanvasLayer.new()
-	layer.layer = 40
-	layer.add_child(map)
-	host.add_child(layer)
-	map.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, map, 40)
 	return map
 
 

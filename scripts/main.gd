@@ -1903,6 +1903,12 @@ func _debug_online() -> void:
 		add_child(fq)
 		await fq.run()
 		return
+	if _args.has("ui-tour"):
+		var tour := FellowshipUITour.new()
+		tour.main = self
+		add_child(tour)
+		await tour.run(str(_args["ui-tour"]))
+		return
 	if _args.has("economy-test"):
 		await _economy_test()
 		return

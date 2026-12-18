@@ -38,6 +38,10 @@ const GRADE_COLORS := [Color(0.82, 0.82, 0.86), Color(0.7, 0.9, 0.6), Color(0.45
 const DIVINE_COLOR := Color(1.0, 0.55, 0.8)
 const LEGENDARY_COLOR := Color("4ba9ff")
 const ARTIFACT_COLOR := Color("65ef89")
+## Everything that belongs to your fellowship (its screens, pressed tabs and
+## buttons, fellow members' names) is red, so it never reads as your character.
+const FELLOWSHIP := Color("ff5a5f")
+const FELLOWSHIP_DEEP := Color("9e2a33")
 
 
 static func grade_color(item: Item) -> Color:
@@ -285,10 +289,10 @@ static func focus_box() -> StyleBoxFlat:
 static func button_box(state: String, skin := "stone") -> StyleBoxFlat:
 	var key := "button_"+state+skin
 	if _boxes.has(key): return _boxes[key]
-	var primary := skin in ["primary","green"]
+	var primary := skin in ["primary","green","fellowship"]
 	var active := primary or state in ["hover","pressed","hover_pressed"]
 	var fill := CONTROL_SURFACE
-	if active: fill = BAD if skin=="red" else ACCENT
+	if active: fill = BAD if skin=="red" else FELLOWSHIP if skin.begins_with("fellowship") else ACCENT
 	if state in ["pressed","hover_pressed"]: fill = fill.darkened(.07)
 	if state=="disabled": fill = CONTROL_SURFACE
 	if skin=="selector":
@@ -302,7 +306,7 @@ static func button_box(state: String, skin := "stone") -> StyleBoxFlat:
 		if state in ["pressed","hover_pressed"]:
 			box.set_border_width_all(2)
 			box.border_color=ACCENT
-	elif primary or active or skin=="tab":
+	elif primary or active or skin in ["tab","fellowship_tab"]:
 		box.skew=Vector2(-.18,0)
 	_boxes[key]=box
 	return box
@@ -315,7 +319,7 @@ static func button_styles(target: Button, skin := "stone") -> void:
 		target.add_theme_stylebox_override(state, box)
 		target.add_theme_stylebox_override(state + "_mirrored", box)
 	target.add_theme_stylebox_override("focus", focus_box())
-	var primary := skin in ["primary", "green"]
+	var primary := skin in ["primary", "green", "fellowship"]
 	target.add_theme_color_override("font_color",BG if primary else TEXT)
 	for state in ["font_hover_color","font_pressed_color","font_hover_pressed_color"]: target.add_theme_color_override(state,TEXT if skin=="selector" else BG)
 	target.set_meta("ui_style_revision",int(target.get_meta("ui_style_revision",0))+1)

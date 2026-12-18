@@ -24,7 +24,7 @@ static func build(panel: SocialPanel) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	column.add_child(top)
-	var title := UIStyle.heading("[%s]" % FellowshipClient.name(), 34, UIStyle.ACCENT)
+	var title := UIStyle.heading("[%s]" % FellowshipClient.name(), 34, UIStyle.FELLOWSHIP)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	top.add_child(TierPips.new(tier))
@@ -48,7 +48,7 @@ static func build(panel: SocialPanel) -> void:
 	# Running projects at a glance.
 	var projects := FellowshipClient.projects()
 	if not projects.is_empty():
-		panel._body.add_child(UIStyle.label("BUILDING", 16, UIStyle.ACCENT))
+		panel._body.add_child(UIStyle.label("BUILDING", 16, UIStyle.FELLOWSHIP))
 		for entry: Array in projects:
 			panel._body.add_child(ProjectRow.new(str(entry[0]), entry[1]))
 	# Members: leader first, then officers, online first.
@@ -59,7 +59,7 @@ static func build(panel: SocialPanel) -> void:
 		if ra != rb: return ra > rb
 		if bool(a.get("online", false)) != bool(b.get("online", false)): return bool(a.get("online", false))
 		return str(a.get("username", "")).naturalnocasecmp_to(str(b.get("username", ""))) < 0)
-	panel._body.add_child(UIStyle.label("MEMBERS  /  %d OF %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], 16, UIStyle.ACCENT))
+	panel._body.add_child(UIStyle.label("MEMBERS  /  %d OF %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], 16, UIStyle.FELLOWSHIP))
 	var my_rank := FellowshipCatalog.rank_value(FellowshipClient.my_rank())
 	var mine := int(FellowshipClient.me.get("account_id", 0))
 	for m: Dictionary in members:
@@ -107,7 +107,7 @@ static func _outsider(panel: SocialPanel) -> void:
 	panel._empty("Found a fellowship", "Visit the Fellowship Registrar in the Fellowship Hall, beside the Grand Tavern. It costs %s Dots, and your first cottage in Fellowship Valley comes with it." % Dots.format(int(FellowshipCatalog.rules().get("creation_cost", 2500))))
 
 
-## Five small diamonds: the house tier, lime up to it.
+## Five small diamonds: the house tier, red up to it.
 class TierPips:
 	extends Control
 	var tier := 1
@@ -121,4 +121,4 @@ class TierPips:
 			var c := Vector2(9 + i * 18, 11)
 			var r := 6.5
 			var points := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
-			draw_colored_polygon(points, UIStyle.ACCENT if i < tier else Color(UIStyle.TEXT_DIM, 0.35))
+			draw_colored_polygon(points, UIStyle.FELLOWSHIP if i < tier else Color(UIStyle.TEXT_DIM, 0.35))

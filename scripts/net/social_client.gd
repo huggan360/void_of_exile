@@ -26,9 +26,10 @@ signal local_campaign_requested(args: Array)
 signal inspected(card: Dictionary)
 
 const MAX_LINES := 80
-## Name colors: you, your party, your friends, everyone else.
+## Name colors: you, your party, your fellowship, your friends, everyone else.
 const SELF_COLOR := Color("#ffd35a")
 const PARTY_COLOR := Color("#c58bff")
+const FELLOWSHIP_COLOR := UIStyle.FELLOWSHIP
 const FRIEND_COLOR := Color("#7ee08a")
 const OTHER_COLOR := Color("#e8ecf4")
 
@@ -265,6 +266,8 @@ func name_color(player_name: String) -> Color:
 		return SELF_COLOR
 	if in_party(player_name):
 		return PARTY_COLOR
+	if FellowshipClient.is_fellow(player_name):
+		return FELLOWSHIP_COLOR
 	if Account.has_method("is_friend") and Account.is_friend(player_name):
 		return FRIEND_COLOR
 	return OTHER_COLOR

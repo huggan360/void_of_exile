@@ -97,7 +97,7 @@ func _ready() -> void:
 	note.custom_minimum_size.x = 580
 	body.add_child(note)
 	_give = UIModal.button("Contribute", _send, 200)
-	UIStyle.button_styles(_give, "green")
+	UIStyle.button_styles(_give, "fellowship")
 	buttons([UIModal.button("Cancel", close), _give])
 
 

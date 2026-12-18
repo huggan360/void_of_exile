@@ -74,7 +74,7 @@ func _registrar(hall: HallWorld, xform: Transform3D, info: Dictionary) -> void:
 		target.portrait = load("res://creatures/npc_registrar/portrait.png")
 	target.activated.connect(func(_player: Node3D) -> void:
 		var main := hall.get_tree().root.get_node_or_null("Main")
-		RegistrarDialog.open(main.hud if main and "hud" in main and main.hud else hall.get_tree().root))
+		RegistrarDialog.open(main if main else hall.get_tree().root))
 	npc.add_child(target)
 
 

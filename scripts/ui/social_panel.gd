@@ -56,6 +56,7 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 40
 		button.pressed.connect(_select_tab.bind(key))
+		if key=="fellowship": UIStyle.button_styles(button,"fellowship_tab")
 		navigation.add_child(button)
 		_navigation[key] = button
 	column.add_child(navigation)
@@ -258,6 +259,7 @@ func _requests() -> void:
 
 func _party() -> void:
 	_hint.text="Invite by name or from Friends." if _can_invite() else "Join a server to invite players." if not _connected() else "Only the party leader can invite players." if not social.is_leader() else "Your party is full."
+	if FellowshipClient.member(): _invite_fellowship_row()
 	var listed := {}
 	for invitation: Dictionary in Account.party_invites:
 		var leader := str(invitation.username)
@@ -301,6 +303,32 @@ func _party() -> void:
 	var footer := _actions(_body)
 	_action(footer,"Party chat",_party_chat,_connected(),"",true)
 	_action(footer,"Leave party",_confirm.bind("Leave party?","Leave this party? Leadership passes to another member if you lead it.",social.party_op.bind("leave")),_connected(),"",false,true)
+
+## One button that invites every fellow on this server who isn't in the party yet.
+func _invite_fellowship_row() -> void:
+	var waiting := FellowshipClient.fellows_here().filter(func(who: String) -> bool: return not social.in_party(who))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	_body.add_child(row)
+	var note := UIStyle.label("[%s]  /  %d here, not in the party" % [FellowshipClient.name(),waiting.size()],16,UIStyle.FELLOWSHIP)
+	note.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	note.clip_text=true
+	row.add_child(note)
+	var button := _button("Invite fellowship",func() -> void:
+		var room := SocialServer.MAX_PARTY-maxi(1,social.party.get("members",[]).size())
+		var sent: Array[String] = []
+		for who: String in waiting:
+			if sent.size()>=room: break
+			social.party_op("invite",who)
+			sent.append(who)
+		_status.text="Invited %s." % ", ".join(sent) if not sent.is_empty() else "No room in the party."
+		_status.add_theme_color_override("font_color",UIStyle.FELLOWSHIP))
+	UIStyle.button_styles(button,"fellowship")
+	button.custom_minimum_size.y=34
+	button.add_theme_font_size_override("font_size",16)
+	button.disabled=waiting.is_empty() or not _can_invite()
+	button.tooltip_text="" if not button.disabled else "No fellows on this server outside the party." if waiting.is_empty() else "Only the party leader can invite players."
+	row.add_child(button)
 
 func _submit() -> void:
 	if tab=="fellowship":
@@ -442,7 +470,7 @@ func _actions(parent: Control) -> HFlowContainer:
 
 func _action(parent: Control,caption: String,action: Callable,enabled := true,reason := "",primary := false,danger := false) -> Button:
 	var button := _button(caption,action)
-	if primary or danger: UIStyle.button_styles(button,"primary" if primary else "red")
+	if primary or danger: UIStyle.button_styles(button,("fellowship" if tab=="fellowship" else "primary") if primary else "red")
 	button.disabled=not enabled
 	button.tooltip_text=reason if not enabled else ""
 	parent.add_child(button)

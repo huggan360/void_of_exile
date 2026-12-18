@@ -11,6 +11,9 @@ var cats: Array = []
 var page := ""
 var stats: PlayerStats
 var emblem_icon := "home"
+## A fellowship screen: pressed categories, main buttons, chips and the
+## emblem are fellowship red instead of the character's lime.
+var fellowship := false
 ## Walking further than this from `_anchor` closes the screen.
 var reach := 9.0
 var _anchor: Node3D
@@ -30,6 +33,22 @@ var _money_row := HBoxContainer.new()
 var _dirty := true
 var _keep_scroll := 0
 var _locked_player: Node
+static var _hud_hidden := 0
+
+
+## Puts a full-screen control on its own layer that scales with the GUI
+## size setting like the HUD, freed with the control.
+static func mount(host: Node, screen: Control, layer_index := 30) -> void:
+	var layer := ResponsiveUILayer.new()
+	layer.readable = true
+	layer.layer = layer_index
+	host.add_child(layer)
+	layer.make_ui_root().add_child(screen)
+	screen.tree_exited.connect(layer.queue_free)
+
+
+func accent() -> Color:
+	return UIStyle.FELLOWSHIP if fellowship else UIStyle.ACCENT
 
 
 func cat(id: String) -> Dictionary:
@@ -60,7 +79,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UIStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Menus free the mouse in first person and over the shoulder (Hud sets
+	# player.ui_blocked while one of the group is open).
+	add_to_group("cursor_ui")
 	var back := Backdrop.new()
+	back.glow = accent()
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
 	var margin := MarginContainer.new()
@@ -82,6 +105,7 @@ func _ready() -> void:
 	body.add_child(_rail)
 	for c: Dictionary in cats:
 		var b := RailButton.new(c)
+		b.fill = accent() if fellowship else c.color
 		b.pressed.connect(func() -> void: show_page(c.id))
 		_rail.add_child(b)
 		_rail_buttons[c.id] = b
@@ -124,19 +148,36 @@ func _ready() -> void:
 	if player and "input_locked" in player and not player.input_locked:
 		player.input_locked = true
 		_locked_player = player
+	# The HUD would show through the dim (bars, minimap): it waits underneath.
+	var hud: Variant = _hud()
+	if hud:
+		_hud_hidden += 1
+		hud.visible = false
 	GameAudio.play("ui.open", Vector3.INF, {cooldown = 0.2})
 	show_page(page if page != "" else str(cats[0].id))
 	UIStyle.reveal(margin)
 
 
+func _hud() -> CanvasLayer:
+	var main := get_tree().root.get_node_or_null("Main")
+	var hud: Variant = main.get("hud") if main else null
+	return hud as CanvasLayer if hud is CanvasLayer else null
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(_locked_player): _locked_player.input_locked = false
+	var hud := _hud()
+	if hud:
+		_hud_hidden = maxi(0, _hud_hidden - 1)
+		if _hud_hidden == 0: hud.visible = true
 
 
 func _top_bar() -> Control:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 18)
-	bar.add_child(Emblem.new(emblem_icon))
+	var emblem := Emblem.new(emblem_icon)
+	emblem.color = accent()
+	bar.add_child(emblem)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -4)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -301,6 +342,7 @@ func _tag(text: String, color: Color) -> Control:
 
 
 func _chip(text: String, on: bool, color: Color) -> Button:
+	if fellowship: color = accent()
 	var b := Button.new()
 	b.text = text
 	b.toggle_mode = true
@@ -333,6 +375,7 @@ func _button(caption: String, action: Callable, skin := "stone", enabled := true
 	var b := UIStyle.button(caption)
 	b.custom_minimum_size = Vector2(maxf(130, caption.length() * 11 + 44), 42)
 	b.focus_mode = Control.FOCUS_NONE
+	if skin == "primary" and fellowship: skin = "fellowship"
 	if skin != "stone": UIStyle.button_styles(b, skin)
 	b.disabled = not enabled
 	if not enabled: b.tooltip_text = reason
@@ -366,7 +409,7 @@ func _confirm(title: String, message: String, action: Callable) -> void:
 	var ok := UIModal.button("Confirm", func() -> void:
 		d.close()
 		action.call())
-	UIStyle.button_styles(ok, "primary")
+	UIStyle.button_styles(ok, "fellowship" if fellowship else "primary")
 	d.buttons([UIModal.button("Cancel", d.close), ok])
 	add_child(d)
 
@@ -376,20 +419,22 @@ func _confirm(title: String, message: String, action: Callable) -> void:
 ## The dark backdrop: the world dimmed with a soft glow from the top left.
 class Backdrop:
 	extends Control
+	var glow := UIStyle.ACCENT
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.07, 0.07, 0.9))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.055, 0.058, 0.95))
 		var steps := 24
 		for i in steps:
 			var t := float(i) / steps
-			draw_circle(Vector2(size.x * 0.12, -size.y * 0.1), size.x * (0.9 - t * 0.8), Color(0.78, 0.96, 0.4, 0.006))
+			draw_circle(Vector2(size.x * 0.12, -size.y * 0.1), size.x * (0.9 - t * 0.8), Color(glow, 0.005))
 
 
 ## The screen's icon beside its title.
 class Emblem:
 	extends Control
 	var icon := "home"
+	var color := UIStyle.ACCENT
 	func _init(p_icon := "home") -> void:
 		icon = p_icon
 		custom_minimum_size = Vector2(64, 64)
@@ -397,14 +442,15 @@ class Emblem:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var c := size * 0.5
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -26), c + Vector2(26, 0), c + Vector2(0, 26), c + Vector2(-26, 0)]), Color(UIStyle.ACCENT, 0.16))
-		GameScreen.draw_icon(self, icon, c, 18.0, UIStyle.ACCENT)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -26), c + Vector2(26, 0), c + Vector2(0, 26), c + Vector2(-26, 0)]), Color(color, 0.16))
+		GameScreen.draw_icon(self, icon, c, 18.0, color)
 
 
 ## One category on the rail: its icon in its colour, a full fill when chosen.
 class RailButton:
 	extends Button
 	var def := {}
+	var fill := UIStyle.ACCENT
 	var selected := false
 	var badge := 0
 	func _init(p_def: Dictionary) -> void:
@@ -418,7 +464,7 @@ class RailButton:
 	func _draw() -> void:
 		var color: Color = def.color
 		var hover := is_hovered()
-		var box := UIStyle.flat(color if selected else Color(color, 0.14) if hover else Color(UIStyle.CONTROL_SURFACE), Color.TRANSPARENT, UIStyle.BUTTON_RADIUS, 0)
+		var box := UIStyle.flat(fill if selected else Color(fill, 0.14) if hover else Color(UIStyle.CONTROL_SURFACE), Color.TRANSPARENT, UIStyle.BUTTON_RADIUS, 0)
 		if selected or hover: box.skew = Vector2(-0.18, 0)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		var ink := UIStyle.BG if selected else color

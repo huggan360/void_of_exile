@@ -45,6 +45,20 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/market_%s.png" % [out, a.substr(9)])
 			get_tree().quit()
 			return
+		if a.begins_with("--registrar"):
+			if a == "--registrar=outsider":
+				FellowshipClient.view = {}
+				FellowshipClient.invites = [{fellowship_id = 4, name = "Moon Owls", sender = "Mira"}]
+			var reg := RegistrarDialog.open(self)
+			await get_tree().create_timer(0.8).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/registrar.png" % out)
+			reg.show_page("invites" if FellowshipClient.view.is_empty() else "about")
+			await get_tree().create_timer(0.6).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/registrar_2.png" % out)
+			get_tree().quit()
+			return
 		if a == "--soulforge":
 			var st := PlayerStats.new()
 			SoulforgePanel.open(self, st, 3, null)

@@ -195,3 +195,26 @@ static func free_slot(fdata: Dictionary, id: String) -> String:
 			best = slot_id
 			best_rank = rank
 	return best
+
+
+## The fellowship's score: what members gave (a tenth of its Dots worth),
+## every house tier past the first, every construction level and every
+## research level. Worked out from the fellowship view, the same for everyone.
+static func score(fview: Dictionary) -> int:
+	var fdata: Dictionary = fview.get("data", {})
+	var total := 0
+	for m: Dictionary in fview.get("members", []): total += int(m.get("contributed", 0)) / 10
+	total += 400 * maxi(0, int(fdata.get("tier", 1)) - 1)
+	for slot_id: String in fdata.get("slots", {}):
+		total += 60 * int((fdata.slots[slot_id] as Dictionary).get("lvl", 0))
+	for r: String in fdata.get("research", {}): total += 150 * int(fdata.research[r])
+	return total
+
+
+## The fellowship level grows with the score: level n starts at 100 (n-1)^2.
+static func fellowship_level(points: int) -> int:
+	return 1 + int(floor(sqrt(maxf(0.0, points) / 100.0)))
+
+
+static func level_start(lvl: int) -> int:
+	return 100 * (lvl - 1) * (lvl - 1)

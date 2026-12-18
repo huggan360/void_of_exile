@@ -32,16 +32,13 @@ static func open(host: Node, p_stats: PlayerStats, level: int, anchor: Node3D) -
 	p.stats = p_stats
 	p.forge_level = level
 	p._anchor = anchor
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	layer.add_child(p)
-	host.add_child(layer)
-	p.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, p, 30)
 	return p
 
 
 func _ready() -> void:
 	add_to_group("soulforge_panel")
+	add_to_group("cursor_ui")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UIStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -102,7 +99,7 @@ func _ready() -> void:
 	_cost.alignment = BoxContainer.ALIGNMENT_CENTER
 	middle.add_child(_cost)
 	_button.text = "Infuse"
-	UIStyle.button_styles(_button, "green")
+	UIStyle.button_styles(_button, "fellowship")
 	_button.custom_minimum_size = Vector2(240, 50)
 	_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_button.focus_mode = Control.FOCUS_NONE

@@ -10,7 +10,7 @@ extends GameScreen
 ## Rebuilds wait for the next frame, never inside a button's own signal.
 
 const CATS := [
-	{id = "home", name = "Home", color = Color("c6f566"), blurb = "Your house at a glance: what is ready and what is being built."},
+	{id = "home", name = "Home", color = UIStyle.FELLOWSHIP, blurb = "Your house at a glance: what is ready and what is being built."},
 	{id = "shop", name = "Shop", color = Color("ffb35c"), blurb = "Buy workshops, storage and decorations. New things appear in the house with a green marker."},
 	{id = "upgrades", name = "Upgrades", color = Color("6cc8ff"), blurb = "Grow the house and level up what stands in it."},
 	{id = "planner", name = "Planner", color = Color("5fe3c0"), blurb = "Every floor from above. Drag a piece onto another spot to move it. In the house, hold the interact key on a piece to carry it."},
@@ -39,11 +39,7 @@ static func open(host: Node, p_stats: PlayerStats, anchor: Node3D, p_house: Fell
 	s.stats = p_stats
 	s._anchor = anchor
 	s.house = p_house
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	layer.add_child(s)
-	host.add_child(layer)
-	s.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, s, 30)
 	return s
 
 
@@ -102,6 +98,7 @@ func _init() -> void:
 	cats = CATS
 	page = "home"
 	emblem_icon = "home"
+	fellowship = true
 
 
 func _ready() -> void:
@@ -174,9 +171,9 @@ func _on_fx(ev: Array) -> void:
 				var title := str(FellowshipCatalog.construction(c).get("name", "It"))
 				say("%s %s. Look for the green marker: %s." % [title, "is in place" if done else "is on its way", slot_name(slot_id).to_lower()], UIStyle.ACCENT)
 			elif kind == "tier":
-				say("The house upgrade has begun.", UIStyle.ACCENT)
+				say("The house upgrade has begun.", UIStyle.FELLOWSHIP)
 			else:
-				say("Started.", UIStyle.ACCENT)
+				say("Started.", UIStyle.FELLOWSHIP)
 			GameAudio.play("fellowship.build_start", Vector3.INF, {cooldown = 0.3})
 		"claim":
 			GameAudio.play("fellowship.claim", Vector3.INF, {cooldown = 0.3})
@@ -568,7 +565,7 @@ func _buy(kind: String, target: Variant, slot_id := "") -> void:
 		sheet.close()
 		_send("buy", {kind = kind, target = target, slot = slot_id, dots = mini(dots, budget), items = items, from_treasury = from_treasury[0]})
 		GameAudio.play("ui.purchase", Vector3.INF, {cooldown = 0.3}), 200)
-	UIStyle.button_styles(go, "primary")
+	UIStyle.button_styles(go, "fellowship")
 	sheet.buttons([UIModal.button("Cancel", sheet.close), go])
 	add_child(sheet)
 
@@ -971,7 +968,7 @@ func _treasury_page() -> void:
 		var dot := ColorRect.new()
 		dot.custom_minimum_size = Vector2(10, 10)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.color = UIStyle.ACCENT if m.get("online", false) else Color(UIStyle.TEXT_DIM, 0.4)
+		dot.color = UIStyle.FELLOWSHIP if m.get("online", false) else Color(UIStyle.TEXT_DIM, 0.4)
 		top.add_child(dot)
 		top.add_child(UIStyle.label(str(m.get("username", "?")), 20, UIStyle.TEXT))
 		column.add_child(UIStyle.label(str(m.get("rank", "member")).capitalize(), 15, color))
@@ -1122,7 +1119,7 @@ class Swatch:
 			draw_line(sw.position, sw.end, Color(1, 1, 1, 0.3), 2.0)
 		else:
 			draw_style_box(UIStyle.flat(color if open else Color(color, 0.35), Color.TRANSPARENT, 6, 0), sw)
-		if current: draw_rect(sw.grow(4), UIStyle.ACCENT, false, 3.0)
+		if current: draw_rect(sw.grow(4), UIStyle.FELLOWSHIP, false, 3.0)
 		draw_string(UIStyle.font(), Vector2(12, 84), str(def.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 16, UIStyle.TEXT if open else UIStyle.TEXT_DIM)
 		var note := "In use" if current else "Owned" if owned else ("House tier %d" % int(def.get("tier", 1)) if not open else Dots.format(int(def.get("cost", 0))) + " Dots")
-		draw_string(UIStyle.font(), Vector2(12, 104), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 14, UIStyle.ACCENT if current else UIStyle.TEXT_DIM)
+		draw_string(UIStyle.font(), Vector2(12, 104), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 14, UIStyle.FELLOWSHIP if current else UIStyle.TEXT_DIM)

@@ -30,6 +30,7 @@ func _init(title := "", min_width := 560.0) -> void:
 
 
 func _ready() -> void:
+	add_to_group("cursor_ui")  # frees the mouse in first person (Hud)
 	UIStyle.reveal(self)
 
 

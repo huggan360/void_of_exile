@@ -35,11 +35,7 @@ static func open(host: Node, p_stats: PlayerStats, anchor: Node3D) -> MarketScre
 	var s := MarketScreen.new()
 	s.stats = p_stats
 	s._anchor = anchor
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	layer.add_child(s)
-	host.add_child(layer)
-	s.tree_exited.connect(layer.queue_free)
+	GameScreen.mount(host, s, 30)
 	return s
 
 

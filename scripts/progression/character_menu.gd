@@ -26,6 +26,11 @@ var _stats: StatsPanel
 var _character_flow := HFlowContainer.new()
 var _stats_timer := 0.0
 var _reward_stats := UIStyle.rich("", 16)
+var _fellowship := FellowshipView.new()
+var _fellowship_page: Control
+var _fields: ShaderMaterial
+const TAB_NAMES := ["Character", "Legacy Tree", "Map", "Fellowship"]
+const FELLOWSHIP_TAB := 3
 
 class PortraitStage extends Control:
 	func _draw() -> void:
@@ -46,6 +51,7 @@ func _ready() -> void:
 	var background := ColorRect.new()
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://shaders/menu_fields.gdshader")
+	_fields = glass
 	background.material = glass
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,11 +68,12 @@ func _ready() -> void:
 	margin.add_child(column)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 14)
-	for i in 3:
-		var button := UIStyle.button(["Character", "Legacy Tree", "Map"][i])
+	for i in TAB_NAMES.size():
+		var button := UIStyle.button(TAB_NAMES[i])
 		button.custom_minimum_size = Vector2(220, 54)
+		# The fellowship's tab is fellowship red when chosen, like its screens.
+		UIStyle.button_styles(button,"fellowship_tab" if i == FELLOWSHIP_TAB else "tab")
 		button.add_theme_font_size_override("font_size", 22)
-		UIStyle.button_styles(button,"tab")
 		button.toggle_mode = true
 		button.pressed.connect(show_tab.bind(i))
 		tabs.add_child(button)
@@ -84,7 +91,7 @@ func _ready() -> void:
 	column.add_child(body)
 	var character := _make_character()
 	var legacy := LegacyPanel.new()
-	_pages = [character, legacy, _make_map()]
+	_pages = [character, legacy, _make_map(), _make_fellowship()]
 	for page in _pages:
 		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		body.add_child(page)
@@ -162,6 +169,14 @@ func _make_character() -> Control:
 	_stats.ready.connect(func() -> void: _stats.add_theme_stylebox_override("panel", UIStyle.content_panel(0)))
 	return scroll
 
+func _make_fellowship() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_fellowship.dialog_host = self
+	scroll.add_child(_fellowship)
+	_fellowship_page = scroll
+	return scroll
+
 func _make_map() -> Control:
 	_map_page.add_theme_constant_override("separation", 8)
 	_map_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -202,11 +217,13 @@ func close() -> void:
 
 func show_tab(index: int) -> void:
 	if tab == 2: _unembed_map()
-	tab = clampi(index, 0, 2)
+	tab = clampi(index, 0, _pages.size() - 1)
 	for i in _pages.size():
 		_pages[i].visible = i == tab
 		_tabs[i].set_pressed_no_signal(i == tab)
 	if tab == 2: _embed_map()
+	# The backdrop's bright band turns fellowship red on the Fellowship tab.
+	_fields.set_shader_parameter("accent", UIStyle.FELLOWSHIP if tab == FELLOWSHIP_TAB else UIStyle.ACCENT)
 	refresh()
 
 func _embed_map() -> void:
@@ -277,6 +294,8 @@ func map_takes_wheel() -> bool:
 	return _map_3d or is_instance_valid(_star_chart)
 
 func _fit_layout() -> void:
+	# The fellowship page stays left of the backdrop's bright band.
+	if _fellowship_page: _fellowship_page.offset_right = -size.x * 0.27
 	if _inventory == null or not _inventory.is_node_ready(): return
 	# A smaller interface wraps columns and narrows the real backpack grid.
 	_inventory._grid.columns = 4 if size.x < 1400 else 8
