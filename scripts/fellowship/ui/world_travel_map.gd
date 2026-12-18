@@ -56,6 +56,9 @@ static func travel_to(destination: String) -> void:
 
 
 func _ready() -> void:
+	# Frees the mouse in first and third person, like every other screen
+	# (Hud sets player.ui_blocked while one of the group is open).
+	add_to_group("cursor_ui")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UIStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
