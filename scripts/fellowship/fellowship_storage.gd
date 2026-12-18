@@ -21,6 +21,7 @@ var _of_bag := {}  # bag id -> fellowship id
 
 func _ready() -> void:
 	GameServer.bag_changed.connect(_on_bag_changed)
+	GameServer.bag_removed.connect(_on_bag_removed)
 
 
 func server() -> NetServer: return fellowships.server
@@ -33,7 +34,7 @@ func _process(delta: float) -> void:
 		if h.renew <= 0.0:
 			h.renew = RENEW_EVERY
 			var actor := _actor(fid)
-			if not actor.is_empty(): _raw(actor, "lease", {})
+			if not actor.is_empty(): _renew(fid, actor)
 
 
 ## The members of `fid` in its valley realm.
@@ -59,12 +60,13 @@ func _raw(p: Dictionary, op: String, args: Dictionary, data: Variant = null) -> 
 ## The house appeared on a plot here (its first member arrived).
 func open_house(fid: int, realm_id: String, plot: int, p: Dictionary) -> void:
 	if open.has(fid) or not fellowships.available(): return
-	open[fid] = {realm = realm_id, plot = plot, bags = {}, dirty = false, saving = false, renew = RENEW_EVERY, info = {}, ready = false}
+	open[fid] = {realm = realm_id, plot = plot, bags = {}, dirty = false, saving = false, renew = RENEW_EVERY, info = {}, ready = false, participants = {}, lease_until = 0}
 	var r := await _raw(p, "lease", {})
 	if not r.ok:
 		server().social.system(p.player_id, "Your fellowship's chests are open on another server right now.")
 		open.erase(fid)
 		return
+	open[fid].lease_until = Time.get_ticks_msec() + 110000
 	r = await _raw(p, "chests", {})
 	if not r.ok or not open.has(fid):
 		open.erase(fid)
@@ -182,6 +184,8 @@ func _on_bag_changed(bag_id: int) -> void:
 	if fid == 0 or not open.has(fid): return
 	var h: Dictionary = open[fid]
 	h.dirty = true
+	# Retain participants through travel/logout until their atomic save lands.
+	for p: Dictionary in _present(fid): h.participants[int(p.character_id)] = p
 	h.revision = int(h.get("revision", 0)) + 1
 	if not h.get("queued", false):
 		h.queued = true
@@ -199,22 +203,30 @@ func flush(fid: int, actor: Dictionary) -> void:
 	if not h.dirty: return
 	h.saving = true
 	var revision := int(h.get("revision", 0))
+	var people := _present(fid)
+	for p: Dictionary in h.participants.values():
+		if not people.has(p): people.append(p)
+	if not people.has(actor): people.append(actor)
+	for p: Dictionary in people:
+		while p.get("saving", false): await get_tree().process_frame
 	var chests := {}
 	for slot_id: String in h.bags:
 		var record := GameServer.bag(int(h.bags[slot_id]))
 		if not record.is_empty(): chests[slot_id] = Net.encode_items(record.items)
 	var characters: Array = []
-	var people := _present(fid)
-	if not people.has(actor): people.append(actor)
 	for o: Dictionary in people:
 		var stats := GameServer.character(o.player_id)
 		if stats: characters.append({character_id = o.character_id, data = stats.to_data()})
 	var r := await _raw(actor, "store", {chests = chests, characters = characters})
 	h.saving = false
 	if r.ok:
-		if int(h.get("revision", 0)) == revision: h.dirty = false
-		for o: Dictionary in people: o.dirty = false
+		h.failed = false
+		if int(h.get("revision", 0)) == revision:
+			h.dirty = false
+			h.participants.clear()
+			for o: Dictionary in people: o.dirty = false
 	else:
+		h.failed = true
 		push_warning("Couldn't save fellowship %d's chests: %s" % [fid, r.error])
 
 
@@ -224,6 +236,7 @@ func close_house(fid: int, leaving: Dictionary) -> void:
 	var actor := _actor(fid, leaving)
 	if not actor.is_empty():
 		await flush(fid, actor)
+		if open.has(fid) and open[fid].dirty: return
 		_raw(actor, "release", {})
 	_despawn(fid)
 	open.erase(fid)
@@ -232,10 +245,44 @@ func close_house(fid: int, leaving: Dictionary) -> void:
 ## Whether this member is beside their fellowship's open chests (their saves go with them).
 func holds(p: Dictionary) -> bool:
 	var h: Dictionary = open.get(int(p.get("fellowship_id", 0)), {})
-	return not h.is_empty() and h.get("ready", false) and str(p.get("realm", "")) == str(h.realm)
+	return not h.is_empty() and h.get("ready", false) and (str(p.get("realm", "")) == str(h.realm) or h.participants.has(int(p.get("character_id", 0))))
 
 
-func flush_with(p: Dictionary) -> void:
+func flush_with(p: Dictionary) -> bool:
 	var fid := int(p.get("fellowship_id", 0))
+	if not open.has(fid): return true
 	open[fid].dirty = true
 	await flush(fid, p)
+	return not open.has(fid) or not open[fid].dirty
+
+
+## Mark immediately before a validated move, including a swapped deposit.
+func bind_move(stats: PlayerStats, from: Dictionary, to: Dictionary) -> void:
+	for pair: Array in [[from, to], [to, from]]:
+		var into: Dictionary = pair[1]
+		var item := stats.item_at(pair[0])
+		if into.kind != "bag" or item == null or not stats.fits(item, into): continue
+		var fid := int(_of_bag.get(int(into.bag), 0))
+		if fid == 0 or not item.soulbound() or item.soulbound_owner > 0: continue
+		item.soulbound_owner = stats.account_id()
+		item.soulbound_id = Crypto.new().generate_random_bytes(16).hex_encode()
+
+
+func locked(p: Dictionary) -> bool:
+	var h: Dictionary = open.get(int(p.get("fellowship_id", 0)), {})
+	return not h.is_empty() and (h.get("saving", false) or h.get("failed", false) or h.get("lease_failed", false) or Time.get_ticks_msec() >= int(h.lease_until))
+
+
+func _renew(fid: int, actor: Dictionary) -> void:
+	if not open.has(fid) or Time.get_ticks_msec() >= int(open[fid].lease_until):
+		# An expired lease may have allowed recalls elsewhere. Never unlock a
+		# cached chest by simply acquiring a fresh lease over its old contents.
+		return
+	var r := await _raw(actor, "lease", {})
+	if open.has(fid):
+		open[fid].lease_failed = not r.ok
+		if r.ok and Time.get_ticks_msec() < int(open[fid].lease_until): open[fid].lease_until = Time.get_ticks_msec() + 110000
+
+
+func _on_bag_removed(id: int) -> void:
+	_of_bag.erase(id)

@@ -14,7 +14,7 @@ const POLL_EVERY := 30.0
 ## Ops the client may send as they are; the rest are handled below.
 const PLAIN_OPS := ["state", "create", "invite", "respond", "leave", "kick", "set_rank", "transfer", "disband",
 		"set_permission", "deposit", "withdraw", "start", "cancel", "claim", "move", "remove", "cosmetic",
-		"chest_settings", "log"]
+		"chest_settings", "log", "seen"]
 
 var server: NetServer
 var valley := ValleyHousing.new()
@@ -59,7 +59,7 @@ func on_join(p: Dictionary) -> void:
 		p.fellowship_name = ""
 	if not available(): return
 	var r := await _call(p, "state", {})
-	if r.ok: await _deliver_mail(p, r.data.get("result", {}).get("mail", []))
+	if r.ok: await _deliver_mail_atomic(p, r.data.get("result", {}).get("mail", []))
 
 
 ## Items the account service holds for this account (crafts from a fellowship
@@ -109,11 +109,12 @@ func on_action(p: Dictionary, args: Array) -> void:
 		_fail(p, op, "Fellowships need the account service (this server runs without one).")
 		return
 	if _busy.get(p.player_id, false):
-		_fail(p, op, "One moment, your last request is still on its way.")
+		if op != "seen": _fail(p, op, "One moment, your last request is still on its way.")
 		return
 	_busy[p.player_id] = true
 	match op:
 		"fund": await _fund(p, a)
+		"buy": await _buy(p, a)
 		"craft": await _craft(p, a)
 		"collect": await _collect(p, a)
 		"infuse": await _infuse(p, a)
@@ -228,6 +229,42 @@ func _fund(p: Dictionary, a: Dictionary) -> void:
 	var r := await _call(p, "fund", {project = str(a.get("project", "")), dots = maxi(0, int(a.get("dots", 0))),
 			items = taken, from_treasury = bool(a.get("from_treasury", false))}, stats.to_data())
 	if not r.ok: give_items(stats, taken)
+
+
+## {kind, target, slot, dots, items, from_treasury}: start a project and pay
+## for it at once (the House screen's Buy). Items are capped to the cost.
+func _buy(p: Dictionary, a: Dictionary) -> void:
+	var stats := GameServer.character(p.player_id)
+	if stats == null: return
+	var fdata: Dictionary = view_of(p).get("data", {})
+	var cost := FellowshipCatalog.project_cost(fdata, str(a.get("kind", "")), a.get("target"), str(a.get("slot", "")))
+	var needs: Dictionary = cost.get("items", {})
+	var wanted: Dictionary = a.get("items", {}) if a.get("items", {}) is Dictionary else {}
+	var items := {}
+	for id: String in wanted:
+		var n := mini(mini(int(wanted[id]), int(needs.get(id, 0))), count_of(stats, id))
+		if n > 0: items[id] = n
+	var args := {kind = str(a.get("kind", "")), target = a.get("target"), slot = str(a.get("slot", "")),
+			dots = maxi(0, int(a.get("dots", 0))), from_treasury = bool(a.get("from_treasury", false)), items = {}}
+	if args.kind == "tier": args.target = int(a.get("target", 0))
+	if items.is_empty():
+		var r0 := await _call(p, "buy", args)
+		if r0.ok: _buy_fx(p, args, r0)
+		return
+	if not await _synced(p):
+		_fail(p, "buy", "Your character couldn't be saved just now. Try again.")
+		return
+	var taken := take_items(stats, items)
+	args.items = taken
+	var r := await _call(p, "buy", args, stats.to_data())
+	if not r.ok: give_items(stats, taken)
+	else: _buy_fx(p, args, r)
+
+
+func _buy_fx(p: Dictionary, args: Dictionary, r: Dictionary) -> void:
+	var result: Dictionary = r.get("data", {}).get("result", {}) if r.get("data") is Dictionary else {}
+	var project: Dictionary = result.get("project", {}) if result.get("project") is Dictionary else {}
+	server.social.send(p.player_id, ["fellowship_fx", "bought", str(args.kind), str(project.get("slot", "")), bool(result.get("done", false))])
 
 
 func _cap_to_needs(p: Dictionary, project_key: String, items: Dictionary) -> Dictionary:
@@ -399,3 +436,44 @@ static func give_items(stats: PlayerStats, items: Dictionary, _spill := true) ->
 static func _name(id: String) -> String:
 	var item := Items.make(id) if Items.exists(id) else null
 	return item.item_name if item else id
+
+
+## Soulbound-safe replacement for _deliver_mail. The caller must use this entry
+## point so inventory actions pause until the service commits the delivery.
+func _deliver_mail_atomic(p: Dictionary, mail: Array) -> void:
+	if mail.is_empty() or not await _synced(p): return
+	var stats := GameServer.character(p.player_id)
+	if stats == null: return
+	var items := Net.decode_items(mail).filter(func(i: Variant) -> bool: return i != null)
+	if stats.backpack.count(null) < items.size():
+		server.social.system(p.player_id, "Mail is waiting. Make room in your backpack and travel again.")
+		return
+	while p.get("saving", false): await get_tree().process_frame
+	p.saving = true
+	stats.give(items)
+	var r: Dictionary = await server.api.call_api("POST", "/server/fellowship", {character_id = p.character_id, op = "mail", args = {}, data = stats.to_data()})
+	if not r.ok:
+		# Undo only the delivered quantities, matching the complete instance
+		# identity. Never remove an unrelated item that happens to share its id.
+		for entry: Variant in mail:
+			if not entry is Dictionary: continue
+			var left := int(entry.get("count", 1))
+			for place: Dictionary in _mail_places(stats):
+				var item := stats.item_at(place)
+				if left <= 0 or item == null or item.id != str(entry.get("id", "")) or item.infusion != str(entry.get("inf", "")): continue
+				if item.soulbound_owner != int(entry.get("sb", 0)) or item.soulbound_id != str(entry.get("sid", "")): continue
+				var take := mini(left, item.count)
+				item.count -= take
+				left -= take
+				if item.count == 0: stats._put(place, null)
+		stats.changed.emit()
+	p.saving = false
+	server.social.system(p.player_id, "Your mail arrived." if r.ok else "Your mail is still waiting. Try travelling again.")
+
+
+func _mail_places(stats: PlayerStats) -> Array[Dictionary]:
+	var places: Array[Dictionary] = []
+	for slot: String in stats.gear: places.append({kind = "gear", key = slot})
+	for index: int in stats.backpack.size(): places.append({kind = "pack", key = index})
+	for index: int in stats.quick.size(): places.append({kind = "quick", key = index})
+	return places

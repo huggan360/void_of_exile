@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bq4bv8ytum58"
+path="res://.godot/imported/bone.vox-71d6448dcd174a07e9c78e2aa996d2fc.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/bone.vox"
+dest_files=["res://.godot/imported/bone.vox-71d6448dcd174a07e9c78e2aa996d2fc.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

@@ -134,7 +134,7 @@ static func realm_of(node: Node) -> String:
 
 ## Items for the wire: [{id, count} or null].
 static func encode_items(items: Array) -> Array:
-	return items.map(func(i: Variant) -> Variant: return {id = i.id, count = i.count, inf = i.infusion} if i != null else null)
+	return items.map(func(i: Variant) -> Variant: return i.to_data() if i != null else null)
 
 
 static func decode_items(items: Array) -> Array:
@@ -145,6 +145,8 @@ static func decode_items(items: Array) -> Array:
 		item.count = clampi(int(d.get("count", 1)), 1, maxi(1, item.stack_max))
 		var infusion := str(d.get("inf", ""))
 		item.infusion = infusion if Essences.can_infuse(item, infusion) == "" else ""
+		item.soulbound_owner = int(d.get("sb", 0))
+		item.soulbound_id = str(d.get("sid", ""))
 		return item)
 
 

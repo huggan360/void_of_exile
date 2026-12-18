@@ -67,6 +67,7 @@ func send_shops(p: Dictionary) -> void:
 ## the character is saved with the payment (/server/shop/buy) in one go; if the
 ## account service says no, the item is taken back.
 func buy(p: Dictionary, shop: String, item_id: String, seen_price: int) -> void:
+	if p.get("saving", false) or server.fellowship.storage.locked(p): return
 	var stats := GameServer.character(p.player_id)
 	if stats == null or p.get("dead", false) or not Shops.DEFS.has(shop): return
 	var entry := {}
@@ -215,6 +216,7 @@ func pending_vault(p: Dictionary) -> Variant:
 
 ## The forge: [place, item id]. The item goes, its Dots come, together.
 func dismantle(p: Dictionary, place: Variant, item_id: String) -> void:
+	if p.get("saving", false) or server.fellowship.storage.locked(p): return
 	var stats := GameServer.character(p.player_id)
 	if stats == null or not place is Dictionary or str(place.get("kind", "")) == "bag" or not (Campaigns.is_tavern(p.realm) or _by_reach_smith(p)):
 		return
@@ -223,6 +225,9 @@ func dismantle(p: Dictionary, place: Variant, item_id: String) -> void:
 	var item := stats.item_at(place)
 	if item == null or item.id != item_id:
 		server.social.system(p.player_id, "That item isn't there any more.")
+		return
+	if item.lent_to(int(p.get("account_id", 0))):
+		server.social.system(p.player_id, "Only the owner can dismantle a lent item.")
 		return
 	var value := roundi(Dots.dismantle_value(item) * (1.0 + stats.modifier("dismantle")))
 	if value <= 0:

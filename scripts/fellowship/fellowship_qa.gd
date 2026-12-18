@@ -53,6 +53,23 @@ func run() -> void:
 		FellowshipClient.send("claim", {project = "i1"})
 		await _until(func() -> bool: return FellowshipClient.facility_level("i1") >= 1, 6.0)
 	print("[fq] refinery level %d" % FellowshipClient.facility_level("i1"))
+	# Buying from the House screen: the piece takes a free spot, carries its
+	# green "new" mark until used, and moves to another spot.
+	var target := FellowshipCatalog.free_slot(FellowshipClient.data(), "armchair")
+	if target != "":
+		FellowshipClient.send("buy", {kind = "build", target = "armchair", slot = target, dots = 300, items = {}, from_treasury = false})
+		await _until(func() -> bool: return int(FellowshipClient.data().get("slots", {}).get(target, {}).get("lvl", 0)) >= 1, 6.0)
+		var entry: Dictionary = FellowshipClient.data().get("slots", {}).get(target, {})
+		print("[fq] bought an armchair in %s: level %d, new mark %s" % [target, int(entry.get("lvl", 0)), entry.get("fresh", false)])
+		if int(entry.get("lvl", 0)) < 1 or not entry.get("fresh", false): return _quit(9, "buy failed")
+		FellowshipClient.send("seen", {slot = target})
+		await _until(func() -> bool: return not FellowshipClient.data().get("slots", {}).get(target, {}).get("fresh", false), 5.0)
+		var spot := FellowshipCatalog.free_slot(FellowshipClient.data(), "armchair")
+		if spot != "":
+			await _wait(0.5)
+			FellowshipClient.send("move", {from_slot = target, to_slot = spot})
+			await _until(func() -> bool: return str(FellowshipClient.data().get("slots", {}).get(spot, {}).get("c", "")) == "armchair", 5.0)
+			print("[fq] armchair moved %s -> %s: %s" % [target, spot, str(FellowshipClient.data().get("slots", {}).get(spot, {}).get("c", "")) == "armchair"])
 	_give("M_wood", 3)
 	await _wait(1.5)
 	FellowshipClient.send("craft", {slot = "i1", recipe = "plank"})

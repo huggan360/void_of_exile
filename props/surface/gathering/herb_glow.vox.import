@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://crm8l3hxlae1p"
+path="res://.godot/imported/herb_glow.vox-e4436763066f151fd3c5c932102f6372.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/herb_glow.vox"
+dest_files=["res://.godot/imported/herb_glow.vox-e4436763066f151fd3c5c932102f6372.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

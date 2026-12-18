@@ -26,6 +26,53 @@ Local magic shield activation sweeps the entire GameMix low-pass from 20 kHz to 
 
 Server-authoritative enemy/boss cues use trusted realm-scoped sfx events; clients play the local spatial mix. Projectile packets already carry firing information and are sounded locally rather than duplicated through this relay. Morgrave's red floor warning alarm is driven by the same client clock and pulse as its visible warning_fill hazards, including the final coronation.
 
+## Fellowship houses and travel
+
+`python3 tools/build_fellowship_sounds.py` rebuilds and registers the original,
+sample-free house cues in `assets/audio/fellowship/`. Requires numpy. The full
+importer also rebuilds them; `python3 tools/import_audio.py --fellowship-only`
+avoids reimporting other audio. `python3 tools/build_fellowship_sounds.py --check`
+checks PCM format, duration, peaks, protected attacks/tails, loop wraps and registrations.
+
+| Events | Sound and routing |
+| --- | --- |
+| `fellowship.alchemy_loop` | Bubbling cauldron, glass pops and shimmer |
+| `fellowship.refinery_loop` | Breathing furnace, embers and distant anvil taps |
+| `fellowship.cooking_loop` | Simmering pot and gentle sizzle |
+| `fellowship.greenhouse_loop` | Leaves, water drips and occasional chimes |
+| `fellowship.soulforge_loop` | Calm beating hum, airy whispers and crystal rings |
+| `fellowship.research_loop` | Pages, quill strokes and astrolabe ticks |
+| `fellowship.construction_loop` | Sparse saw strokes, mallets and scaffold creaks |
+| `fellowship.contribute`, `fellowship.coins` | Crate contributions and treasury jingles, UI |
+| `fellowship.build_start`, `fellowship.infuse` | Hammer/chord and soul-to-crystal whoosh, SFX |
+| `fellowship.claim`, `fellowship.tier_up`, `fellowship.found` | Completion chime, 2.7 s tier fanfare and 2 s founding sting, UI |
+| `fellowship.craft_start`, `fellowship.collect` | Short glass/wood confirmations, UI |
+| `fellowship.cosmetic` | Brush swish and sparkles, UI |
+| `fellowship.chest_open`, `fellowship.chest_close` | Wooden lid creak and thump, SFX |
+| `travel.map_open`, `travel.map_hover` | Paper unfurl with magical swell and tiny airy tick, UI |
+
+All seven facility loops are mono 48 kHz PCM, 8-12 seconds, with an 80 ms
+equal-power tail/head overlap and rotation. Manifest defaults put them on
+Ambience at -23 to -25 dB before the shared -4 dB voice trim. They retain full
+level through 2 m and fade to silence at 12 m in every output mode.
+`var handle = GameAudio.loop("fellowship.alchemy_loop", facility_node)` follows
+the node; `GameAudio.stop(handle, 0.8)` fades it out. Owner removal and travel
+release these loops through the existing lifecycle. Facility callers own when
+work starts/stops and may retry creation when entering range.
+
+One-shots use -2 dBFS peak normalization, 8 ms attack protection and 35 ms tails;
+loop peaks are -3 dBFS. Warm filtering and quiet playback gains keep them soft.
+`GameAudio.play("fellowship.claim")` works directly; supplying a world position
+places construction/chest/infusion effects there. UI events respect interface
+mute; facility loops respect Ambience volume. Contribute, coins, craft, collect
+and map-hover each have three nonrepeating variants. No gameplay call sites are
+changed by this asset pack. Delivery notes and exact events are in
+`assets/audio/fellowship/output.txt`.
+
+`HouseSounds` owns facility and construction loop proximity for each client-side fellowship house.
+It polls work every 250 ms, follows rebuilt slot holders, and plays a soft claim cue when nearby work
+finishes. Add it as a child in `FellowshipHouse` with `add_child(HouseSounds.new(self))`.
+
 ## Validation
 
 Run the integration scene with isolated settings:

@@ -113,6 +113,11 @@ func show_item(item: Item) -> void:
 		abilities.append("- " + TextMarkup.escape(short))
 	if item.soulbound():
 		abilities.append("[b]%s[/b]" % TextMarkup.color("Soulbound", UIStyle.SOULBOUND))
+		if item.lent_to(int(Account.data.get("account", {}).get("id", 0))):
+			var owner := "account %d" % item.soulbound_owner
+			for member: Dictionary in FellowshipClient.view.get("members", []):
+				if int(member.get("account_id", 0)) == item.soulbound_owner: owner = str(member.get("username", owner))
+			abilities.append(TextMarkup.color("Lent by " + TextMarkup.escape(owner), UIStyle.SOULBOUND))
 	if stats and item.slot in PlayerStats.GEAR_SLOTS and not item.usable_by(stats.class_id):
 		abilities.append(TextMarkup.color("Cannot equip - " + PlayerClasses.display_name(stats.class_id), UIStyle.BAD))
 	if not abilities.is_empty():

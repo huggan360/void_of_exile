@@ -351,6 +351,8 @@ func fits(item: Item, place: Dictionary) -> bool:
 			return item.is_consumable()
 		"bag":
 			var b := _bag(place)
+			if item.soulbound_owner > 0 and (b.get("type", "") != "vault" or int(b.get("fellowship", 0)) == 0 and item.lent_to(account_id())):
+				return false
 			return not b.is_empty() and LootBag.can_hold(b.type, b.viewer == GameServer.PUBLIC, item)
 	return true
 
@@ -361,7 +363,7 @@ func can_move(from: Dictionary, to: Dictionary) -> bool:
 	var moving := item_at(from)
 	if moving == null:
 		return false
-	if _stacks(moving, item_at(to)):
+	if _stacks(moving, item_at(to)) and fits(moving, to):
 		return true
 	return fits(moving, to) and (fits(item_at(to), from) or _displace_slot(from, to) >= 0)
 
@@ -402,7 +404,8 @@ func move(from: Dictionary, to: Dictionary) -> void:
 ## Same consumable with room left: dropping one onto the other merges them.
 func _stacks(item: Item, onto: Item) -> bool:
 	return item != null and onto != null and item != onto and item.id == onto.id \
-			and item.infusion == onto.infusion and onto.stack_max > 1 and onto.count < onto.stack_max
+			and item.infusion == onto.infusion and item.soulbound_owner == onto.soulbound_owner \
+			and item.soulbound_id == onto.soulbound_id and onto.stack_max > 1 and onto.count < onto.stack_max
 
 
 func _bag(place: Dictionary) -> Dictionary:
@@ -538,7 +541,7 @@ func activate(place: Dictionary) -> bool:
 ## Drinks one of the consumable at `place` (a quickslot or the backpack).
 func use(place: Dictionary) -> bool:
 	var item := item_at(place)
-	if item == null or not item.is_consumable():
+	if item == null or not item.is_consumable() or item.lent_to(account_id()):
 		return false
 	if item.consumable.has("backpack"):
 		if has_backpack:
@@ -759,7 +762,7 @@ func carried_count() -> int:
 
 
 static func _item_data(item: Variant) -> Variant:
-	return {id = item.id, count = item.count, inf = item.infusion} if item != null else null
+	return item.to_data() if item != null else null
 
 
 static func _item_from(data: Variant) -> Item:
@@ -769,4 +772,12 @@ static func _item_from(data: Variant) -> Item:
 	item.count = clampi(int(data.get("count", 1)), 1, maxi(1, item.stack_max))
 	var infusion := str(data.get("inf", ""))
 	item.infusion = infusion if Essences.can_infuse(item, infusion) == "" else ""
+	item.soulbound_owner = int(data.get("sb", 0))
+	item.soulbound_id = str(data.get("sid", ""))
 	return item
+
+
+func account_id() -> int:
+	if Net.is_server() and Net.server != null:
+		return int(Net.server.social.record(player_id).get("account_id", 0))
+	return int(Account.data.get("account", {}).get("id", 0))

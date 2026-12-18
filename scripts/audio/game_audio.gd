@@ -326,11 +326,11 @@ func play(event: String, at: Vector3 = Vector3.INF, options: Dictionary = {}) ->
 		return {}
 	if _disabled: return {}
 	if bool(options.get("ally",false)) and not AppSettings.audio.ally_sounds: return {}
-	if key.begins_with("ui.") and not AppSettings.audio.ui_sounds and key!="ui.warning_pulse": return {}
-	var positional := at.is_finite()
-	var distance := float(options.get("max_distance",42))
-	if positional and is_instance_valid(_player) and _player.global_position.distance_to(at)>distance: return {}
 	var entry: Dictionary = events.get(key,{})
+	if (key.begins_with("ui.") or str(entry.get("bus",""))=="UI") and not AppSettings.audio.ui_sounds and key!="ui.warning_pulse": return {}
+	var positional := at.is_finite()
+	var distance := float(options.get("max_distance",entry.get("max_distance",42)))
+	if positional and is_instance_valid(_player) and _player.global_position.distance_to(at)>distance: return {}
 	var paths: Array = entry.get("paths",[])
 	var looping := bool(options.get("loop",false))
 	# Ambience beds play to their end and overlap the next pass (crossfade);
@@ -358,14 +358,15 @@ func play(event: String, at: Vector3 = Vector3.INF, options: Dictionary = {}) ->
 		voices.remove_at(candidate)
 	var variance := minf(.035,float(entry.get("pitch_variance",.025)))
 	if looping or key in ["combat.boss_rumble","ui.warning_pulse","boss.riser","boss.charge"] or bool(options.get("fixed_pitch",false)): variance = 0
-	var category := str(options.get("bus","Music" if key.begins_with("music.") else "Ambience" if key.begins_with("ambience.") else "UI" if not positional else "SFX"))
+	var category := str(options.get("bus",entry.get("bus","Music" if key.begins_with("music.") else "Ambience" if key.begins_with("ambience.") else "UI" if not positional else "SFX")))
 	var gain := float(entry.get("gain_db",-8))+float(options.get("volume_db",0))-4.0
 	var pitch := _random.randf_range(1-variance,1+variance)
 	var seek := maxf(0,stream.get_length()-float(options.align_end)) if options.has("align_end") else maxf(0,float(options.get("start_at",0)))
 	var duration := float(options.get("duration",float(options.get("align_end",0))))
 	var v := {event=key,stream=stream,position=at,positional=positional,bus=category,players=[],source=null,
 		age=0.0,seek=seek,max_age=duration,length=(stream.get_length()-seek)/pitch,pitch=pitch,gain=gain,level=0.0 if looping else 1.0,target=1.0,
-		loop=looping,stopping=false,fade=float(options.get("fade",.35)),max_distance=distance,priority=priority,
+		loop=looping,stopping=false,fade=float(options.get("fade",entry.get("fade",.35))),max_distance=distance,priority=priority,
+		full_distance=float(entry.get("full_distance",0.0)),
 		ally=bool(options.get("ally",false)),mode=str(AppSettings.audio.output_mode),source_id=options.get("source_id",0),
 		xfade=minf(AMBIENCE_CROSSFADE,stream.get_length()*.25) if crossfade else 0.0,cycle=0.0,tail=[],tail_age=0.0}
 	voices.append(v)
@@ -404,6 +405,10 @@ func _start_players(v: Dictionary, from := 0.0) -> void:
 		p.bus = v.bus
 		p.unit_size = 3
 		p.max_distance = v.max_distance
+		if float(v.full_distance)>0:
+			# Facility reach is mixed below, identically in all output modes.
+			p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+			p.max_distance = 0
 		p.attenuation_filter_cutoff_hz = 11000
 		p.attenuation_filter_db = -16
 		p.max_db = 0
@@ -548,15 +553,19 @@ func _update_voice(v: Dictionary) -> void:
 		return
 	var local: Vector3 = _listener.global_basis.inverse()*(Vector3(v.position)-_listener.global_position)
 	var distance := local.length()
+	var attenuation := minf(1.0,3.0/maxf(3,distance))*clampf(1-distance/float(v.max_distance),0,1)
+	if float(v.full_distance)>0:
+		var full := float(v.full_distance)
+		attenuation = minf(1.0,full/maxf(full,distance))*clampf((float(v.max_distance)-distance)/maxf(.001,float(v.max_distance)-full),0,1)
 	if v.mode=="surround":
 		var p: AudioStreamPlayer3D = v.players[0]
 		p.global_position = v.position
+		if float(v.full_distance)>0: gain += linear_to_db(maxf(.00001,attenuation))
 		if absf(p.volume_db-gain)>.05: p.volume_db = gain
 		return
 	var pan := local.x/maxf(.001,Vector2(local.x,local.z).length())
 	var angle := fposmod(atan2(local.x,-local.z),TAU)
 	var sector := int(round(angle/TAU*SECTORS))%SECTORS
-	var attenuation := minf(1.0,3.0/maxf(3,distance))*clampf(1-distance/float(v.max_distance),0,1)
 	var category := "Ambience" if v.bus=="Ambience" else "Shield" if v.bus=="Shield" else "SFX"
 	var binaural: bool = v.mode=="headphones" and category!="Ambience"
 	if binaural: gain += linear_to_db(maxf(.00001,float(AppSettings.audio.sfx)))

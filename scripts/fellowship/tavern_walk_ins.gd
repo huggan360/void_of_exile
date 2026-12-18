@@ -7,6 +7,7 @@ extends RefCounted
 ## second model; their walls collide, their floors are walkable and inside them
 ## the camera goes first person (HallWorld.first_person_at).
 
+const LIFT := 0.05
 const RANGES := [Vector2(0, 90), Vector2(90, 220), Vector2(220, 520)]
 const BUILDINGS := {
 	FellowshipHall = ["fellowship_hall_house", "fellowship_hall_roof"],
@@ -24,7 +25,8 @@ func build(hall: HallWorld) -> void:
 		var models: Array = BUILDINGS[marker_name]
 		var info := CityHouses.info(str(models[0]))
 		if info.is_empty(): continue
-		var xform := marker.transform
+		# A little above the Tavern's ground, so the floor never shares its plane.
+		var xform := marker.transform.translated(Vector3(0, LIFT, 0))
 		for m: String in models: _model(hall, m, xform)
 		var body := StaticBody3D.new()
 		body.collision_layer = Player.OBSTACLE_LAYER

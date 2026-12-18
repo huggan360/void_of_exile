@@ -141,7 +141,8 @@
         }
       ]
     },
-    "battle_music": "Stereo Vorbis quality 5, 48 kHz. Quiet sections below -48 dB for 0.5s are removed with 20 ms protection; internal edits crossfade over 40 ms. A 350 ms tail/head overlap is baked at the end, and loop_offset skips the overlapped opening on later passes. First playback starts at the original opening. Paired stems share peak adjustment with headroom; pitch and tempo are unchanged."
+    "battle_music": "Stereo Vorbis quality 5, 48 kHz. Quiet sections below -48 dB for 0.5s are removed with 20 ms protection; internal edits crossfade over 40 ms. A 350 ms tail/head overlap is baked at the end, and loop_offset skips the overlapped opening on later passes. First playback starts at the original opening. Paired stems share peak adjustment with headroom; pitch and tempo are unchanged.",
+    "fellowship": "Original deterministic numpy synthesis, no samples; mono 48 kHz PCM; 35 Hz high-pass / 7.2 kHz low-pass; one-shots -2 dBFS peak with 8/35 ms protection; loops -3 dBFS peak, 80 ms equal-power tail/head overlap and rotation; quiet manifest mix gains; facility Ambience loops full at 2 m, fading to silence at 12 m."
   },
   "events": {
     "projectile.arrow": {
@@ -717,6 +718,247 @@
       "positional": false,
       "loop": true,
       "loop_offset": 0.35
+    },
+    "fellowship.alchemy_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/alchemy_loop.wav"
+      ],
+      "gain_db": -23,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.refinery_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/refinery_loop.wav"
+      ],
+      "gain_db": -25,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.cooking_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/cooking_loop.wav"
+      ],
+      "gain_db": -24,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.greenhouse_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/greenhouse_loop.wav"
+      ],
+      "gain_db": -24,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.soulforge_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/soulforge_loop.wav"
+      ],
+      "gain_db": -25,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.research_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/research_loop.wav"
+      ],
+      "gain_db": -24,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.construction_loop": {
+      "paths": [
+        "res://assets/audio/fellowship/construction_loop.wav"
+      ],
+      "gain_db": -24,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": true,
+      "bus": "Ambience",
+      "max_distance": 12.0,
+      "full_distance": 2.0,
+      "fade": 0.8
+    },
+    "fellowship.contribute": {
+      "paths": [
+        "res://assets/audio/fellowship/contribute_1.wav",
+        "res://assets/audio/fellowship/contribute_2.wav",
+        "res://assets/audio/fellowship/contribute_3.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.build_start": {
+      "paths": [
+        "res://assets/audio/fellowship/build_start.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.claim": {
+      "paths": [
+        "res://assets/audio/fellowship/claim.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.tier_up": {
+      "paths": [
+        "res://assets/audio/fellowship/tier_up.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.craft_start": {
+      "paths": [
+        "res://assets/audio/fellowship/craft_start_1.wav",
+        "res://assets/audio/fellowship/craft_start_2.wav",
+        "res://assets/audio/fellowship/craft_start_3.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.collect": {
+      "paths": [
+        "res://assets/audio/fellowship/collect_1.wav",
+        "res://assets/audio/fellowship/collect_2.wav",
+        "res://assets/audio/fellowship/collect_3.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.infuse": {
+      "paths": [
+        "res://assets/audio/fellowship/infuse.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.found": {
+      "paths": [
+        "res://assets/audio/fellowship/found.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.cosmetic": {
+      "paths": [
+        "res://assets/audio/fellowship/cosmetic.wav"
+      ],
+      "gain_db": -15,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "fellowship.chest_open": {
+      "paths": [
+        "res://assets/audio/fellowship/chest_open.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.chest_close": {
+      "paths": [
+        "res://assets/audio/fellowship/chest_close.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.coins": {
+      "paths": [
+        "res://assets/audio/fellowship/coins_1.wav",
+        "res://assets/audio/fellowship/coins_2.wav",
+        "res://assets/audio/fellowship/coins_3.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "travel.map_open": {
+      "paths": [
+        "res://assets/audio/fellowship/map_open.wav"
+      ],
+      "gain_db": -16,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "travel.map_hover": {
+      "paths": [
+        "res://assets/audio/fellowship/map_hover_1.wav",
+        "res://assets/audio/fellowship/map_hover_2.wav",
+        "res://assets/audio/fellowship/map_hover_3.wav"
+      ],
+      "gain_db": -22,
+      "pitch_variance": 0.015,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
     }
   },
   "process_stats": [
@@ -1641,6 +1883,378 @@
       "output_channels": 2,
       "codec": "vorbis",
       "pitch": 1.0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/alchemy_loop",
+      "output": "assets/audio/fellowship/alchemy_loop.wav",
+      "input_duration_s": 9.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 9.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 13.272,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/refinery_loop",
+      "output": "assets/audio/fellowship/refinery_loop.wav",
+      "input_duration_s": 10.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 10.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.325,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/cooking_loop",
+      "output": "assets/audio/fellowship/cooking_loop.wav",
+      "input_duration_s": 8.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 8.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 13.31,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/greenhouse_loop",
+      "output": "assets/audio/fellowship/greenhouse_loop.wav",
+      "input_duration_s": 10.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 10.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 19.003,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/soulforge_loop",
+      "output": "assets/audio/fellowship/soulforge_loop.wav",
+      "input_duration_s": 12.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 12.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 15.615,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/research_loop",
+      "output": "assets/audio/fellowship/research_loop.wav",
+      "input_duration_s": 10.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 10.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 12.002,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/construction_loop",
+      "output": "assets/audio/fellowship/construction_loop.wav",
+      "input_duration_s": 10.08,
+      "leading_trim_s": 0,
+      "output_duration_s": 10.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 12.103,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0.08
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/contribute_1",
+      "output": "assets/audio/fellowship/contribute_1.wav",
+      "input_duration_s": 0.72,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.72,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 6.772,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/contribute_2",
+      "output": "assets/audio/fellowship/contribute_2.wav",
+      "input_duration_s": 0.72,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.72,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 6.99,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/contribute_3",
+      "output": "assets/audio/fellowship/contribute_3.wav",
+      "input_duration_s": 0.72,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.72,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 5.978,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/build_start",
+      "output": "assets/audio/fellowship/build_start.wav",
+      "input_duration_s": 0.95,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.95,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 6.618,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/claim",
+      "output": "assets/audio/fellowship/claim.wav",
+      "input_duration_s": 1.25,
+      "leading_trim_s": 0,
+      "output_duration_s": 1.25,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 6.039,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/tier_up",
+      "output": "assets/audio/fellowship/tier_up.wav",
+      "input_duration_s": 2.7,
+      "leading_trim_s": 0,
+      "output_duration_s": 2.7,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 3.906,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/craft_start_1",
+      "output": "assets/audio/fellowship/craft_start_1.wav",
+      "input_duration_s": 0.32,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.32,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.646,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/craft_start_2",
+      "output": "assets/audio/fellowship/craft_start_2.wav",
+      "input_duration_s": 0.32,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.32,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.817,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/craft_start_3",
+      "output": "assets/audio/fellowship/craft_start_3.wav",
+      "input_duration_s": 0.32,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.32,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.099,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/collect_1",
+      "output": "assets/audio/fellowship/collect_1.wav",
+      "input_duration_s": 0.52,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.52,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.328,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/collect_2",
+      "output": "assets/audio/fellowship/collect_2.wav",
+      "input_duration_s": 0.52,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.52,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.75,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/collect_3",
+      "output": "assets/audio/fellowship/collect_3.wav",
+      "input_duration_s": 0.52,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.52,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 8.799,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/infuse",
+      "output": "assets/audio/fellowship/infuse.wav",
+      "input_duration_s": 1.5,
+      "leading_trim_s": 0,
+      "output_duration_s": 1.5,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 3.401,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/found",
+      "output": "assets/audio/fellowship/found.wav",
+      "input_duration_s": 2.0,
+      "leading_trim_s": 0,
+      "output_duration_s": 2.0,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 3.626,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/cosmetic",
+      "output": "assets/audio/fellowship/cosmetic.wav",
+      "input_duration_s": 0.65,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.65,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 4.492,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/chest_open",
+      "output": "assets/audio/fellowship/chest_open.wav",
+      "input_duration_s": 0.85,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.85,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 10.634,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/chest_close",
+      "output": "assets/audio/fellowship/chest_close.wav",
+      "input_duration_s": 0.58,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.58,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 4.545,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/coins_1",
+      "output": "assets/audio/fellowship/coins_1.wav",
+      "input_duration_s": 0.68,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.68,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 14.166,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/coins_2",
+      "output": "assets/audio/fellowship/coins_2.wav",
+      "input_duration_s": 0.68,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.68,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 14.435,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/coins_3",
+      "output": "assets/audio/fellowship/coins_3.wav",
+      "input_duration_s": 0.68,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.68,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 14.584,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/map_open",
+      "output": "assets/audio/fellowship/map_open.wav",
+      "input_duration_s": 0.85,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.85,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 5.421,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/map_hover_1",
+      "output": "assets/audio/fellowship/map_hover_1.wav",
+      "input_duration_s": 0.095,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.095,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 17.217,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/map_hover_2",
+      "output": "assets/audio/fellowship/map_hover_2.wav",
+      "input_duration_s": 0.095,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.095,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 16.607,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/map_hover_3",
+      "output": "assets/audio/fellowship/map_hover_3.wav",
+      "input_duration_s": 0.095,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.095,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 15.615,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
     }
   ]
 }

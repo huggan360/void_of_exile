@@ -136,6 +136,26 @@ Rootwell beneath it (everything within `MOUNT_NO_ENEMIES` = 450 m of its centre,
 cave mouths' yards; the foothills are open), towns (`TOWN_PACK_MARGIN`) and travel beacons
 (`BEACON_PACK_CLEAR` = 45 m).
 
+### Gathering materials
+
+`GatheringSpots` resolves one seeded site per eligible 80 m cell on demand. It
+reuses the Surface's pack exclusions and tree/rock sites, avoiding towns,
+beacons, the Mother Mount/Rootwell, roads, water and steep ground. Herbs,
+mushrooms, logs, ore, crystals, bones and glimmer stones vary by biome; common
+ingredients remain everywhere and outer biomes give richer, rarer yields.
+`GatheringView` streams a five-cell-wide ring, one cell per frame, with shared
+solid/glow VOX meshes and held InteractionTargets. Servers build no gathering art.
+
+The `gathering` action checks realm, distance, cooldown and full backpack capacity
+before giving 1-3 items and 3 account XP through the existing XP signal path.
+Cooldowns last 8-15 minutes per account/site/realm seed in server memory, survive
+reconnects, and only replicate to that account. The client dims resting props and
+hides their glow; successful gathers play a small burst, pickup sound and toasts.
+Assets: `props/surface/gathering/`, rebuilt by
+`PYTHONDONTWRITEBYTECODE=1 python3 tools/surface/make_gathering_props.py` using the
+Surface VOX exporter. Data/authority/art checks: `tools/surface/check_gathering.tscn`.
+See `docs/RESOURCE_GATHERING.md` for the section 12 design and wire format.
+
 ### Credits
 
 Terrain and prop textures: PBR Texture Pack (Tiles_02) by Julio Sillet (https://www.artstation.com/juliovii),

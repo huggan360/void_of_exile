@@ -17,6 +17,10 @@ const TINTS := {walls = "wall", roof = "roof", trim = "trim", door = "door", win
 const PARTS := ["body", "walls", "wallpaper", "floor", "trim", "door", "windows_glow", "roof", "banner",
 		"body_upper", "walls_upper", "wallpaper_upper", "floor_upper", "trim_upper", "windows_glow_upper"]
 
+## The house stands this much above the plot's grass, so its floors never
+## share a plane with the ground (they flickered through each other).
+const LIFT := 0.0625
+
 static var active: Array[FellowshipHouse] = []
 static var _layouts := {}
 static var _stages := {}
@@ -81,8 +85,11 @@ func _init(p_plot: int) -> void:
 
 func _ready() -> void:
 	active.append(self)
+	_shell.position.y = LIFT
+	_body.position.y = LIFT
 	add_child(_shell)
 	add_child(_things)
+	if not Net.is_server(): add_child(HouseSounds.new(self))
 	_body.collision_layer = Player.OBSTACLE_LAYER
 	_body.collision_mask = 0
 	add_child(_body)
@@ -93,6 +100,14 @@ func _exit_tree() -> void:
 
 
 func tier() -> int: return int(wire.get("tier", 1))
+
+
+## Where slot `slot_id`'s construction stands, in the house's space (rooms are
+## lifted with the house, the yard is not).
+func slot_position(slot_id: String) -> Vector3:
+	var a: Array = layout(tier()).get("slots", {}).get(slot_id, [0, 0, 0])
+	var lift := LIFT if str(FellowshipCatalog.slot(slot_id).get("area", "inside")) == "inside" else 0.0
+	return Vector3(float(a[0]), float(a[1]) + lift, float(a[2]))
 
 
 func is_inside(pos: Vector3) -> bool:
@@ -221,7 +236,7 @@ func _place_constructions() -> void:
 	var slots: Dictionary = wire.get("slots", {})
 	for slot_id: String in props.keys():
 		var s: Dictionary = slots.get(slot_id, {})
-		var key := "%s:%d:%s" % [s.get("c", ""), int(s.get("lvl", 0)), mine]
+		var key := "%s:%d:%s:%s:%s" % [s.get("c", ""), int(s.get("lvl", 0)), mine, s.get("fresh", false), FellowshipClient.can("decorate")]
 		if not slots.has(slot_id) or _built_slots.get(slot_id, "") != key:
 			if is_instance_valid(props[slot_id]): props[slot_id].queue_free()
 			props.erase(slot_id)
@@ -232,24 +247,31 @@ func _place_constructions() -> void:
 		var c := str(s.get("c", ""))
 		if c == "": continue
 		var a: Array = anchors[slot_id]
-		var at := Vector3(float(a[0]), float(a[1]), float(a[2]))
+		var at := slot_position(slot_id)
 		var yaw := float(a[3]) if a.size() > 3 else 0.0
 		var holder := Node3D.new()
 		holder.position = at
 		holder.rotation.y = yaw
 		_things.add_child(holder)
 		props[slot_id] = holder
-		_built_slots[slot_id] = "%s:%d:%s" % [c, int(s.get("lvl", 0)), mine]
+		_built_slots[slot_id] = "%s:%d:%s:%s:%s" % [c, int(s.get("lvl", 0)), mine, s.get("fresh", false), FellowshipClient.can("decorate")]
 		var lvl := int(s.get("lvl", 0))
 		if lvl <= 0:
 			holder.add_child(ConstructionScaffold.new(c))
 		elif c == "pet_yard":
-			holder.add_child(PetYardFence.new(lvl, a))
+			holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", [])))
 		else:
 			var asset := stage_asset(c, lvl)
 			if asset != "":
 				holder.add_child(VillageHouse.new().setup({asset = asset, pos = Vector3.ZERO, yaw = 0.0, solid_size = Vector3.ZERO}))
 		holder.add_child(_target(slot_id, c, lvl))
+		# Just bought: a green beacon until someone uses it.
+		if mine and bool(s.get("fresh", false)):
+			var r := float(ConstructionScaffold.SIZES.get(str(FellowshipCatalog.construction(c).get("size", "S")), 1.5)) * 0.75
+			holder.add_child(HouseBeacon.new(maxf(r, 1.1), "NEW", Color("7dffa8")))
+	if HouseCarry.carrying() and HouseCarry.current.house == self:
+		var carried: Node3D = props.get(HouseCarry.current.slot_id)
+		if is_instance_valid(carried): carried.visible = false
 	_set_visibility()
 
 
@@ -260,46 +282,65 @@ func _target(slot_id: String, c: String, lvl: int) -> InteractionTarget:
 	t.title = str(def.get("name", c))
 	t.reach = 2.6 if str(def.get("size", "S")) in ["S", "M", "bench"] else 3.6
 	t.instant = true
-	if lvl <= 0:
-		t.description = "Being built"
+	if not mine:
+		t.description = "Level %d" % lvl if lvl > 0 else "Being built"
 		t.action_text = "Look"
 		t.activated.connect(func(_p: Node3D) -> void:
-			if mine: _open_bench(t)
-			else: _say("Builders are at work here."))
+			_say("[%s]'s %s%s." % [wire.get("name", ""), def.get("name", c), ", level %d" % lvl if lvl > 0 else " (being built)"]))
 		return t
-	t.description = "Level %d" % lvl
-	if not mine:
-		t.action_text = "Look"
-		t.activated.connect(func(_p: Node3D) -> void: _say("[%s]'s %s, level %d." % [wire.get("name", ""), def.get("name", c), lvl]))
-		return t
-	match str(def.get("kind", "")):
-		"bench":
-			t.action_text = "Manage house"
-			t.activated.connect(func(_p: Node3D) -> void: _open_bench(t))
-		"crafter":
-			t.action_text = FacilityPanel.VERBS.get(str(def.get("facility", "")), "Use")
-			t.activated.connect(func(_p: Node3D) -> void: FacilityPanel.open(_host(), _stats(), slot_id, t))
-		"soulforge":
-			t.action_text = "Infuse"
-			t.activated.connect(func(_p: Node3D) -> void: SoulforgePanel.open(_host(), _stats(), lvl, t))
-		"storage":
-			t.action_text = "Open"
-			t.activated.connect(func(_p: Node3D) -> void: get_tree().call_group("fellowship_storage", "open_chest", slot_id, t))
-		"research":
-			t.action_text = "Research"
-			t.activated.connect(func(_p: Node3D) -> void:
-				var p := _open_bench(t)
-				if p: p._select("research"))
-		_:
-			t.action_text = "Look"
-			t.activated.connect(func(_p: Node3D) -> void: _say(str(def.get("blurb", def.get("name", c)))))
+	var use := _use_text(def, lvl)
+	t.description = "Level %d" % lvl if lvl > 0 else "Being built"
+	t.action_text = use
+	# Tap to use it, hold to pick it up and carry it to another spot.
+	if FellowshipClient.can("decorate") and not def.get("fixed", false) and c != "pet_yard":
+		t.options = [{text = use}, {text = "Pick up", hold = true}]
+		t.tap_hold = true
+		t.chosen.connect(func(_p: Node3D, index: int) -> void:
+			_seen(slot_id)
+			if index == 1: HouseCarry.start(self, slot_id)
+			else: _use(slot_id, c, lvl, def, t))
+	else:
+		t.activated.connect(func(_p: Node3D) -> void:
+			_seen(slot_id)
+			_use(slot_id, c, lvl, def, t))
 	return t
 
 
-func _open_bench(anchor: Node3D) -> HouseBenchPanel:
-	var panel := HouseBenchPanel.open(_host(), _stats(), anchor)
-	panel.edit_requested.connect(func() -> void: HouseEditMode.start(self))
-	return panel
+func _use_text(def: Dictionary, lvl: int) -> String:
+	if lvl <= 0: return "Check on it"
+	match str(def.get("kind", "")):
+		"bench": return "Manage house"
+		"crafter": return str(FacilityPanel.VERBS.get(str(def.get("facility", "")), "Use"))
+		"soulforge": return "Infuse"
+		"storage": return "Look inside"
+		"research": return "Research"
+	return "Look"
+
+
+func _use(slot_id: String, c: String, lvl: int, def: Dictionary, t: InteractionTarget) -> void:
+	if lvl <= 0:
+		var screen := _open_bench(t)
+		if screen: screen.show_page("home")
+		return
+	match str(def.get("kind", "")):
+		"bench": _open_bench(t)
+		"crafter": FacilityPanel.open(_host(), _stats(), slot_id, t)
+		"soulforge": SoulforgePanel.open(_host(), _stats(), lvl, t)
+		"storage": _say("Stand right in front of it and it opens.")
+		"research":
+			var screen := _open_bench(t)
+			if screen: screen.show_page("research")
+		_: _say(str(def.get("blurb", def.get("name", c))))
+
+
+## The first use of something new takes its green beacon away.
+func _seen(slot_id: String) -> void:
+	if bool(wire.get("slots", {}).get(slot_id, {}).get("fresh", false)):
+		FellowshipClient.send("seen", {slot = slot_id})
+
+
+func _open_bench(anchor: Node3D) -> HouseScreen:
+	return HouseScreen.open(_host(), _stats(), anchor, self)
 
 
 func _host() -> Node:

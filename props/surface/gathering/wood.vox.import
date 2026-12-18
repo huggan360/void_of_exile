@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://bcy4dsecqvpvo"
+path="res://.godot/imported/wood.vox-6ec5d1f4c32f98b10ec304bcc49a90bf.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/wood.vox"
+dest_files=["res://.godot/imported/wood.vox-6ec5d1f4c32f98b10ec304bcc49a90bf.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

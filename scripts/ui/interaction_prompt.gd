@@ -133,10 +133,11 @@ func _build() -> void:
 	var many := _entries.size() > 1
 	for index in _entries.size():
 		var entry: Dictionary = _entries[index]
-		var lit := index == choice
+		var both := is_instance_valid(_target) and _target.tap_hold and menu.is_empty()
+		var lit := index == choice or both
 		# Only the picked line shows its key; the others are quiet, smaller buttons.
 		var key := AppSettings.binding_text(_key_action(entry)) if lit else ""
-		var button := KeyCap.new(key, "hold" if lit and bool(entry.hold) else "press", _key_action(entry), 30.0 if lit else 24.0, str(entry.text))
+		var button := KeyCap.new(key, "hold" if lit and bool(entry.hold) else "press", _key_action(entry), (30.0 if index == 0 else 26.0) if both else 30.0 if lit else 24.0, str(entry.text))
 		button.lit = lit
 		button.clickable = true
 		button.pressed.connect(_run.bind(index))
@@ -144,7 +145,7 @@ func _build() -> void:
 		if lit and moved and many:
 			button.modulate.a = 0.55
 			create_tween().tween_property(button, "modulate:a", 1.0, 0.12)
-	if many:
+	if many and not (is_instance_valid(_target) and _target.tap_hold and menu.is_empty()):
 		var hint := HBoxContainer.new()
 		hint.add_theme_constant_override("separation", 6)
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -193,7 +194,10 @@ func _draw_dot() -> void:
 	var middle := _marker.size*0.5
 	_marker.draw_arc(middle, 9.5, 0.0, TAU, 40, Color("9aa59f", 0.85), 2.0, true)
 	var choice := _picked()
-	if is_instance_valid(_target) and choice < _entries.size() and bool((_entries[choice] as Dictionary).hold):
+	if is_instance_valid(_target) and _target.tap_hold:
+		var held_tap := HoldPress.progress(_target.key_action)
+		if held_tap > 0.0: _marker.draw_arc(middle, 9.5, -PI*0.5, -PI*0.5 + TAU*held_tap, 40, UIStyle.ACCENT if held_tap >= 1.0 else UIStyle.TEXT, 2.5, true)
+	elif is_instance_valid(_target) and choice < _entries.size() and bool((_entries[choice] as Dictionary).hold):
 		var held := HoldPress.progress(_key_action(_entries[choice]))
 		if held > 0.0: _marker.draw_arc(middle, 9.5, -PI*0.5, -PI*0.5 + TAU*held, 40, UIStyle.ACCENT if held >= 1.0 else UIStyle.TEXT, 2.5, true)
 	_marker.draw_circle(middle, 4.8 + 0.5*sin(_clock*3.0), UIStyle.ACCENT, true, -1.0, true)

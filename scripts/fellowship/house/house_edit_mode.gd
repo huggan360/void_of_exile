@@ -363,7 +363,7 @@ class EditUI:
 		if mode.view == "outside":
 			_info.text = "Try colours on the house. New ones are bought from the treasury."
 		elif pending:
-			_info.text = "Move %s to %s?" % [_name(mode._pending[0]), HouseBenchPanel._slot_name(mode._pending[1])]
+			_info.text = "Move %s to %s?" % [_name(mode._pending[0]), HouseScreen.slot_name(mode._pending[1])]
 		elif mode._picked != "":
 			_info.text = "%s picked. Click a glowing spot to move it there." % _name(mode._picked)
 		else:

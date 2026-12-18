@@ -21,6 +21,8 @@ var suppressed := false
 var small := false
 ## The picked one of the target's options.
 var choice := 0
+## A tap-or-hold target's key went down and is waiting to see which it is.
+var _tap_armed := false
 ## The prompt shows a seat menu and answers the key itself (InteractionPrompt.menu).
 var menu_shown := false
 var _hold_cap := KeyCap.new("E", "hold", "interact", 30.0)
@@ -193,6 +195,7 @@ func update_prompt(player: Player, blocked: bool) -> void:
 			distance = d
 	if nearest != target:
 		choice = 0
+		_tap_armed = false
 		HoldPress.cancel("interact")
 	target = nearest
 	small = target != null and not target.is_large()
@@ -218,7 +221,21 @@ func update_prompt(player: Player, blocked: bool) -> void:
 		_hold_cap.action = target.key_action
 		_hold_cap.visible = held
 		_accept.text = action_label() + ("" if held else " ["+AppSettings.binding_text(target.key_action)+"]")
-		if held and not menu_shown and HoldPress.fired(target.key_action): accept()
+		if target.tap_hold and target.options.size() >= 2:
+			_hold_cap.visible = false
+			_accept.text = action_label()
+			if _tap_armed and not menu_shown:
+				if HoldPress.fired(target.key_action):
+					_tap_armed = false
+					choice = 1
+					accept()
+				elif not Input.is_action_pressed(target.key_action):
+					_tap_armed = false
+					choice = 0
+					accept()
+				else:
+					HoldPress.progress(target.key_action)
+		elif held and not menu_shown and HoldPress.fired(target.key_action): accept()
 
 ## What the key does for the nearest target, as its prompt says it.
 func action_label() -> String:
@@ -310,13 +327,17 @@ func _sync_choices() -> void:
 
 func handle_input(event: InputEvent) -> bool:
 	if not visible and not small: return false
-	if small and event is InputEventMouseButton and event.pressed and target.options.size() > 1 \
+	if small and event is InputEventMouseButton and event.pressed and target.options.size() > 1 and not target.tap_hold \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		choice = wrapi(choice + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, target.options.size())
 		GameAudio.play("ui.hover", Vector3.INF, {cooldown = .03})
 		return true
 	if event.is_action_pressed("interact"):
 		# A held action answers in update_prompt once the hold completes.
+		if not opened and is_instance_valid(target) and target.tap_hold and target.options.size() >= 2:
+			_tap_armed = true
+			HoldPress.progress(target.key_action)
+			return true
 		if not opened and is_instance_valid(target) and target.holds(choice): return true
 		accept()
 		return true

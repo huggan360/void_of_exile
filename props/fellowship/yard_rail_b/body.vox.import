@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://dt4q84ag1yhi6"
+path="res://.godot/imported/body.vox-1071b9231fed55111f8ace812539de92.tscn"
+
+[deps]
+
+source_file="res://props/fellowship/yard_rail_b/body.vox"
+dest_files=["res://.godot/imported/body.vox-1071b9231fed55111f8ace812539de92.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

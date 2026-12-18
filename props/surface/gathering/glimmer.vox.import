@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://d1mgcdbb56vpt"
+path="res://.godot/imported/glimmer.vox-3a89e74f065a8076c468784fface0c0a.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/glimmer.vox"
+dest_files=["res://.godot/imported/glimmer.vox-3a89e74f065a8076c468784fface0c0a.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

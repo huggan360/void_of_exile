@@ -39,6 +39,9 @@ var hold := false
 ## Several actions on the small prompt, picked with the mouse wheel and
 ## answered by choose(): [{text = "Sit", hold = false}].
 var options: Array = []
+## options[0] on a tap of the key and options[1] once it is held (a house
+## construction: tap to use it, hold to pick it up). Both lines show at once.
+var tap_hold := false
 
 func _ready() -> void:
 	add_to_group("interaction_targets")

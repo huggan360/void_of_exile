@@ -26,6 +26,8 @@ const FLORA_TILE := 4
 
 var gates := StrongholdGates.new()
 var generator: IslandGenerator
+var gathering_spots: GatheringSpots
+var gathering_view: GatheringView
 ## The Skyward Launch Pad (clients), if this island has one.
 var surface_ships: SurfaceShipWorld
 var launchpad: SurfaceLaunchpad
@@ -136,6 +138,7 @@ func _init(record: Dictionary, prepared_layout := {}) -> void:
 		if not _falls_by_chunk.has(c): _falls_by_chunk[c] = []
 		_falls_by_chunk[c].append(fall)
 	_pushers.resize(24)
+	gathering_spots = GatheringSpots.new(generator, _keep_clear)
 
 
 ## Clients and the server resolve identical stations before chunk indexing.
@@ -205,6 +208,9 @@ func _warm_stream_assets() -> void:
 func _ready() -> void:
 	if not get_meta("assets_prepared",false): _warm_stream_assets()
 	if not server_build and not Net.is_server():
+		gathering_view = GatheringView.new()
+		gathering_view.world = self
+		add_child(gathering_view)
 		deep_dark_glow = DeepDarkGlow.new()
 		deep_dark_glow.world = self
 		add_child(deep_dark_glow)
@@ -406,6 +412,7 @@ func launchpad_arrival() -> Vector3:
 
 ## Builds chunks near `pos` and frees far ones. Call every frame.
 func update_streaming(pos: Vector3, build_all_now := false) -> void:
+	if gathering_view != null: gathering_view.update(pos)
 	if SpaceLayout.pocket_at(pos)>=0: pos = launchpad_center()
 	var cave := generator.mountain_cavern
 	var inside_cave := cave != null and cave.contains_actor(pos)

@@ -1,0 +1,122 @@
+Fellowship house and world map audio
+
+Delivered 21 events in 31 original, deterministic, sample-free WAV files.
+Rebuild with Python 3 and numpy:
+  python3 tools/build_fellowship_sounds.py
+  python3 tools/import_audio.py --fellowship-only
+Validate existing source PCM without writing:
+  python3 tools/build_fellowship_sounds.py --check
+
+Exact registered events (seconds, bus, variant count)
+
+fellowship.alchemy_loop       9.000  Ambience  1
+fellowship.refinery_loop     10.000  Ambience  1
+fellowship.cooking_loop       8.000  Ambience  1
+fellowship.greenhouse_loop   10.000  Ambience  1
+fellowship.soulforge_loop    12.000  Ambience  1
+fellowship.research_loop     10.000  Ambience  1
+fellowship.construction_loop 10.000  Ambience  1
+fellowship.contribute         0.720  UI        3
+fellowship.build_start        0.950  SFX       1
+fellowship.claim              1.250  UI        1
+fellowship.tier_up            2.700  UI        1
+fellowship.craft_start        0.320  UI        3
+fellowship.collect            0.520  UI        3
+fellowship.infuse             1.500  SFX       1
+fellowship.found              2.000  UI        1
+fellowship.cosmetic           0.650  UI        1
+fellowship.chest_open         0.850  SFX       1
+fellowship.chest_close        0.580  SFX       1
+fellowship.coins              0.680  UI        3
+travel.map_open              0.850  UI        1
+travel.map_hover             0.095  UI        3
+
+Sound and mix
+
+- Cauldron: low wet bubbling, small glass pops and a faint shimmer.
+- Refinery: breathing furnace air, ember grains and distant anvil taps.
+- Cooking: soft simmer, small bubbles and gentle filtered sizzle.
+- Greenhouse: leaf rustles, water drips and sparse pitched chimes.
+- Soulforge: calm slow-beating hum, airy noise and crystal ringing.
+- Research: paper turns, granular quill strokes and alternating mechanism ticks.
+- Construction: spaced friction saw strokes, wooden mallets and scaffold creaks.
+- Contributions combine wooden crate impacts and metallic coin resonances.
+- Build start uses a padded hammer strike and a rising major chord.
+- Claim, tier up and founding share a warm major-key bell vocabulary.
+- Infusion draws filtered air into a resonant crystal chord.
+- Cosmetics, chests and travel have brush, lid and paper-like textures.
+
+All files are mono 48 kHz, signed 16-bit PCM. The synthesis uses filtered noise,
+resonant wooden modes, glass partials, frequency modulation and granular friction.
+No external or existing recordings are sampled. Source filtering removes DC,
+rolls off below 35 Hz and softens highs above 7.2 kHz. One-shots are peak
+normalized to -2 dBFS with 8 ms attack protection and 35 ms tails. Loop peaks
+are -3 dBFS. Runtime gains keep the pack quiet; facility manifest gain is
+-23 to -25 dB before the existing -4 dB voice trim and Ambience slider.
+
+Loops have an 80 ms equal-power tail/head overlap with rotation, with no silent
+fade at the repeat point. They use the existing native WAV looping and source
+cleanup. Each facility is full level within 2 m, fades to silence at 12 m,
+and follows the owner in headphones, speakers and surround. Inverse-distance
+and outer reach fades are applied once, using the same curve in all modes.
+
+Use without extra routing or distance options:
+  GameAudio.play("fellowship.claim")
+  var handle = GameAudio.loop("fellowship.alchemy_loop", facility_node)
+  GameAudio.stop(handle, 0.8)
+
+UI events respect interface mute. Facility loops respect the Ambience slider.
+Build, chest and infusion effects use SFX and can take a world position.
+Callers decide when a facility is working and retry loop creation when entering
+range if no handle was created. Travel and owner removal fade active loops.
+Gameplay/UI call sites are intentionally left for the other game edits.
+
+Registration and documentation
+
+- assets/audio/manifest.json: new event entries, processing notes and 31 records.
+- tools/import_audio.py: full regeneration hook and --fellowship-only shortcut.
+- scripts/audio/game_audio.gd: manifest bus, reach and fade defaults; interface
+  mute for explicit UI entries; shared full-distance falloff in all output modes.
+- docs/AUDIO.md: event names, mix, usage and rebuild instructions.
+- Existing audio test automatically loads every manifest path, so no additional
+  asset expectation list is needed.
+- All unrelated manifest entries and metadata compare equal to the original.
+
+Validation
+
+- Builder and targeted importer completed successfully.
+- PCM checks passed for all 31 files and 21 registrations: format, duration,
+  peaks, audible content, protected attacks/tails, loop wraps and non-silent seams.
+- A repeat build produced 31 byte-identical WAV files.
+- Godot imported all 31 files. Command:
+  /home/hugo/Godot/godot_voxel_editor --headless --path . --import
+  Exit 0, with sandbox errors for local socket listening and saving editor
+  settings outside the workspace. An unrestricted rerun was requested, but the
+  approval request failed. No source parsing or new audio resource errors.
+- Dedicated temporary runtime scene passed 178 checks, zero failures: direct
+  one-shot playback, variants, all seven loops in three output modes, full-loop
+  resource bounds, unity inside 2 m, falloff at 6 m, silence at 12 m, following,
+  owner cleanup, interface mute and travel cleanup.
+- Requested integration command:
+  env XDG_DATA_HOME=/home/hugo/tmp/void_audio_userdata /home/hugo/Godot/godot_voxel_editor --headless --audio-driver Dummy --path "$PWD" tools/test_audio.tscn
+  It loaded all new assets successfully but reported four existing shield checks.
+  Its test player has no equipped spell; scripts/combat/magic_shield.gd:148
+  disables a shield with no spell on every frame. This source is unchanged.
+- The identical integration suite passed with zero failures when a temporary
+  wrapper supplied Items.spell(1) to the test shield. The fix is test setup only;
+  permission to edit that otherwise excluded script was requested separately.
+- The existing integration scene reports 20 ObjectDB instances and 9 resources
+  still in use at shutdown in both runs. The dedicated new-event scene is clean.
+- Whitespace checks and forbidden-separator checks passed.
+
+Temporary review logs and checks (outside the repository)
+  /home/hugo/tmp/fellowship_audio_import.log
+  /home/hugo/tmp/fellowship_audio_test.log
+  /home/hugo/tmp/fellowship_audio_fixture.log
+  /home/hugo/tmp/fellowship_audio_runtime.log
+  /home/hugo/tmp/fellowship_audio_runtime.tscn
+
+docs/audio_usage.md is missing in this checkout. The current AUDIO.md,
+manifest, importer, GameAudio, SoundSynth and sound-builder examples were read;
+a historical audio_usage.md from a local backup was also consulted as background.
+No commits, tags, publishing or deployment were performed.

@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://cuw4j2kupfkpb"
+path="res://.godot/imported/crystal_glow.vox-e3b36d414fa0cd412d735d7e939bcbdd.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/crystal_glow.vox"
+dest_files=["res://.godot/imported/crystal_glow.vox-e3b36d414fa0cd412d735d7e939bcbdd.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

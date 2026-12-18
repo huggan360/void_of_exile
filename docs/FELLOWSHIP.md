@@ -101,6 +101,11 @@ transaction. Every answer carries `{fellowship: <client view>, me: {rank, accoun
   `leave`, `kick {username}`, `set_rank {username, rank}`, `transfer {username}`, `disband`,
   `set_permission {action, rank}`.
 * treasury: `deposit {dots}`, `withdraw {dots}` (permission `bank`).
+* `buy {kind, target, slot?, dots, items, from_treasury}`: `start` and `fund` in one transaction (the House
+  screen's Buy). A build without a slot takes the smallest free unlocked slot that fits (the client sends the one
+  it showed, `FellowshipCatalog.free_slot`). A project that needs no time is completed at once (`result.done`).
+  A new build carries `fresh: true` on its slot entry until `seen {slot}` (any member; not logged), which the
+  game sends the first time someone uses or picks up the piece: its green "NEW" beacon (`HouseBeacon`).
 * house: `start {kind, target, slot?}` (start funding a tier upgrade, a construction in a slot or an
   upgrade of one), `fund {project, dots, items, from_treasury}` (items from the character, saved
   with `data`), `cancel {project}` (funding only; refunds what was paid to the treasury),
@@ -127,9 +132,18 @@ game servers' last heartbeats, contributed), treasury, data, permissions, `now` 
   `changed` signal, `send(op, args)`, helpers (my rank, can(action), project state, time left on
   the service clock).
 * Name tags show `[Name]` under the player name (remote players get `fellowship` in their looks).
+* The House screen (`HouseScreen`, full screen, built on `GameScreen` in scripts/ui/game_screen.gd): a rail
+  of categories with their own colours: Home (the house, ready to claim, working now), Shop (buy constructions;
+  thumbnails in props/fellowship/thumbs/), Upgrades (tier and levels), Planner (`HousePlanner`: each floor from
+  above, drag a piece onto another spot to `move` it), Research, Treasury (Dots, members, `log`) and Style
+  (cosmetics). Opened from the House Bench (and the Research Desk).
+* In the house, a member who may decorate taps the interact key on a construction to use it and holds it to
+  pick it up (`InteractionTarget.tap_hold`): `HouseCarry` floats the piece over their head, lights every spot it
+  fits, and sends `move` when they press the key at one (Esc puts it back).
+* The house and the Tavern walk-ins stand a few centimetres above the ground so their floors never z-fight
+  with it (`FellowshipHouse.LIFT`, `TavernWalkIns.LIFT`).
 * UI: Fellowship tab in the Social panel (button beside Friends and Party), the Registrar dialog
-  (create), House Bench (`HouseBenchPanel`: overview, constructions, projects, storage, cosmetics,
-  edit mode), a shared `FacilityPanel` for every crafter (recipes, queue, collect), the
+  (create), House Bench (opens the House screen), a shared `FacilityPanel` for every crafter (recipes, queue, collect), the
   `SoulforgePanel` (item + essence = infused item), chests (vault-style bags).
 * Travel: the Tavern's realm gate and the valley gate open the **world map** (`WorldTravelMap`),
   a semi-3D miniature of Tavern, Surface and Fellowship Valley; choosing one travels.
@@ -175,3 +189,40 @@ Brewed potions (slot `consumable`, stack 8, timed buffs): `P_might`, `P_swift`, 
 6. Market (account service listings, Market Hall in the Tavern), shop prices up.
    Pets on the plot's Pet Yard.
 7. (Second pass) Stealth raids.
+
+## 9. Soulbound sharing (update notes 10)
+
+A soulbound item's first fellowship chest deposit sets `sb` to the depositor's account id and
+`sid` to a persistent random loan id. The account service verifies the deposit against that
+owner's saved inventory and records the identity in `soulbound_loans`. Both fields survive
+stack splits, saves, gear changes, chest transfers and mail. Stacks only merge when their loan
+identities match. Tooltips show `Lent by <owner>` to a borrower.
+
+Members can carry and equip loans through their fellowship's chests. A potion cabinet still
+accepts only consumables. Borrowers cannot consume, dismantle, sell, market, discard, trade or
+put loans in their personal Chambers. Owners can consume or dismantle their own items and use
+their Chambers; the ownership mark remains on every surviving instance. Marked items stay out
+of expiring ground bags. Character saves and atomic storage saves reject forged ownership,
+missing marks, duplicates and transfers outside the owner's fellowship, including requests
+from unofficial servers. New chest deposits must already exist in the depositor's saved inventory.
+
+Leaving or being kicked recalls that account's loans from shared chests and all members'
+backpacks, quickslots, equipment and any legacy vault storage. Loans held by the departing
+account return to a compatible fellowship chest, with overflow mailed to their original owner.
+Disbanding mails marked items to their original owners. Returns, membership changes and item
+index updates share one transaction. Mail is claimed into the owner's backpack on a later login
+or travel when there is room. Character death and deletion also mail marked items to their owners;
+returned loans award no death item XP.
+
+Membership changes require the fellowship storage lease to be closed. If an affected character
+is still leased, its holder must log out first or return the loans to a chest before leaving the
+valley. No live inventory is rewritten underneath a server. Modified offline character leases
+are invalidated, so a delayed save cannot restore a recalled item. Storage retains participants
+through travel/logout, flushes before death, and pauses inventory transfers while saving or when
+the storage lease is uncertain.
+
+Integration in `FellowshipServer.on_join`: use
+`if r.ok: await _deliver_mail_atomic(p, r.data.get("result", {}).get("mail", []))`
+in place of its `_deliver_mail` call. The appended helper locks inventory actions during the claim
+and rolls back failed deliveries by complete loan identity and quantity. This call-site change is
+reserved for the developer currently editing that file.

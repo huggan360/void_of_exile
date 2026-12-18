@@ -13,6 +13,24 @@ var instances := {}
 ## fellowship id -> [realm id, plot index]
 var homes := {}
 var _next := 1
+## Session-only snapshots, keyed by fellowship and account, never characters.
+## Only compact display records are kept; account saves remain authoritative.
+var _yard_accounts := {}
+var _yard_lists := {}
+var _pet_poll := 0.0
+const PET_POLL_SECONDS := 5.0
+const PETS_PER_ACCOUNT := 8  # highest catalogue yard capacity
+
+
+func _process(delta: float) -> void:
+	_pet_poll -= delta
+	if _pet_poll > 0.0 or fellowships == null: return
+	_pet_poll = PET_POLL_SECONDS
+	for fid: int in fellowships.views:
+		var previous: Array = _yard_lists.get(fid, [])
+		var current := _yard_pets(fid, fellowships.views[fid])
+		if current != previous and homes.has(fid):
+			_announce(str(homes[fid][0]), int(homes[fid][1]))
 
 
 func server() -> NetServer: return fellowships.server
@@ -107,6 +125,8 @@ func _ground(realm_id: String, at: Vector3) -> float:
 
 ## A player left a valley realm (travel, logout, death).
 func left_realm(p: Dictionary, realm_id: String) -> void:
+	# NetServer has already removed a logging-out peer from its peer map.
+	_remember_pets(p)
 	if not instances.has(realm_id): return
 	var still := {}
 	var anyone := false
@@ -129,7 +149,9 @@ func left_realm(p: Dictionary, realm_id: String) -> void:
 
 ## Someone left their fellowship: their old fellowship's plot stays while
 ## other members are there (left_realm tidies up when they go).
-func left_fellowship(_p: Dictionary, old_fid: int) -> void:
+func left_fellowship(p: Dictionary, old_fid: int) -> void:
+	var cached: Dictionary = _yard_accounts.get(old_fid, {})
+	cached.erase(int(p.get("account_id", 0)))
 	if homes.has(old_fid): fellowship_changed(old_fid)
 
 
@@ -155,11 +177,73 @@ func plots_wire(realm_id: String) -> Dictionary:
 
 
 ## What visitors need to draw a fellowship's house: name, tier, constructions
-## and their levels, cosmetics, and the projects being built.
+## and their levels, cosmetics, projects, and decorative member pets.
 func plot_wire(fid: int) -> Dictionary:
 	var view: Dictionary = fellowships.views.get(fid, {})
 	var data: Dictionary = view.get("data", {})
 	return {fellowship_id = fid, name = str(view.get("name", "")), tier = int(data.get("tier", 1)),
 			slots = data.get("slots", {}), cosmetics = data.get("cosmetics", {}),
-			tier_project = data.get("tier_project"), members = (view.get("members", []) as Array).map(
+			tier_project = data.get("tier_project"), research_project = data.get("research_project"), pets = _yard_pets(fid, view), members = (view.get("members", []) as Array).map(
 				func(m: Dictionary) -> int: return int(m.get("account_id", 0)))}
+
+
+func _remember_pets(p: Dictionary) -> void:
+	var fid := int(p.get("fellowship_id", 0))
+	var account := int(p.get("account_id", 0))
+	if fid <= 0 or account <= 0 or not p.get("pets") is Dictionary: return
+	if not _yard_accounts.has(fid): _yard_accounts[fid] = {}
+	var state: Dictionary = p.pets
+	var records: Array = []
+	var owned: Array = state.get("pets", []).duplicate()
+	# Equipped first, then stable account pet ids. Account-local ids are never
+	# used alone as an identity on the wire or on the client.
+	var equipped := int(state.get("equipped", 0))
+	owned.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if (int(a.id) == equipped) != (int(b.id) == equipped): return int(a.id) == equipped
+		return int(a.id) < int(b.id))
+	for pet: Dictionary in owned:
+		if records.size() >= PETS_PER_ACCOUNT: break
+		var species := str(pet.get("species", ""))
+		if not PetDefs.SPECIES.has(species): continue
+		records.append({id = int(pet.id), owner_id = account, owner_name = str(p.get("name", "")).left(48),
+			species = species, rarity = str(pet.get("rarity", "common")),
+			name = str(pet.get("name", PetDefs.SPECIES[species].name)).left(48),
+			level = clampi(int(pet.get("level", 1)), 1, PetDefs.MAX_LEVEL)})
+	_yard_accounts[fid][account] = records
+
+
+func _yard_pets(fid: int, view: Dictionary) -> Array:
+	var members := {}
+	for member: Dictionary in view.get("members", []):
+		var account := int(member.get("account_id", 0))
+		if account > 0: members[account] = str(member.get("name", member.get("username", ""))).left(48)
+	for p: Dictionary in server().peers.values():
+		var account := int(p.get("account_id", 0))
+		if not members.has(account): continue
+		if int(p.get("fellowship_id", 0)) == fid:
+			_remember_pets(p)
+		elif _yard_accounts.has(fid):
+			# A departed member can briefly remain in an old cached service view.
+			_yard_accounts[fid].erase(account)
+	var cached: Dictionary = _yard_accounts.get(fid, {})
+	for account: int in cached.keys():
+		if not members.has(account): cached.erase(account)
+	var capacity := 0
+	for slot: Dictionary in view.get("data", {}).get("slots", {}).values():
+		if str(slot.get("c", "")) == "pet_yard":
+			capacity = maxi(capacity, int(FellowshipCatalog.level("pet_yard", int(slot.get("lvl", 0))).get("pets", 0)))
+	var out: Array = []
+	var owners := cached.keys()
+	owners.sort()
+	# Round robin gives each known owner a place before showing their second pet.
+	for index in PETS_PER_ACCOUNT:
+		for account: int in owners:
+			if out.size() >= capacity: break
+			var records: Array = cached[account]
+			if index >= records.size(): continue
+			var pet: Dictionary = records[index].duplicate()
+			if members.get(account, "") != "": pet.owner_name = members[account]
+			out.append(pet)
+		if out.size() >= capacity: break
+	_yard_lists[fid] = out
+	return out

@@ -95,6 +95,11 @@ def generated(name, kind):
     return p
 
 def main():
+    # Rebuild just the original house cues without the external source archive.
+    if '--fellowship-only' in sys.argv:
+        from build_fellowship_sounds import build
+        build()
+        return
     if not shutil.which('ffmpeg') or not shutil.which('ffprobe'): raise SystemExit('ffmpeg and ffprobe are required')
     OUT.mkdir(parents=True,exist_ok=True); manifest={}; stats=[]
     generated_specs={'ui.click':'ui_click','ui.hover':'ui_hover','ui.warning_pulse':'warning_pulse','boss.charge':'boss_charge','boss.riser':'boss_riser'}
@@ -156,4 +161,6 @@ def main():
     import_rumbles()
     from import_battle_music import import_music
     import_music()
+    from build_fellowship_sounds import build
+    build()
 if __name__=='__main__': main()

@@ -46,6 +46,7 @@ var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
 var pets := PetServer.new()
 var fellowship := FellowshipServer.new()
+var gathering := GatheringServer.new()
 var progression := LegacyServer.new()
 ## The Skyward Launch Pad and the way between the Surface and Space.
 var surface_port := PortServer.new()
@@ -128,6 +129,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(pets)
 	fellowship.server = self
 	add_child(fellowship)
+	gathering.server = self
+	add_child(gathering)
 	fleet.server = self
 	add_child(fleet)
 	surface_port.server = self
@@ -646,6 +649,13 @@ func on_enter(peer_id: int, destination: String) -> void:
 		if realm == null:
 			Net.c_entered.rpc_id(peer_id, {error = "Every realm is full right now. Try again in a moment."})
 			return
+	# Checkpoint new loot before it can acquire a chest ownership mark; flush
+	# pending transfers before this member leaves the valley's save group.
+	if not config.test_mode and (record.get("valley", false) or fellowship.storage.holds(p)):
+		var checkpoint := await save_record(p)
+		if not checkpoint.get("ok", false):
+			Net.c_entered.rpc_id(peer_id, {error = "Your items could not be saved. Try travelling again."})
+			return
 	_leave_realm(p)
 	if record.get("valley", false):
 		record = fellowship.valley.enter_record(p, destination)
@@ -974,6 +984,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 	match kind:
 		"legacy":
 			progression.action(p, args)
+		"gathering":
+			gathering.on_action(p, args)
 		"tavern_escape":
 			if args.size() == 1 and args[0] is bool:
 				GameServer.set_tavern_escape(pid, args[0])
@@ -1210,6 +1222,9 @@ func _on_player_died(player_id: int, lost: int) -> void:
 	p.dead = true
 	Leisure.forget_player(player_id)
 	var stats := GameServer.character(player_id)
+	# Death goes on even if the shared chests could not be saved first.
+	if fellowship.storage.holds(p) and not await fellowship.storage.flush_with(p):
+		push_error("Couldn't save fellowship items before character death: %d" % p.character_id)
 	var killed_by: String = p.get("last_hit_by", "")
 	if GameServer.last_damage_source(player_id)!="": killed_by = GameServer.last_damage_source(player_id)
 	var realm_id: String = p.realm
@@ -1265,8 +1280,8 @@ func save_record(p: Dictionary, extra := {}) -> Dictionary:
 	# A member beside their fellowship's chests is saved with them (never apart:
 	# an item taken out must not be saved twice).
 	if extra.is_empty() and fellowship.storage.holds(p):
-		await fellowship.storage.flush_with(p)
-		return {ok = true, data = {}}
+		var stored := await fellowship.storage.flush_with(p)
+		return {ok = stored, data = {}, error = "" if stored else "Fellowship storage could not be saved."}
 	while p.get("saving", false):
 		await get_tree().process_frame
 	if p.dead:
@@ -1454,7 +1469,7 @@ func _share_id(list: Array) -> int:
 func _bag_wire(record: Dictionary) -> Dictionary:
 	var wire := {id = record.id, realm = record.realm, type = record.type, viewer = record.viewer,
 		items = Net.encode_items(record.items), pos = record.pos, opened = record.get("opened", false)}
-	for key in ["yaw", "label", "hidden"]:
+	for key in ["yaw", "label", "hidden", "fellowship", "accepts"]:
 		if record.has(key):
 			wire[key] = record[key]
 	# Shared chests reach only their viewers: to them they are simply visible.

@@ -44,11 +44,16 @@ const ARTIFACT := -2
 var count := 1
 ## Per-instance Soulforge binding, persisted as inf in inventory data.
 var infusion := ""
+## Original account and persistent loan identity, assigned on first chest deposit.
+var soulbound_owner := 0
+var soulbound_id := ""
 
 
 func _get_property_list() -> Array[Dictionary]:
 	# Storage-only properties also survive Resource.duplicate without appearing in the inspector.
 	return [{name="infusion",type=TYPE_STRING,usage=PROPERTY_USAGE_STORAGE},
+		{name="soulbound_owner",type=TYPE_INT,usage=PROPERTY_USAGE_STORAGE},
+		{name="soulbound_id",type=TYPE_STRING,usage=PROPERTY_USAGE_STORAGE},
 		{name="count",type=TYPE_INT,usage=PROPERTY_USAGE_STORAGE}]
 
 
@@ -183,7 +188,19 @@ func bag_type() -> String:
 
 ## Bound to its owner: can't be traded or put in bags others can see.
 func soulbound() -> bool:
-	return is_special() or LootBag.is_personal(bag_type())
+	return soulbound_owner > 0 or is_special() or LootBag.is_personal(bag_type())
+
+
+func lent_to(account_id: int) -> bool:
+	return soulbound_owner > 0 and soulbound_owner != account_id
+
+
+func to_data() -> Dictionary:
+	var data := {id = id, count = count, inf = infusion}
+	if soulbound_owner > 0:
+		data.sb = soulbound_owner
+		data.sid = soulbound_id
+	return data
 
 
 ## "G3", "D" for Divine, "L" for Legendary, "A" for Artifact; no badge for consumables or keys.

@@ -478,6 +478,8 @@ func request_move(player_id: int, from: Dictionary, to: Dictionary) -> bool:
 		var moving := stats.item_at(pair[0])
 		if into.kind == "bag" and str(bag(into.bag).get("accepts", "")) == "consumable" and moving != null and not moving.is_consumable():
 			return false
+	if Net.is_server() and Net.server != null:
+		Net.server.fellowship.storage.bind_move(stats, from, to)
 	stats.move(from, to)
 	_bags_touched([from, to])
 	return true
@@ -500,7 +502,7 @@ func request_use(player_id: int, place: Dictionary) -> bool:
 	if Net.is_client():
 		return Net.client.send_inventory("use", [place])
 	var stats := character(player_id)
-	if stats == null or place.kind == "bag":
+	if stats == null or place.kind == "bag" or not _may_touch(player_id, place):
 		return false
 	return stats.use(place)
 
@@ -529,6 +531,9 @@ func request_drop(player_id: int, place: Dictionary) -> bool:
 	var stats := character(player_id)
 	if stats == null or place.kind == "bag" or stats.item_at(place) == null or stats.item_at(place).is_story():
 		return false
+	# Marked instances stay in persistent inventories, never expiring ground bags.
+	if stats.item_at(place).soulbound_owner > 0:
+		return false
 	var p: Dictionary = _players[player_id]
 	var item := stats.take(place)
 	var under := _bag_under(player_id)
@@ -547,6 +552,9 @@ func request_drop(player_id: int, place: Dictionary) -> bool:
 ## Bag places must be bags you can see, in your realm, and that you're
 ## standing on.
 func _may_touch(player_id: int, place: Dictionary) -> bool:
+	if Net.is_server() and Net.server != null:
+		var peer := Net.server.social.record(player_id)
+		if peer.get("saving", false) or Net.server.fellowship.storage.locked(peer): return false
 	if place.kind != "bag":
 		return true
 	var b := bag(place.bag)

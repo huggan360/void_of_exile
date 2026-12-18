@@ -1,0 +1,17 @@
+[remap]
+
+importer="VoxelVoxSceneImporter"
+type="PackedScene"
+uid="uid://l1p0ywbngn16"
+path="res://.godot/imported/mushroom.vox-59aca83e447e44f252e4ab8047a94f1d.tscn"
+
+[deps]
+
+source_file="res://props/surface/gathering/mushroom.vox"
+dest_files=["res://.godot/imported/mushroom.vox-59aca83e447e44f252e4ab8047a94f1d.tscn"]
+
+[params]
+
+store_colors_in_texture=false
+scale=1.0
+enable_baked_lighting=true

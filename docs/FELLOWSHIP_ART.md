@@ -206,3 +206,59 @@ logs are recorded in `/home/hugo/tmp/fellowship_art/OUTPUT.md`.
 The output folder also holds `houses_outside_contact.png`,
 `houses_inside_contact.png`, `props_contact_1.png` through `props_contact_3.png`,
 individual full-size stills, both NPC previews, Hall previews and validation logs.
+
+## Fellowship Pet Yard paddock
+
+Regenerate the fitted fence and its furnishings after the general prop generator:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tools/fellowship_art/make_pet_yard.py --preview
+```
+
+This only writes `pet_fence/`, `pet_yard_gate/` and seven `yard_*/` folders.
+Python stills of the exported VOX models and all five assembled yards go to
+`/tmp/voxel_pet_yard/`. No game launch or Godot screenshots are needed.
+The older general prop generator overwrites the two `pet_*` modules; always
+run this yard generator last. Yard models preserve their authored pivots,
+including the elevated rails, rather than individually centring each mesh.
+
+Posts have 0.2 m square cores, teal caps and one shared post at each corner.
+`pet_fence` and `yard_rail_b` have 1.8 m rails, varied pickets, nail heads and
+rear braces. `yard_post` owns the joins; `yard_corner` adds a small lime crystal.
+The 2 m gate owns both of its lantern posts, an arched lintel and a latched leaf.
+Client assembly uses exact post centres with panels fitted between post faces.
+The +Z gate is centred even when its two flanking runs need shorter panels.
+Levels use 6 x 12, 8 x 14, 10 x 18, 12 x 20 and 14 x 24 m of the standard
+14 x 24 m anchor. Shared parts draw in MultiMesh batches without point lights.
+
+Every level has the existing pet food bowl and a feathered dirt ribbon at
+Y = 0.02 m. Level 2 adds `yard_trough`, level 3 `yard_pet_house` facing into
+the paddock, level 4 `yard_scratcher`, and level 5 `yard_ball`. Their fixed
+palette uses house timber, cream plaster, teal roofing and silver hardware.
+Solid and glow voxels share a frame and never occupy the same cell.
+
+`ValleyHousing.plot_wire` includes compact `pets` records with `id`, `owner_id`,
+`owner_name`, `species`, `rarity`, `name` and `level`. Snapshots come from loaded
+online account pets, are retained per fellowship during this server session,
+and disappear when a member leaves. Equipped pets come first within each
+account, then owners share the capacity in round robin order. The catalogue's
+`pets` values cap both the wire and the client at 2, 3, 4, 6 and 8 residents.
+A five-second server check sends a new plot wire only when the displayed pets
+change. Unknown offline accounts need to log in here once before pets can be
+shown; there is no account-service request or new persistent pet ownership.
+
+`PetYardPets` reuses `PetFollower` rigs, species gaits and rarity effects with
+its follow loop disabled. Residents wander, rest, sit, sniff and visit the bowl;
+straight routes avoid inflated furnishing footprints and stay clear of the
+fence. Animation updates slow with camera distance and stop beyond 150 m.
+The dedicated server builds no fence, furnishing or resident visuals.
+
+House integration, in `FellowshipHouse._place_constructions`:
+
+```gdscript
+holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", [])))
+```
+
+The constructor's third argument is optional. The fence also reads its owning
+house's initial wire and listens for later plot wires, so unchanged constructions
+keep their residents moving through ordinary house updates.

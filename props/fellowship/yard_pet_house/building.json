@@ -1,0 +1,15 @@
+{
+  "closed": false,
+  "solid_size": [
+    1.7000000000000002,
+    1.6,
+    1.8
+  ],
+  "solid_offset": [
+    0.0,
+    0.8,
+    0.0
+  ],
+  "front": "-Z",
+  "assembly": "post centres 2 m; core width 0.2 m; rail length 1.8 m; gate centres 2 m"
+}

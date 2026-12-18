@@ -164,3 +164,34 @@ static func duration_text(seconds: float) -> String:
 	if s < 3600: return "%dm %02ds" % [s / 60, s % 60] if s < 600 else "%dm" % ceili(s / 60.0)
 	if s < 86400: return "%dh %02dm" % [s / 3600, (s % 3600) / 60]
 	return "%dd %dh" % [s / 86400, (s % 86400) / 3600]
+
+
+## What starting a project costs: {kind, target, slot} as the House screen asks
+## for it (a build, an upgrade of a slot, the next tier, a research level).
+static func project_cost(fdata: Dictionary, kind: String, target: Variant, slot_id := "") -> Dictionary:
+	match kind:
+		"tier": return tier(int(target)).get("cost", {})
+		"build": return level(str(target), 1).get("cost", {})
+		"upgrade":
+			var s: Dictionary = fdata.get("slots", {}).get(slot_id, {})
+			return level(str(s.get("c", "")), int(s.get("lvl", 0)) + 1).get("cost", {})
+		"research":
+			var levels: Array = research_defs().get(str(target), {}).get("levels", [])
+			var have := int(fdata.get("research", {}).get(str(target), 0))
+			return levels[have].get("cost", {}) if have < levels.size() else {}
+	return {}
+
+
+## The free unlocked slot a new construction would take (the smallest that fits;
+## the account service picks the same one), or "".
+static func free_slot(fdata: Dictionary, id: String) -> String:
+	var used: Dictionary = fdata.get("slots", {})
+	var best := ""
+	var best_rank := 99
+	for slot_id: String in slots_at(int(fdata.get("tier", 1))):
+		if used.has(slot_id) or not fits(id, slot_id): continue
+		var rank := int(data().get("sizes", {}).get(str(slot(slot_id).get("size", "")), 0))
+		if rank < best_rank:
+			best = slot_id
+			best_rank = rank
+	return best
