@@ -223,9 +223,10 @@ func _set_visibility() -> void:
 	for part: String in parts:
 		var hide := (part == "roof" and roof_hidden) or (part.ends_with("_upper") and upper_hidden)
 		for m: MeshInstance3D in parts[part]: m.visible = not hide
+	var carried := HouseCarry.current.slot_id if HouseCarry.carrying() and HouseCarry.current.house == self else ""
 	for slot_id: String in props:
 		var node: Node3D = props[slot_id]
-		if is_instance_valid(node): node.visible = not (upper_hidden and str(FellowshipCatalog.slot(slot_id).get("floor", 0)) == "1")
+		if is_instance_valid(node): node.visible = slot_id != carried and not (upper_hidden and int(FellowshipCatalog.slot(slot_id).get("floor", 0)) == 1)
 
 
 # --- Constructions -----------------------------------------------------------------
@@ -269,9 +270,6 @@ func _place_constructions() -> void:
 		if mine and bool(s.get("fresh", false)):
 			var r := float(ConstructionScaffold.SIZES.get(str(FellowshipCatalog.construction(c).get("size", "S")), 1.5)) * 0.75
 			holder.add_child(HouseBeacon.new(maxf(r, 1.1), "NEW", Color("7dffa8")))
-	if HouseCarry.carrying() and HouseCarry.current.house == self:
-		var carried: Node3D = props.get(HouseCarry.current.slot_id)
-		if is_instance_valid(carried): carried.visible = false
 	_set_visibility()
 
 

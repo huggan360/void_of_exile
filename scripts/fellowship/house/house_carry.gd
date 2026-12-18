@@ -54,10 +54,8 @@ func _ready() -> void:
 
 func finish() -> void:
 	if not is_inside_tree(): return
-	var holder: Node3D = house.props.get(slot_id) if is_instance_valid(house) else null
-	if is_instance_valid(holder): holder.visible = true
-	if is_instance_valid(house): house._set_visibility()
 	if current == self: current = null
+	if is_instance_valid(house): house._set_visibility()
 	if is_instance_valid(_hint): _hint.queue_free()
 	queue_free()
 
