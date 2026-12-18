@@ -100,16 +100,11 @@ float dither(vec2 p) {
 }
 
 void cut_see_through(vec2 frag, float view_depth) {
-	// Right against the lens (the camera inside a tree or wall): gone.
+	// Right against the lens (the camera inside a bush): gone. Plants are low,
+	// so unlike trees and walls they never open round the character: over the
+	// shoulder that hollowed every bush between the camera and you.
 	if (see_through.z <= 0.0) return;  // only the ground camera (Surface, Tavern) sets it
-	float keep_near = smoothstep(0.35, 1.1, view_depth);
-	float keep = 1.0;
-	if (view_depth < see_through.w - 0.8) {
-		float d = length(frag - see_through.xy);
-		keep = smoothstep(see_through.z * 0.35, see_through.z, d);
-		keep = max(keep, smoothstep(see_through.w - 1.4, see_through.w - 0.8, view_depth));
-	}
-	keep = min(keep, keep_near);
+	float keep = smoothstep(0.35, 1.1, view_depth);
 	if (keep < 1.0 && dither(frag) > keep * keep * (3.0 - 2.0 * keep)) discard;
 }
 

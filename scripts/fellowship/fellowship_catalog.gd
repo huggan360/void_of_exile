@@ -10,9 +10,9 @@ const PATH := "res://scripts/fellowship/fellowship_catalog.json"
 const RANKS := ["member", "officer", "leader"]  # lowest first
 const FACILITY_NAMES := {refinery = "Refinery", cooking = "Cooking", alchemy = "Alchemy",
 		greenhouse = "Greenhouse", soulforge = "Soulforge"}
-const PARTS := ["wall", "roof", "trim", "door", "window", "banner", "lights", "floor", "wallpaper", "particles"]
+const PARTS := ["wall", "roof", "trim", "door", "window", "banner", "fence", "lights", "floor", "wallpaper", "particles"]
 const PART_NAMES := {wall = "Walls", roof = "Roof", trim = "Timber", door = "Door", window = "Windows",
-		banner = "Banner", lights = "Lanterns", floor = "Floor", wallpaper = "Wallpaper", particles = "Magic"}
+		banner = "Banner", lights = "Lanterns", floor = "Floor", wallpaper = "Wallpaper", particles = "Magic", fence = "Fence"}
 
 static var _data := {}
 
@@ -72,18 +72,26 @@ static func level(id: String, lvl: int) -> Dictionary:
 static func max_level(id: String) -> int: return construction(id).get("levels", []).size()
 
 
-## Whether construction `id` may stand in `slot_id` (size order S < M < L < XL;
-## bench and yard slots only their own kind; inside and yard never mix).
+## The special places that take only their own construction: the bench, the
+## Pet Yard, the Fellowship Vault and the plot's wall. Every other spot takes
+## anything of its area (indoors or in the yard), whatever its size.
+const SPECIAL_SIZES := ["bench", "yard", "vault", "wall"]
+
+## Whether construction `id` may stand in `slot_id`.
 static func fits(id: String, slot_id: String) -> bool:
 	var c := construction(id)
 	var s := slot(slot_id)
 	if c.is_empty() or s.is_empty(): return false
 	if str(c.get("area", "inside")) != str(s.get("area", "inside")): return false
 	var cs := str(c.get("size", "S"))
-	var ss := str(s.get("size", "S"))
-	if cs in ["bench", "yard"] or ss in ["bench", "yard"]: return cs == ss
-	var sizes: Dictionary = data().get("sizes", {})
-	return int(sizes.get(cs, 9)) <= int(sizes.get(ss, 0))
+	var ss := str(s.get("size", "spot"))
+	if cs in SPECIAL_SIZES or ss in SPECIAL_SIZES: return cs == ss
+	return true
+
+
+## Spots a player places things in (not the plot's wall, which is its fence).
+static func is_spot(slot_id: String) -> bool:
+	return str(slot(slot_id).get("size", "spot")) != "wall"
 
 
 ## How many of `id` a house of tier `n` may hold.
@@ -182,19 +190,15 @@ static func project_cost(fdata: Dictionary, kind: String, target: Variant, slot_
 	return {}
 
 
-## The free unlocked slot a new construction would take (the smallest that fits;
-## the account service picks the same one), or "".
+## The free unlocked slot a new construction would take (the first that fits,
+## in catalogue order; the account service picks the same one), or "".
 static func free_slot(fdata: Dictionary, id: String) -> String:
 	var used: Dictionary = fdata.get("slots", {})
-	var best := ""
-	var best_rank := 99
-	for slot_id: String in slots_at(int(fdata.get("tier", 1))):
+	for slot_id: String in data().get("slots", {}):
+		if not slot_id in slots_at(int(fdata.get("tier", 1))): continue
 		if used.has(slot_id) or not fits(id, slot_id): continue
-		var rank := int(data().get("sizes", {}).get(str(slot(slot_id).get("size", "")), 0))
-		if rank < best_rank:
-			best = slot_id
-			best_rank = rank
-	return best
+		return slot_id
+	return ""
 
 
 ## The fellowship's score: what members gave (a tenth of its Dots worth),

@@ -1,0 +1,23 @@
+{
+  "voxel_size": 0.05,
+  "frame_min": [
+    -6,
+    -1,
+    -6
+  ],
+  "frame_size": [
+    12,
+    32,
+    12
+  ],
+  "parts": {
+    "body": {
+      "frame_min": [
+        -6,
+        -1,
+        -6
+      ],
+      "glow": false
+    }
+  }
+}

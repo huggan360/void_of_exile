@@ -1,0 +1,95 @@
+class_name ValleyLook
+extends Node
+## --valley-look=<dir> (online, on a real window, a --test server so the
+## camera may jump): stills of Fellowship Valley from the places players look
+## at, over the shoulder: the mountains all round, the pond and river, the
+## fellowship's house from outside and in, its chests. For reviewing the look.
+
+var main: Node
+var dir := ""
+
+
+func run(out: String) -> void:
+	dir = out
+	DirAccess.make_dir_recursive_absolute(dir)
+	await _wait(3.0)
+	if not FellowshipClient.member():
+		FellowshipClient.send("create", {name = "Look %d" % (randi() % 900 + 100)})
+		await _until(func() -> bool: return FellowshipClient.member(), 8.0)
+	await main.travel("fellowship_valley")
+	await _wait(5.0)
+	var world: FellowshipValleyWorld = main.world
+	var view: GroundView = main.player.ground_view
+	view.camera_mode = 1
+	# The skyline: from the Green, four ways round, and from high on a slope.
+	for i in 4:
+		await _shot("mountains_%d" % i, Vector3(0, 0.75, 0), PI * 0.5 * i, 0.05)
+	await _shot("mountains_up", Vector3(0, 0.75, 0), 0.6, -0.35)
+	await _shot("pond", Vector3(28, 0, 62), 0.0, 0.25)
+	await _shot("river", Vector3(40, 0, -60), PI * 0.35, 0.2)
+	await _shot("silverfall", Vector3(31, 0, -100), 0.0, -0.05)
+	# The house: front, side, a window close, inside, and its chests.
+	var house: FellowshipHouse = null
+	for h: FellowshipHouse in world.houses.values():
+		if is_instance_valid(h): house = h
+	if house:
+		var front := house.global_transform * Vector3(0, 0, 14)
+		var yaw := house.global_rotation.y
+		await _shot("house_front", front, yaw, 0.2)
+		await _shot("house_corner", house.global_transform * Vector3(10, 0, 10), yaw + PI * 0.25, 0.25)
+		await _shot("house_close", house.global_transform * Vector3(2, 0, 6.5), yaw, 0.05)
+		await _shot("house_roof", house.global_transform * Vector3(-6, 0, 9), yaw - PI * 0.2, 0.45)
+		await _shot("gate", house.global_transform * Vector3(0, 0, 32), yaw, 0.15)
+		if is_instance_valid(house._fence): house._fence.set_open(true)
+		await _shot("gate_open", house.global_transform * Vector3(-3, 0, 31), yaw + 0.3, 0.2)
+		await _shot("fence_corner", house.global_transform * Vector3(30, 0, 33), yaw + PI * 0.22, 0.2)
+		# The other looks the Plot Wall gives, for review.
+		for look: String in ["stone", "grand"]:
+			if is_instance_valid(house._fence): house._fence.queue_free()
+			house._fence = PlotFence.new(house, look, Color("a8443a"))
+			house.add_child(house._fence)
+			await _shot("fence_" + look, house.global_transform * Vector3(9, 0, 33), yaw + 0.35, 0.18)
+		house._fence_key = ""
+		house._plot_fence()
+		await _shot("house_gable_east", house.global_transform * Vector3(16, 0, 0), yaw + PI * 0.5, 0.15)
+		await _shot("house_gable_west", house.global_transform * Vector3(-16, 0, 0), yaw - PI * 0.5, 0.15)
+		await _shot("house_back", house.global_transform * Vector3(0, 0, -15), yaw + PI, 0.15)
+		# The chests and the vault, from inside, looking at them.
+		for slot_id: String in house.props:
+			var c := str(house.wire.get("slots", {}).get(slot_id, {}).get("c", ""))
+			if not ("chest" in c or "vault" in c): continue
+			var at: Vector3 = (house.props[slot_id] as Node3D).global_position
+			var toward := Vector3(house.global_position.x - at.x, 0, house.global_position.z - at.z).normalized()
+			var eye := at + toward * 2.6
+			var f := (at - eye).normalized()
+			await _shot("chest_%s_%s" % [c, slot_id], eye, atan2(-f.x, -f.z), 0.35)
+	else:
+		print("[look] no house in the valley")
+	print("[look] done")
+	get_tree().quit(0)
+
+
+## Camera over the shoulder at `at`, facing `yaw` (0 = north), pitched down by `pitch`.
+func _shot(name: String, at: Vector3, yaw: float, pitch: float) -> void:
+	var player: Player = main.player
+	var world: GameWorld = main.world
+	at.y = world.ground_height(at.x, at.z) + 0.1
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.camera_yaw = yaw
+	player.ground_view.look_pitch = -pitch
+	await get_tree().create_timer(2.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+	print("[look] ", name)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+	while main.get("_traveling"): await get_tree().process_frame
+
+
+func _until(check: Callable, timeout: float) -> void:
+	var end := Time.get_ticks_msec() / 1000.0 + timeout
+	while not check.call() and Time.get_ticks_msec() / 1000.0 < end:
+		await get_tree().create_timer(0.25).timeout

@@ -1921,6 +1921,12 @@ func _debug_online() -> void:
 		add_child(tour)
 		await tour.run(str(_args["ui-tour"]))
 		return
+	if _args.has("valley-look"):
+		var look := ValleyLook.new()
+		look.main = self
+		add_child(look)
+		await look.run(str(_args["valley-look"]))
+		return
 	if _args.has("map-test"):
 		var map_test := TravelMapTest.new()
 		map_test.main = self

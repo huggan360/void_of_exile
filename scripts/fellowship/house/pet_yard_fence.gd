@@ -158,7 +158,8 @@ func _flush_batches() -> void:
 			var unit := float(rig.voxel_size)
 			_art_cache[asset] = {offset = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit),
 				Vector3(frame[0], frame[1], frame[2]) * unit), meshes = [
-				VoxModel.load_mesh(folder + "/body.vox"), VoxModel.load_mesh(folder + "/body_glow.vox")]}
+				VoxModel.load_mesh(folder + "/body.vox"),
+				VoxModel.load_mesh(folder + "/body_glow.vox") if FileAccess.file_exists(folder + "/body_glow.vox") or ResourceLoader.exists(folder + "/body_glow.vox") else null]}
 		var art: Dictionary = _art_cache[asset]
 		for part in 2:
 			if art.meshes[part] == null or art.meshes[part].get_surface_count() == 0: continue
@@ -172,8 +173,18 @@ func _flush_batches() -> void:
 			batch.multimesh = multi
 			batch.material_override = VoxModel.material() if part == 0 else VoxModel.glow_material()
 			batch.visibility_range_end = 160.0
+			# White pickets painted the fellowship's fence colour, like its plot fence.
+			if part == 0: batch.set_instance_shader_parameter("tint", _fence_color())
 			add_child(batch)
 	_batches.clear()
+
+
+func _fence_color() -> Color:
+	var ancestor := get_parent()
+	while ancestor != null:
+		if ancestor is FellowshipHouse: return FellowshipCatalog.cosmetic_color({cosmetics = ancestor.wire.get("cosmetics", {})}, "fence")
+		ancestor = ancestor.get_parent()
+	return Color.WHITE
 
 
 func _prop(asset: String, at: Vector3, yaw := 0.0) -> void:

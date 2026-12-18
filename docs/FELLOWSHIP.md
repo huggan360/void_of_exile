@@ -338,3 +338,30 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
 - Account service: fellowship members now carry `class` and `level` of their latest character.
 - Stills: `--ui-tour=<dir>` (FellowshipUITour) on an online client; tools/dev/house_screen_preview.tscn
   `--registrar[=outsider]`.
+
+## 12. Houses, spots, plot fence and the valley (remade 2026-12-18)
+
+* **Houses** (`tools/fellowship_art/make_fellowship_houses.py`, five tiers): simple and clean. Three voxel
+  walls in a straight timber frame (no diagonal braces), a gable roof that starts on the wall plate and
+  climbs at most one voxel a column (walls and gables closed up to it; the pitch is capped on wide
+  houses), framed glass windows in rows with sills and planter boxes, no dormers or gable windows.
+  Decorations are fixed to something: lanterns on wall brackets, banners on poles, ivy on the corner
+  posts, a stone chimney built against the back gable, towers (tiers 4 and 5) on the ground. Window
+  panes are glass (`shaders/house_glass.gdshader`) that glows warm at night. Look:
+  `tools/dev/house_model_preview.tscn -- <dir> [tiers]`.
+* **One kind of spot**: every regular spot takes any building of its area (indoors or the yard); only
+  the House Bench, the Pet Yard, the Fellowship Vault and the plot's wall keep their own place
+  (`FellowshipCatalog.SPECIAL_SIZES`, account service `_f_fits`). Spots stand 1.15 m off the walls.
+* **Plot fence** (`PlotFence`, art `make_plot_fences.py`): a white picket fence round every
+  fellowship plot, painted the fellowship's Fence colour (Style page). The **Plot Wall** construction
+  upgrades it to a stone wall, then a grand wall with iron railings and lantern pillars; the double
+  gate matches. Fellows open and close the gate (interact); it closes itself when nobody is near;
+  anyone else finds it locked. The Pet Yard's fence is white pickets in the same colour.
+* **Chests**: the house's chest is the Chambers' big chest (`FellowshipChestModel`, its lid opens as
+  you come up); the storage bag behind it is never drawn.
+* **The valley**: voxel ground only for the valley and a soft rise to its rim (`RIM`, an invisible
+  edge like the Tavern's shore); the mountains round it are scenery (`FellowshipValleyNature`
+  `_mountains`: one smooth mesh on `surface_height`, meadow, fir forest, rock and snow) with Silverfall
+  leaping from a north cliff. Look: `--valley-look=<dir>` (`ValleyLook`, a `--test` server).
+* **Demo stacks**: account config `"fellowship_free_materials": true` (Play Fellowship sets it):
+  projects need only Dots.

@@ -7,7 +7,6 @@ var _chunks := {}
 var _pending: Array[Vector2i] = []
 var _cell := Vector2i(999, 999)
 var _pushers := PackedVector4Array()
-var _mountain_surface: SurfaceTool
 
 
 func build(world: FellowshipValleyWorld) -> void:
@@ -25,14 +24,15 @@ func _trees() -> void:
 	body.collision_mask = 0
 	add_child(body)
 	for tree: Dictionary in FellowshipValleyWorld._trees:
+		if not groups.has(tree.kind): groups[tree.kind] = []
+		groups[tree.kind].append(Transform3D(Basis(Vector3.UP, tree.yaw).scaled(Vector3.ONE * tree.scale), tree.pos))
+		if tree.get("scenery", false): continue  # the mountains' firs: out of reach
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(0.9 * tree.scale, 3, 0.9 * tree.scale)
 		var collider := CollisionShape3D.new()
 		collider.shape = shape
 		collider.position = tree.pos + Vector3.UP * 1.5
 		body.add_child(collider)
-		if not groups.has(tree.kind): groups[tree.kind] = []
-		groups[tree.kind].append(Transform3D(Basis(Vector3.UP, tree.yaw).scaled(Vector3.ONE * tree.scale), tree.pos))
 	for kind: String in groups: _world.queue_load_step(_tree_kind.bind(kind, groups[kind]))
 
 
@@ -64,43 +64,105 @@ func _multi(mesh: Mesh, transforms: Array, local: Transform3D, mat: Material, be
 	add_child(node)
 
 
+## The mountain ring round the valley: scenery only, one smooth mesh on the
+## valley's own heights (FellowshipValleyWorld.surface_height), 4 m apart near
+## the rim and 12 m far out, coloured by height and steepness: meadow,
+## forest, rock and snow. It starts just under the voxel ground's edge.
+const MOUNTAIN_NEAR := 330.0
+const MOUNTAIN_FAR := 900.0
+var _mountain_rows: Array = []
+
+
 func _mountains() -> void:
-	# Keep the enclosing skyline visible beyond the player's voxel streaming range.
-	# Build in small load steps, then combine the ring into a single draw call.
-	_mountain_surface = SurfaceTool.new()
-	_mountain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z in range(-176, 176, 16):
-		for x in range(-176, 176, 16):
-			if maxf(absf(x + 8), absf(z + 8)) < 120: continue
-			_world.queue_load_step(_mountain_tile.bind(x, z))
-	_world.queue_load_step(_finish_mountains)
+	_mountain_rows.clear()
+	_world.queue_load_step(_mountain_band.bind(4.0, 0.0, MOUNTAIN_NEAR))
+	_world.queue_load_step(_mountain_band.bind(12.0, MOUNTAIN_NEAR - 24.0, MOUNTAIN_FAR))
 
 
-func _mountain_tile(x: int, z: int) -> void:
-	for j in range(z, z + 16, 2):
-		for i in range(x, x + 16, 2):
-			for d in [Vector2i(0, 0), Vector2i(2, 2), Vector2i(2, 0), Vector2i(0, 0), Vector2i(0, 2), Vector2i(2, 2)]:
-				var px: int = i + d.x
-				var pz: int = j + d.y
-				_mountain_surface.set_color(_world.map_color(px, pz))
-				_mountain_surface.add_vertex(Vector3(px, _world.ground_height(px, pz) - 0.25, pz))
-
-
-func _finish_mountains() -> void:
-	_mountain_surface.generate_normals()
+func _mountain_band(step: float, inner: float, outer: float) -> void:
+	var n := int(outer * 2.0 / step) + 1
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	var ids := PackedInt32Array()
+	ids.resize(n * n)
+	ids.fill(-1)
+	var start := FellowshipValleyWorld.VOXEL_EDGE - 8.0
+	for j in n:
+		for i in n:
+			var x := -outer + i * step
+			var z := -outer + j * step
+			var edge := pow(pow(absf(x), 8) + pow(absf(z), 8), 0.125)
+			if edge < start - step or edge < inner - step * 2.0: continue
+			var y := FellowshipValleyWorld.surface_height(x, z)
+			if edge < FellowshipValleyWorld.VOXEL_EDGE + 2.0: y -= 0.4  # tucked under the voxel ground
+			var dx := FellowshipValleyWorld.surface_height(x + 1.5, z) - FellowshipValleyWorld.surface_height(x - 1.5, z)
+			var dz := FellowshipValleyWorld.surface_height(x, z + 1.5) - FellowshipValleyWorld.surface_height(x, z - 1.5)
+			var normal := Vector3(-dx / 3.0, 1.0, -dz / 3.0).normalized()
+			ids[j * n + i] = verts.size()
+			verts.append(Vector3(x, y, z))
+			normals.append(normal)
+			colors.append(_mountain_color(x, z, y, normal.y))
+	for j in n - 1:
+		for i in n - 1:
+			var a := ids[j * n + i]
+			var b := ids[j * n + i + 1]
+			var c := ids[(j + 1) * n + i]
+			var d := ids[(j + 1) * n + i + 1]
+			if a < 0 or b < 0 or c < 0 or d < 0: continue
+			# Clockwise seen from above: Godot's front faces.
+			index.append_array(PackedInt32Array([a, b, d, a, d, c]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var node := MeshInstance3D.new()
-	node.name = "DistantMountains"
-	node.mesh = _mountain_surface.commit()
-	_mountain_surface = null
-	# Same camera-distance clipping pattern as shaders/far_terrain.gdshader.
-	var shader := Shader.new()
-	shader.code = "shader_type spatial; varying vec2 world_xz; void vertex() { world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; } void fragment() { if (distance(world_xz, CAMERA_POSITION_WORLD.xz) < 100.0) { discard; } ALBEDO = COLOR.rgb; ROUGHNESS = 0.95; SPECULAR = 0.2; }"
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	node.material_override = mat
-	node.visibility_range_end = 700
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.name = "Mountains%d" % int(step)
+	node.mesh = mesh
+	node.material_override = _mountain_material()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if step > 4.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	node.extra_cull_margin = 64.0
 	add_child(node)
+
+
+static func _mountain_color(x: float, z: float, y: float, up: float) -> Color:
+	var rise := y - 3.5
+	var n := SurfaceMap.hash01(floori(x * 0.25), floori(z * 0.25), 77)
+	var meadow := Color("7fae52").lerp(Color("6c9a45"), n)
+	var forest := Color("3f6b36").lerp(Color("4a7a3c"), n)
+	var rock := Color("8a8478").lerp(Color("9b958a"), n)
+	var snow := Color("eef2f4")
+	var c := meadow.lerp(forest, smoothstep(10.0, 30.0, rise))
+	c = c.lerp(rock, smoothstep(55.0, 85.0, rise))
+	c = c.lerp(rock.darkened(0.08), 1.0 - smoothstep(0.55, 0.8, up))  # steep faces are bare rock
+	var line := 108.0 + sin(x * 0.05) * 6.0 + cos(z * 0.043) * 6.0
+	return c.lerp(snow, smoothstep(line - 4.0, line + 4.0, rise) * smoothstep(0.45, 0.7, up))
+
+
+static var _mountain_mat: ShaderMaterial
+static func _mountain_material() -> ShaderMaterial:
+	if _mountain_mat == null:
+		_mountain_mat = ShaderMaterial.new()
+		_mountain_mat.shader = Shader.new()
+		_mountain_mat.shader.code = """shader_type spatial;
+render_mode cull_back;
+// The valley's mountain ring (FellowshipValleyNature): vertex colours, with a
+// fine grain so near slopes are not flat paint.
+varying vec3 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void fragment() {
+	float grain = hash(floor(world.xz * 0.5)) * 0.08 - 0.04;
+	ALBEDO = COLOR.rgb * (1.0 + grain);
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.15;
+}"""
+	return _mountain_mat
 
 
 func _stream(at: Vector3) -> void:
@@ -140,8 +202,7 @@ func _flora(key: Vector2i) -> void:
 			if pick < 0.22: kind = ["flower_yellow", "flower_white", "flower_pink", "flower_blue", "flower_red", "flower_purple"][int(h * 6) % 6]
 			elif pick < 0.3: kind = "fern" if c.y == SurfaceBlocks.FOREST_FLOOR else "clover"
 			elif pick < 0.34: kind = "vox:surface/bush_flower"
-			elif pick < 0.37: kind = "vox:surface/bush_green"
-			elif pick < 0.38: kind = "vox:surface/rock_mossy"
+			elif pick < 0.38: kind = "vox:surface/bush_green"
 			elif pick > 0.8: continue
 			if not groups.has(kind): groups[kind] = []
 			groups[kind].append([Vector3(x, c.x * 0.25, z), h * TAU, 0.8 + h * 0.35, Color.WHITE])

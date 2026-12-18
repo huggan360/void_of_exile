@@ -3,7 +3,7 @@ extends Node3D
 ## Where a construction is being built: a timber scaffold sized to its slot,
 ## a crate of materials and a few sawdust motes, until it is claimed.
 
-const SIZES := {S = 1.2, M = 2.0, L = 3.0, XL = 4.0, bench = 1.8, yard = 3.0}
+const SIZES := {S = 1.2, M = 2.0, L = 3.0, XL = 4.0, spot = 2.0, vault = 3.2, wall = 2.0, bench = 1.8, yard = 3.0}
 
 var construction := ""
 

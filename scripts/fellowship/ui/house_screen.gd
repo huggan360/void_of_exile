@@ -19,7 +19,17 @@ const CATS := [
 	{id = "style", name = "Style", color = Color("ff8fc8"), blurb = "Colours for the house. Bought once from the treasury, kept for good."},
 ]
 const SHOP_FILTERS := [["all", "Everything"], ["work", "Workshops"], ["storage", "Storage"], ["decor", "Decor"], ["outdoor", "Outdoor"]]
-const SIZE_NAMES := {S = "Small", M = "Medium", L = "Large", XL = "Great", bench = "Bench", yard = "Yard"}
+const SIZE_NAMES := {S = "Small", M = "Medium", L = "Large", XL = "Great", bench = "Bench", yard = "Yard", spot = "", vault = "Vault", wall = "Wall"}
+
+
+## Where a construction goes: its own place, or any spot indoors or outdoors.
+static func _where(def: Dictionary) -> String:
+	match str(def.get("size", "")):
+		"bench": return "BENCH"
+		"vault": return "VAULT ROOM"
+		"wall": return "ROUND THE PLOT"
+		"yard": return "OWN YARD"
+	return "OUTDOORS" if str(def.get("area", "inside")) == "yard" else "INDOORS"
 const THUMBS := "res://props/fellowship/thumbs/"
 
 var house: FellowshipHouse
@@ -224,6 +234,7 @@ func _home() -> void:
 	info.add_child(facts)
 	var open := FellowshipCatalog.slots_at(tier)
 	var used := 0
+	open = open.filter(func(s: String) -> bool: return FellowshipCatalog.is_spot(s))
 	for s: String in open:
 		if d.get("slots", {}).has(s): used += 1
 	var online := 0
@@ -397,7 +408,7 @@ func _shop_block(id: String, def: Dictionary) -> String:
 	if FellowshipClient.count_built(id) >= FellowshipCatalog.max_count(id, tier):
 		return "Your house has all it can hold (%d)" % FellowshipCatalog.max_count(id, tier)
 	if FellowshipCatalog.free_slot(FellowshipClient.data(), id) == "":
-		return "No free %s spot%s" % [str(SIZE_NAMES.get(str(def.get("size", "S")), "")).to_lower(), " in the yard" if str(def.get("area", "inside")) == "yard" else ""]
+		return "No free spot %s" % ("in the yard" if str(def.get("area", "inside")) == "yard" else "indoors")
 	if not FellowshipClient.can("build"): return "Only officers and the leader buy"
 	return ""
 
@@ -422,7 +433,7 @@ func _shop_card(id: String, def: Dictionary) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
 	top.add_child(title)
-	top.add_child(_tag(str(SIZE_NAMES.get(str(def.get("size", "S")), "")).to_upper(), color))
+	top.add_child(_tag(_where(def), color))
 	var blurb := UIStyle.label(str(def.get("blurb", _default_blurb(def))), 15, UIStyle.TEXT_DIM)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size = Vector2(270, 40)
@@ -790,7 +801,7 @@ func _planner_side(column: VBoxContainer, color: Color) -> void:
 	var here: Dictionary = d.get("slots", {}).get(_planner_pick, {})
 	var s := FellowshipCatalog.slot(_planner_pick)
 	column.add_child(UIStyle.label(slot_name(_planner_pick).to_upper(), 14, UIStyle.TEXT_DIM))
-	column.add_child(_tag("%s SPOT" % str(SIZE_NAMES.get(str(s.get("size", "S")), "")).to_upper(), color))
+	column.add_child(_tag("YARD SPOT" if str(s.get("area", "inside")) == "yard" else "INDOOR SPOT", color))
 	var c := str(here.get("c", ""))
 	if c == "":
 		column.add_child(UIStyle.heading("EMPTY", 30, UIStyle.TEXT))

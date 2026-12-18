@@ -9,7 +9,7 @@ extends Control
 signal selected(slot_id: String)
 signal move_requested(from_slot: String, to_slot: String)
 
-const SPOT := {S = 1.3, M = 1.9, L = 2.7, XL = 3.4, bench = 1.9, yard = 3.0}
+const SPOT := {spot = 2.0, S = 2.0, M = 2.0, L = 2.7, XL = 3.4, vault = 3.2, bench = 1.9, yard = 3.0}
 
 var floor_name := "ground"  # ground, upper or yard
 var tier := 1
@@ -245,8 +245,7 @@ func _draw_spot(id: String, here: Dictionary, drag_c: String) -> void:
 	if c == "":
 		# An empty spot: a dashed edge and its size.
 		_dashed(r.grow(-3), Color(1, 1, 1, 0.25))
-		var size_name := str(HouseScreen.SIZE_NAMES.get(str(FellowshipCatalog.slot(id).get("size", "S")), "")).to_upper()
-		draw_string(font, r.get_center() + Vector2(-r.size.x * 0.5, 5), "+ " + size_name, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, Color(UIStyle.TEXT_DIM, 0.8))
+		draw_string(font, r.get_center() + Vector2(-r.size.x * 0.5, 5), "+", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(UIStyle.TEXT_DIM, 0.8))
 		return
 	if _dragging and id == _press: return
 	var tex := HouseScreen.thumb(c, maxi(1, lvl))

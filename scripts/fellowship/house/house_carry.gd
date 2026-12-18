@@ -42,7 +42,11 @@ func _ready() -> void:
 	add_child(_float)
 	var lvl := int(house.wire.get("slots", {}).get(slot_id, {}).get("lvl", 0))
 	var asset := FellowshipHouse.stage_asset(construction, maxi(1, lvl))
-	if asset != "" and construction != "pet_yard":
+	if construction == "chest":
+		var chest := FellowshipChestModel.new(maxi(1, lvl))
+		chest.opens = false
+		_float.add_child(chest)
+	elif asset != "" and construction != "pet_yard":
 		var model := VillageHouse.new().setup({asset = asset, pos = Vector3.ZERO, yaw = 0.0, solid_size = Vector3.ZERO})
 		_float.add_child(model)
 	_float.scale = Vector3.ONE * 0.42

@@ -69,6 +69,9 @@ func _on_bag_added(record: Dictionary) -> void:
 	var view := LootBag.new(record)
 	add_child(view)
 	_views[record.id] = view
+	# A fellowship chest is drawn by its construction in the house (from the
+	# start, not only once its items change): the bag only opens it.
+	if record.get("hidden", false): view.visible = false
 
 
 func _on_chest_changed(chest_id: int) -> void:

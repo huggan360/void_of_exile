@@ -85,12 +85,21 @@ func _water() -> void:
 	# Restrict the water mesh to the channel and pond. No world-sized water plane.
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z in range(-130, 56):
-		for x in range(-35, 52):
-			if FellowshipValleyWorld.river_distance(Vector2(x + 0.5, z + 0.5)) > 0.2: continue
-			mesh.set_color(_current(Vector2(x + 0.5, z + 0.5)))
-			_quad(mesh, Vector3(x, FellowshipValleyWorld.WATER_LEVEL, z), Vector3(x + 1, FellowshipValleyWorld.WATER_LEVEL, z),
-				Vector3(x + 1, FellowshipValleyWorld.WATER_LEVEL, z + 1), Vector3(x, FellowshipValleyWorld.WATER_LEVEL, z + 1))
+	# Every half metre whose ground (or a neighbour's) lies under the water line:
+	# the dug banks round the river and the pond are wet to their edge, with no
+	# ring of bare riverbed (the old 0.2 m band around the river's line left one).
+	var y := FellowshipValleyWorld.WATER_LEVEL
+	for zz in range(-262, 114):
+		for xx in range(-72, 106):
+			var x := xx * 0.5
+			var z := zz * 0.5
+			# The river's own line counts too: under a bridge the "ground" is its deck.
+			var wet := FellowshipValleyWorld.river_distance(Vector2(x + 0.25, z + 0.25)) <= 0.2
+			for o: Vector2 in [Vector2(0.25, 0.25), Vector2(-0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, -0.25), Vector2(0.25, 0.75)]:
+				if not wet and FellowshipValleyWorld.bridge_at(x + o.x, z + o.y) < 0 and _world.ground_height(x + o.x, z + o.y) < y - 0.02: wet = true
+			if not wet: continue
+			mesh.set_color(_current(Vector2(x + 0.25, z + 0.25)))
+			_quad(mesh, Vector3(x, y, z), Vector3(x + 0.5, y, z), Vector3(x + 0.5, y, z + 0.5), Vector3(x, y, z + 0.5))
 	var water := MeshInstance3D.new()
 	water.mesh = mesh.commit()
 	water.material_override = SurfaceWater.material()

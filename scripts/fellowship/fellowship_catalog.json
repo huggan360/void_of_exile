@@ -53,7 +53,8 @@
     "i2",
     "i3",
     "y1",
-    "y2"
+    "y2",
+    "wall"
    ]
   },
   {
@@ -155,117 +156,122 @@
    "floor": 0
   },
   "i1": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i2": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i3": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i4": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i5": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i6": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "i7": {
-   "size": "L",
+   "size": "spot",
    "area": "inside",
    "floor": 0
   },
   "u1": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u2": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u3": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u4": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u5": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u6": {
-   "size": "S",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u7": {
-   "size": "L",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "u8": {
-   "size": "M",
+   "size": "spot",
    "area": "inside",
    "floor": 1
   },
   "vault": {
-   "size": "XL",
+   "size": "vault",
    "area": "inside",
    "floor": 0
   },
   "y1": {
-   "size": "L",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "y2": {
-   "size": "M",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "y3": {
-   "size": "L",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "y4": {
-   "size": "L",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "y5": {
-   "size": "L",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "y6": {
-   "size": "M",
+   "size": "spot",
    "area": "yard",
    "floor": 0
   },
   "pet_yard": {
    "size": "yard",
+   "area": "yard",
+   "floor": 0
+  },
+  "wall": {
+   "size": "wall",
    "area": "yard",
    "floor": 0
   }
@@ -386,7 +392,7 @@
   "vault": {
    "name": "Fellowship Vault",
    "kind": "storage",
-   "size": "XL",
+   "size": "vault",
    "tier": 4,
    "max_by_tier": [
     0,
@@ -1168,6 +1174,49 @@
      },
      "time": 0,
      "tier": 1
+    }
+   ]
+  },
+  "plot_wall": {
+   "name": "Plot Wall",
+   "kind": "wall",
+   "size": "wall",
+   "area": "yard",
+   "tier": 1,
+   "max_by_tier": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "blurb": "Round the plot instead of the white picket fence: a stone wall, then a grand one, the gate matching it. Only fellows open the gate.",
+   "levels": [
+    {
+     "cost": {
+      "dots": 3000,
+      "items": {
+       "M_ore": 12,
+       "M_wood": 6
+      }
+     },
+     "time": 1200,
+     "tier": 1,
+     "look": "stone",
+     "label": "Stone Wall"
+    },
+    {
+     "cost": {
+      "dots": 15000,
+      "items": {
+       "M_ingot": 10,
+       "M_plank": 10
+      }
+     },
+     "time": 7200,
+     "tier": 3,
+     "look": "grand",
+     "label": "Grand Wall"
     }
    ]
   }
@@ -2010,6 +2059,50 @@
     "color": "#fff0b0",
     "cost": 40000,
     "tier": 5
+   }
+  ],
+  "fence": [
+   {
+    "id": "white",
+    "name": "Chalk White",
+    "color": "#f2efe6",
+    "cost": 0,
+    "tier": 1
+   },
+   {
+    "id": "cream",
+    "name": "Buttercream",
+    "color": "#efdcae",
+    "cost": 500,
+    "tier": 1
+   },
+   {
+    "id": "sage",
+    "name": "Sage Green",
+    "color": "#9db58a",
+    "cost": 800,
+    "tier": 1
+   },
+   {
+    "id": "sky",
+    "name": "Sky Blue",
+    "color": "#8cb7d6",
+    "cost": 800,
+    "tier": 1
+   },
+   {
+    "id": "barn",
+    "name": "Barn Red",
+    "color": "#a8443a",
+    "cost": 1200,
+    "tier": 2
+   },
+   {
+    "id": "charcoal",
+    "name": "Charcoal",
+    "color": "#3e4148",
+    "cost": 2000,
+    "tier": 2
    }
   ]
  },

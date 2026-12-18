@@ -136,6 +136,7 @@ func apply(p_wire: Dictionary) -> void:
 		_tint()
 	_built_look = look
 	_place_constructions()
+	_plot_fence()
 	_plot_sign()
 
 
@@ -157,12 +158,13 @@ func _build_shell() -> void:
 		mesh.mesh = VoxModel.load_mesh(path)
 		mesh.position = Vector3(frame[0], frame[1], frame[2]) * unit
 		mesh.scale = Vector3.ONE * unit
-		mesh.material_override = VoxModel.glow_material() if part.begins_with("windows_glow") else VoxModel.material()
+		mesh.material_override = _glass() if part.begins_with("windows_glow") else VoxModel.material()
 		mesh.visibility_range_end = 360.0
 		_shell.add_child(mesh)
 		if not parts.has(part): parts[part] = []
 		parts[part].append(mesh)
 	_tint()
+	_night = -1.0  # the new panes take the time of day on the next frame
 	_set_visibility()
 	var lay := layout(tier())
 	for c: Array in lay.get("colliders", []):
@@ -192,6 +194,25 @@ func _build_shell() -> void:
 		light.distance_fade_begin = 40.0
 		light.distance_fade_length = 15.0
 		_shell.add_child(light)
+
+
+## The window panes: see-through glass that glows warm at night (house_glass.gdshader).
+static var _glass_material: ShaderMaterial
+static func _glass() -> ShaderMaterial:
+	if _glass_material == null:
+		_glass_material = ShaderMaterial.new()
+		_glass_material.shader = preload("res://shaders/house_glass.gdshader")
+	return _glass_material
+
+
+var _night := -1.0
+func _process(_delta: float) -> void:
+	var n := snappedf(DayNight.night(), 0.02)
+	if n == _night: return
+	_night = n
+	for part: String in ["windows_glow", "windows_glow_upper"]:
+		for m: MeshInstance3D in parts.get(part, []):
+			if is_instance_valid(m): m.set_instance_shader_parameter("night", n)
 
 
 ## Tries other colours on without changing anything (edit mode's swatches).
@@ -246,7 +267,7 @@ func _place_constructions() -> void:
 		if props.has(slot_id) or not anchors.has(slot_id): continue
 		var s: Dictionary = slots[slot_id]
 		var c := str(s.get("c", ""))
-		if c == "": continue
+		if c == "" or c == "plot_wall": continue  # the wall is the plot's fence (PlotFence)
 		var a: Array = anchors[slot_id]
 		var at := slot_position(slot_id)
 		var yaw := float(a[3]) if a.size() > 3 else 0.0
@@ -261,6 +282,8 @@ func _place_constructions() -> void:
 			holder.add_child(ConstructionScaffold.new(c))
 		elif c == "pet_yard":
 			holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", [])))
+		elif c == "chest":
+			holder.add_child(FellowshipChestModel.new(lvl))  # the one chest you see; its bag is hidden
 		else:
 			var asset := stage_asset(c, lvl)
 			if asset != "":
@@ -355,6 +378,22 @@ func _say(text: String) -> void:
 	if main and "hud" in main and main.hud: main.hud.toasts.push(text, UIStyle.TEXT, 2.5)
 
 
+## The fence round the plot (PlotFence): pickets, or the Plot Wall built.
+var _fence: PlotFence
+var _fence_key := ""
+func _plot_fence() -> void:
+	var look := PlotFence.look_for(wire)
+	var color := FellowshipCatalog.cosmetic_color({cosmetics = wire.get("cosmetics", {})}, "fence")
+	var key := look + color.to_html()
+	if key != _fence_key or not is_instance_valid(_fence):
+		if is_instance_valid(_fence): _fence.queue_free()
+		_fence = PlotFence.new(self, look, color)
+		add_child(_fence)
+		_fence_key = key
+	else:
+		_fence._label()
+
+
 func _plot_sign() -> void:
 	var title := "[%s]" % str(wire.get("name", ""))
 	if is_instance_valid(_sign):
@@ -366,6 +405,7 @@ func _plot_sign() -> void:
 	add_child(_sign)
 	if ResourceLoader.exists(ART + "plot_sign/rig.json") or FileAccess.file_exists(ART + "plot_sign/rig.json"):
 		_sign.add_child(VillageHouse.new().setup({asset = ART + "plot_sign", pos = Vector3.ZERO, yaw = 0.0, solid_size = Vector3.ZERO}))
-	var board := SignBoard.make(title, "plank", "", Color(0, 0, 0, 0), 0.9)
+	# The sign's lettering has no square brackets: the name alone.
+	var board := SignBoard.make(str(wire.get("name", "")), "plank", "", Color(0, 0, 0, 0), 0.9)
 	board.position = Vector3(0, 1.9, 0.12)
 	_sign.add_child(board)

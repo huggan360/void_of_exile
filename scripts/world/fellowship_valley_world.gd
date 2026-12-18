@@ -70,7 +70,16 @@ static var _trees: Array = []
 static var _furniture: Array = []
 static var _solid_cells := {}
 static var _noise := FastNoiseLite.new()
+static var _ridges := FastNoiseLite.new()
 
+## The playable valley ends at RIM (an invisible edge, like the Tavern's
+## shore); the voxel ground reaches a little past it. Everything beyond is the
+## mountain ring, scenery only (FellowshipValleyNature._mountains), on the
+## same heights, so the two meet without a seam.
+const RIM := 140.0
+const VOXEL_EDGE := 152.0
+## Silverfall leaps from a cliff in the north range into the river's head.
+const FALLS_X := 31.0
 
 static func is_valley(id: String) -> bool:
 	return id == "fellowship_valley" or id.begins_with(PREFIX)
@@ -116,8 +125,10 @@ func _ready() -> void:
 		root.transform = plot_transform(i)
 		add_child(root)
 		_plot_roots.append(root)
+	# Voxel ground for the valley and its rim only; the mountains are scenery.
+	var e := int(VOXEL_EDGE * 4)
 	_add_terrain(FellowshipValleyTerrain.new(),
-		AABB(Vector3(-704, -48, -704), Vector3(1408, 400, 1408)), "fellowship_valley",
+		AABB(Vector3(-e, -48, -e), Vector3(e * 2, 400, e * 2)), "fellowship_valley",
 		["res://scripts/world/fellowship_valley_world.gd"], SurfaceBlocks.mesher())
 	terrain.scale = Vector3.ONE * 0.25
 	terrain.mesh_block_size = 32
@@ -126,6 +137,19 @@ func _ready() -> void:
 	format.set_channel_depth(VoxelBuffer.CHANNEL_TYPE, VoxelBuffer.DEPTH_8_BIT)
 	terrain.format = format
 	terrain.material_override = SurfaceBlocks.material()
+	# The rim: an invisible edge, like the Tavern's shore.
+	var rim := StaticBody3D.new()
+	rim.name = "Rim"
+	rim.collision_layer = Player.OBSTACLE_LAYER
+	rim.collision_mask = 0
+	for side: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var wall := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1, 80, RIM * 2 + 2) if side.x != 0 else Vector3(RIM * 2 + 2, 80, 1)
+		wall.shape = box
+		wall.position = side * (RIM + 0.5) + Vector3.UP * 30
+		rim.add_child(wall)
+	add_child(rim)
 	waygate = _add_portal(GATE_POS, Basis(Vector3.UP, GATE_YAW) * Vector3.BACK,
 		"map", Color("a5d6a0"), Color("ffe5ad"))
 	waygate.name = "Waygate"
@@ -199,6 +223,42 @@ static func bridge_at(x: float, z: float) -> int:
 	return -1
 
 
+## The ground before paths, river, plots and the Green shape it: the valley's
+## gentle swell, a soft grassy rise to the rim and the mountains past it.
+static func surface_height(x: float, z: float) -> float:
+	_init_noise()
+	return 1.5 + _noise.get_noise_2d(x, z) * 2.0 + mountain_rise(x, z)
+
+
+static func _init_noise() -> void:
+	if _ridges.seed == 9127: return
+	_noise.seed = 734219
+	_noise.frequency = 0.025
+	_noise.fractal_octaves = 3
+	_ridges.seed = 9127
+	_ridges.frequency = 0.0045
+	_ridges.fractal_octaves = 4
+	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+
+
+## Height above the valley floor: a few metres of foothill to the rim, then
+## ridged peaks of 70 to 160 m climbing over the next 150 m.
+static func mountain_rise(x: float, z: float) -> float:
+	_init_noise()
+	var edge := pow(pow(absf(x), 8) + pow(absf(z), 8), 0.125)
+	var foot := smoothstep(118.0, VOXEL_EDGE, edge) * 6.0
+	var r := edge - RIM
+	if r <= 0.0: return foot
+	var angle := atan2(z, x)
+	var peaks := 105.0 + 38.0 * sin(angle * 3.0 + 1.3) + 22.0 * cos(angle * 7.0 + 0.4)
+	var ridge := 0.5 + 0.5 * _ridges.get_noise_2d(x, z)
+	var rise := smoothstep(0.0, 150.0, r) * peaks * (0.55 + 0.6 * ridge)
+	# The falls: a sheer cliff straight up from the rim in the north.
+	var falls := (1.0 - smoothstep(8.0, 22.0, absf(x - FALLS_X))) * (1.0 - smoothstep(-0.5, 0.5, z + 120.0))
+	rise = lerpf(rise, maxf(rise, smoothstep(2.0, 16.0, r) * 34.0), falls)
+	return foot + rise
+
+
 static func _sample(data: PackedFloat32Array, x: float, z: float) -> float:
 	var fx := clampf(x - GRID_MIN, 0, GRID_SIZE - 0.001)
 	var fz := clampf(z - GRID_MIN, 0, GRID_SIZE - 0.001)
@@ -210,9 +270,7 @@ static func _sample(data: PackedFloat32Array, x: float, z: float) -> float:
 
 static func build_grid() -> void:
 	if _ready_grid: return
-	_noise.seed = 734219
-	_noise.frequency = 0.025
-	_noise.fractal_octaves = 3
+	_init_noise()
 	var count := (GRID_SIZE + 1) * (GRID_SIZE + 1)
 	_heights.resize(count)
 	_paths.resize(count)
@@ -228,11 +286,7 @@ static func build_grid() -> void:
 			var k := j * (GRID_SIZE + 1) + i
 			var edge := pow(pow(absf(p.x), 8) + pow(absf(p.y), 8), 0.125)
 			var n := _noise.get_noise_2d(p.x, p.y)
-			var angle := atan2(p.y, p.x)
-			var peak := 58.0 + 14.0 * sin(angle * 5 + 0.8) + 8.0 * cos(angle * 9)
-			var h := 1.5 + n * 2.0 + smoothstep(126, 160, edge) * peak
-			# Broad grass shelves interrupt the rocky slopes without opening the ring.
-			if edge > 137: h = lerpf(h, floorf(h / 8.0) * 8.0, 0.22)
+			var h := surface_height(p.x, p.y)
 			var near := _nearest(ROAD, p)
 			var path_width := 3.2
 			for foot: Array in FOOTPATHS:
@@ -263,8 +317,7 @@ static func build_grid() -> void:
 			var block := SurfaceBlocks.MEADOW
 			if n > 0.18: block = SurfaceBlocks.FOREST_FLOOR
 			elif n > -0.2: block = SurfaceBlocks.GRASS_LUSH
-			if edge > 133: block = SurfaceBlocks.MOSS_ROCK if fmod(h, 8.0) > 1.4 else SurfaceBlocks.GRASS
-			if h > 61: block = SurfaceBlocks.SNOW_FINE
+			if edge > 128: block = SurfaceBlocks.GRASS
 			if water < 0: block = SurfaceBlocks.RIVERBED
 			if pad: block = SurfaceBlocks.GRASS_LUSH
 			if path > 0.45: block = SurfaceBlocks.GRAVEL_FINE
@@ -277,6 +330,7 @@ static func build_grid() -> void:
 	for entry: Dictionary in _furniture:
 		_register_solid(entry.xform * AABB(-Vector3(entry.size.x, 0, entry.size.z) * 0.5, entry.size))
 	for tree: Dictionary in _trees:
+		if tree.get("scenery", false): continue
 		var s: float = tree.scale
 		_register_solid(AABB(tree.pos - Vector3(0.45 * s, 0, 0.45 * s), Vector3(0.9 * s, 3, 0.9 * s)))
 
@@ -309,11 +363,11 @@ static func scenery_open(x: float, z: float, margin := 0.0) -> bool:
 static func _build_trees() -> void:
 	# The old oak belongs to the square, with a matching trunk on both builds.
 	_trees.append({kind = "oak_tall", pos = Vector3(0, GREEN_HEIGHT, -3), yaw = 0.4, scale = 1.6})
-	for z in range(-154, 155, 6):
-		for x in range(-154, 155, 6):
+	for z in range(-138, 139, 6):
+		for x in range(-138, 139, 6):
 			var px := x + SurfaceMap.hash01(x, z, 401) * 4
 			var pz := z + SurfaceMap.hash01(x, z, 402) * 4
-			if not scenery_open(px, pz, 4): continue
+			if maxf(absf(px), absf(pz)) > RIM - 3.0 or not scenery_open(px, pz, 4): continue
 			var h := column(px, pz).x * 0.25
 			if h > 43 or SurfaceMap.hash01(x, z, 403) > 0.38: continue
 			var kinds := ["oak_round", "maple", "blossom", "birch", "maple_gold", "maple_red"]
@@ -321,6 +375,19 @@ static func _build_trees() -> void:
 			var kind: String = kinds[int(SurfaceMap.hash01(x, z, 404) * kinds.size()) % kinds.size()]
 			_trees.append({kind = kind, pos = Vector3(px, h, pz), yaw = SurfaceMap.hash01(x, z, 405) * TAU,
 				scale = 0.8 + SurfaceMap.hash01(x, z, 406) * 0.45})
+	# Firs on the mountains' lower slopes, below the tree line: scenery, no trunks to bump.
+	for z in range(-330, 331, 9):
+		for x in range(-330, 331, 9):
+			var px := x + SurfaceMap.hash01(x, z, 411) * 6
+			var pz := z + SurfaceMap.hash01(x, z, 412) * 6
+			var edge := pow(pow(absf(px), 8) + pow(absf(pz), 8), 0.125)
+			if edge < RIM + 8.0 or edge > RIM + 190.0: continue
+			var rise := mountain_rise(px, pz)
+			if rise > 62.0 or SurfaceMap.hash01(x, z, 413) > 0.62 - rise / 140.0: continue
+			if absf(mountain_rise(px + 3, pz) - rise) > 3.2 or absf(mountain_rise(px, pz + 3) - rise) > 3.2: continue  # not on cliffs
+			var kinds := ["fir", "pine_tall", "fir_tall"]
+			_trees.append({kind = kinds[int(SurfaceMap.hash01(x, z, 414) * 3) % 3], pos = Vector3(px, surface_height(px, pz) - 0.3, pz),
+				yaw = SurfaceMap.hash01(x, z, 415) * TAU, scale = 1.0 + SurfaceMap.hash01(x, z, 416) * 0.6, scenery = true})
 
 
 static func _furnish(kind: String, xform: Transform3D, size: Vector3) -> void:
@@ -328,18 +395,7 @@ static func _furnish(kind: String, xform: Transform3D, size: Vector3) -> void:
 
 
 static func _build_furniture() -> void:
-	for i in PLOTS.size():
-		var frame := plot_transform(i)
-		# Borders stand entirely outside the 48 m pad. Front gap is 7 m wide.
-		for entry in [[Vector3(0, 0, -24.75), Vector3(50, 0.65, 0.5)],
-			[Vector3(-24.75, 0, 0), Vector3(0.5, 0.65, 49)],
-			[Vector3(24.75, 0, 0), Vector3(0.5, 0.65, 49)],
-			[Vector3(-14.25, 0, 24.75), Vector3(21.5, 0.65, 0.5)],
-			[Vector3(14.25, 0, 24.75), Vector3(21.5, 0.65, 0.5)]]:
-			_furnish("border", frame * Transform3D(Basis(), entry[0]), entry[1])
-		for x in [-25.25, 25.25]:
-			for z in [-25.25, 25.25]:
-				_furnish("marker", frame * Transform3D(Basis(), Vector3(x, 0, z)), Vector3(0.7, 1.6, 0.7))
+	# A fellowship's plot is fenced by its house (PlotFence); free plots are open grass.
 	for b: Dictionary in BRIDGES:
 		var r: Rect2 = b.rect
 		for side in [-1, 1]:
@@ -382,7 +438,7 @@ func ground_height(x: float, z: float) -> float:
 
 
 func is_walkable(pos: Vector3) -> bool:
-	if not pos.is_finite() or maxf(absf(pos.x), absf(pos.z)) >= 130: return false
+	if not pos.is_finite() or maxf(absf(pos.x), absf(pos.z)) >= RIM - 1.0: return false
 	for dx in [-0.35, 0.35]:
 		for dz in [-0.35, 0.35]:
 			if bridge_at(pos.x + dx, pos.z + dz) < 0 and river_distance(Vector2(pos.x + dx, pos.z + dz)) < 0: return false

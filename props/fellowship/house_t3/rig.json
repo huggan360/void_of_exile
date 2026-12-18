@@ -1,149 +1,141 @@
 {
   "voxel_size": 0.125,
   "frame_min": [
-    -128,
+    -127,
     -3,
-    -84
+    -88
   ],
   "frame_size": [
-    132,
-    103,
-    99
+    126,
+    99,
+    108
   ],
   "parts": {
     "body": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "body_glow": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": true
     },
     "walls": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "wallpaper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "floor": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "trim": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "door": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "windows_glow": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": true
     },
     "roof": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "banner": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "body_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
-    "body_glow_upper": {
-      "frame_min": [
-        -128,
-        -3,
-        -84
-      ],
-      "glow": true
-    },
     "walls_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "wallpaper_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "floor_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "trim_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": false
     },
     "windows_glow_upper": {
       "frame_min": [
-        -128,
+        -127,
         -3,
-        -84
+        -88
       ],
       "glow": true
     }

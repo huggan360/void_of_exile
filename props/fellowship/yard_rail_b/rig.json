@@ -1,20 +1,23 @@
 {
   "voxel_size": 0.05,
+  "frame_min": [
+    -18,
+    1,
+    -1
+  ],
+  "frame_size": [
+    36,
+    18,
+    2
+  ],
   "parts": {
     "body": {
       "frame_min": [
         -18,
-        4,
-        -2
+        1,
+        -1
       ],
-      "glow": true
+      "glow": false
     }
-  },
-  "limbs": {},
-  "hand": [
-    0,
-    0,
-    0
-  ],
-  "waddle": 0
+  }
 }
