@@ -375,7 +375,10 @@ class EditUI:
 		return str(FellowshipCatalog.construction(c).get("name", c))
 
 	func _build_paint() -> void:
-		for c in _paint.get_children(): c.free()
+		# Called from the buttons' own presses: never free() them here.
+		for c in _paint.get_children():
+			_paint.remove_child(c)
+			c.queue_free()
 		if mode.view != "outside": return
 		var parts := HBoxContainer.new()
 		parts.add_theme_constant_override("separation", 6)

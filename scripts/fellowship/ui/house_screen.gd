@@ -770,11 +770,15 @@ func _planner_page() -> void:
 	row.add_child(_planner)
 	var side := PanelContainer.new()
 	side.add_theme_stylebox_override("panel", UIStyle.framed(16))
-	side.custom_minimum_size.x = 330
+	side.custom_minimum_size.x = 340
 	row.add_child(side)
+	var side_scroll := ScrollContainer.new()
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(side_scroll)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
-	side.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.add_child(column)
 	_planner_side(column, color)
 
 
@@ -801,13 +805,14 @@ func _planner_side(column: VBoxContainer, color: Color) -> void:
 	var def := FellowshipCatalog.construction(c)
 	var lvl := int(here.get("lvl", 0))
 	var pic := Thumb.new(thumb(c, maxi(1, lvl)), color)
-	pic.custom_minimum_size = Vector2(0, 170)
+	pic.custom_minimum_size = Vector2(0, 130)
 	column.add_child(pic)
 	column.add_child(UIStyle.heading(str(def.get("name", c)).to_upper(), 28, UIStyle.TEXT))
 	column.add_child(UIStyle.label("Level %d of %d" % [lvl, FellowshipCatalog.max_level(c)] if lvl > 0 else "Being built", 16, color))
 	if def.has("blurb"): column.add_child(_line(str(def.blurb)))
 	var p := perks(FellowshipCatalog.level(c, lvl))
-	if p != "": column.add_child(_line(p))
+	if str(def.get("kind", "")) == "storage" and lvl > 0: _chest_settings(column, color)
+	elif p != "": column.add_child(_line(p))
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 8)
 	actions.add_theme_constant_override("v_separation", 8)
@@ -823,6 +828,46 @@ func _planner_side(column: VBoxContainer, color: Color) -> void:
 					_send("remove", {slot = slot_id})), "red", FellowshipClient.can("build"), "Only officers and the leader remove things."))
 	else:
 		column.add_child(_line("The House Bench stays where it is."))
+
+
+## A chest's name and who may open it (the account service's chest_settings).
+func _chest_settings(column: VBoxContainer, color: Color) -> void:
+	var slot_id := _planner_pick
+	var chest := {}
+	for c: Dictionary in FellowshipClient.view.get("chests", []):
+		if str(c.get("slot", "")) == slot_id: chest = c
+	if chest.is_empty(): return
+	column.add_child(UIStyle.label("Holds %d of %d" % [int(chest.get("used", 0)), int(chest.get("capacity", 0))], 15, UIStyle.TEXT_DIM))
+	var allowed := FellowshipClient.can("chest_settings")
+	var name := LineEdit.new()
+	name.placeholder_text = "Give it a name"
+	name.text = str(chest.get("name", ""))
+	name.max_length = 18
+	name.editable = allowed
+	name.custom_minimum_size.y = 40
+	FellowshipUI.bind_typing(name)
+	column.add_child(name)
+	column.add_child(UIStyle.label("WHO MAY OPEN IT", 13, UIStyle.TEXT_DIM))
+	var ranks := HBoxContainer.new()
+	ranks.add_theme_constant_override("separation", 6)
+	column.add_child(ranks)
+	var pick := [str(chest.get("min_rank", "member"))]
+	var buttons: Array[Button] = []
+	for r: Array in [["member", "Everyone"], ["officer", "Officers"], ["leader", "Leader"]]:
+		var b := _chip(r[1], pick[0] == r[0], color)
+		b.disabled = not allowed
+		buttons.append(b)
+		ranks.add_child(b)
+	for i in buttons.size():
+		var rank: String = ["member", "officer", "leader"][i]
+		buttons[i].pressed.connect(func() -> void:
+			pick[0] = rank
+			for k in buttons.size(): buttons[k].set_pressed_no_signal(k == i))
+	var save := _button("Save chest", func() -> void:
+		_send("chest_settings", {slot = slot_id, name = name.text.strip_edges(), min_rank = pick[0]})
+		say("Saved.", UIStyle.ACCENT), "primary", allowed, "Only officers and the leader change chests.")
+	save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(save)
 
 
 # --- Research ---------------------------------------------------------------------------------

@@ -24,6 +24,7 @@ func _ready() -> void:
 				y1 = {c = "garden_bed", lvl = 1, project = null}, pet_yard = {c = "pet_yard", lvl = 1, project = null}},
 			jobs = [{id = 3, slot = "i1", recipe = "plank", account = 1, started = now - 100, ends = now + 300}],
 			cosmetics = {wall = "cream", roof = "teal"}, owned_cosmetics = ["wall:cream", "roof:teal"], completed = []}}
+	FellowshipClient.view.chests = [{slot = "i2", name = "Potions", min_rank = "officer", used = 3, capacity = 8}]
 	FellowshipClient.me = {account_id = 1, rank = "leader"}
 	FellowshipClient._service_now = now
 	FellowshipClient._received_at = Time.get_ticks_msec() / 1000.0
@@ -70,6 +71,8 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png("%s/house_buy.png" % out)
 		get_tree().quit()
 		return
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--pick="): screen._planner_pick = a.substr(7)
 	for p: String in pages:
 		screen.show_page(p)
 		for i in 20: await get_tree().process_frame
