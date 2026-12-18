@@ -94,6 +94,15 @@ A pet (one Dictionary, saved as JSON):
 
 An account's pets: `{next_id = 18, equipped = 17 (0 = none), pets = [pet, ...]}` (at most 60 pets).
 
+A pet training at a fellowship yard also has optional
+`training = {started: unix_seconds, ends: unix_seconds, xp_per_hour: integer}`.
+The game server creates this record and the existing account pet save preserves it.
+Training unequips the pet and blocks equipping, merging and Caretaker feeding until
+collection. Yard food may still be given. Collection removes `training` and adds XP
+in one pet save. Completed training is collected automatically when pets next load;
+the owner can collect early at a fellowship training post for elapsed XP. One pet
+per account may train at once. The timer never awards beyond its recorded end.
+
 ## Code layout
 
 | File | Owner (session) | What |
@@ -118,6 +127,14 @@ Server to the realm: the equipped pet of each player rides along with the player
 (`{pet = {species, rarity}}` or none), so every client can draw everyone's pet; and a pulse
 `["pet_pulse", owner_player_id, ability, target_pos or Vector3.INF for the owner, target_net_id]`, which clients
 draw as a PetBeam from that owner's pet.
+
+Fellowship yard care uses subcommands on the existing `pet_feed` action route:
+`["pet_feed", "yard_feed", owner_account, pet_id, "F_pet_treat"|"F_pet_feast"]`,
+`["pet_feed", "train", own_pet_id, hours, post_index]`, and
+`["pet_feed", "collect_training", own_pet_id, post_index]`.
+Hours are 1, 4 or 8. `PetsClient.yard_feed`, `train`, and `collect_training` send
+these requests. Replies use the existing `pets` state and system chat messages.
+No additional NetServer, HUD or fellowship screen routing is needed.
 
 Persistence: the account service stores the account state as one JSON blob: `POST /server/pets/load
 {character_id}` -> `{pets: state}`, `POST /server/pets/save {character_id, pets: state}` -> `{ok}`. The game

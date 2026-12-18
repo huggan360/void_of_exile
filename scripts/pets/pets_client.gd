@@ -17,5 +17,15 @@ static func feed(id: int, bites: int) -> void: _request("pet_feed", [id, bites])
 static func merge(a: int, b: int) -> void: _request("pet_merge", [a, b])
 static func equip(id: int) -> void: _request("pet_equip", [id])
 
+## Yard subcommands share the existing pet action route.
+static func yard_feed(owner: int, id: int, food: String) -> void:
+	_request("pet_feed", ["yard_feed", owner, id, food])
+
+static func train(id: int, hours: int, post: int) -> void:
+	_request("pet_feed", ["train", id, hours, post])
+
+static func collect_training(id: int, post: int) -> void:
+	_request("pet_feed", ["collect_training", id, post])
+
 static func _request(kind: String, args: Array) -> void:
 	if Net.is_client(): Net.client.send_action(kind, args)

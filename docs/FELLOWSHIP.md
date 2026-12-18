@@ -266,3 +266,43 @@ Integration in `FellowshipServer.on_join`: use
 in place of its `_deliver_mail` call. The appended helper locks inventory actions during the claim
 and rolls back failed deliveries by complete loan identity and quantity. This call-site change is
 reserved for the developer currently editing that file.
+
+## 10. Caring for pets (update notes 11)
+
+The plot's Pet Yard shows nearby pet names and levels. Its small interaction prompt
+offers `Pet` (a client-only hop and brief voxel hearts) and backpack food choices.
+Any member can feed a displayed member's pet while its owner is alive and online
+on this game server with a persistent pet account. Offline pets remain decorative;
+their prompt says the owner is offline. We never write a stale offline snapshot.
+
+One Pet Treat gives 15 bites and one Pet Feast gives 120 bites. A bite is 10 XP.
+`PetDefs.YARD_LEVELS` holds each level's `xp_bonus`: 1.0, 1.1, 1.2, 1.35, 1.5.
+The two fellowship catalogues are unchanged. The feeder's active Pet Tonic also
+boosts immediate food XP. Food already comes from Cooking Station recipes and
+can be traded; gathering supplies its ingredients.
+
+`PetYardCare` checks live membership, the server's yard bounds, displayed owner/pet
+identity, item ownership and save locks. Only the feeder's backpack is used;
+borrowed food is refused. It saves the deduction through `NetServer.save_record`
+(including the atomic fellowship chest save when applicable) before adding XP
+through the same level/cap code used by ordinary feeding. It then saves the live
+owner's pet account. Both accounts reject overlapping pet actions while this runs.
+The existing service has separate inventory and pet saves: a crash after the food
+save and before the pet save can lose that food's XP, but cannot award free XP or
+duplicate food. A failed food save restores the stack and awards no XP; failed
+pet saves retain the existing dirty-state retry behaviour.
+
+Yard level 2 unlocks a training post; each further level adds one, up to four.
+Posts are shared interaction points, with one active training pet per account.
+The small `PetTrainingDialog` uses UIModal and offers 1 h, 4 h or 8 h at 60 bites
+per hour times the yard bonus. Training is free and does not snapshot potion
+bonuses. The server stores its UTC start, end and fixed XP rate in the pet's own
+record. Training continues offline and across restarts. The pet is unequipped
+until collected, with early collection for partial XP or automatic collection
+when a completed session next loads. Collection removes the timer and applies
+XP in one account pet save, so repeated collection cannot pay twice. Training
+pets are prioritised in yard display snapshots and labelled `Training`.
+
+The existing pet action route, HUD dialog host and plot updates are reused.
+No wiring changes are required in the protected house, fellowship UI or network
+files. Headless checks: `tools/fellowship/check_pet_care.tscn`.

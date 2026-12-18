@@ -77,6 +77,34 @@ func at_home(p: Dictionary) -> bool:
 			and FellowshipValleyWorld.plot_at(p.pos) == int(home[1])
 
 
+## Server-side geometry only. Pet wandering is decorative, so food requests
+## validate the member's yard bounds and displayed pet identity, never a
+## client-reported pet position. Posts have exact shared positions.
+func pet_yard_context(p: Dictionary, post := -1) -> Dictionary:
+	if not p.get("pos") is Vector3 or not (p.pos as Vector3).is_finite() or not at_home(p): return {}
+	var fid := int(p.get("fellowship_id", 0))
+	var view: Dictionary = fellowships.views.get(fid, {})
+	var data: Dictionary = view.get("data", {})
+	var anchors: Dictionary = FellowshipHouse.layout(int(data.get("tier", 1))).get("slots", {})
+	for slot_id: String in data.get("slots", {}):
+		var slot: Dictionary = data.slots[slot_id]
+		var level := clampi(int(slot.get("lvl", 0)), 0, 5)
+		if slot.get("c") != "pet_yard" or level == 0 or not anchors.has(slot_id): continue
+		var anchor: Array = anchors[slot_id]
+		var full := Vector2(float(anchor[4]), float(anchor[5])) if anchor.size() >= 6 else Vector2(14, 24)
+		var size := PetYardFence.yard_size(level, full)
+		var frame := FellowshipValleyWorld.plot_transform(int(homes[fid][1])) * Transform3D(
+			Basis(Vector3.UP, float(anchor[3])), Vector3(float(anchor[0]), float(anchor[1]), float(anchor[2])))
+		var local: Vector3 = frame.affine_inverse() * p.pos
+		if absf(local.y) > 4.0: continue
+		if post >= 0:
+			if post >= level - 1 or local.distance_to(PetYardFence.training_post_position(post, size)) > 3.5: continue
+		elif not Rect2(-size * 0.5, size).has_point(Vector2(local.x, local.z)):
+			continue
+		return {level = level, fellowship_id = fid, pets = _yard_pets(fid, view)}
+	return {}
+
+
 ## The plot's owner at a position (0 = nobody's).
 func owner_at(realm_id: String, pos: Vector3) -> int:
 	var index := FellowshipValleyWorld.plot_at(pos)
@@ -195,10 +223,11 @@ func _remember_pets(p: Dictionary) -> void:
 	var state: Dictionary = p.pets
 	var records: Array = []
 	var owned: Array = state.get("pets", []).duplicate()
-	# Equipped first, then stable account pet ids. Account-local ids are never
+	# Training first, then equipped and stable pet ids. Account-local ids are never
 	# used alone as an identity on the wire or on the client.
 	var equipped := int(state.get("equipped", 0))
 	owned.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.has("training") != b.has("training"): return a.has("training")
 		if (int(a.id) == equipped) != (int(b.id) == equipped): return int(a.id) == equipped
 		return int(a.id) < int(b.id))
 	for pet: Dictionary in owned:
@@ -208,12 +237,14 @@ func _remember_pets(p: Dictionary) -> void:
 		records.append({id = int(pet.id), owner_id = account, owner_name = str(p.get("name", "")).left(48),
 			species = species, rarity = str(pet.get("rarity", "common")),
 			name = str(pet.get("name", PetDefs.SPECIES[species].name)).left(48),
-			level = clampi(int(pet.get("level", 1)), 1, PetDefs.MAX_LEVEL)})
+			level = clampi(int(pet.get("level", 1)), 1, PetDefs.MAX_LEVEL),
+			training = pet.has("training")})
 	_yard_accounts[fid][account] = records
 
 
 func _yard_pets(fid: int, view: Dictionary) -> Array:
 	var members := {}
+	var online := {}
 	for member: Dictionary in view.get("members", []):
 		var account := int(member.get("account_id", 0))
 		if account > 0: members[account] = str(member.get("name", member.get("username", ""))).left(48)
@@ -222,6 +253,9 @@ func _yard_pets(fid: int, view: Dictionary) -> Array:
 		if not members.has(account): continue
 		if int(p.get("fellowship_id", 0)) == fid:
 			_remember_pets(p)
+			if p.get("joined", false) and not p.get("dead", false) and not p.get("switching", false) and p.has("pets"):
+				var entry: Dictionary = server().pets.accounts.get(account, {})
+				online[account] = bool(entry.get("persistent", false))
 		elif _yard_accounts.has(fid):
 			# A departed member can briefly remain in an old cached service view.
 			_yard_accounts[fid].erase(account)
@@ -242,6 +276,7 @@ func _yard_pets(fid: int, view: Dictionary) -> Array:
 			var records: Array = cached[account]
 			if index >= records.size(): continue
 			var pet: Dictionary = records[index].duplicate()
+			pet.owner_online = bool(online.get(account, false))
 			if members.get(account, "") != "": pet.owner_name = members[account]
 			out.append(pet)
 		if out.size() >= capacity: break

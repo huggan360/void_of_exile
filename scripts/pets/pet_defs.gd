@@ -5,6 +5,14 @@ const BITE_DOTS := 10
 const BITE_XP := 10
 const MAX_LEVEL := 50
 const MAX_PETS := 60
+## Kept out of the byte-identical fellowship catalogues.
+const YARD_LEVELS := {
+	1: {xp_bonus = 1.0}, 2: {xp_bonus = 1.1}, 3: {xp_bonus = 1.2},
+	4: {xp_bonus = 1.35}, 5: {xp_bonus = 1.5}
+}
+const YARD_FOOD := {F_pet_treat = 15, F_pet_feast = 120}
+const TRAINING_HOURS := [1, 4, 8]
+const TRAINING_BITES_PER_HOUR := 60
 const SPECIES := {
 	"duck": {name = "Puddle Duck", height = 0.55, gait = "waddle"},
 	"puffbun": {name = "Puffbun", height = 0.5, gait = "hop"},
@@ -54,6 +62,7 @@ static func random_pet(rng: RandomNumberGenerator) -> Dictionary:
 ## An empty result means the pair cannot merge. The server assigns the new id.
 static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 	if a.is_empty() or b.is_empty() or int(a.get("id", 0)) == int(b.get("id", 0)): return {}
+	if a.has("training") or b.has("training"): return {}
 	if a.get("species") != b.get("species") or a.get("rarity") != b.get("rarity"): return {}
 	if not a.get("rarity") in ["common", "rare"]: return {}
 	if not SPECIES.has(a.get("species")) or a.get("abilities", []).size() != 2 or b.get("abilities", []).size() != 2: return {}
@@ -78,11 +87,24 @@ static func bites_to_cap(pet: Dictionary) -> int:
 	return maxi(0, ceili(float(xp) / BITE_XP))
 
 static func feed(pet: Dictionary, bites: int) -> void:
-	pet.xp = int(pet.xp) + bites * BITE_XP
+	grant_xp(pet, maxi(0, bites) * BITE_XP)
+
+static func grant_xp(pet: Dictionary, xp: int) -> void:
+	pet.xp = int(pet.xp) + maxi(0, xp)
 	while int(pet.level) < MAX_LEVEL and int(pet.xp) >= xp_to_next(int(pet.level)):
 		pet.xp -= xp_to_next(int(pet.level))
 		pet.level = int(pet.level) + 1
 	if int(pet.level) >= MAX_LEVEL: pet.xp = 0
+
+static func yard_bonus(level: int) -> float:
+	return float(YARD_LEVELS[clampi(level, 1, 5)].xp_bonus)
+
+## The rate is fixed when training starts. Potions do not amplify offline time.
+static func training_xp(training: Dictionary, now: int) -> int:
+	var start := int(training.get("started", 0))
+	var end := int(training.get("ends", start))
+	var elapsed := clampi(now - start, 0, maxi(0, end - start))
+	return floori(float(elapsed) * int(training.get("xp_per_hour", 0)) / 3600.0)
 
 static func ability_text(id: String, level: int, rarity: String) -> String:
 	var value := String.num(ability_value(id, level, rarity), 1).trim_suffix(".0")

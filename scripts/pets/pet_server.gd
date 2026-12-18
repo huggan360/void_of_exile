@@ -7,6 +7,7 @@ var server: NetServer
 var accounts := {}
 var _loading := {}
 var _rng := RandomNumberGenerator.new()
+var yard_care := PetYardCare.new(self)
 
 func _init() -> void: _rng.randomize()
 
@@ -39,6 +40,7 @@ func load_account(p: Dictionary) -> void:
 	accounts[key].character_id = int(p.character_id)
 	p.pets = accounts[key].state
 	p.pet_clock = 0.0
+	if yard_care.collect_ready(p): await save_account(p)
 	if server.peers.has(p.peer_id): send_state(p)
 
 func _clean_state(data: Dictionary) -> Dictionary:
@@ -59,15 +61,26 @@ func _clean_state(data: Dictionary) -> Dictionary:
 		pet.xp = clampi(int(pet.get("xp", 0)), 0, PetDefs.xp_to_next(pet.level) - 1) if pet.level < 50 else 0
 		pet.name = str(pet.get("name", PetDefs.SPECIES[pet.species].name)).left(48)
 		pet.born = int(pet.get("born", 0))
+		if pet.has("training"):
+			var training: Variant = pet.training
+			if not training is Dictionary:
+				pet.erase("training")
+			else:
+				var duration := int(training.get("ends", 0)) - int(training.get("started", 0))
+				if int(training.get("started", 0)) <= 0 or duration not in [3600, 14400, 28800] \
+						or int(training.get("xp_per_hour", 0)) not in [600, 660, 720, 810, 900]:
+					pet.erase("training")
 		used[id] = true
 		state.pets.append(pet)
 		state.next_id = maxi(int(state.next_id), id + 1)
 	state.next_id = maxi(int(state.next_id), int(data.get("next_id", 1)))
 	state.equipped = int(data.get("equipped", 0)) if used.has(int(data.get("equipped", 0))) else 0
+	if PetDefs.find(state, int(state.equipped)).has("training"): state.equipped = 0
 	return state
 
 ## Connected characters share the cached account; later visits reload saved data.
 func leave(p: Dictionary) -> void:
+	while yard_care.busy(int(p.account_id)): await get_tree().process_frame
 	await save_account(p)
 	var key := int(p.account_id)
 	var entry: Dictionary = accounts.get(key, {})
@@ -96,15 +109,15 @@ func _changed(p: Dictionary) -> void:
 			send_state(other)
 
 ## Serial saves prevent an old HTTP response overwriting a newer snapshot.
-func save_account(p: Dictionary) -> void:
+func save_account(p: Dictionary) -> bool:
 	var entry: Dictionary = accounts.get(int(p.get("account_id", 0)), {})
-	if entry.is_empty(): return
+	if entry.is_empty(): return false
 	while entry.saving: await get_tree().process_frame
-	if not entry.dirty: return
+	if not entry.dirty: return true
 	if not entry.persistent:
 		entry.dirty = false
 		entry.timer = -1.0
-		return
+		return false
 	entry.saving = true
 	var revision := int(entry.revision)
 	var r: Dictionary = await server.api.call_api("POST", "/server/pets/save", {
@@ -116,6 +129,7 @@ func save_account(p: Dictionary) -> void:
 	else:
 		entry.timer = SAVE_DELAY
 		if not r.ok: push_warning("Couldn't save pets: %s" % str(r.error))
+	return bool(r.ok)
 
 func _process(delta: float) -> void:
 	for key: int in accounts:
@@ -145,11 +159,13 @@ func _by_yard_prop(p: Dictionary, point: Vector3) -> bool:
 
 func on_action(p: Dictionary, kind: String, args: Array) -> void:
 	if p.get("dead", false) or p.get("switching", false) or not p.has("pets"): return
+	if yard_care.busy(int(p.account_id)): return
 	match kind:
 		"pet_hatch":
 			if args.is_empty(): hatch(p)
 		"pet_feed":
-			if args.size() == 2 and _integer(args[0]) and _integer(args[1]): feed(p, int(args[0]), int(args[1]))
+			if not args.is_empty() and args[0] is String: yard_care.action(p, args)
+			elif args.size() == 2 and _integer(args[0]) and _integer(args[1]): feed(p, int(args[0]), int(args[1]))
 		"pet_merge":
 			if args.size() == 2 and _integer(args[0]) and _integer(args[1]): merge(p, int(args[0]), int(args[1]))
 		"pet_equip":
@@ -180,7 +196,7 @@ func hatch(p: Dictionary) -> bool:
 func feed(p: Dictionary, id: int, bites: int) -> bool:
 	if not _by_yard_prop(p, PetYardWorld.CARETAKER_POS) or bites <= 0: return false
 	var pet := PetDefs.find(p.pets, id)
-	if pet.is_empty(): return false
+	if pet.is_empty() or pet.has("training"): return false
 	bites = mini(bites, PetDefs.bites_to_cap(pet))
 	if bites <= 0 or not server.economy.spend(p, bites * PetDefs.BITE_DOTS, "pet_feed"): return false
 	PetDefs.feed(pet, bites)
@@ -204,6 +220,9 @@ func merge(p: Dictionary, a: int, b: int) -> bool:
 
 func equip(p: Dictionary, id: int) -> bool:
 	if id < 0 or (id != 0 and PetDefs.find(p.pets, id).is_empty()): return false
+	if PetDefs.find(p.pets, id).has("training"):
+		server.social.system(int(p.player_id), "Collect your pet's training at the yard post first.")
+		return false
 	if int(p.pets.equipped) == id: return true
 	p.pets.equipped = id
 	_changed(p)

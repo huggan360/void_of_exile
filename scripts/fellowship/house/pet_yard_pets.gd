@@ -1,6 +1,6 @@
 class_name PetYardPets
 extends Node3D
-## Decorative account pets. PetFollower supplies the voxel rigs, species gaits
+## Account pet displays. PetFollower supplies the voxel rigs, species gaits
 ## and rarity effects. No AI, collisions or combat run on the server.
 const MARGIN := 0.85
 var _capacity := 0
@@ -10,6 +10,7 @@ var _obstacles: Array[Rect2] = []
 var _pets := {}
 var _rng := RandomNumberGenerator.new()
 var _elapsed := 0.0
+var fellowship_id := 0
 
 
 func _init(level: int, size: Vector2, bowl: Vector3, obstacles: Array[Rect2]) -> void:
@@ -48,7 +49,24 @@ func set_pets(records: Array) -> void:
 		root.add_child(visual)
 		visual.set_process(false)
 		visual.set_physics_process(false)
+		var target := YardPetTarget.new()
+		target.yard = self
+		target.key = key
+		target.instant = true
+		target.reach = 2.8
+		target.position.y = 0.5
+		root.add_child(target)
+		var label := Label3D.new()
+		label.font = UIStyle.font()
+		label.font_size = 24
+		label.pixel_size = 0.009
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.position.y = float(PetDefs.SPECIES[pet.species].height) + 1.0
+		label.no_depth_test = false
+		label.visible = false
+		root.add_child(label)
 		_pets[key] = {record = pet, root = root, visual = visual, goal = root.position,
+			label = label, target = target, happy = 0.0,
 			activity = "idle", arrival = "idle", pause = _rng.randf_range(0.5, 4.0), clock = _rng.randf() * TAU}
 	for key: String in _pets.keys():
 		if not keep.has(key):
@@ -110,6 +128,13 @@ func _process(delta: float) -> void:
 	var step := minf(_elapsed, 0.25)
 	_elapsed = 0.0
 	for pet: Dictionary in _pets.values(): _step(pet, step)
+	var actor := get_tree().get_first_node_in_group("local_player") as Node3D
+	for pet: Dictionary in _pets.values():
+		var label: Label3D = pet.label
+		label.visible = is_instance_valid(actor) and actor.global_position.distance_squared_to(pet.root.global_position) < 100.0
+		if label.visible:
+			label.text = "%s - Lv %d%s" % [pet.record.get("name", "Pet"), int(pet.record.get("level", 1)),
+				"\nTraining" if pet.record.get("training", false) else ""]
 
 
 func _step(pet: Dictionary, delta: float) -> void:
@@ -143,7 +168,84 @@ func _step(pet: Dictionary, delta: float) -> void:
 			root.rotation.y = lerp_angle(root.rotation.y, atan2(-direction.x, -direction.z), minf(1, delta * 4.0))
 		if pet.pause <= 0.0: _choose(pet)
 	visual.animate_gait(moving, delta)
+	pet.happy = maxf(0.0, float(pet.happy) - delta)
+	visual.position.y = sin((1.0 - float(pet.happy) / 0.65) * PI) * 0.65 if float(pet.happy) > 0.0 else 0.0
 	var sitting: bool = pet.activity == "sit"
 	visual.scale = visual.scale.lerp(Vector3(1.06, 0.82, 1.06) if sitting else Vector3.ONE, minf(1, delta * 5.0))
 	var sniffing: bool = pet.activity in ["sniff", "eat"]
 	visual.rotation.x = lerpf(visual.rotation.x, -0.22 + sin(float(pet.clock) * 5.0) * 0.07 if sniffing else 0.0, minf(1, delta * 5.0))
+
+
+func _pet(key: String) -> void:
+	if not _pets.has(key) or float(_pets[key].happy) > 0.0: return
+	var pet: Dictionary = _pets[key]
+	pet.happy = 0.65
+	pet.activity = "idle"
+	pet.pause = 1.0
+	# Three tiny voxel hearts share one transient mesh, with no particles,
+	# lights, shadows or server nodes.
+	var hearts := MeshInstance3D.new()
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cells := [Vector2(-1, 1), Vector2(1, 1), Vector2(-2, 0), Vector2(-1, 0),
+		Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(0, -2)]
+	for index in 3:
+		for cell: Vector2 in cells:
+			var center := Vector3((index - 1) * 0.35 + cell.x * 0.045, cell.y * 0.045, 0)
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				mesh.surface_add_vertex(center + Vector3(corner.x, corner.y, 0) * 0.0225)
+	mesh.surface_end()
+	hearts.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color("ffa7bf")
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	hearts.material_override = material
+	hearts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pet.root.add_child(hearts)
+	hearts.position.y = float(PetDefs.SPECIES[pet.record.species].height) + 0.6
+	var tween := hearts.create_tween().set_parallel(true)
+	tween.tween_property(hearts, "position:y", hearts.position.y + 0.8, 0.9)
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.9)
+	tween.chain().tween_callback(hearts.queue_free)
+
+
+class YardPetTarget:
+	extends InteractionTarget
+	var yard: PetYardPets
+	var key := ""
+	var _foods: Array[String] = []
+
+	func refresh(player: Node3D) -> void:
+		if not yard._pets.has(key): return
+		var pet: Dictionary = yard._pets[key].record
+		title = str(pet.get("name", "Pet"))
+		action_text = "Pet"
+		options = [{text = "Pet"}]
+		_foods.clear()
+		if not pet.get("owner_online", false):
+			action_text = "Pet - owner offline"
+			options[0].text = action_text
+			return
+		if not player is Player or int(FellowshipClient.view.get("id", 0)) != yard.fellowship_id or int(pet.get("level", 1)) >= PetDefs.MAX_LEVEL: return
+		for food: String in PetDefs.YARD_FOOD:
+			for item: Item in (player as Player).stats.backpack:
+				if item != null and item.id == food and not item.lent_to((player as Player).stats.account_id()):
+					_foods.append(food)
+					options.append({text = "Feed a treat" if food == "F_pet_treat" else "Feed a feast"})
+					break
+
+	func activate(player: Node3D) -> bool:
+		return choose(player, 0)
+
+	func choose(player: Node3D, index: int) -> bool:
+		if not available(player) or not yard._pets.has(key): return false
+		# The prompt refreshed the menu immediately before choosing. Retain its
+		# mapping so a disappearing stack never changes a treat into a feast.
+		if index == 0: yard._pet(key)
+		elif index > 0 and index <= _foods.size():
+			var pet: Dictionary = yard._pets[key].record
+			PetsClient.yard_feed(int(pet.owner_id), int(pet.id), _foods[index - 1])
+		return false

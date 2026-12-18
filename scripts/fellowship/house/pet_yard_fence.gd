@@ -31,6 +31,10 @@ static func yard_size(lvl: int, footprint: Vector2) -> Vector2:
 		maxf(4.0, floorf(footprint.y * share / PIECE) * PIECE))
 
 
+static func training_post_position(index: int, yard: Vector2) -> Vector3:
+	return Vector3(yard.x * 0.5 - 1.0, 0, (index - 1.5) * 1.6)
+
+
 func _ready() -> void:
 	if Net.is_server(): return
 	var half := size * 0.5
@@ -55,6 +59,10 @@ func _ready() -> void:
 		_furnish("yard_scratcher", Vector3(-half.x + 1.2, 0, half.y * 0.1), Vector2(0.8, 0.8), obstacles)
 	if level >= 5:
 		_furnish("yard_ball", Vector3(half.x * 0.3, 0, half.y * 0.25), Vector2(0.5, 0.5), obstacles)
+	for index in level - 1:
+		var at := training_post_position(index, size)
+		_training_post(index, at)
+		obstacles.append(Rect2(Vector2(at.x, at.z) - Vector2.ONE * 0.4, Vector2.ONE * 0.8))
 	_path(bowl, Vector3(0, 0, half.y - 0.5))
 	_residents = PetYardPets.new(level, size, bowl, obstacles)
 	add_child(_residents)
@@ -67,6 +75,7 @@ func _ready() -> void:
 			_pets = ancestor.wire.get("pets", _pets)
 			break
 		ancestor = ancestor.get_parent()
+	_residents.fellowship_id = _fellowship_id
 	_residents.set_pets(_pets)
 	if _fellowship_id != 0: FellowshipClient.events.plot.connect(_on_plot)
 
@@ -74,6 +83,51 @@ func _ready() -> void:
 func _on_plot(_realm: String, _index: int, wire: Variant) -> void:
 	if wire is Dictionary and int(wire.get("fellowship_id", 0)) == _fellowship_id:
 		_residents.set_pets(wire.get("pets", []))
+
+
+func _training_post(index: int, at: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = at
+	add_child(root)
+	# A small faceted voxel prop: one shared wood material, three boxes.
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("87704e")
+	wood.roughness = 1.0
+	for part in [[Vector3(0, 0.5, 0), Vector3(0.25, 1, 0.25)],
+		[Vector3(0, 0.85, 0), Vector3(0.9, 0.2, 0.2)],
+		[Vector3(0, 0.1, 0), Vector3(0.65, 0.2, 0.6)]]:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[1]
+		mesh.mesh = box
+		mesh.position = part[0]
+		mesh.material_override = wood
+		mesh.visibility_range_end = 100.0
+		root.add_child(mesh)
+	var target := TrainingTarget.new()
+	target.yard = self
+	target.post = index
+	target.title = "Training post"
+	target.action_text = "Train pets"
+	target.instant = true
+	target.position.y = 0.7
+	target.reach = 3.5
+	root.add_child(target)
+
+
+class TrainingTarget:
+	extends InteractionTarget
+	var yard: PetYardFence
+	var post := 0
+
+	func available(player: Node3D) -> bool:
+		return super.available(player) and yard._fellowship_id > 0 \
+			and int(FellowshipClient.view.get("id", 0)) == yard._fellowship_id
+
+	func activate(player: Node3D) -> bool:
+		if available(player) and player is Player:
+			PetTrainingDialog.open_for(player as Player, self, post, yard.level)
+		return false
 
 
 func _edge(a: Vector2, b: Vector2) -> void:
