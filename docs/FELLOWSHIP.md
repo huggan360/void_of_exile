@@ -145,8 +145,15 @@ game servers' last heartbeats, contributed), treasury, data, permissions, `now` 
 * UI: Fellowship tab in the Social panel (button beside Friends and Party), the Registrar dialog
   (create), House Bench (opens the House screen), a shared `FacilityPanel` for every crafter (recipes, queue, collect), the
   `SoulforgePanel` (item + essence = infused item), chests (vault-style bags).
-* Travel: the Tavern's realm gate and the valley gate open the **world map** (`WorldTravelMap`),
-  a semi-3D miniature of Tavern, Surface and Fellowship Valley; choosing one travels.
+* Travel: the Tavern's realm gate and the valley gate lead onto the **travel map**. Online the
+  character leaves its world through the loading screen (realm `map`: `TravelMapServer` on the
+  server, an empty `TravelMapWorld` on the client, nobody sees you there) and `TravelMapScreen`
+  covers everything: Codex-painted art (`assets/ui/travel_map`) under three cloud layers that
+  shift with the mouse, the places as cards (1-3), a place's page from the left (E Enter, Esc back).
+  Party members on the map with you can **enter together**: one asks (T), all on the map answer
+  Y or N in 30 s, and when all say yes the server picks one Surface and sends everyone there.
+  Offline the map opens over the world. Test: `--map-test=<dir> --map-role=lead|follow` (two
+  games, `TravelMapTest`); look: `tools/dev/travel_map_preview.tscn -- <dir> [place]`.
 * **Fellowship Valley** (`FellowshipValleyWorld`, realm ids `fvl_<n>`): a cosy valley in 0.25 m
   voxels with 10 plots. The server assigns a fellowship to a plot of an instance when its first member
   arrives, keeps every member of that fellowship in that instance, opens another instance when all

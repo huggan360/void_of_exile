@@ -36,6 +36,7 @@ func prepare(destination: String, record: Dictionary) -> GameWorld:
 	elif record.get("pet_yard",false) or PetYardWorld.is_pet_yard(destination): kind = "pet_yard"
 	elif record.get("valley",false) or FellowshipValleyWorld.is_valley(destination): kind = "fellowship_valley"
 	elif record.get("chambers",false): kind = "chambers"
+	elif record.get("map",false): kind = "map"
 	elif record.get("space",false): kind = "space"
 	elif record.has("dungeon"): kind = "dungeon"
 	var layout := {}  # the Surface is baked (SurfaceMap); no hand layout to load
@@ -93,6 +94,7 @@ func _prepare(kind: String, record: Dictionary, detached: GameWorld, layout: Dic
 		"pet_yard": result = PetYardWorld.new(record)
 		"fellowship_valley": result = FellowshipValleyWorld.new(record)
 		"chambers": result = ChambersWorld.new(record)
+		"map": result = TravelMapWorld.new(record)
 		"space": result = SpaceWorld.new(record)
 	_set_progress(0.18)
 	for index in models.size():

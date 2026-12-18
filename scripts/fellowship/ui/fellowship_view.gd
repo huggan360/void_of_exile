@@ -102,7 +102,7 @@ func _member_view() -> void:
 	actions.add_child(_button("Travel home", func() -> void:
 		var menu := _menu()
 		if menu and menu.has_method("close"): menu.close()
-		WorldTravelMap.travel_to("fellowship_valley"), true, Net.is_client(), "Join a server first."))
+		TravelMapScreen.travel_to("fellowship_valley"), true, Net.is_client(), "Join a server first."))
 	actions.add_child(_button("Invite fellows to party (%d here)" % here.size(), _invite_party.bind(here), false,
 			Net.is_client() and not here.is_empty(), "No other fellows on this server."))
 	# The numbers.

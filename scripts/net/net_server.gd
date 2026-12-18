@@ -51,6 +51,8 @@ var gathering := GatheringServer.new()
 var progression := LegacyServer.new()
 ## The Skyward Launch Pad and the way between the Surface and Space.
 var surface_port := PortServer.new()
+## The travel map between worlds (realm "map") and its party votes.
+var travel_map := TravelMapServer.new()
 var fleet := FleetServer.new()
 var peer := ENetMultiplayerPeer.new()
 ## peer id -> player record (see on_hello)
@@ -120,6 +122,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(travel)
 	social.server = self
 	campaigns.server = self
+	travel_map.server = self
+	add_child(travel_map)
 	add_child(social)
 	add_child(campaigns)
 	progression.server = self
@@ -267,7 +271,7 @@ func _physics_process(delta: float) -> void:
 	_view_gear.clear()
 	for peer_id in peers:
 		var p: Dictionary = peers[peer_id]
-		if p.joined and not p.dead and p.realm != "":
+		if p.joined and not p.dead and p.realm != "" and not TravelMapServer.is_map(p.realm):
 			if not _view_players.has(p.realm): _view_players[p.realm] = []
 			_view_players[p.realm].append(peer_id)
 	for peer_id in peers:
@@ -644,6 +648,8 @@ func on_enter(peer_id: int, destination: String) -> void:
 			Net.c_entered.rpc_id(peer_id, {error = "Enter through a living dungeon portal."})
 			return
 		realm = realms.get(destination)
+	elif TravelMapServer.is_map(destination):
+		record = {id = TravelMapServer.PLACE, map = true}  # out of every world, onto the travel map
 	elif destination != "hall":
 		if Dungeons.is_dungeon(p.realm) and dungeons.may_enter(p, destination):
 			realm = realms.get(destination)
@@ -726,17 +732,21 @@ func on_enter(peer_id: int, destination: String) -> void:
 		social.system(p.player_id, "Your Pet Yard. The Caretaker and Pet Store are by the nest.")
 	elif record.get("chambers", false):
 		social.system(p.player_id, "Your Chambers: %d chests, shared by every character of your account." % record.chests)
+	elif record.get("map", false):
+		pass  # the map says where you can go
 	else: social.system(p.player_id, ("Welcome to [place]the Tavern[/place], %s." % p.name if record.id == "hall" else
 			"Back at [place]the Tavern[/place]. Your party's tale goes on.") if realm == null else
 			"Welcome to %s. %s" % [realm.record.get("name", "the Surface"), "Your party's story continues here."
 			if Campaigns.is_campaign_realm(realm.realm_id) else str(config.value("server", "motd", ""))])
 	dungeons.entered(p)
 	realm_close.entered(p)
+	if not social.party_for(p.player_id).is_empty(): social.broadcast(social.party_for(p.player_id))  # where everyone is, now
 	social.send_fog(p)
 	campaigns.on_entered(p)
 
 
 func _leave_realm(p: Dictionary) -> void:
+	if TravelMapServer.is_map(str(p.realm)): travel_map.left(p)
 	Leisure.before_travel(p)
 	if ChambersWorld.is_chambers(p.realm):
 		economy.leave(p)
@@ -968,6 +978,9 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			return
 		"camp":  # [op, ...]: list, start, pause, quest (see CampaignServer.on_action)
 			campaigns.on_action(p, args)
+			return
+		"map":  # [op, ...]: together, answer, cancel (see TravelMapServer.on_action)
+			travel_map.on_action(p, args)
 			return
 	if p.dead or p.switching:
 		return

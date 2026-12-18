@@ -18,6 +18,8 @@ signal campaign_done(result: Dictionary)
 signal pack_done(bonus: Dictionary)
 signal fog(realm_id: String, cells: Array)
 signal warp(pos: Vector3)
+## The party's vote on the travel map changed (TravelMapServer): map_vote.
+signal map_vote_changed
 signal scene(ev: Array)  # ["camp_scene", ...], ["camp_scene_page", n], ["camp_scene_end"], ["camp_answer", ...]
 
 ## Local manual-play checkpoints can handle campaign actions without an account.
@@ -43,6 +45,9 @@ var _invite_until := {}
 var my_name := ""
 ## When the party state last came (seconds), to run the campaign clock between updates.
 var party_at := 0.0
+## The travel map's vote to go somewhere together: {} or {dest, by, until, members}.
+var map_vote := {}
+var map_vote_at := 0.0
 var join_target := ""
 var _arrived := false
 var _arrival_timer := 0.0
@@ -119,6 +124,7 @@ func reset() -> void:
 	_arrived = false
 	join_target = ""
 	party = {}
+	map_vote = {}
 	invites.clear()
 	_invite_until.clear()
 	party_changed.emit()
@@ -160,6 +166,10 @@ func _on_event(ev: Array) -> void:
 		"shops":
 			if ev[1] is Dictionary: Shops.set_state(ev[1])
 		"warp": warp.emit(ev[1])
+		"map_vote":
+			map_vote = ev[1] if ev[1] is Dictionary else {}
+			map_vote_at = Time.get_ticks_msec() / 1000.0
+			map_vote_changed.emit()
 		"inspect":
 			if ev[1] is Dictionary: inspected.emit(ev[1])
 		"camp_scene", "camp_scene_page", "camp_scene_end", "camp_answer": scene.emit(ev)

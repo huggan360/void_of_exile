@@ -18,6 +18,8 @@ var dimmed := false
 var can_click := func() -> bool: return true
 var content := Control.new()
 var lift_px := 10.0
+## Where set_art finds "<key>.jpg" (the travel map's cards use their own folder).
+var art_dir := ART_DIR
 
 var _body := Control.new()
 var _art := ColorRect.new()
@@ -55,8 +57,8 @@ func _init() -> void:
 ## The art for a pack ("packs/<id>") or tale ("tales/<id>"); falls back to
 ## `fallback` and then to a nebula in `tint`.
 func set_art(key: String, tint := Color(0.32, 0.36, 0.62), fallback := "") -> void:
-	var texture := art_texture(key)
-	if texture == null and fallback != "": texture = art_texture(fallback)
+	var texture := _art_in(art_dir, key)
+	if texture == null and fallback != "": texture = _art_in(art_dir, fallback)
 	_mat.set_shader_parameter("has_art", texture != null)
 	_mat.set_shader_parameter("art", texture)
 	if texture: _mat.set_shader_parameter("art_size", texture.get_size())
@@ -65,8 +67,12 @@ func set_art(key: String, tint := Color(0.32, 0.36, 0.62), fallback := "") -> vo
 
 
 static func art_texture(key: String) -> Texture2D:
-	var path := ART_DIR + key + ".jpg"
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _art_in(ART_DIR, key)
+
+
+static func _art_in(dir: String, key: String) -> Texture2D:
+	var path := dir + key + ".jpg"
+	return load(path) as Texture2D if key != "" and ResourceLoader.exists(path) else null
 
 
 ## Shader dials for banners that are not cards (wider, less shade).

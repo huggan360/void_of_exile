@@ -375,6 +375,8 @@ static func place_name(destination: String) -> String:
 		return "Fellowship Valley"
 	if ChambersWorld.is_chambers(destination):
 		return "Chambers"
+	if destination == TravelMapServer.PLACE:
+		return "The Travel Map"
 	if SpaceWorld.is_space(destination):
 		return "The Space"
 	if destination == "castle" or Campaigns.is_castle(destination):
@@ -432,16 +434,22 @@ func set_port_arrival(kind: String) -> void:
 				imported = {}, passengers = {player.player_id: player.global_position-SpaceLayout.pocket_origin(vessel.slot)}}
 
 ## A gate was walked into. The Tavern's realm gate and the valley's waygate
-## open the travel map (WorldTravelMap); every other gate leads straight on.
+## lead onto the travel map (TravelMapScreen): online the character leaves its
+## world through the loading screen (TravelMapWorld, realm "map"); offline the
+## map opens over the world. Every other gate leads straight on.
 func _on_portal(dest: String) -> void:
-	if dest == "map" or (world is HallWorld and dest == "realm_1" and not (world as HallWorld).campaign_tavern):
-		if _traveling or _dead or is_instance_valid(_travel_map): return
-		var here := "hall" if world is HallWorld else "fellowship_valley" if world is FellowshipValleyWorld else ""
-		_travel_map = WorldTravelMap.open(self, here, func(chosen: String) -> void: travel.call_deferred(chosen))
+	if dest == TravelMapServer.PLACE or (world is HallWorld and dest == "realm_1" and not (world as HallWorld).campaign_tavern):
+		if _traveling or _dead or world is TravelMapWorld: return
+		_map_from = world.realm_id if is_instance_valid(world) else "hall"
+		if Net.is_client():
+			travel.call_deferred(TravelMapServer.PLACE)
+		elif get_tree().get_nodes_in_group("travel_map_screen").is_empty():
+			TravelMapScreen.open(self, _map_from, true)
 		return
 	travel.call_deferred(dest)
 
-var _travel_map: WorldTravelMap
+## Where the player stepped onto the travel map from (Esc goes back there).
+var _map_from := ""
 
 func travel(destination: String, at := Vector3.INF, cinematic_departure := false) -> void:
 	if _traveling or _dead:
@@ -546,13 +554,16 @@ func _arrive() -> void:
 	if not _args.has("qa-quick"):
 		await transition.reveal()
 	_ship_travel = false
-	hud.visible = true
+	# On the travel map the character waits unseen and still under the map.
+	var on_map := world is TravelMapWorld
+	hud.visible = not on_map
+	player.visible = not on_map
 	_async_world_build = false
 	if is_instance_valid(world): world.set_meta("asynchronous_load",false)
 	GameServer.grant_arrival_protection(player.player_id)
 	GameServer.set_tavern_escape(player.player_id, false)
 	if Net.is_client(): Net.s_action.rpc_id(1, "arrived", [])
-	player.input_locked = _dead
+	player.input_locked = _dead or on_map
 	_traveling = false
 
 
@@ -1241,6 +1252,7 @@ func _notification(what: int) -> void:
 ## the bounded build queue under the loader; synchronous preview tools build now.
 func _place_player(pos: Vector3) -> void:
 	player.place(pos, world.terrain, world.is_walkable)
+	if world is TravelMapWorld: player.frozen = false  # no terrain to wait for: a bare floor
 	if world is IslandWorld:
 		(world as IslandWorld).update_streaming(pos,not _async_world_build)
 
@@ -1908,6 +1920,12 @@ func _debug_online() -> void:
 		tour.main = self
 		add_child(tour)
 		await tour.run(str(_args["ui-tour"]))
+		return
+	if _args.has("map-test"):
+		var map_test := TravelMapTest.new()
+		map_test.main = self
+		add_child(map_test)
+		await map_test.run(str(_args["map-test"]), str(_args.get("map-role", "lead")), str(_args.get("map-partner", "p3")))
 		return
 	if _args.has("economy-test"):
 		await _economy_test()

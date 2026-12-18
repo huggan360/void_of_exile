@@ -84,7 +84,7 @@ static func build(panel: SocialPanel) -> void:
 	var footer := panel._actions(panel._body)
 	panel._action(footer, "Travel home", func() -> void:
 		panel.close()
-		WorldTravelMap.travel_to("fellowship_valley"), panel._connected(), "", true)
+		TravelMapScreen.travel_to("fellowship_valley"), panel._connected(), "", true)
 	var alone := members.size() <= 1
 	if FellowshipClient.my_rank() == "leader" and alone:
 		panel._action(footer, "Disband", panel._confirm.bind("Disband the fellowship?",

@@ -494,6 +494,8 @@ func _state(party: Dictionary) -> Dictionary:
 func _place_name(realm_id: String) -> String:
 	if realm_id == "hall":
 		return "Tavern"
+	if TravelMapServer.is_map(realm_id):
+		return "On the map"
 	if PetYardWorld.is_pet_yard(realm_id):
 		return "Pet Yard"
 	if FellowshipValleyWorld.is_valley(realm_id):

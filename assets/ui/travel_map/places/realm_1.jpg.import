@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0yo3tmgcqpn6"
-path="res://.godot/imported/surface_color.png-e5ae0c8550253f07bbecbea9366da226.ctex"
+uid="uid://bhmpd63g41kma"
+path="res://.godot/imported/realm_1.jpg-2fdcf23a11e38d1c027298bf044c2234.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/travel_map/surface_color.png"
-dest_files=["res://.godot/imported/surface_color.png-e5ae0c8550253f07bbecbea9366da226.ctex"]
+source_file="res://assets/ui/travel_map/places/realm_1.jpg"
+dest_files=["res://.godot/imported/realm_1.jpg-2fdcf23a11e38d1c027298bf044c2234.ctex"]
 
 [params]
 
