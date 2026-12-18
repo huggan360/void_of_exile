@@ -178,6 +178,46 @@ Raid-only (second pass, defined now): `M_spectral_silk`, `M_whisperwood`, `M_run
 Brewed potions (slot `consumable`, stack 8, timed buffs): `P_might`, `P_swift`, `P_regen`, `P_ward`,
 `P_focus`, `P_fortune`, `P_pet`. Pet food: `F_pet_treat`, `F_pet_feast`.
 
+## Market
+
+`MarketServer` relays network action `"market"` with `[op, args]` to
+`POST /server/market`. `search {query, category, sort, page}` and `mine {}` work
+anywhere. `list {place: {kind: "pack"|"quick", key: int}, count, price}`,
+`buy {listing_id, price}` and `cancel {listing_id}` require being within 4 m of
+the Market Clerk in the same Tavern instance. A price is the total Dots for
+the listing. Listings survive logout and server restarts on the account service.
+
+The relay saves dirty inventory first, holds the inventory/save lock while
+moving items, and sends the resulting character save with the operation. A
+refusal restores the inventory. Buy/cancel use server-cached listings from the
+last search or own-listings response and require enough backpack capacity,
+including compatible partial stacks. Refresh before choosing an uncached listing.
+Soulbound, lent/marked, infused, story and key items cannot be listed; gear is
+limited to grades 1 to 4. The service permits 20 open listings per account and
+prices from 1 to 10,000,000 Dots. Buyers pay the full price; sellers receive it
+immediately less a 5% fee, rounded up to whole Dots.
+
+Success is `["market", {op, result, dots, now}]`; refusal is
+`["market_error", op, text]`. Dots also use the ordinary economy balance message.
+`MarketClient.events.changed(op)` and `failed(op, text)` drive the screen;
+`last_search` holds `{listings, page, total}` and `mine` holds `{open, history}`.
+Client requests queue until the previous answer arrives, including search/mine
+requests made together when opening the screen; connecting resets the cache.
+`suggested_price(id, count)` uses the cheapest unit price on the current search
+page, falling back to material, forge and shop values. Mutations update cached
+rows; search/mine refreshes supply the complete authoritative views.
+
+`MarketHall.build` places the clerk on the fountain square's east side, facing
+the fountain, behind a cream/teal striped voxel stall with crates. Its collider
+boxes and navigation exclusion keep players and residents out of the counter
+and crates. Tavern players currently have no server-side HallWorld; MarketServer
+registers MarketHall's shared placement for all Tavern instances without loading
+the scene, stall meshes or NPC artwork. Regenerate only this prop with
+`PYTHONDONTWRITEBYTECODE=1 python3 tools/fellowship_art/make_market_stall.py`.
+The clerk calls `get_tree().call_group("market_screen_opener", "open_market", target)`.
+The screen host must join that group and expose `open_market(target)`, forwarding
+to `MarketScreen.open(host, stats, target)` with its local UI host and player stats.
+
 ## 8. Phases (this update)
 
 1. Fellowship core: service tables and ops, Fellowship tab, Registrar in the Fellowship Hall, tags.

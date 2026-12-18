@@ -509,8 +509,7 @@ func _buy(kind: String, target: Variant, slot_id := "") -> void:
 			where = str(r.get("blurb", ""))
 			seconds = float((r.get("levels", []) as Array)[have].get("time", 0)) if have < (r.get("levels", []) as Array).size() else 0.0
 	if kind != "research": seconds *= 1.0 - FellowshipCatalog.research_effect(d, "build_speed")
-	var sheet := UIModal.new(title.to_upper(), 640)
-	sheet.z_index = 120
+	var sheet := _modal(title.to_upper(), 640)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	sheet.body.add_child(row)
@@ -984,7 +983,7 @@ static func _ago(t: float) -> String:
 	if s < 60: return "just now"
 	if s < 3600: return "%d min ago" % int(s / 60)
 	if s < 86400: return "%d h ago" % int(s / 3600)
-	return "%d days ago" % int(s / 86400)
+	return "1 day ago" if s < 172800 else "%d days ago" % int(s / 86400)
 
 
 # --- Style ------------------------------------------------------------------------------------

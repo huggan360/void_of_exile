@@ -72,7 +72,7 @@ static func cost_chips(cost: Dictionary, have: Dictionary = {}, font := 16) -> H
 		row.add_child(DotsCounter.amount(int(cost.dots), font))
 	var items: Dictionary = cost.get("items", {})
 	for id: String in items:
-		row.add_child(item_chip(id, int(items[id]), int(have.get(id, -1)), font))
+		row.add_child(item_chip(id, int(items[id]), int(have.get(id, 0 if not have.is_empty() else -1)), font))
 	if row.get_child_count() == 0: row.add_child(UIStyle.label("Free", font, UIStyle.TEXT_DIM))
 	return row
 
@@ -106,7 +106,8 @@ static func icon_of(id: String) -> Texture2D:
 
 ## How many of each item id the local player carries (backpack and quickslots).
 static func carried(stats: PlayerStats) -> Dictionary:
-	var out := {}
+	# Never empty, so cost chips always compare ("0/2" for what you lack).
+	var out := {_counted = 0}
 	if stats == null: return out
 	for inventory: Array in [stats.backpack, stats.quick]:
 		for item: Item in inventory:

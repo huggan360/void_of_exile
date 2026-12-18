@@ -27,7 +27,49 @@ func _ready() -> void:
 	FellowshipClient.me = {account_id = 1, rank = "leader"}
 	FellowshipClient._service_now = now
 	FellowshipClient._received_at = Time.get_ticks_msec() / 1000.0
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--market="):
+			var t := Time.get_unix_time_from_system()
+			MarketClient.last_search = {page = 0, total = 4, listings = [
+				{id = 1, seller = 7, item = {id = "M_herb", count = 12}, price = 240, created = t - 300, category = "material"},
+				{id = 2, seller = 8, item = {id = "M_crystal", count = 4}, price = 180, created = t - 4000, category = "material"},
+				{id = 3, seller = 9, item = {id = "P_swift", count = 2}, price = 260, created = t - 90000, category = "potion"},
+				{id = 4, seller = 7, item = {id = "E_fungal", count = 6}, price = 900, created = t - 60, category = "essence"}]}
+			MarketClient.mine = {open = [{id = 5, seller = 0, item = {id = "M_ore", count = 8}, price = 200, created = t - 600}],
+				history = [{id = 6, seller = 0, buyer = 3, item = {id = "M_wood", count = 16}, price = 300, closed = t - 7200}]}
+			var ms := MarketScreen.open(self, PlayerStats.new(), null)
+			ms.show_page(a.substr(9))
+			await get_tree().create_timer(0.6).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/market_%s.png" % [out, a.substr(9)])
+			get_tree().quit()
+			return
+		if a == "--soulforge":
+			var st := PlayerStats.new()
+			SoulforgePanel.open(self, st, 3, null)
+			for i in 20: await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/soulforge.png" % out)
+			get_tree().quit()
+			return
+		if a.begins_with("--facility="):
+			var stats := PlayerStats.new()
+			FacilityPanel.open(self, stats, a.substr(11), null)
+			for i in 20: await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/facility.png" % out)
+			get_tree().quit()
+			return
 	var screen := HouseScreen.open(self, null, null)
+	if "--buy" in OS.get_cmdline_user_args():
+		screen.show_page("shop")
+		for i in 10: await get_tree().process_frame
+		screen._buy("build", "alchemy_table")
+		await get_tree().create_timer(0.6).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/house_buy.png" % out)
+		get_tree().quit()
+		return
 	for p: String in pages:
 		screen.show_page(p)
 		for i in 20: await get_tree().process_frame

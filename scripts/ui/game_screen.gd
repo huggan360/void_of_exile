@@ -342,8 +342,22 @@ func _button(caption: String, action: Callable, skin := "stone", enabled := true
 	return b
 
 
+## A dialog over the screen, with the page behind it dimmed further (the
+## glass would otherwise let busy cards read through).
+func _modal(title: String, width: float) -> UIModal:
+	var d := UIModal.new(title, width)
+	d.z_index = 120
+	(d.get_child(0) as ColorRect).color = Color(0.02, 0.03, 0.03, 0.8)
+	var card := UIStyle.flat(Color(UIStyle.BG_LIGHT, 0.97), Color.TRANSPARENT, 10, 28)
+	card.shadow_color = Color(0, 0, 0, 0.35)
+	card.shadow_size = 18
+	d.panel.add_theme_stylebox_override("panel", card)
+	d.panel.set_meta("ui_glass", true)  # solid: no glass layer on top
+	return d
+
+
 func _confirm(title: String, message: String, action: Callable) -> void:
-	var d := UIModal.new(title, 520)
+	var d := _modal(title, 520)
 	d.z_index = 130
 	var l := UIStyle.label(message, 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -447,6 +461,23 @@ static func draw_icon(ci: CanvasItem, id: String, c: Vector2, r: float, color: C
 				var bar := Rect2(Vector2(c.x - r * 0.8, y - r * 0.22), Vector2(r * 1.6, r * 0.44))
 				if k == 2: ci.draw_rect(bar, color)
 				else: ci.draw_rect(bar, color, false, w)
+		"browse":
+			ci.draw_circle(c + Vector2(-r * 0.2, -r * 0.2), r * 0.62, color, false, w, true)
+			ci.draw_line(c + Vector2(r * 0.25, r * 0.25), c + Vector2(r * 0.9, r * 0.9), color, w * 1.4, true)
+		"sell":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.9, -r * 0.5), c + Vector2(r * 0.3, -r * 0.5), c + Vector2(r * 0.95, 0), c + Vector2(r * 0.3, r * 0.5), c + Vector2(-r * 0.9, r * 0.5), c + Vector2(-r * 0.9, -r * 0.5)]), color, w, true)
+			ci.draw_circle(c + Vector2(r * 0.3, 0), r * 0.14, color)
+		"listings":
+			for k in 3:
+				var y := c.y - r * 0.6 + k * r * 0.6
+				ci.draw_circle(Vector2(c.x - r * 0.75, y), r * 0.14, color)
+				ci.draw_line(Vector2(c.x - r * 0.4, y), Vector2(c.x + r * 0.9, y), color, w, true)
+		"market":
+			ci.draw_line(c + Vector2(0, -r), c + Vector2(0, r * 0.8), color, w, true)
+			ci.draw_line(c + Vector2(-r * 0.9, -r * 0.55), c + Vector2(r * 0.9, -r * 0.55), color, w, true)
+			for side: float in [-1.0, 1.0]:
+				ci.draw_arc(c + Vector2(side * r * 0.75, -r * 0.05), r * 0.32, 0.0, PI, 10, color, w, true)
+			ci.draw_line(c + Vector2(-r * 0.45, r * 0.85), c + Vector2(r * 0.45, r * 0.85), color, w, true)
 		"style":
 			ci.draw_circle(c + Vector2(-r * 0.15, -r * 0.05), r * 0.85, color, false, w, true)
 			for k in 3:

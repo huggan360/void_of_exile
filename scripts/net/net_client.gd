@@ -91,9 +91,12 @@ func _init() -> void:
 	social_event.connect(func(ev: Array) -> void:
 		if ev.size() >= 2 and str(ev[0]) in ["fellowship", "fellowship_error", "fellowship_fx", "valley_plot"]:
 			FellowshipClient.receive(ev))
+	social_event.connect(func(ev: Array) -> void:
+		if ev.size() >= 2 and str(ev[0]) in ["market", "market_error"]: MarketClient.receive(ev))
 
 
 func start(p_address: String, p_port: int, p_token: String, p_character_id: int, p_name: String) -> void:
+	MarketClient.reset()
 	address = p_address
 	port = p_port
 	token = p_token

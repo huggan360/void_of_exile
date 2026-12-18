@@ -518,10 +518,30 @@ func refresh_markers() -> void:
 		var pad := (_world as IslandWorld).launchpad_center()
 		if pad.is_finite():
 			minimap.markers.append({pos = pad + Vector3(-14, 0, -2), color = Color.WHITE, kind = "rocket"})
+	if _world is FellowshipValleyWorld:
+		# The plots: your fellowship's house, the others' and the free ones.
+		var valley := _world as FellowshipValleyWorld
+		var mine := int(FellowshipClient.view.get("id", -1))
+		for i in FellowshipValleyWorld.PLOTS.size():
+			var at := FellowshipValleyWorld.plot_transform(i).origin
+			var house: FellowshipHouse = valley.houses.get(i)
+			var wire: Dictionary = house.wire if is_instance_valid(house) else {}
+			if wire.is_empty():
+				minimap.markers.append({pos = at, color = Color(1, 1, 1, 0.55), kind = "plot", label = "Free plot"})
+			elif int(wire.get("fellowship_id", 0)) == mine:
+				minimap.markers.append({pos = at, color = UIStyle.ACCENT, kind = "home", label = "[%s]  your house" % str(wire.get("name", ""))})
+			else:
+				minimap.markers.append({pos = at, color = Color("ffd49a"), kind = "town", label = "[%s]" % str(wire.get("name", ""))})
+		if not FellowshipClient.events.plot.is_connected(_on_valley_plot):
+			FellowshipClient.events.plot.connect(_on_valley_plot)
 	if quest_markers.is_valid():
 		for m: Dictionary in quest_markers.call():
 			minimap.markers.append(m)
 	minimap.queue_redraw()
+
+
+func _on_valley_plot(_realm: String, _index: int, _wire: Variant) -> void:
+	refresh_markers.call_deferred()
 
 
 ## A dialog or full-screen view over the HUD (death records, new character).

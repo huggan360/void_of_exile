@@ -46,6 +46,7 @@ var campaigns := CampaignServer.new()
 var economy := EconomyServer.new()
 var pets := PetServer.new()
 var fellowship := FellowshipServer.new()
+var market := MarketServer.new()
 var gathering := GatheringServer.new()
 var progression := LegacyServer.new()
 ## The Skyward Launch Pad and the way between the Surface and Space.
@@ -129,6 +130,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(pets)
 	fellowship.server = self
 	add_child(fellowship)
+	market.server = self
+	add_child(market)
 	gathering.server = self
 	add_child(gathering)
 	fleet.server = self
@@ -1074,6 +1077,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			fleet.on_action(p, args)
 		"fellowship":  # [op, args]: docs/FELLOWSHIP.md
 			fellowship.on_action(p, args)
+		"market":
+			market.on_action(p, args)
 		"port":  # ["buy"] / ["launch"] at the Skyward Launch Pad
 			surface_port.on_action(p, args)
 		"forge":  # [place, item id]: dismantle it at the forge for Dots

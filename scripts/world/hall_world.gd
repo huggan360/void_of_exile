@@ -89,6 +89,7 @@ func _ready() -> void:
 		for mesh: MeshInstance3D in bench.find_children("*", "MeshInstance3D", true, false): mesh.material_override = bench_material
 	if navigation==null: _prepare_navigation()
 	walk_ins.build(self)
+	MarketHall.build(self)
 	if has_node("Residents"):
 		var index := 0
 		for marker in $Residents.get_children():
