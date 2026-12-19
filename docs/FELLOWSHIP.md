@@ -421,3 +421,22 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
 * **Music**: the Tavern, the Pet Yard and Fellowship Valley play the Chambers' track; the main theme
   (`music.tavern`) plays in the Lily Thief's opening film and in The Realm Breathes.
 * Looks: `look.sh` with `ONLY=door,petyard`; shop pictures `house_screen_preview.tscn -- --thumbs`.
+
+## 15. Close shoulder camera, torches, the Soulforge outside, instant tiers (2026-12-19)
+
+* **No first person on foot**: walk-in houses (towns, the Tavern's, bars, fellowship houses) force the
+  close shoulder view (`ShoulderCameraSmoothing.CLOSE_OFFSET/CLOSE_FOV`, eased by `close_view`) in
+  GroundView and on foot in Space (pilot and turret seats keep their own views). The Theory of
+  Everything's ships keep the regular third person camera, with the flashlight carried at the chest.
+  Overhead, shoulder and close views glide into each other (`SpatialController.blend_view`, 0.6 s).
+* **Depth of field**: free-look views focus on what the crosshair is on, at most 40 m away; in the close
+  view the band is shallow (near-lens look) and the see-through window is off.
+* **Wall torches** (`HouseTorches`): an iron bracket and torch with a small live flame on every timber
+  post of the back and side walls, each storey (never over the stairwell).
+* **The Soulforge is outside** (catalogue `area: "yard"`; the service rehomes an indoor one to a free
+  yard spot, `_f_rehome`) and stands as `SoulforgeShrine`: the forge 1.35x on an octagonal stone
+  platform, four rune pillars and two soul-fire braziers.
+* **House tiers are instant** (tier `time` 0): buying the next tier completes at once; one already
+  building is ready to claim.
+* **Ambience**: Fellowship Valley sounds like the Surface's woods (`ambience.wind`), with outdoor reverb.
+* Looks: `look.sh` with `ONLY=inside,soulforge,door,petyard`.

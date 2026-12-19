@@ -812,6 +812,8 @@ func _update_context() -> void:
 			var id := _world.biome_at(_player.global_position+offset).id
 			var name := _ambient_for(id)
 			weights[name] = float(weights.get(name,0))+(.5 if offset==Vector3.ZERO else .125)
+	elif _world is FellowshipValleyWorld:
+		weights[_ambient_for(Biomes.WOODS)] = 1.0  # the same as the Surface's woods
 	else:
 		var ambient := "ambience.tavern" if tavern else "ambience.cinematic"
 		weights[ambient] = 1.0
@@ -827,7 +829,7 @@ func _update_context() -> void:
 		if not _ambience[name].is_empty(): _ambience[name].target = 0.0 if _inside else sqrt(float(weights[name]))
 	for name in _ambience.keys():
 		if not weights.has(name): stop(_ambience[name],3.5); _ambience.erase(name)
-	var indoor := tavern or not _world is IslandWorld or _inside
+	var indoor := tavern or not (_world is IslandWorld or _world is FellowshipValleyWorld) or _inside
 	var cave := "cave" in _world.realm_id
 	var target_wet := .26 if cave else .17 if indoor and not tavern else .10 if tavern else .035
 	_reverb.wet = lerpf(_reverb.wet,target_wet,.12)

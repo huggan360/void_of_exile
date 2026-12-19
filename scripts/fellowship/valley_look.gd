@@ -94,6 +94,21 @@ func _focused(world: FellowshipValleyWorld, only: String) -> void:
 		house.door.set_open(true)
 		await _shot("door_open", house.global_transform * Vector3(dx + 2.5, 0, 5.5), yaw + 0.35, 0.1)
 		await _shot("door_inside", house.global_transform * Vector3(dx, 0, -3.0), yaw + PI, 0.1)
+	if "inside" in only:
+		# The rooms with their wall torches, from the door looking in and back.
+		var lay := FellowshipHouse.layout(house.tier())
+		var room: Array = lay.get("inside", [[-12, -6, -4, 0.6, 0]])[0]
+		var mid := Vector3((float(room[0]) + float(room[2])) * 0.5, 0, (float(room[1]) + float(room[3])) * 0.5)
+		await _shot("inside_back", house.global_transform * (mid + Vector3(0, 0, 2.5)), yaw, 0.05)
+		await _shot("inside_side", house.global_transform * mid, yaw + PI * 0.5, 0.05)
+	if "soulforge" in only:
+		var spot: Array = FellowshipHouse.layout(house.tier()).get("slots", {}).get("y1", [-17, 0, 8, 0])
+		var holder := Node3D.new()
+		holder.position = Vector3(float(spot[0]), float(spot[1]), float(spot[2]))
+		house.add_child(holder)
+		holder.add_child(SoulforgeShrine.new(FellowshipHouse.stage_asset("soulforge", 3)))
+		await _shot("soulforge_front", holder.global_transform * Vector3(1.5, 0, 7.5), yaw + 0.2, 0.25)
+		await _shot("soulforge_side", holder.global_transform * Vector3(6, 0, 4), yaw + 0.95, 0.3)
 	if "petyard" in only:
 		var anchor: Array = FellowshipHouse.layout(house.tier()).get("slots", {}).get("pet_yard", [])
 		if anchor.is_empty():

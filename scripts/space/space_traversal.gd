@@ -559,8 +559,8 @@ func _view_effects(delta: float) -> void:
 	var zone := str(world.zone_at(player.global_position))
 	var ground := (zone.begins_with("planet:") or zone=="station") and seat=="" and city_seat=="" and _lounge_seat=="" \
 		and not spacewalk and not cinematic and first_person<0.5 and camera==player.camera
-	_update_see_through(camera, delta, (0.2 if view_mode()==CameraMode.ANGLED else 0.3) if ground else 0.0)
-	_update_focus(camera, delta, not ground, player._aim_point if view_mode()==CameraMode.SHOULDER else Vector3.INF)
+	_update_see_through(camera, delta, (0.2 if view_mode()==CameraMode.ANGLED else 0.3) * (1.0 - close_view) if ground else 0.0)
+	_update_focus(camera, delta, not ground, player._aim_point if view_mode()!=CameraMode.ANGLED else Vector3.INF)
 
 func _was_seated() -> bool:
 	return seat!=""
@@ -1214,9 +1214,13 @@ func update_camera(delta: float) -> void:
 		player.model.position.y = 0.0
 	var in_chair := seat.begins_with("chair") or city_seat!="" or _lounge_seat!=""
 	var mode := view_mode()
-	var want_fp := _cockpit if seat=="pilot" else _seat_interior if seat!="" or _lounge_seat!="" else mode==CameraMode.FIRST_PERSON or world.first_person_at(player.global_position)
+	# Seats keep their own views; on foot in ship rooms, buildings and bars the
+	# close shoulder view replaced first person.
+	var want_fp := _cockpit if seat=="pilot" else _seat_interior if seat!="" or _lounge_seat!="" else false
+	var walk_in := seat=="" and _lounge_seat=="" and (mode==CameraMode.FIRST_PERSON or world.first_person_at(player.global_position))
+	close_view = move_toward(close_view, 1.0 if walk_in else 0.0, delta/0.6)
 	first_person = move_toward(first_person, 1.0 if want_fp else 0.0, delta/0.25)
-	var shoulder := mode==CameraMode.SHOULDER and not want_fp
+	var shoulder := (mode==CameraMode.SHOULDER or walk_in) and not want_fp
 	if not shoulder or cinematic or seat != "": _shoulder_camera.reset()
 	var allow_capture := (want_fp or shoulder or spacewalk or seat!="" or _lounge_seat!="") and not player.controls_locked() \
 		and not player.ui_blocked and not player.interacting() and not map.visible and not cinematic
@@ -1255,8 +1259,9 @@ func update_camera(delta: float) -> void:
 	if want_fp or shoulder or (spacewalk and mode==CameraMode.ANGLED):
 		var at := head
 		var pose := Transform3D(view, at)
+		var close := smoothstep(0.0, 1.0, close_view)
 		if not want_fp:
-			at += view*(ShoulderCameraSmoothing.OFFSET if shoulder else Vector3(0.65, 0.25, 6.5))
+			at += view*(ShoulderCameraSmoothing.OFFSET.lerp(ShoulderCameraSmoothing.CLOSE_OFFSET, close) if shoulder else Vector3(0.65, 0.25, 6.5))
 			if shoulder:
 				if not player.camera.current: _shoulder_camera.reset()
 				pose = _shoulder_camera.follow(Transform3D(view, at), head, delta)
@@ -1264,8 +1269,9 @@ func update_camera(delta: float) -> void:
 			pose = ShoulderCameraSmoothing.constrain(player.get_world_3d().direct_space_state, head, pose, [player.get_rid()])
 			player.model.visible = alive and pose.origin.distance_to(head)>0.65
 		player.camera.global_transform = pose
-		player.camera.fov = 78.0 if want_fp else ShoulderCameraSmoothing.FOV if shoulder else 72.0
+		player.camera.fov = 78.0 if want_fp else lerpf(ShoulderCameraSmoothing.FOV, ShoulderCameraSmoothing.CLOSE_FOV, close) if shoulder else 72.0
 		_shake_camera()
+		blend_view(player.camera, "fp" if want_fp else "shoulder" if shoulder else "space", delta)
 		return
 	var target := player.global_position+up*(1.0+lift)
 	var pitch := Player.CAMERA_PITCH
@@ -1279,6 +1285,7 @@ func update_camera(delta: float) -> void:
 	if at.distance_to(target)<0.1: at += orbit.z*0.2
 	player.camera.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(target, up)
 	player.camera.fov = Player.CAMERA_FOV
+	blend_view(player.camera, "overhead", delta)
 
 func _seat_camera(delta: float) -> void:
 	var view: SpaceShipView = world.ship_views[_ship.id]

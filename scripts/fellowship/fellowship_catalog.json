@@ -68,7 +68,7 @@
      "M_herb": 10
     }
    },
-   "time": 1800,
+   "time": 0,
    "max_level": 2,
    "chests": 3,
    "slots": [
@@ -89,7 +89,7 @@
      "M_fragment": 2
     }
    },
-   "time": 10800,
+   "time": 0,
    "max_level": 3,
    "chests": 4,
    "slots": [
@@ -113,7 +113,7 @@
      "M_fragment": 6
     }
    },
-   "time": 28800,
+   "time": 0,
    "max_level": 4,
    "chests": 6,
    "slots": [
@@ -137,7 +137,7 @@
      "M_fragment": 15
     }
    },
-   "time": 86400,
+   "time": 0,
    "max_level": 5,
    "chests": 8,
    "slots": [
@@ -628,6 +628,7 @@
   },
   "soulforge": {
    "name": "The Soulforge",
+   "area": "yard",
    "kind": "soulforge",
    "facility": "soulforge",
    "size": "M",

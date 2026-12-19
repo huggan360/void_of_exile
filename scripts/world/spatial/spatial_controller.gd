@@ -12,6 +12,36 @@ var _focus: CameraAttributesPractical
 var _focus_camera: Camera3D
 var _focus_distance := -1.0
 var _see_through := 0.0
+## 0..1 how far into the close shoulder view (rooms, houses, bars).
+var close_view := 0.0
+var _blend := 1.0
+var _blend_key := ""
+var _blend_from := Transform3D()
+var _blend_from_fov := 0.0
+var _last_pose := Transform3D()
+var _last_fov := 0.0
+const BLEND_TIME := 0.6
+
+
+## Every drawn frame after the camera is placed, naming the view in use
+## ("overhead", "shoulder"...): a change of view glides from where the
+## camera was instead of cutting.
+func blend_view(camera: Camera3D, key: String, delta: float) -> void:
+	if not is_instance_valid(camera) or not camera.current:
+		_blend_key = ""
+		return
+	if _blend_key != "" and key != _blend_key and _last_fov > 0.0:
+		_blend_from = _last_pose
+		_blend_from_fov = _last_fov
+		_blend = 0.0
+	_blend_key = key
+	if _blend < 1.0:
+		_blend = minf(1.0, _blend + delta / BLEND_TIME)
+		var k := smoothstep(0.0, 1.0, _blend)
+		camera.global_transform = _blend_from.interpolate_with(camera.global_transform, k)
+		camera.fov = lerpf(_blend_from_fov, camera.fov, k)
+	_last_pose = camera.global_transform
+	_last_fov = camera.fov
 
 func physics_step(_delta: float) -> void:
 	pass
@@ -72,13 +102,16 @@ func _update_focus(camera: Camera3D, delta: float, off := false, target := Vecto
 			_focus.dof_blur_far_enabled = true
 		camera.attributes = _focus
 	var aimed := target.is_finite()
+	# Focus on what the crosshair is on, but never farther than this: past it
+	# the far band starts, so the near world stays sharp and the distance soft.
+	const FOCUS_REACH := 40.0
 	# Overhead the band round the character is narrow and soft edges show; the
 	# shoulder view looks far along the ground, so less blur keeps it readable.
 	_focus.dof_blur_amount = 0.04 if aimed else 0.06
 	_focus.dof_blur_near_enabled = not aimed  # the near band would blur your own character
 	var character := camera.global_position.distance_to(player.global_position + player.up_direction)
 	var aim := character
-	if aimed: aim = clampf(camera.global_position.distance_to(target), character + 2.0, 160.0)
+	if aimed: aim = clampf(camera.global_position.distance_to(target), character + 1.0, FOCUS_REACH)
 	# Eased, so the blur bands don't breathe with every step, shake, hill or
 	# the crosshair crossing a tree.
 	if _focus_distance < 0.0 or (not aimed and absf(aim - _focus_distance) > 20.0):
@@ -87,8 +120,11 @@ func _update_focus(camera: Camera3D, delta: float, off := false, target := Vecto
 		_focus_distance = lerpf(_focus_distance, aim, 1.0 - exp(-(2.5 if aimed else 4.0) * delta))
 	var focus := _focus_distance
 	if aimed:
-		_focus.dof_blur_far_distance = focus + maxf(14.0, focus * 0.5)
-		_focus.dof_blur_far_transition = maxf(24.0, focus * 0.8)
+		# Close behind the shoulder the band is shallow, like a near lens.
+		var depth := lerpf(maxf(14.0, focus * 0.5), maxf(3.0, focus * 0.35), close_view)
+		_focus.dof_blur_far_distance = focus + depth
+		_focus.dof_blur_far_transition = lerpf(maxf(24.0, focus * 0.8), maxf(6.0, focus * 0.5), close_view)
+		_focus.dof_blur_amount = lerpf(0.04, 0.07, close_view)
 		return
 	# Overhead (focus ~38 m) the treetops a few meters above the character
 	# already soften and the top of the screen blurs.

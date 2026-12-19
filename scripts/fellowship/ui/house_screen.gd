@@ -217,6 +217,11 @@ func _on_fx(ev: Array) -> void:
 				var title := str(FellowshipCatalog.construction(c).get("name", "It"))
 				say("%s %s. Look for the green marker: %s." % [title, "is in place" if done else "is being built", slot_name(slot_id).to_lower()], UIStyle.ACCENT)
 			elif kind == "tier":
+				if done:
+					say("The house is now the %s." % FellowshipCatalog.tier(FellowshipClient.tier()).get("name", "next tier"), UIStyle.FELLOWSHIP)
+					GameAudio.play("fellowship.tier_up", Vector3.INF, {cooldown = 0.3})
+					FellowshipCelebration.play(get_tree().root, str(FellowshipCatalog.tier(FellowshipClient.tier()).get("name", "")).to_upper(), "[%s] has a bigger house." % FellowshipClient.name())
+					return
 				say("The house upgrade has begun.", UIStyle.FELLOWSHIP)
 			elif kind == "research":
 				say("The study has begun.", UIStyle.FELLOWSHIP)
@@ -639,7 +644,7 @@ func _in_filter(def: Dictionary) -> bool:
 	var kind := str(def.get("kind", ""))
 	var outdoor := str(def.get("area", "inside")) == "yard"
 	match shop_filter:
-		"work": return kind in ["crafter", "soulforge", "research"] and not outdoor
+		"work": return kind in ["crafter", "soulforge", "research"] and (not outdoor or kind == "soulforge")
 		"storage": return kind == "storage"
 		"decor": return kind in ["decor", "display"] and not outdoor
 		"outdoor": return outdoor

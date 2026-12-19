@@ -189,6 +189,7 @@ func _build_shell() -> void:
 		shape.shape = box
 		shape.position = Vector3((float(r[0]) + float(r[2])) * 0.5, float(r[4]) - 0.1, (float(r[1]) + float(r[3])) * 0.5)
 		_body.add_child(shape)
+	HouseTorches.build(lay, _shell)
 	# Warm lights in the rooms.
 	for r: Array in lay.get("inside", []):
 		var light := OmniLight3D.new()
@@ -292,6 +293,8 @@ func _place_constructions() -> void:
 			holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", []), wire.get("pet_addons", [])))
 		elif c == "chest":
 			holder.add_child(FellowshipChestModel.new(lvl))  # the one chest you see; its bag is hidden
+		elif c == "soulforge":
+			holder.add_child(SoulforgeShrine.new(stage_asset(c, lvl)))
 		else:
 			var asset := stage_asset(c, lvl)
 			if asset != "":
@@ -318,7 +321,7 @@ func _target(slot_id: String, c: String, lvl: int) -> InteractionTarget:
 	var t := InteractionTarget.new()
 	t.position = Vector3(0, 0, -0.9)
 	t.title = str(def.get("name", c))
-	t.reach = 2.6 if str(def.get("size", "S")) in ["S", "M", "bench"] else 3.6
+	t.reach = 3.8 if c == "soulforge" else 2.6 if str(def.get("size", "S")) in ["S", "M", "bench"] else 3.6
 	t.instant = true
 	if not mine:
 		t.description = "Level %d" % lvl if lvl > 0 else "Being built"

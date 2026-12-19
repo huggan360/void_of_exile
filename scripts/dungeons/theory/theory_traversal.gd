@@ -102,8 +102,9 @@ func _ready() -> void:
 	_flashlight.spot_angle = 36
 	_flashlight.spot_attenuation = 1.2
 	_flashlight.shadow_enabled = true
-	_flashlight.position = Vector3(0.16,-0.12,-0.15)
-	player.camera.add_child(_flashlight)
+	# Carried at the chest, shining where the character faces (third person).
+	_flashlight.top_level = true
+	player.add_child(_flashlight)
 	_build_first_person_shield()
 
 func _process(delta: float) -> void:
@@ -206,8 +207,10 @@ func physics_step(delta: float) -> void:
 		_reveal_madness()
 
 func update_camera(delta: float) -> void:
-	var want_fp := world.first_person_at(player.global_position)
-	first_person = move_toward(first_person,1.0 if want_fp else 0.0,delta/1.15)
+	# The ships used to go first person; now the regular third person camera
+	# stays everywhere (the user's choice), with the flashlight on inside.
+	var in_ship := world.first_person_at(player.global_position)
+	first_person = 0.0
 	var t := smoothstep(0.0,1.0,first_person)
 	var up := player.global_basis.y
 	var orbit := player.global_basis*Basis(Vector3.UP,player.camera_yaw)
@@ -238,7 +241,10 @@ func update_camera(delta: float) -> void:
 	player.model.visible = first_person<0.88 and alive
 	player.status_visuals.visible = first_person<0.8 and alive
 	player.aura.visible = first_person<0.8 and alive
-	_flashlight.visible = first_person>0.75
+	_flashlight.visible = in_ship
+	if in_ship:
+		var yaw := player.model.global_rotation.y
+		_flashlight.global_transform = Transform3D(Basis(up, yaw) * Basis(Vector3.RIGHT, -0.12), player.global_position + up * 1.35)
 	var allow_capture := first_person>0.8 and not player.controls_locked() and not player.ui_blocked and not player.interacting()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if allow_capture else Input.MOUSE_MODE_VISIBLE
 	_dot.visible = allow_capture
@@ -254,7 +260,7 @@ func update_camera(delta: float) -> void:
 	_camera_env.volumetric_fog_length = 28 if in_wreck else 48
 	_camera_env.volumetric_fog_albedo = Color("8895ae") if in_wreck else Color("c3dfed")
 	_title.text = ""  # no place titles on screen
-	_objective.text = ("Forward airlock open" if world.ship_airlock_open else "Inspect electrical boxes to find the airlock relay. %d/5 checked." % world.inspected_boxes.size()) if want_fp else "Follow the magnetic ribbon. Gravity follows the surface."
+	_objective.text = ("Forward airlock open" if world.ship_airlock_open else "Inspect electrical boxes to find the airlock relay. %d/5 checked." % world.inspected_boxes.size()) if in_ship else "Follow the magnetic ribbon. Gravity follows the surface."
 	if world.zone_at(player.global_position)=="ship" and not world.ship_airlock_open:
 		var nearest := -1
 		var distance := INF
