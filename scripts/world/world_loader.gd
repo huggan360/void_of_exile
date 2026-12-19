@@ -49,7 +49,7 @@ func prepare(destination: String, record: Dictionary) -> GameWorld:
 		var definition := Dungeons.definition(str(record.dungeon))
 		for key in ["boss","miniboss","treasure"]:
 			if definition.has(key) and str(definition[key])!="": enemy_ids.append(str(definition[key]))
-		for key in ["low_enemies","mid_enemies","high_enemies"]: enemy_ids.append_array(definition.get(key,[]))
+		for key in ["low_enemies","mid_enemies","high_enemies","raid_low","raid_mid","keepers"]: enemy_ids.append_array(definition.get(key,[]))
 		var support_ids: Dictionary = {goblin_king=["cave_slinger","goblin_brute"],abyssal_siren=["tide_wisp","grotto_crab"],
 			drowned_cantor=["choir_wraith","drowned_acolyte"],gilded_vizier=["tomb_scarab","sun_priest"],
 			magma_warden=["cinder_cultist"],pyre_ent=["cinder_sapling","flame_dryad"]}

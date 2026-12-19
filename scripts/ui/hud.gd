@@ -121,6 +121,7 @@ func _init(p_stats: PlayerStats, p_player: Player) -> void:
 
 
 func _ready() -> void:
+	add_to_group("hud")
 	var root := make_ui_root()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UIStyle.theme()
@@ -526,6 +527,11 @@ func refresh_markers() -> void:
 		for b: Dictionary in (_world as IslandWorld).beacon_spots():
 			minimap.markers.append({pos = b.pos, color = b.color, kind = "beacon", label = b.name, beacon = index})
 			index += 1
+		for id: String in RaidSites.ORDER:
+			var site := RaidSites.site(id)
+			var at: Vector2 = site.at
+			minimap.markers.append({pos = Vector3(at.x, 0, at.y), color = site.color, kind = "raid",
+				label = "%s  -  raid, %s" % [str(Dungeons.definition(str(site.dungeon)).name), str(site.biome)]})
 		var pad := (_world as IslandWorld).launchpad_center()
 		if pad.is_finite():
 			minimap.markers.append({pos = pad + Vector3(-14, 0, -2), color = Color.WHITE, kind = "rocket"})

@@ -51,7 +51,7 @@ func _init(p_record: Dictionary) -> void:
 
 func prepare_load() -> void:
 	_prepared_scenery = DungeonScenery.new()
-	_prepared_scenery.prepare(layout,str(definition.get("theme","moss_cave")))
+	_prepared_scenery.prepare(layout, dress())
 	# Own the detached data node immediately, including cancellation paths.
 	add_child(_prepared_scenery)
 
@@ -70,13 +70,25 @@ func _ready() -> void:
 			_prepared_scenery.publish()
 		else:
 			var scenery := DungeonScenery.new()
-			scenery.build(layout, str(definition.get("theme", "moss_cave")))
+			scenery.build(layout, dress())
 			add_child(scenery)
 		if fine: _add_glow()
 		if definition.get("theme", "moss_cave") == "moss_cave":
 			var fireflies := DungeonFireflies.new()
 			fireflies.build(layout)
 			add_child(fireflies)
+	_populate()
+	if not layout.gate_cells.is_empty(): _build_gate()
+	print("[dungeon] %s seed=%d rooms=%d branches=%d treasure=%d miniboss=%d boss=%s" % [realm_id, record.seed, layout.rooms.size(), layout.edges.size(), layout.treasure, layout.miniboss, layout.boss])
+
+## The dressing set (DungeonScenery / FineScenery): a theme's own `dress`, or its id.
+func dress() -> String:
+	return str(theme.get("dress", definition.get("theme", "moss_cave")))
+
+
+## Room lights and lamps, the way out and each room's enemies.
+func _populate() -> void:
+	var fine: bool = definition.get("fine", false)
 	for i in layout.rooms.size():
 		var room: Dictionary = layout.rooms[i]
 		var at := layout.point(i)
@@ -104,8 +116,7 @@ func _ready() -> void:
 				for k in rng.randi_range(2, 4): members.append(lows[rng.randi_range(0, lows.size() - 1)])
 				if rng.randf() < 0.65: members.append(mids[rng.randi_range(0, mids.size() - 1)])
 				_site(i, members)
-	if not layout.gate_cells.is_empty(): _build_gate()
-	print("[dungeon] %s seed=%d rooms=%d branches=%d treasure=%d miniboss=%d boss=%s" % [realm_id, record.seed, layout.rooms.size(), layout.edges.size(), layout.treasure, layout.miniboss, layout.boss])
+
 
 ## The Surface's 0.25 m voxels and blocks (FineDungeonGenerator).
 func _add_fine_terrain() -> void:

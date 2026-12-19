@@ -74,6 +74,10 @@ const GRADE_ROLLS := {
 ## per bag. damage_by: player id -> damage dealt.
 ## max_hp: the health this kill really had (bosses scale theirs with the
 ## players present); 0 = the def's base health. Eligibility is a share of it.
+## A boss's chance to leave a Hoard Key for each eligible player.
+const HOARD_KEY_CHANCE := 0.1
+
+
 static func roll(def: EnemyDef, damage_by: Dictionary, rng: RandomNumberGenerator, biome_stat: Variant = "magic",
 		max_hp := 0, modifiers: Dictionary = {}) -> Array[Dictionary]:
 	var bags: Array[Dictionary] = []
@@ -153,6 +157,12 @@ static func roll(def: EnemyDef, damage_by: Dictionary, rng: RandomNumberGenerato
 	if top != 0 and egg_roll < egg_base * (1.0 + clampf(float(modifiers.get(top, {}).get("egg", 0.0)), 0.0, .50)):
 		if not personal.has(top): personal[top] = []
 		personal[top].append(Items.make("pet_egg"))
+	# Bosses sometimes leave a Hoard Key for each who fought well (docs/RAIDS.md).
+	if def is BossDef:
+		for p in eligible:
+			if _roll_rng(seed_value, "hoard_key:%d" % p).randf() < HOARD_KEY_CHANCE:
+				if not personal.has(p): personal[p] = []
+				personal[p].append(Items.hoard_key())
 	var story := public.filter(func(item: Item) -> bool: return item.is_story())
 	public = public.filter(func(item: Item) -> bool: return not item.is_story())
 	_pack(bags, story, GameServer.PUBLIC)

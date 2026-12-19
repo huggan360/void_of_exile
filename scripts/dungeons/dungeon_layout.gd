@@ -38,6 +38,9 @@ var gate_center := Vector3.INF
 var runners: Array[Dictionary] = []
 var round_rugs: Array[Dictionary] = []
 var seed_value := 0
+## Raids (generator_style "raid", RaidPlans): the authored spots in metres,
+## {hoard: [Vector3], hoard_extra: [Vector3], chests: [Vector3], wards: [Vector3], posts: [Vector3]}.
+var spots := {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -51,6 +54,7 @@ func _init(definition: Dictionary, p_seed: int) -> void:
 		"arena": _arena(params)
 		"cellar": _cellar(definition, params)
 		"sanctuary": _sanctuary(definition, params)
+		"raid": _raid(definition)
 		_: _cave(definition, params)
 	_prune(rooms[0].center)
 	if params.get("lava_cracks", false):
@@ -76,6 +80,56 @@ func _cave(definition: Dictionary, params: Dictionary) -> void:
 		_corridor(rooms[edge.x].center, rooms[edge.y].center, corridor)
 	for k in int(params.dead_ends):
 		_dead_end(corridor, area)
+
+
+## An authored raid plan (RaidPlans): every character a CELL x CELL patch of floor or
+## rock. Rooms are the spawn first, then the hoard (the "boss" point), then every `o`;
+## each room's radius is how far it stays clear around its centre (lamps, dressing).
+func _raid(definition: Dictionary) -> void:
+	var rows: Array = RaidPlans.PLANS.get(str(definition.get("plan", "")), [])
+	var cell := RaidPlans.CELL
+	var height := rows.size()
+	var width := 0
+	for row: String in rows: width = maxi(width, row.length())
+	spots = {hoard = [], hoard_extra = [], chests = [], wards = [], posts = []}
+	var centers := {}
+	for z in height:
+		var row: String = rows[z]
+		for x in row.length():
+			var c := row[x]
+			if c == "#": continue
+			var origin := Vector2i((x - width / 2) * cell, (z - height / 2) * cell)
+			for dz in cell:
+				for dx in cell: floor_cells[origin + Vector2i(dx, dz)] = true
+			var at := Vector3(origin.x + cell * 0.5, 1.0, origin.y + cell * 0.5)
+			match c:
+				"S": centers["spawn"] = origin
+				"H":
+					centers["hoard"] = origin
+					spots.hoard.append(at)
+				"h": spots.hoard_extra.append(at)
+				"c": spots.chests.append(at)
+				"W": spots.wards.append(at)
+				"e": spots.posts.append(at)
+				"o":
+					if not centers.has("rooms"): centers["rooms"] = []
+					centers["rooms"].append(origin)
+	var order: Array = [[centers.get("spawn", Vector2i.ZERO), "spawn"], [centers.get("hoard", Vector2i.ZERO), "boss"]]
+	for o: Vector2i in centers.get("rooms", []): order.append([o, "normal"])
+	for entry: Array in order:
+		var center: Vector2i = entry[0] + Vector2i.ONE * (cell / 2)
+		# The way out (spawn + 4 m on z, DungeonWorld) lies on the S itself.
+		if entry[1] == "spawn": center -= Vector2i(0, 4)
+		var r := 1
+		while r < 12 and _clear_square(center, r + 1): r += 1
+		rooms.append({center = center, radius = r, kind = entry[1], distance = 0})
+
+
+func _clear_square(center: Vector2i, r: int) -> bool:
+	for z in range(-r, r):
+		for x in range(-r, r):
+			if not floor_cells.has(center + Vector2i(x, z)): return false
+	return true
 
 
 ## Square chambers on a loose grid, grown outward from the spawn cell (the

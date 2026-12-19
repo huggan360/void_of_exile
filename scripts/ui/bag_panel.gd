@@ -66,9 +66,8 @@ func show_bag(p_bag: LootBag) -> void:
 	if bag == null:
 		item_unhovered.emit()
 		return
-	var colors: Array = LootBag.COLORS[bag.type]
 	_title.text = LootBag.display_name(bag.type)
-	_title.add_theme_color_override("font_color", colors[0] if bag.type != "black" else colors[2])
+	_title.add_theme_color_override("font_color", LootBag.title_color(bag.type))
 	for i in _slots.size():
 		_slots[i].place = {kind = "bag", key = i, bag = bag.bag_id}
 	refresh()

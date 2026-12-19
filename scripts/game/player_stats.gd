@@ -716,12 +716,12 @@ func purge_story_items(include_keys := false) -> Array[Item]:
 	for inventory: Array in [backpack, quick]:
 		for i in inventory.size():
 			var item: Item = inventory[i]
-			if item and (item.is_story() or include_keys and item.is_key()):
+			if item and (item.is_story() or include_keys and item.is_key() and item.id != "hoard_key"):
 				removed.append(item)
 				inventory[i] = null
 	for slot: String in gear:
 		var item: Item = gear[slot]
-		if item and (item.is_story() or include_keys and item.is_key()):
+		if item and (item.is_story() or include_keys and item.is_key() and item.id != "hoard_key"):
 			removed.append(item)
 			gear[slot] = null
 	if not removed.is_empty(): changed.emit()

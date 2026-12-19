@@ -44,7 +44,7 @@ static func refusal(item: Item) -> String:
 	if item == null: return "Nothing there."
 	if item.soulbound(): return "Soulbound things stay with you."
 	if item.infusion != "": return "Infused gear can't be sold."
-	if item.is_story() or item.is_key(): return "That can't be sold."
+	if item.is_story() or (item.is_key() and item.id != "hoard_key"): return "That can't be sold."
 	if item.id.length() > 1 and item.id[0] == "G" and item.id[1].is_valid_int():
 		if not (item.id[1] in ["1", "2", "3", "4"] and item.id.substr(2, 1) == "_"): return "Only grade 1 to 4 gear sells here."
 	return ""

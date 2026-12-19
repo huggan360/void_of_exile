@@ -532,7 +532,7 @@ func _pin_at(mouse: Vector2) -> Dictionary:
 			best = m
 	if not best.is_empty(): return best
 	for m: Dictionary in _pins():
-		if str(m.get("kind", "")) not in ["beacon", "town", "home"]: continue
+		if str(m.get("kind", "")) not in ["beacon", "town", "home", "raid"]: continue
 		var at := _ground(m.pos.x, m.pos.z)
 		if _camera.is_position_behind(at): continue
 		var icon := _camera.unproject_position(at) - Vector2(0, PIN_LIFT + 4.0)

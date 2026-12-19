@@ -252,6 +252,7 @@ static func all() -> Array[Item]:
 	out.append_array(BrewedPotions.all())
 	for id in GATE_KEYS:
 		out.append(gate_key(id))
+	out.append(hoard_key())
 	for id in STORY_ITEMS:
 		out.append(story_item(id))
 	for item in out:
@@ -376,6 +377,22 @@ static func gate_key(id: String) -> Item:
 	i.abilities = PackedStringArray(["Opens the sealed gates of %s" % info[1],
 			"Walk up to its gate to use it", "Consumed when used"])
 	i.lore = info[2]
+	return i
+
+
+## The one key every raid hoard takes (docs/RAIDS.md). Bought, traded or dropped by bosses;
+## it is not soulbound, so it can be traded and sold.
+static func hoard_key() -> Item:
+	var i := Item.new()
+	i.id = "hoard_key"
+	i.item_name = "Hoard Key"
+	i.slot = "key"
+	i.kind = "Hoard Key"
+	i.stack_max = 8
+	i.drop_bag = "gray"
+	i.abilities = PackedStringArray(["Unlocks one hoard chest in any raid place",
+			"Hold the interact key at a hoard to use it", "Consumed when used"])
+	i.lore = "Cut to fit no lock in particular, and every hoard in particular."
 	return i
 
 

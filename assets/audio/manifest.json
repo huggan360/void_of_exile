@@ -142,7 +142,8 @@
       ]
     },
     "battle_music": "Stereo Vorbis quality 5, 48 kHz. Quiet sections below -48 dB for 0.5s are removed with 20 ms protection; internal edits crossfade over 40 ms. A 350 ms tail/head overlap is baked at the end, and loop_offset skips the overlapped opening on later passes. First playback starts at the original opening. Paired stems share peak adjustment with headroom; pitch and tempo are unchanged.",
-    "fellowship": "Original deterministic numpy synthesis, no samples; mono 48 kHz PCM; 35 Hz high-pass / 7.2 kHz low-pass; one-shots -2 dBFS peak with 8/35 ms protection; loops -3 dBFS peak, 80 ms equal-power tail/head overlap and rotation; quiet manifest mix gains; facility Ambience loops full at 2 m, fading to silence at 12 m."
+    "fellowship": "Original deterministic numpy synthesis, no samples; mono 48 kHz PCM; 35 Hz high-pass / 7.2 kHz low-pass; one-shots -2 dBFS peak with 8/35 ms protection; loops -3 dBFS peak, 80 ms equal-power tail/head overlap and rotation; quiet manifest mix gains; facility Ambience loops full at 2 m, fading to silence at 12 m.",
+    "raids": "Original deterministic numpy synthesis, no samples, as the fellowship cues."
   },
   "events": {
     "projectile.arrow": {
@@ -1009,6 +1010,86 @@
       "positional": true,
       "loop": false,
       "bus": "SFX"
+    },
+    "raid.reveal_common": {
+      "paths": [
+        "res://assets/audio/raids/reveal_common.wav"
+      ],
+      "gain_db": -15,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "raid.reveal_fine": {
+      "paths": [
+        "res://assets/audio/raids/reveal_fine.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "raid.reveal_rare": {
+      "paths": [
+        "res://assets/audio/raids/reveal_rare.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "raid.reveal_epic": {
+      "paths": [
+        "res://assets/audio/raids/reveal_epic.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "raid.reveal_legendary": {
+      "paths": [
+        "res://assets/audio/raids/reveal_legendary.wav"
+      ],
+      "gain_db": -11,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
+    },
+    "raid.unlock": {
+      "paths": [
+        "res://assets/audio/raids/unlock.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "raid.ward_out": {
+      "paths": [
+        "res://assets/audio/raids/ward_out.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "raid.wake": {
+      "paths": [
+        "res://assets/audio/raids/wake.wav"
+      ],
+      "gain_db": -10,
+      "pitch_variance": 0,
+      "positional": false,
+      "loop": false,
+      "bus": "UI"
     }
   },
   "process_stats": [
@@ -2363,6 +2444,102 @@
       "input_channels": 1,
       "output_channels": 1,
       "gain_applied_db": 15.615,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/reveal_common",
+      "output": "assets/audio/raids/reveal_common.wav",
+      "input_duration_s": 0.42,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.42,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 0.254,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/reveal_fine",
+      "output": "assets/audio/raids/reveal_fine.wav",
+      "input_duration_s": 0.62,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.62,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -0.943,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/reveal_rare",
+      "output": "assets/audio/raids/reveal_rare.wav",
+      "input_duration_s": 0.95,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.95,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -4.32,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/reveal_epic",
+      "output": "assets/audio/raids/reveal_epic.wav",
+      "input_duration_s": 1.45,
+      "leading_trim_s": 0,
+      "output_duration_s": 1.45,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -5.939,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/reveal_legendary",
+      "output": "assets/audio/raids/reveal_legendary.wav",
+      "input_duration_s": 2.4,
+      "leading_trim_s": 0,
+      "output_duration_s": 2.4,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -7.537,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/unlock",
+      "output": "assets/audio/raids/unlock.wav",
+      "input_duration_s": 0.7,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.7,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -4.078,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/ward_out",
+      "output": "assets/audio/raids/ward_out.wav",
+      "input_duration_s": 0.95,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.95,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -8.536,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_raid_sounds.py/wake",
+      "output": "assets/audio/raids/wake.wav",
+      "input_duration_s": 2.6,
+      "leading_trim_s": 0,
+      "output_duration_s": 2.6,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": -5.004,
       "codec": "pcm_s16le",
       "loop_crossfade_s": 0
     }

@@ -11,17 +11,19 @@ const LIFE := 3.6
 var title := ""
 var subtitle := ""
 var color := UIStyle.FELLOWSHIP
+var sound := "ui.level_up"
 var _card := PanelContainer.new()
 var _t := 0.0
 
 
-static func play(host: Node, p_title: String, p_subtitle := "", p_color := UIStyle.FELLOWSHIP) -> void:
+static func play(host: Node, p_title: String, p_subtitle := "", p_color := UIStyle.FELLOWSHIP, p_sound := "ui.level_up") -> void:
 	if host == null: return
 	for old: Node in host.get_tree().get_nodes_in_group("fellowship_celebration"): old.queue_free()
 	var c := FellowshipCelebration.new()
 	c.title = p_title
 	c.subtitle = p_subtitle
 	c.color = p_color
+	c.sound = p_sound
 	GameScreen.mount(host, c, 60)
 
 
@@ -57,7 +59,7 @@ func _ready() -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(line)
 	modulate.a = 0.0
-	GameAudio.play("ui.level_up", Vector3.INF, {cooldown = 0.5})
+	if sound != "": GameAudio.play(sound, Vector3.INF, {cooldown = 0.5})
 
 
 func _process(delta: float) -> void:

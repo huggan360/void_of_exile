@@ -459,6 +459,8 @@ func _apply(ev: Array) -> void:
 			if EventBanner.instance:
 				EventBanner.instance.show_event("realm_lords", "%s HAS FALLEN" % str(ev[4]).to_upper(),
 					"Stronghold lords defeated: %d of %d" % [int(ev[2]), int(ev[3])], UIStyle.GOLD, -1.0, 7.0)
+		"raid":  # raid chests, wards and waking (RaidServer)
+			if world is RaidWorld: (world as RaidWorld).raid_event(ev.slice(2))
 		"castle":  # the Hollow Castle's gates, walls, doors and cutscenes
 			if world and world.has_method("castle_event"): world.castle_event(ev)
 		"fort_gate":

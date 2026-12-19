@@ -307,6 +307,67 @@ const DEFINITIONS := {
 		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 4,
 		common_tier = 7, theme = "lost_vaults",
 	},
+	# --- Raids (docs/RAIDS.md): authored places on the Surface (RaidSites), entered through a
+	# structure, with chests, wards and sleeping keepers. No boss. raid_low/raid_mid hold their
+	# keepers (not low_enemies, so the creatures keep their own essence families).
+	raid_manor = {
+		id = "raid_manor", name = "The Forsaken Manor", rating = 4.0, damage_hint = "the keepers hit lightly",
+		portal_colors = [Color("ffb070"), Color("b08aff")],
+		portal_hole = {seed = 9401, radius = 1.6, voxel = 0.16, shape = "",
+			earth = Color("2a1c14"), stone = Color("5a4a40"), moss = Color("4a5a30"),
+			leaf = Color("ffb070"), root = Color("6a4a30"), glow = Color("ffb070")},
+		generator_style = "raid", fine = true, raid = true, plan = "manor", params = {wall_height = 6},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", treasure_room_chance = 0.0,
+		raid_low = ["lost_soul", "lantern_moth"], raid_mid = ["mourning_wraith"], keepers = ["soul_warden", "mourning_wraith", "soul_warden"],
+		enemy_hp_multiplier = 0.55, enemy_damage_multiplier = 0.6, loot_tier_bias = 0, common_tier = 4, theme = "raid_manor",
+	},
+	raid_maze = {
+		id = "raid_maze", name = "The Whispering Maze", rating = 5.5, damage_hint = "the keepers hit hard",
+		portal_colors = [Color("8ad65a"), Color("ffd060")],
+		portal_hole = {seed = 9403, radius = 1.6, voxel = 0.16, shape = "",
+			earth = Color("1e2a16"), stone = Color("4a5a40"), moss = Color("4f8a3a"),
+			leaf = Color("8ad65a"), root = Color("5a4330"), glow = Color("8ad65a")},
+		generator_style = "raid", fine = true, raid = true, plan = "maze", params = {wall_height = 5},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", treasure_room_chance = 0.0,
+		raid_low = ["temple_skink", "vine_strangler", "plume_wisp"], raid_mid = ["jade_guardian"], keepers = ["obsidian_jaguar", "jade_guardian"],
+		enemy_hp_multiplier = 0.85, enemy_damage_multiplier = 0.85, loot_tier_bias = 1, common_tier = 5, theme = "raid_maze",
+	},
+	raid_fortress = {
+		id = "raid_fortress", name = "Ironhold Fortress", rating = 7.0, damage_hint = "the keepers hit very hard",
+		portal_colors = [Color("6ad0ff"), Color("ffb060")],
+		portal_hole = {seed = 9405, radius = 1.6, voxel = 0.16, shape = "",
+			earth = Color("1a2230"), stone = Color("5a6470"), moss = Color("a8c8e0"),
+			leaf = Color("6ad0ff"), root = Color("4a4a50"), glow = Color("ffb060")},
+		generator_style = "raid", fine = true, raid = true, plan = "fortress", params = {wall_height = 7},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", treasure_room_chance = 0.0,
+		raid_low = ["barrow_wight", "rime_hound", "cairn_crow"], raid_mid = ["draugr_huscarl", "rune_seer"],
+		keepers = ["frostbound_shieldmaiden", "draugr_huscarl", "draugr_huscarl"],
+		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 2, common_tier = 6, theme = "raid_fortress",
+	},
+	raid_catacombs = {
+		id = "raid_catacombs", name = "The Hollow Catacombs", rating = 8.0, damage_hint = "the dead hit very hard",
+		portal_colors = [Color("d8e8c0"), Color("8a6aff")],
+		portal_hole = {seed = 9407, radius = 1.6, voxel = 0.16, shape = "",
+			earth = Color("120e10"), stone = Color("b8b0a0"), moss = Color("4a4a3a"),
+			leaf = Color("d8e8c0"), root = Color("8a8070"), glow = Color("c8f0a0")},
+		generator_style = "raid", fine = true, raid = true, plan = "catacombs", params = {wall_height = 5},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", treasure_room_chance = 0.0,
+		raid_low = ["hollow_villager", "belfry_bat", "grave_creeper"], raid_mid = ["lantern_ghoul", "grave_hound"],
+		keepers = ["grave_hound", "lantern_ghoul", "grave_hound"],
+		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 3, common_tier = 7, theme = "raid_catacombs",
+	},
+	raid_observatory = {
+		id = "raid_observatory", name = "The Astral Observatory", rating = 9.0, damage_hint = "the instruments hit brutally hard",
+		portal_colors = [Color("bca8ff"), Color("7af0ff")],
+		portal_hole = {seed = 9409, radius = 1.6, voxel = 0.16, shape = "",
+			earth = Color("0c0a1a"), stone = Color("c8c4d8"), moss = Color("6a5aa8"),
+			leaf = Color("bca8ff"), root = Color("8a84a0"), glow = Color("bca8ff")},
+		generator_style = "raid", fine = true, raid = true, plan = "observatory", params = {wall_height = 8},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", treasure_room_chance = 0.0,
+		raid_low = ["glass_mite", "mirror_wisp", "lens_crawler"], raid_mid = ["prism_golem", "mirror_dervish"],
+		keepers = ["the_refractor", "prism_golem", "mirror_dervish"],
+		enemy_hp_multiplier = 1.15, enemy_damage_multiplier = 1.1, loot_tier_bias = 4, common_tier = 7, theme = "raid_observatory",
+	},
 }
 
 ## How each theme looks: floor and wall blocks, light, fog and props.
@@ -445,6 +506,42 @@ const THEMES := {
 			wall = [SurfaceBlocks.STARFIELD, SurfaceBlocks.KINTSUGI], top = SurfaceBlocks.STARFIELD,
 			jitter = 0.2, slope = 0.4, top_jitter = 5.0},
 		glow = {colors = [Color("ffc24a"), Color("fff0b0")], flora = "stars", every = Vector2(0.4, 1.1)}},
+	# Raids: their own blocks and light, dressed with an existing set (`dress`).
+	raid_manor = {name = "The Forsaken Manor", base = Biomes.WOODS, sky = Color("0c0a0a"), horizon = Color("2a201c"), dress = "thornhall",
+		sun = Color("ffd8b0"), sun_energy = 0.3, ambient = 0.6, fog = Color("140e0c"), fog_of_war = Color("060404"),
+		reveal = 20.0, torch = 1.3, light = Color("ffb070"), map = Color("6a5040"),
+		fine = {floor = [SurfaceBlocks.PLANKS, Blocks.OAK_PLANKS, SurfaceBlocks.PLANKS],
+			wall = [SurfaceBlocks.BRICK_WALL, SurfaceBlocks.CELLAR_OAK], top = SurfaceBlocks.CELLAR_OAK,
+			rug = SurfaceBlocks.CARPET_CRIMSON, wainscot = SurfaceBlocks.CELLAR_OAK, round = false, jitter = 0.02, top_jitter = 0.0, glass_every = 9},
+		glow = {colors = [Color("ffb070"), Color("b08aff")], flora = "candles", every = Vector2(1.0, 2.6)}},
+	raid_maze = {name = "The Whispering Maze", base = Biomes.JUNGLE, sky = Color("3a5a4a"), horizon = Color("8ab08a"), dress = "jade_temple",
+		sun = Color("fff0c8"), sun_energy = 0.9, ambient = 1.1, fog = Color("2a3a2a"), fog_of_war = Color("0c140c"),
+		reveal = 18.0, torch = 0.8, light = Color("ffe0a0"), map = Color("4a6a40"),
+		fine = {floor = [SurfaceBlocks.MOSS, SurfaceBlocks.FOREST_FLOOR, SurfaceBlocks.DIRT_PATH],
+			wall = [SurfaceBlocks.JUNGLE_MOSS, SurfaceBlocks.MOSS], top = SurfaceBlocks.MOSS, foot = SurfaceBlocks.FOREST_FLOOR,
+			jitter = 0.06, slope = 0.92, top_jitter = 2.0},
+		glow = {colors = [Color("ffd060"), Color("8ad65a")], flora = "orchid", every = Vector2(0.9, 2.2)}},
+	raid_fortress = {name = "Ironhold Fortress", base = Biomes.FOSEN, sky = Color("101c2a"), horizon = Color("2a3a50"), dress = "ice_barrow",
+		sun = Color("d8ecff"), sun_energy = 0.45, ambient = 0.75, fog = Color("101a26"), fog_of_war = Color("050a12"),
+		reveal = 22.0, torch = 1.2, light = Color("ffb060"), map = Color("4a5462"),
+		fine = {floor = [SurfaceBlocks.KEEP_FLAG_A, SurfaceBlocks.KEEP_FLAG_B, SurfaceBlocks.SNOW_FINE],
+			wall = [SurfaceBlocks.KEEP_STONE_A, SurfaceBlocks.KEEP_STONE_B], top = SurfaceBlocks.SNOW_FINE, foot = SurfaceBlocks.SNOW_FINE,
+			round = false, jitter = 0.03, top_jitter = 1.0},
+		glow = {colors = [Color("ffb060"), Color("6ad0ff")], flora = "rune", every = Vector2(1.2, 2.8)}},
+	raid_catacombs = {name = "The Hollow Catacombs", base = Biomes.PALE_RUINS, sky = Color("040306"), horizon = Color("100c14"), dress = "afterlife",
+		sun = Color("d8e0c8"), sun_energy = 0.15, ambient = 0.4, fog = Color("08070a"), fog_of_war = Color("020203"),
+		reveal = 15.0, torch = 1.0, light = Color("c8f0a0"), map = Color("8a8478"),
+		fine = {floor = [SurfaceBlocks.CELLAR_FLAG_DARK, SurfaceBlocks.PALE_STONE, SurfaceBlocks.MOON_DUST],
+			wall = [SurfaceBlocks.BARROW_STONE, SurfaceBlocks.PALE_STONE], top = SurfaceBlocks.PALE_STONE,
+			jitter = 0.12, slope = 0.7, top_jitter = 3.0},
+		glow = {colors = [Color("c8f0a0"), Color("8a6aff")], flora = "soul", every = Vector2(0.5, 1.4)}},
+	raid_observatory = {name = "The Astral Observatory", base = Biomes.MOONMOOR, sky = Color("060818"), horizon = Color("1a1a40"), dress = "glass_maze",
+		sun = Color("d8d0ff"), sun_energy = 0.4, ambient = 0.6, fog = Color("0a0a1c"), fog_of_war = Color("030308"),
+		reveal = 24.0, torch = 1.1, light = Color("bca8ff"), map = Color("6a6488"),
+		fine = {floor = [SurfaceBlocks.MARBLE_FINE, SurfaceBlocks.GLASS_TILE, SurfaceBlocks.MARBLE_FINE],
+			wall = [SurfaceBlocks.STRATA_MARBLE, SurfaceBlocks.GLASS_CLEAR], top = SurfaceBlocks.MARBLE_FINE,
+			rug = SurfaceBlocks.CARPET_VIOLET, round = false, jitter = 0.02, top_jitter = 0.0, glass_every = 9},
+		glow = {colors = [Color("bca8ff"), Color("7af0ff"), Color("ffd27a")], flora = "stars", every = Vector2(0.6, 1.6)}},
 }
 
 static func theme(dungeon: Dictionary) -> Dictionary:
@@ -469,4 +566,10 @@ static func wing(definition: Dictionary, layout: DungeonLayout) -> Dictionary:
 
 
 static func create_world(data: Dictionary) -> GameWorld:
-	return TheoryWorld.new(data) if str(data.get("dungeon",""))=="theory_of_everything" else DungeonWorld.new(data)
+	if str(data.get("dungeon","")) == "theory_of_everything": return TheoryWorld.new(data)
+	if bool(definition(str(data.get("dungeon", ""))).get("raid", false)): return RaidWorld.new(data)
+	return DungeonWorld.new(data)
+
+
+static func is_raid(dungeon: String) -> bool:
+	return bool(definition(dungeon).get("raid", false))

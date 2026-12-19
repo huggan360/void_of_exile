@@ -39,6 +39,7 @@ var api := AccountApi.new()
 ## Chat, parties, teleports, shared fog.
 var social := SocialServer.new()
 var dungeons := DungeonServer.new()
+var raids := RaidServer.new()
 var realm_close := RealmClose.new()
 var travel := RealmTravel.new()
 ## Campaigns and their quests.
@@ -118,6 +119,8 @@ func start(p_config: ServerConfig) -> Error:
 	GameServer.player_died.connect(func(player_id: int, _lost: int) -> void: campaigns.on_death(player_id))
 	dungeons.server = self
 	add_child(dungeons)
+	raids.server = self
+	add_child(raids)
 	realm_close.server = self
 	add_child(realm_close)
 	travel.server = self
@@ -745,6 +748,7 @@ func on_enter(peer_id: int, destination: String) -> void:
 			"Welcome to %s. %s" % [realm.record.get("name", "the Surface"), "Your party's story continues here."
 			if Campaigns.is_campaign_realm(realm.realm_id) else str(config.value("server", "motd", ""))])
 	dungeons.entered(p)
+	raids.entered(p)
 	realm_close.entered(p)
 	if not social.party_for(p.player_id).is_empty(): social.broadcast(social.party_for(p.player_id))  # where everyone is, now
 	social.send_fog(p)
@@ -864,7 +868,7 @@ func _unload_empty_realms(_delta: float) -> void:
 	var squeezed := _over_memory()
 	for id in realms.keys():
 		var realm: RealmInstance = realms[id]
-		if not realm.proxies.is_empty() or dungeons.keeps_origin_open(id): continue
+		if not realm.proxies.is_empty() or dungeons.keeps_origin_open(id) or raids.keeps_open(id): continue
 		# Keep the entire private Space (and its parked/orbiting ships) alive
 		# while a campaign using it is active, even under memory pressure.
 		if realm.world is SpaceWorld:
@@ -1101,6 +1105,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			fellowship.on_action(p, args)
 		"market":
 			market.on_action(p, args)
+		"raid":  # [op, ...]: raid places (RaidServer, docs/RAIDS.md)
+			raids.on_action(p, args)
 		"gift":  # [gift id]: claim a gift from the developers
 			if args.size() == 1: moderation.claim(p, int(args[0]))
 		"port":  # ["buy"] / ["launch"] at the Skyward Launch Pad

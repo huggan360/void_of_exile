@@ -5,9 +5,14 @@ extends Node3D
 
 const SLOTS := 8
 ## "vault": a Chambers chest (never expires, closes when you step off it).
-const TYPES := ["gray", "story", "green", "blue", "red", "purple", "white", "black", "vault"]
+## The raid chests (RaidLoot) come last: small caches, then the big key-locked hoards.
+const TYPES := ["gray", "story", "green", "blue", "red", "purple", "white", "black", "vault",
+		"cache", "cache_silver", "cache_gilded", "hoard", "hoard_royal", "hoard_ancient"]
 const NAMES := {gray = "Gray Chest", green = "Green Chest", blue = "Blue Chest", red = "Red Chest",
-		purple = "Purple Chest", white = "White Chest", black = "Black Chest", story = "Story Chest", vault = "Vault Chest"}
+		purple = "Purple Chest", white = "White Chest", black = "Black Chest", story = "Story Chest", vault = "Vault Chest",
+		cache = "Worn Chest", cache_silver = "Silver Chest", cache_gilded = "Gilded Chest",
+		hoard = "Hoard", hoard_royal = "Royal Hoard", hoard_ancient = "Ancient Hoard"}
+const RAID := ["cache", "cache_silver", "cache_gilded", "hoard", "hoard_royal", "hoard_ancient"]
 ## [paint, shaded paint, metal trim]
 const COLORS := {
 	gray = [Color(0.6, 0.6, 0.63), Color(0.44, 0.44, 0.48), Color(0.72, 0.58, 0.36)],
@@ -19,11 +24,18 @@ const COLORS := {
 	black = [Color(0.12, 0.11, 0.14), Color(0.05, 0.05, 0.07), Color(0.75, 0.45, 1.0)],
 	story = [Color(1.0, 0.82, 0.22), Color(0.82, 0.6, 0.12), Color(0.55, 0.32, 0.14)],
 	vault = [Color(0.55, 0.36, 0.2), Color(0.4, 0.25, 0.14), Color(0.82, 0.66, 0.34)],
+	cache = [Color(0.56, 0.39, 0.23), Color(0.41, 0.28, 0.16), Color(0.52, 0.53, 0.56)],
+	cache_silver = [Color(0.6, 0.65, 0.72), Color(0.42, 0.47, 0.55), Color(0.93, 0.95, 1.0)],
+	cache_gilded = [Color(0.45, 0.16, 0.13), Color(0.3, 0.1, 0.08), Color(1.0, 0.8, 0.32)],
+	hoard = [Color(0.27, 0.28, 0.31), Color(0.16, 0.17, 0.19), Color(1.0, 0.8, 0.34)],
+	hoard_royal = [Color(0.38, 0.22, 0.62), Color(0.25, 0.13, 0.43), Color(1.0, 0.84, 0.4)],
+	hoard_ancient = [Color(0.93, 0.91, 0.85), Color(0.73, 0.71, 0.66), Color(1.0, 0.74, 0.24)],
 }
 
 const GRID := 32
 const VOXEL := 0.035
-const SIZES := {gray=0.72, green=0.82, blue=0.98, red=1.08, purple=1.18, white=1.35, black=1.42, story=1.7, vault=1.45}
+const SIZES := {gray=0.72, green=0.82, blue=0.98, red=1.08, purple=1.18, white=1.35, black=1.42, story=1.7, vault=1.45,
+		cache=1.0, cache_silver=1.08, cache_gilded=1.16, hoard=1.7, hoard_royal=1.76, hoard_ancient=1.82}
 const BLINK_TIME := 8.0
 const POP_TIME := 0.35
 static var _meshes := {}  # color -> [hollow base, hinged lid]
@@ -66,7 +78,7 @@ static func type_for(contents: Array) -> String:
 ## Whether a bag may hold an item: soulbound items only go in personal
 ## bags, and elixirs only in gray ones.
 static func can_hold(bag_type: String, public: bool, item: Item) -> bool:
-	if bag_type == "vault":
+	if bag_type == "vault" or bag_type in RAID:
 		return not item.is_story()
 	if item.is_story() or bag_type == "story":
 		return item.is_story() and bag_type == "story"
@@ -77,6 +89,16 @@ static func can_hold(bag_type: String, public: bool, item: Item) -> bool:
 
 static func display_name(bag_type: String) -> String:
 	return NAMES[bag_type]
+
+
+## The chest's name colour on the panels: its paint, or its trim when the paint is dark.
+static func title_color(bag_type: String) -> Color:
+	var colors: Array = COLORS[bag_type]
+	return colors[2] if bag_type in ["black", "hoard"] else colors[0]
+
+
+static func is_raid(bag_type: String) -> bool:
+	return bag_type in RAID
 
 
 ## record: the authoritative loot record, including its lasting opened flag.
@@ -121,10 +143,11 @@ func _part(mesh: Mesh) -> MeshInstance3D:
 
 
 func divine() -> bool:
-	return type in ["white", "black"]
+	return type in ["white", "black", "hoard_ancient"]
 
 
 func glow_color() -> Color:
+	if type.begins_with("hoard") or type == "cache_gilded": return COLORS[type][2]
 	return Color(1.0, 0.76, 0.22) if divine() else COLORS[type][0].lightened(0.25)
 
 
@@ -168,7 +191,7 @@ func _process(delta: float) -> void:
 	var life := (_expires - Time.get_ticks_msec()) / 1000.0
 	_model.visible = life > BLINK_TIME or fmod(life, 0.5) > 0.2
 	# This is a real light: it illuminates dungeon walls, floors and actors.
-	_light.light_energy = _open_amount * (3.2 if divine() else 1.35 + rank(type) * 0.16) * (0.94 + 0.06 * sin(_time * 2.0))
+	_light.light_energy = _open_amount * (3.2 if divine() else 1.35 + mini(rank(type), 8) * 0.16) * (0.94 + 0.06 * sin(_time * 2.0))
 
 
 func _build_light_and_particles() -> void:
@@ -178,7 +201,7 @@ func _build_light_and_particles() -> void:
 	_effects.hide()
 	_light.light_color = color
 	_light.light_energy = 0.0
-	_light.omni_range = 8.0 if divine() else 4.0 + rank(type) * 0.45
+	_light.omni_range = 8.0 if divine() else 4.0 + mini(rank(type), 8) * 0.45
 	_light.omni_attenuation = 1.25
 	_light.light_volumetric_fog_energy = 0.35 if divine() else 0.12
 	_light.shadow_enabled = divine() and GraphicsSettings.lamp_shadows(AppSettings.graphics)
@@ -252,7 +275,7 @@ void fragment() {
 	_particles = GPUParticles3D.new()
 	_particles.process_material = process
 	_particles.draw_pass_1 = voxel
-	_particles.amount = 100 if divine() else 22 + rank(type) * 4
+	_particles.amount = 100 if divine() else 22 + mini(rank(type), 8) * 4
 	_particles.lifetime = 2.0 if divine() else 1.5
 	_particles.local_coords = false
 	_particles.emitting = false

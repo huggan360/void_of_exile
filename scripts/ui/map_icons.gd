@@ -7,6 +7,7 @@ class_name MapIcons
 ##   rocket      the launch pad
 ##   lord        a gold crown       stronghold  a stone keep (dim once opened)
 ##   contact     a round dot        (none)      a portal ring
+##   raid        a chest with a keyhole, in the place's colour
 
 const INK := Color(0.02, 0.03, 0.05, 0.92)
 
@@ -19,6 +20,11 @@ static func draw(canvas: CanvasItem, kind: String, at: Vector2, color: Color, sc
 			_outlined(canvas, crystal, color, 2.2 * s)
 			canvas.draw_colored_polygon(_poly(at, [Vector2(0, -6), Vector2(2, -2), Vector2(0, -1)], s), Color(1, 1, 1, 0.75))
 			canvas.draw_line(at + Vector2(-4, 7) * s, at + Vector2(4, 7) * s, INK, 3.0 * s, true)
+		"raid":
+			var chest := _rounded(at + Vector2(0, 1) * s, Vector2(6.5, 4.5) * s, 1.4 * s)
+			_outlined(canvas, chest, color, 2.2 * s)
+			canvas.draw_line(at + Vector2(-6.5, -0.5) * s, at + Vector2(6.5, -0.5) * s, INK, 1.4 * s, true)
+			canvas.draw_circle(at + Vector2(0, 1.2) * s, 1.3 * s, INK)
 		"contact":
 			canvas.draw_circle(at, 4.0 * s, INK)
 			canvas.draw_circle(at, 2.8 * s, color)

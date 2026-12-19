@@ -95,6 +95,7 @@ func _init(record: Dictionary, prepared_layout := {}) -> void:
 	var inland: Vector2 = spawn[1]
 	_portal_pos = generator.surface(Vector2(spawn_point.x, spawn_point.z) + inland * 7.0)
 	_keep_clear = [spawn_point, _portal_pos]
+	_keep_clear.append_array(RaidSites.keep_clear())
 	if astral_site.is_finite():
 		for key in ["mechanic", "parts", "boarding", "rocket"]:
 			_keep_clear.append(astral_anchor(key))
@@ -217,6 +218,9 @@ func _ready() -> void:
 		deep_dark_glow = DeepDarkGlow.new()
 		deep_dark_glow.world = self
 		add_child(deep_dark_glow)
+		var raids := RaidEntrances.new()
+		raids.world = self
+		add_child(raids)
 	var r := half_extent * IslandGenerator.FINE
 	var sources: Array = generator.map.sources + ["res://scripts/world/realm_feature.gd", "res://scripts/world/surface/surface_map.gd",
 		"res://scripts/world/surface/surface_blocks.gd", "res://scripts/world/stronghold_feature.gd",
