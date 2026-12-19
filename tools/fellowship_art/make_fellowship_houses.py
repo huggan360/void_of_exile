@@ -388,7 +388,7 @@ def make(tier):
                                    parts={n: {'frame_min': lo, 'glow': 'glow' in n} for n in b.parts if b.parts[n]}))
     footprint = [min(p[0] for p in allv) * U, min(p[2] for p in allv) * U, (max(p[0] for p in allv) + 1) * U, (max(p[2] for p in allv) + 1) * U]
     assert footprint[0] >= -23 and footprint[2] <= 6 and footprint[1] >= -22 and footprint[3] <= 2.75, footprint
-    layout = dict(footprint=footprint, door=[-8, 0, z1 * U], storeys=[0., 3.5] if storeys == 2 else [0.], roof_y=top * U,
+    layout = dict(footprint=footprint, door=[cx, 0, z1 * U], storeys=[0., 3.5] if storeys == 2 else [0.], roof_y=top * U,
                   inside=[[(x0 + 3) * U, (z0 + 3) * U, (x1 - 3) * U, (z1 - 3) * U, 0.]],
                   colliders=b.colliders, stairs=stairs, ramp=ramp, slots={},
                   camera={'inside': [-8, 2.4, -3.0], 'outside': [-2, 11, 12]})

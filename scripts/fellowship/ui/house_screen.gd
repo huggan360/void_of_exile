@@ -16,6 +16,7 @@ const CATS := [
 	{id = "upgrades", name = "Upgrades", color = Color("6cc8ff")},
 	{id = "planner", name = "Planner", color = Color("5fe3c0")},
 	{id = "research", name = "Research", color = Color("b48cff")},
+	{id = "pets", name = "Pets", color = Color("8fe39a")},
 	{id = "style", name = "Style", color = Color("ff8fc8")},
 ]
 const SHOP_FILTERS := [["all", "Everything"], ["work", "Workshops"], ["storage", "Storage"], ["decor", "Decor"], ["outdoor", "Outdoor"]]
@@ -159,6 +160,11 @@ func _help(id: String) -> Array:
 		"research": return [
 			"Studies at the [b]Arcane Research Desk[/b] make the whole house better.",
 			"One study at a time, bought whole. Higher studies need a better desk."]
+		"pets": return [
+			"The [b]Pet Yard[/b] is where the fellowship's pets live while their owners are away.",
+			"Add-ons are bought whole and stand in the yard at once.",
+			"The [b]Hatching Station[/b] hatches Pet Eggs and opens your pets. Training posts come with the yard's level.",
+			"New pets come from Pet Eggs, sold at the Pet Store in the Pet Yard."]
 		"style": return [
 			"Colours are bought once from the [b]treasury[/b] and kept for good.",
 			"Switching between colours you own is free."]
@@ -190,6 +196,7 @@ func _render(id: String) -> void:
 		"upgrades": _upgrades()
 		"planner": _planner_page()
 		"research": _research()
+		"pets": _pets()
 		"style": _style()
 
 
@@ -216,9 +223,14 @@ func _on_fx(ev: Array) -> void:
 			else:
 				say("The upgrade has begun.", UIStyle.FELLOWSHIP)
 			GameAudio.play("fellowship.build_start", Vector3.INF, {cooldown = 0.3})
+		"pet_addon":
+			var def: Dictionary = FellowshipCatalog.data().get("pet_addons", {}).get(str(ev[1]) if ev.size() > 1 else "", {})
+			say("%s now stands in the Pet Yard." % def.get("name", "It"), UIStyle.ACCENT)
+			GameAudio.play("fellowship.build_start", Vector3.INF, {cooldown = 0.3})
 		"claim":
-			GameAudio.play("fellowship.claim", Vector3.INF, {cooldown = 0.3})
 			var finished: Array = FellowshipClient.data().get("completed", [])
+			var tier_up := not finished.is_empty() and str((finished[-1] as Dictionary).get("kind", "")) == "tier"
+			GameAudio.play("fellowship.tier_up" if tier_up else "fellowship.claim", Vector3.INF, {cooldown = 0.3})
 			if not finished.is_empty():
 				var last: Dictionary = finished[-1]
 				FellowshipCelebration.play(get_tree().root, FellowshipUI.project_title(str(last.get("slot", "")), last).to_upper(), "[%s] built it together." % FellowshipClient.name())
@@ -618,7 +630,7 @@ func _shop() -> void:
 		return ta < tb if ta != tb else int(FellowshipCatalog.level(a, 1).get("cost", {}).get("dots", 0)) < int(FellowshipCatalog.level(b, 1).get("cost", {}).get("dots", 0)))
 	for id: String in ids:
 		var def := FellowshipCatalog.construction(id)
-		if def.get("fixed", false) or not _in_filter(def): continue
+		if def.get("fixed", false) or str(def.get("kind", "")) == "pet_yard" or not _in_filter(def): continue
 		flow.add_child(_shop_card(id, def))
 	if flow.get_child_count() == 0: _content.add_child(_line("Nothing here."))
 
@@ -792,6 +804,7 @@ func _upgrades() -> void:
 		var here: Dictionary = slots[slot_id]
 		var c := str(here.get("c", ""))
 		if FellowshipCatalog.max_level(c) <= 1 and here.get("project") == null and int(here.get("lvl", 0)) >= 1: continue
+		if c == "pet_yard": continue  # on the Pets page
 		flow.add_child(_upgrade_card(slot_id, here, color))
 	if flow.get_child_count() == 0: flow.add_child(_line("Nothing here can be upgraded yet. Buy a workshop or a chest in the Shop."))
 
@@ -1083,6 +1096,100 @@ func _research() -> void:
 		elif running is Dictionary: block = "The desk is busy"
 		elif not FellowshipClient.can("build"): block = "Officers and the leader study"
 		_foot(column, "Takes " + FellowshipCatalog.duration_text(float(next.get("time", 0))), block, "Study", func() -> void: _buy("research", id), next.get("cost", {}))
+
+
+# --- Pets ------------------------------------------------------------------------------------
+
+func _pets() -> void:
+	var color: Color = cat("pets").color
+	var d := FellowshipClient.data()
+	var yard_slot := ""
+	for slot_id: String in d.get("slots", {}):
+		if str(d.slots[slot_id].get("c", "")) == "pet_yard": yard_slot = slot_id
+	_content.add_child(_section("THE PET YARD", color))
+	if yard_slot == "":
+		var def := FellowshipCatalog.construction("pet_yard")
+		var card := _card(color)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 22)
+		card.add_child(row)
+		var pic := Thumb.new(thumb("pet_yard"), color)
+		pic.custom_minimum_size = Vector2(170, 150)
+		row.add_child(pic)
+		var info := VBoxContainer.new()
+		info.add_theme_constant_override("separation", 8)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		info.add_child(UIStyle.heading("NO PET YARD YET", 30, UIStyle.TEXT))
+		info.add_child(_line(str(def.get("blurb", ""))))
+		var level := FellowshipCatalog.level("pet_yard", 1)
+		info.add_child(_cost_chips(level.get("cost", {}), 16))
+		var foot := VBoxContainer.new()
+		info.add_child(foot)
+		_foot(foot, build_time(_build_seconds(float(level.get("time", 0)))), _shop_block("pet_yard", def), "Build the Pet Yard",
+				func() -> void: _buy("build", "pet_yard"), level.get("cost", {}))
+	else:
+		var here: Dictionary = d.slots[yard_slot]
+		_flow().add_child(_upgrade_card(yard_slot, here, color))
+		var lvl := int(here.get("lvl", 0))
+		if lvl > 0:
+			_content.add_child(_line("Room for %d pets. %d training post%s." % [int(FellowshipCatalog.level("pet_yard", lvl).get("pets", 2)), lvl - 1, "" if lvl - 1 == 1 else "s"]))
+		# Who lives there now.
+		var living: Array = house.wire.get("pets", []) if is_instance_valid(house) else []
+		if not living.is_empty():
+			_content.add_child(_section("LIVING THERE", color))
+			var flow := _flow()
+			for pet: Dictionary in living:
+				var box := PanelContainer.new()
+				box.add_theme_stylebox_override("panel", UIStyle.framed(14))
+				box.custom_minimum_size.x = 260
+				var column := VBoxContainer.new()
+				column.add_theme_constant_override("separation", 2)
+				box.add_child(column)
+				column.add_child(UIStyle.heading(str(pet.get("name", "Pet")).to_upper(), 22, UIStyle.TEXT))
+				column.add_child(UIStyle.label("Level %d %s" % [int(pet.get("level", 1)), str(pet.get("rarity", "common")).capitalize()], 15, color))
+				column.add_child(UIStyle.label(str(pet.get("owner_name", "")), 15, UIStyle.TEXT_DIM))
+				flow.add_child(box)
+	# The add-ons.
+	_content.add_child(_section("ADD-ONS", color))
+	var owned: Array = d.get("pet_addons", [])
+	var yard_lvl := int(d.get("slots", {}).get(yard_slot, {}).get("lvl", 0)) if yard_slot != "" else 0
+	var flow2 := _flow()
+	for id: String in FellowshipCatalog.data().get("pet_addons", {}):
+		var def: Dictionary = FellowshipCatalog.data().pet_addons[id]
+		var column := _fixed_card(Vector2(CARD_W, 420))
+		flow2.add_child(column.get_parent())
+		var pic := Thumb.new(thumb(id), color)
+		pic.custom_minimum_size = Vector2(0, 140)
+		pic.dim = yard_lvl < int(def.get("yard_level", 1))
+		column.add_child(pic)
+		var top := HBoxContainer.new()
+		top.add_theme_constant_override("separation", 8)
+		column.add_child(top)
+		var title := UIStyle.heading(str(def.get("name", id)).to_upper(), 24, UIStyle.TEXT)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.clip_text = true
+		top.add_child(title)
+		if id in owned: top.add_child(_tag("IN THE YARD", color))
+		var blurb := UIStyle.label(str(def.get("blurb", "")), 15, UIStyle.TEXT_DIM)
+		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(blurb)
+		_spacer(column)
+		if id in owned:
+			column.add_child(UIStyle.label("Standing in the Pet Yard.", 15, color))
+			continue
+		var block := ""
+		if yard_lvl <= 0: block = "Build the Pet Yard first"
+		elif yard_lvl < int(def.get("yard_level", 1)): block = "Needs a level %d Pet Yard" % int(def.get("yard_level", 1))
+		elif not FellowshipClient.can("build"): block = "Officers and the leader buy"
+		column.add_child(_cost_chips(def.get("cost", {}), 16))
+		_foot(column, "Ready at once", block, "Buy", func() -> void: _buy_addon(id, def), def.get("cost", {}))
+		if block != "": column.get_parent().modulate.a = 0.7
+
+
+func _buy_addon(id: String, def: Dictionary) -> void:
+	_pay_sheet(str(def.get("name", id)), "It goes straight into the Pet Yard. " + str(def.get("blurb", "")), thumb(id), def.get("cost", {}), "Ready at once", "Buy",
+			func(from_treasury: bool) -> void: _send("pet_addon", {id = id, from_treasury = from_treasury}))
 
 
 # --- Style ------------------------------------------------------------------------------------

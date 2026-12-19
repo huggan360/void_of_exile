@@ -244,7 +244,7 @@ func _infuse() -> void:
 	_waiting = 2.0
 	_forge_status.text = ""
 	_altar.flare = 1.0
-	GameAudio.play("forge", Vector3.INF, {cooldown = 0.5, volume_db = -6})
+	GameAudio.play("forge", Vector3.INF, {cooldown = 0.5, volume_db = -10})
 	FellowshipClient.send("infuse", {place = _place, essence = _essence})
 	refresh()
 
@@ -253,6 +253,7 @@ func _on_fx(ev: Array) -> void:
 	if ev.is_empty() or str(ev[0]) != "infused": return
 	_waiting = 0.0
 	_altar.flare = 1.6
+	GameAudio.play("fellowship.infuse", Vector3.INF, {cooldown = 0.5})
 	var item := Items.make(str(ev[1])) if ev.size() > 1 and Items.exists(str(ev[1])) else null
 	FellowshipCelebration.play(get_tree().root, "INFUSED", "%s now carries %s." % [item.item_name if item else "Your gear", Essences.item_name(str(ev[2]) if ev.size() > 2 else "")], FORGE)
 	refresh()

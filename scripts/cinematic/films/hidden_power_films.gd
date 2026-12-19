@@ -5,7 +5,7 @@ extends RefCounted
 ## from/to/look are metres from it, heights above its ground.
 const FILMS := {
 	lily_intro = {
-		title = "The Lily Thief", campaign = "lily_thief", world = "tavern",
+		title = "The Lily Thief", campaign = "lily_thief", world = "tavern", music = "music.tavern",
 		shots = [
 			{from = Vector3(46, 32, 96), to = Vector3(26, 22, 74), look_from = Vector3(0, 10, 40), look_to = Vector3(0, 10, 46), duration = 8.5,
 				cards = [{text = "[place]The Tavern[/place] sleeps.", at = 1.0, hold = 2.6},
@@ -134,7 +134,7 @@ const FILMS := {
 	},
 	# The end of The Hidden Power: one slow shot over each town.
 	towns = {
-		title = "The Realm Breathes", world = "surface", fireworks = true,
+		title = "The Realm Breathes", world = "surface", fireworks = true, music = "music.tavern",
 		look = {warmth = 0.3},
 		shots = [
 			{village = "Hearthwick", duration = 7.5, cards = [{text = "Morgrave is gone.", at = 1.0, hold = 3.4}]},

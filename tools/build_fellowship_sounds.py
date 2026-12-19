@@ -29,7 +29,7 @@ SPECS = {
     "fellowship.greenhouse_loop": (10.0, -24, "Ambience", 1),
     "fellowship.soulforge_loop": (12.0, -25, "Ambience", 1),
     "fellowship.research_loop": (10.0, -24, "Ambience", 1),
-    "fellowship.construction_loop": (10.0, -24, "Ambience", 1),
+    "fellowship.construction_loop": (10.0, -19, "Ambience", 1),
     "fellowship.contribute": (0.72, -12, "UI", 3),
     "fellowship.build_start": (0.95, -12, "SFX", 1),
     "fellowship.claim": (1.25, -12, "UI", 1),
@@ -42,6 +42,11 @@ SPECS = {
     "fellowship.chest_open": (0.85, -14, "SFX", 1),
     "fellowship.chest_close": (0.58, -14, "SFX", 1),
     "fellowship.coins": (0.68, -14, "UI", 3),
+    "fellowship.door_open": (0.95, -13, "SFX", 1),
+    "fellowship.door_close": (0.70, -12, "SFX", 1),
+    "fellowship.gate_open": (0.80, -15, "SFX", 1),
+    "fellowship.gate_close": (0.60, -14, "SFX", 1),
+    "fellowship.hatch": (1.60, -12, "SFX", 1),
     "travel.map_open": (0.85, -16, "UI", 1),
     "travel.map_hover": (0.095, -22, "UI", 3),
 }
@@ -251,6 +256,35 @@ def one_shot(name, duration, rng, variant):
         place(out, creak(rng, .61 if opening else .34, 145 if opening else 125), .01, .14)
         place(out, wood(rng, 110, .24), .56 if opening else .29, .20 if opening else .36)
         place(out, wood(rng, 420, .10), .03 if opening else .33, .08)
+    elif name == "door_open":
+        # The latch lifts, then a long low creak as the heavy leaves swing.
+        place(out, bell(1650, .07, 70), .01, .06)
+        place(out, wood(rng, 420, .08), .012, .12)
+        place(out, creak(rng, .78, 118), .09, .17)
+        place(out, rustle(rng, .5, 250, 1400), .2, .03)
+    elif name == "door_close":
+        # A short creak, the thud of oak on the frame, the latch dropping.
+        place(out, creak(rng, .26, 132), .0, .12)
+        place(out, wood(rng, 82, .34), .24, .55)
+        place(out, wood(rng, 160, .20), .245, .18)
+        place(out, bell(1500, .09, 60), .31, .07)
+    elif name == "gate_open":
+        place(out, bell(2100, .06, 80), .01, .05)
+        place(out, creak(rng, .62, 185), .05, .13)
+    elif name == "gate_close":
+        place(out, creak(rng, .22, 200), .0, .10)
+        place(out, wood(rng, 260, .18), .21, .30)
+        place(out, bell(1900, .08, 70), .25, .06)
+    elif name == "hatch":
+        # Three little cracks, the shell falling open, a bright chirp of welcome.
+        for at, f in [(.02, 1250), (.26, 1400), (.46, 1180)]:
+            place(out, wood(rng, f, .07), at, .22)
+            place(out, rustle(rng, .08, 1500, 4500), at, .05)
+        place(out, rustle(rng, .3, 700, 3200), .62, .10)
+        place(out, wood(rng, 640, .12), .64, .14)
+        for at, f in [(.80, 1318.5), (.92, 1568), (1.04, 2093)]:
+            place(out, bell(f, .5, 7), at, .12)
+        chord(out, .78, [523.25, 659.25, 783.99], .8, .07, True)
     elif name == "coins":
         coin_cluster(out, rng, .008, 7, .12)
         place(out, wood(rng, 310, .16), .02, .055)

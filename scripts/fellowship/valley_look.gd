@@ -21,6 +21,14 @@ func run(out: String) -> void:
 	var world: FellowshipValleyWorld = main.world
 	var view: GroundView = main.player.ground_view
 	view.camera_mode = 1
+	var only := ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--look-only="): only = arg.substr(12)
+	if only != "":
+		await _focused(world, only)
+		print("[look] done")
+		get_tree().quit(0)
+		return
 	# The skyline: from the Green, four ways round, and from high on a slope.
 	for i in 4:
 		await _shot("mountains_%d" % i, Vector3(0, 0.75, 0), PI * 0.5 * i, 0.05)
@@ -67,6 +75,40 @@ func run(out: String) -> void:
 		print("[look] no house in the valley")
 	print("[look] done")
 	get_tree().quit(0)
+
+
+## --look-only=door,petyard: the house door (closed, open, from inside) and
+## a full Pet Yard with every add-on, built on this client for review.
+func _focused(world: FellowshipValleyWorld, only: String) -> void:
+	var house: FellowshipHouse = null
+	for h: FellowshipHouse in world.houses.values():
+		if is_instance_valid(h): house = h
+	if house == null:
+		print("[look] no house in the valley")
+		return
+	var yaw := house.global_rotation.y
+	if "door" in only and is_instance_valid(house.door):
+		var dx := house.door.center_x
+		if is_instance_valid(house._fence): house._fence.set_open(true)
+		await _shot("door_closed", house.global_transform * Vector3(dx + 1.5, 0, 6.0), yaw + 0.2, 0.1)
+		house.door.set_open(true)
+		await _shot("door_open", house.global_transform * Vector3(dx + 2.5, 0, 5.5), yaw + 0.35, 0.1)
+		await _shot("door_inside", house.global_transform * Vector3(dx, 0, -3.0), yaw + PI, 0.1)
+	if "petyard" in only:
+		var anchor: Array = FellowshipHouse.layout(house.tier()).get("slots", {}).get("pet_yard", [])
+		if anchor.is_empty():
+			print("[look] no pet yard anchor at tier %d" % house.tier())
+			return
+		var holder := Node3D.new()
+		holder.position = Vector3(float(anchor[0]), float(anchor[1]), float(anchor[2]))
+		holder.rotation.y = float(anchor[3])
+		house.add_child(holder)
+		var addons: Array = FellowshipCatalog.data().get("pet_addons", {}).keys()
+		holder.add_child(PetYardFence.new(3, anchor, [], addons))
+		var front := holder.global_transform * Vector3(0, 0, 9.5)
+		await _shot("petyard_front", front, holder.global_rotation.y, 0.35)
+		await _shot("petyard_corner", holder.global_transform * Vector3(7, 0, 9), holder.global_rotation.y + 0.6, 0.4)
+		await _shot("petyard_gate", holder.global_transform * Vector3(0, 0, 5.0), holder.global_rotation.y, 0.25)
 
 
 ## Camera over the shoulder at `at`, facing `yaw` (0 = north), pitched down by `pitch`.

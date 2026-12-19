@@ -187,7 +187,7 @@ func set_open(open: bool) -> void:
 	_open = open
 	_alone = 0.0
 	_gate_shape.disabled = open
-	GameAudio.play("ui.open" if open else "ui.close", global_position, {cooldown = 0.2})
+	GameAudio.play("fellowship.gate_open" if open else "fellowship.gate_close", to_global(Vector3(0, 1.0, HALF)), {cooldown = 0.2})
 	_label()
 
 

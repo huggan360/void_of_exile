@@ -801,7 +801,7 @@
       "paths": [
         "res://assets/audio/fellowship/construction_loop.wav"
       ],
-      "gain_db": -24,
+      "gain_db": -19,
       "pitch_variance": 0,
       "positional": true,
       "loop": true,
@@ -959,6 +959,56 @@
       "positional": false,
       "loop": false,
       "bus": "UI"
+    },
+    "fellowship.door_open": {
+      "paths": [
+        "res://assets/audio/fellowship/door_open.wav"
+      ],
+      "gain_db": -13,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.door_close": {
+      "paths": [
+        "res://assets/audio/fellowship/door_close.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.gate_open": {
+      "paths": [
+        "res://assets/audio/fellowship/gate_open.wav"
+      ],
+      "gain_db": -15,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.gate_close": {
+      "paths": [
+        "res://assets/audio/fellowship/gate_close.wav"
+      ],
+      "gain_db": -14,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
+    },
+    "fellowship.hatch": {
+      "paths": [
+        "res://assets/audio/fellowship/hatch.wav"
+      ],
+      "gain_db": -12,
+      "pitch_variance": 0.015,
+      "positional": true,
+      "loop": false,
+      "bus": "SFX"
     }
   },
   "process_stats": [
@@ -2205,6 +2255,66 @@
       "input_channels": 1,
       "output_channels": 1,
       "gain_applied_db": 14.584,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/door_open",
+      "output": "assets/audio/fellowship/door_open.wav",
+      "input_duration_s": 0.95,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.95,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 13.886,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/door_close",
+      "output": "assets/audio/fellowship/door_close.wav",
+      "input_duration_s": 0.7,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.7,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 4.748,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/gate_open",
+      "output": "assets/audio/fellowship/gate_open.wav",
+      "input_duration_s": 0.8,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.8,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 17.611,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/gate_close",
+      "output": "assets/audio/fellowship/gate_close.wav",
+      "input_duration_s": 0.6,
+      "leading_trim_s": 0,
+      "output_duration_s": 0.6,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 7.353,
+      "codec": "pcm_s16le",
+      "loop_crossfade_s": 0
+    },
+    {
+      "source": "procedural:build_fellowship_sounds.py/hatch",
+      "output": "assets/audio/fellowship/hatch.wav",
+      "input_duration_s": 1.6,
+      "leading_trim_s": 0,
+      "output_duration_s": 1.6,
+      "input_channels": 1,
+      "output_channels": 1,
+      "gain_applied_db": 9.352,
       "codec": "pcm_s16le",
       "loop_crossfade_s": 0
     },

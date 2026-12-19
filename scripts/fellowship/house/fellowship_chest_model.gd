@@ -14,6 +14,7 @@ var level := 1
 var opens := true
 var _lid := Node3D.new()
 var _open := 0.0
+var _was_near := false
 
 
 func _init(p_level := 1) -> void:
@@ -49,5 +50,8 @@ func _process(delta: float) -> void:
 	if opens and player:
 		var d := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
 		near = d < OPEN_RADIUS and absf(player.global_position.y - global_position.y) < 1.5
+	if near != _was_near:
+		_was_near = near
+		GameAudio.play("fellowship.chest_open" if near else "fellowship.chest_close", global_position, {cooldown = 0.4})
 	_open = move_toward(_open, 1.0 if near else 0.0, delta * 2.6)
 	_lid.rotation.x = deg_to_rad(105.0) * smoothstep(0.0, 1.0, _open)

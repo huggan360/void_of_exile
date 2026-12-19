@@ -23,11 +23,11 @@
    "ranks": "leader"
   },
   "parallel_projects": [
-   1,
-   2,
-   2,
-   3,
-   4
+   99,
+   99,
+   99,
+   99,
+   99
   ],
   "xp": {
    "per_contribution_points": 20,
@@ -2168,5 +2168,65 @@
    10000,
    25000
   ]
- }
+ },
+  "pet_addons": {
+   "hatching_station": {
+    "name": "Hatching Station",
+    "blurb": "Hatch Pet Eggs right in the yard and look after your pets there.",
+    "yard_level": 1,
+    "cost": {
+     "dots": 4000,
+     "items": {
+      "M_wood": 12,
+      "M_herb": 6
+     }
+    }
+   },
+   "feeding_trough": {
+    "name": "Feeding Trough",
+    "blurb": "A long wooden trough the pets gather round.",
+    "yard_level": 1,
+    "cost": {
+     "dots": 2500,
+     "items": {
+      "M_wood": 10
+     }
+    }
+   },
+   "toy_ball": {
+    "name": "Toy Ball",
+    "blurb": "A bright ball for the pets to chase.",
+    "yard_level": 1,
+    "cost": {
+     "dots": 1200,
+     "items": {
+      "M_hide": 2
+     }
+    }
+   },
+   "pet_house": {
+    "name": "Pet House",
+    "blurb": "A snug kennel for naps out of the rain.",
+    "yard_level": 2,
+    "cost": {
+     "dots": 8000,
+     "items": {
+      "M_plank": 10,
+      "M_hide": 6
+     }
+    }
+   },
+   "scratching_post": {
+    "name": "Scratching Post",
+    "blurb": "A rope-wound post for claws and paws.",
+    "yard_level": 2,
+    "cost": {
+     "dots": 5000,
+     "items": {
+      "M_plank": 4,
+      "M_leather": 4
+     }
+    }
+   }
+  }
 }

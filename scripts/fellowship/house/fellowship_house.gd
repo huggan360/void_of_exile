@@ -39,6 +39,7 @@ var _built_tier := 0
 var _built_look := ""
 var _built_slots := {}
 var _sign: Node3D
+var door: HouseDoor
 ## Edit mode hides these (HouseEditMode).
 var roof_hidden := false
 var upper_hidden := false
@@ -163,6 +164,12 @@ func _build_shell() -> void:
 		_shell.add_child(mesh)
 		if not parts.has(part): parts[part] = []
 		parts[part].append(mesh)
+	# The art's door leaves stand open against the facade; the real door
+	# (HouseDoor) swings in the doorway instead.
+	for m: MeshInstance3D in parts.get("door", []): m.visible = false
+	var dx: Array = layout(tier()).get("door", [-8, 0, 1.0])
+	door = HouseDoor.new(self, float(dx[0]), FellowshipCatalog.cosmetic_color({cosmetics = wire.get("cosmetics", {})}, "door"))
+	_shell.add_child(door)
 	_tint()
 	_night = -1.0  # the new panes take the time of day on the next frame
 	_set_visibility()
@@ -231,6 +238,7 @@ func _tint(cosmetics: Variant = null) -> void:
 		for m: MeshInstance3D in parts[part]:
 			m.set_instance_shader_parameter("tint", color)
 			if key == "banner": m.visible = true
+	if is_instance_valid(door): door.set_color(FellowshipCatalog.cosmetic_color(look, "door"))
 
 
 ## Edit mode: the roof and/or the upper storey out of the way.
@@ -242,7 +250,7 @@ func set_cutaway(hide_roof: bool, hide_upper: bool) -> void:
 
 func _set_visibility() -> void:
 	for part: String in parts:
-		var hide := (part == "roof" and roof_hidden) or (part.ends_with("_upper") and upper_hidden)
+		var hide := (part == "roof" and roof_hidden) or (part.ends_with("_upper") and upper_hidden) or part == "door"
 		for m: MeshInstance3D in parts[part]: m.visible = not hide
 	var carried := HouseCarry.current.slot_id if HouseCarry.carrying() and HouseCarry.current.house == self else ""
 	for slot_id: String in props:
@@ -258,7 +266,7 @@ func _place_constructions() -> void:
 	var slots: Dictionary = wire.get("slots", {})
 	for slot_id: String in props.keys():
 		var s: Dictionary = slots.get(slot_id, {})
-		var key := "%s:%d:%s:%s:%s" % [s.get("c", ""), int(s.get("lvl", 0)), mine, s.get("fresh", false), FellowshipClient.can("decorate")]
+		var key := _slot_key(s)
 		if not slots.has(slot_id) or _built_slots.get(slot_id, "") != key:
 			if is_instance_valid(props[slot_id]): props[slot_id].queue_free()
 			props.erase(slot_id)
@@ -276,24 +284,33 @@ func _place_constructions() -> void:
 		holder.rotation.y = yaw
 		_things.add_child(holder)
 		props[slot_id] = holder
-		_built_slots[slot_id] = "%s:%d:%s:%s:%s" % [c, int(s.get("lvl", 0)), mine, s.get("fresh", false), FellowshipClient.can("decorate")]
+		_built_slots[slot_id] = _slot_key(s)
 		var lvl := int(s.get("lvl", 0))
 		if lvl <= 0:
 			holder.add_child(ConstructionScaffold.new(c))
 		elif c == "pet_yard":
-			holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", [])))
+			holder.add_child(PetYardFence.new(lvl, a, wire.get("pets", []), wire.get("pet_addons", [])))
 		elif c == "chest":
 			holder.add_child(FellowshipChestModel.new(lvl))  # the one chest you see; its bag is hidden
 		else:
 			var asset := stage_asset(c, lvl)
 			if asset != "":
 				holder.add_child(VillageHouse.new().setup({asset = asset, pos = Vector3.ZERO, yaw = 0.0, solid_size = Vector3.ZERO}))
-		holder.add_child(_target(slot_id, c, lvl))
+		# The Pet Yard itself is not used: its Hatching Station is.
+		if c != "pet_yard" or lvl <= 0: holder.add_child(_target(slot_id, c, lvl))
 		# Just bought: a green beacon until someone uses it.
 		if mine and bool(s.get("fresh", false)):
 			var r := float(ConstructionScaffold.SIZES.get(str(FellowshipCatalog.construction(c).get("size", "S")), 1.5)) * 0.75
 			holder.add_child(HouseBeacon.new(maxf(r, 1.1), "NEW", Color("7dffa8")))
 	_set_visibility()
+
+
+## What a slot's construction looks like now; a change rebuilds it. The Pet
+## Yard also changes with its add-ons.
+func _slot_key(s: Dictionary) -> String:
+	var key := "%s:%d:%s:%s:%s" % [s.get("c", ""), int(s.get("lvl", 0)), mine, s.get("fresh", false), FellowshipClient.can("decorate")]
+	if str(s.get("c", "")) == "pet_yard": key += ":" + ",".join(PackedStringArray(wire.get("pet_addons", [])))
+	return key
 
 
 func _target(slot_id: String, c: String, lvl: int) -> InteractionTarget:

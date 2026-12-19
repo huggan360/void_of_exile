@@ -100,7 +100,7 @@ func _ready() -> void:
 	_layout()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.35)
-	GameAudio.play("ui.open", Vector3.INF, {cooldown = 0.2})
+	GameAudio.play("travel.map_open", Vector3.INF, {cooldown = 0.2})
 	if _social and not _social.map_vote.is_empty(): _on_vote()
 
 
@@ -184,6 +184,7 @@ func _build_cards() -> void:
 		card.set_look(0.12, 0.42, 0.42, 0.95)
 		card.lift_px = 14.0
 		card.clicked.connect(_select.bind(str(p.id)))
+		card.mouse_entered.connect(func() -> void: GameAudio.play("travel.map_hover", Vector3.INF, {cooldown = 0.06}))
 		var over := VBoxContainer.new()
 		over.alignment = BoxContainer.ALIGNMENT_END
 		over.add_theme_constant_override("separation", 0)

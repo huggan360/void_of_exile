@@ -633,6 +633,11 @@ static func draw_icon(ci: CanvasItem, id: String, c: Vector2, r: float, color: C
 			for side: float in [-1.0, 1.0]:
 				ci.draw_arc(c + Vector2(side * r * 0.75, -r * 0.05), r * 0.32, 0.0, PI, 10, color, w, true)
 			ci.draw_line(c + Vector2(-r * 0.45, r * 0.85), c + Vector2(r * 0.45, r * 0.85), color, w, true)
+		"pets":
+			ci.draw_circle(c + Vector2(0, r * 0.35), r * 0.5, color)
+			for k in 4:
+				var at: Vector2 = [Vector2(-0.78, -0.2), Vector2(-0.3, -0.75), Vector2(0.3, -0.75), Vector2(0.78, -0.2)][k]
+				ci.draw_circle(c + at * r, r * 0.22, color)
 		"style":
 			ci.draw_circle(c + Vector2(-r * 0.15, -r * 0.05), r * 0.85, color, false, w, true)
 			for k in 3:

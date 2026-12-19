@@ -23,7 +23,7 @@ func _ready() -> void:
 				u1 = {c = "research_desk", lvl = 1, project = null}, u3 = {c = "armchair", lvl = 1, fresh = true, project = null},
 				y1 = {c = "garden_bed", lvl = 1, project = null}, pet_yard = {c = "pet_yard", lvl = 1, project = null}},
 			jobs = [{id = 3, slot = "i1", recipe = "plank", account = 1, started = now - 100, ends = now + 300}],
-			cosmetics = {wall = "cream", roof = "teal"}, owned_cosmetics = ["wall:cream", "roof:teal"], completed = []}}
+			cosmetics = {wall = "cream", roof = "teal"}, owned_cosmetics = ["wall:cream", "roof:teal"], completed = [], pet_addons = ["hatching_station", "toy_ball"]}}
 	FellowshipClient.view.chests = [{slot = "i2", name = "Potions", min_rank = "officer", used = 3, capacity = 8}]
 	FellowshipClient.me = {account_id = 1, rank = "leader"}
 	FellowshipClient._service_now = now
@@ -72,6 +72,64 @@ func _ready() -> void:
 			for i in 10: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/tooltips.png" % out)
+			get_tree().quit()
+			return
+		if a == "--thumbs":
+			# Shop pictures for things with none: 192 px, transparent, from the front left.
+			var list := {hatching_station = "res://props/pets/hatching_nest", feeding_trough = "res://props/fellowship/yard_trough",
+					toy_ball = "res://props/fellowship/yard_ball", pet_house = "res://props/fellowship/yard_pet_house",
+					scratching_post = "res://props/fellowship/yard_scratcher", plot_wall = "wall", pet_yard = "yard1", pet_yard_2 = "yard3"}
+			for id: String in list:
+				var vp := SubViewport.new()
+				vp.size = Vector2i(192, 192)
+				vp.transparent_bg = true
+				vp.own_world_3d = true
+				vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				add_child(vp)
+				var root := Node3D.new()
+				vp.add_child(root)
+				if list[id] == "wall":
+					for piece: Array in [["fence_stone_section", Vector3.ZERO], ["fence_stone_post", Vector3(-0.95, 0, 0)], ["fence_stone_post", Vector3(0.95, 0, 0)]]:
+						var art := PlotFence.art(piece[0])
+						for part: String in art.meshes:
+							if art.meshes[part] == null or art.meshes[part].get_surface_count() == 0: continue
+							var m := MeshInstance3D.new()
+							m.mesh = art.meshes[part]
+							m.transform = Transform3D(Basis.IDENTITY, piece[1]) * art.offset
+							m.material_override = VoxModel.glow_material() if part == "glow" else VoxModel.material()
+							root.add_child(m)
+				elif str(list[id]).begins_with("yard"):
+					root.add_child(PetYardFence.new(int(str(list[id]).substr(4)), [0, 0, 0, 0, 12, 14], [], ["hatching_station", "pet_house", "toy_ball", "feeding_trough"]))
+				else:
+					root.add_child(VillageHouse.new().setup({asset = list[id], pos = Vector3.ZERO, yaw = 0.0, solid_size = Vector3.ZERO}))
+				await get_tree().process_frame
+				var box := AABB()
+				var first := true
+				for m: Node in root.find_children("*", "VisualInstance3D", true, false):
+					var b: AABB = (m as VisualInstance3D).global_transform * (m as VisualInstance3D).get_aabb()
+					box = b if first else box.merge(b)
+					first = false
+				var light := DirectionalLight3D.new()
+				light.rotation = Vector3(-0.9, -0.6, 0)
+				vp.add_child(light)
+				var env := WorldEnvironment.new()
+				env.environment = Environment.new()
+				env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+				env.environment.ambient_light_color = Color(0.75, 0.75, 0.8)
+				env.environment.background_mode = Environment.BG_CLEAR_COLOR
+				vp.add_child(env)
+				var cam := Camera3D.new()
+				cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+				cam.size = maxf(box.size.length() * 0.92, 0.5)
+				var c := box.get_center()
+				cam.position = c + Vector3(-0.65, 0.62, 1.0).normalized() * 20.0
+				vp.add_child(cam)
+				cam.look_at(c)
+				for i in 6: await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				vp.get_texture().get_image().save_png("res://props/fellowship/thumbs/%s.png" % (id if id.ends_with("_2") else id + "_1"))
+				print("[thumb] ", id)
+				vp.queue_free()
 			get_tree().quit()
 			return
 		if a == "--celebrate":

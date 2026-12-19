@@ -115,6 +115,7 @@ func on_action(p: Dictionary, args: Array) -> void:
 	match op:
 		"fund": await _fund(p, a)
 		"buy": await _buy(p, a)
+		"pet_addon": await _pet_addon(p, a)
 		"craft": await _craft(p, a)
 		"collect": await _collect(p, a)
 		"infuse": await _infuse(p, a)
@@ -262,6 +263,37 @@ func _buy(p: Dictionary, a: Dictionary) -> void:
 	var r := await _call(p, "buy", args, stats.to_data())
 	if not r.ok: give_items(stats, taken)
 	else: _buy_fx(p, args, r)
+
+
+## {id, from_treasury}: something for the Pet Yard, bought whole; its
+## materials leave the bags in the same step.
+func _pet_addon(p: Dictionary, a: Dictionary) -> void:
+	var stats := GameServer.character(p.player_id)
+	if stats == null: return
+	var id := str(a.get("id", ""))
+	var def: Dictionary = FellowshipCatalog.data().get("pet_addons", {}).get(id, {})
+	if def.is_empty():
+		_fail(p, "pet_addon", "Unknown Pet Yard add-on.")
+		return
+	var needs: Dictionary = {} if view_of(p).get("free_materials", false) else def.get("cost", {}).get("items", {})
+	var items := {}
+	for item_id: String in needs:
+		if count_of(stats, item_id) < int(needs[item_id]):
+			_fail(p, "pet_addon", "You need every material in your bags to buy it.")
+			return
+		items[item_id] = int(needs[item_id])
+	var args := {id = id, from_treasury = bool(a.get("from_treasury", false))}
+	if items.is_empty():
+		var r0 := await _call(p, "pet_addon", args)
+		if r0.ok: server.social.send(p.player_id, ["fellowship_fx", "pet_addon", id])
+		return
+	if not await _synced(p):
+		_fail(p, "pet_addon", "Your character couldn't be saved just now. Try again.")
+		return
+	var taken := take_items(stats, items)
+	var r := await _call(p, "pet_addon", args, stats.to_data())
+	if not r.ok: give_items(stats, taken)
+	else: server.social.send(p.player_id, ["fellowship_fx", "pet_addon", id])
 
 
 func _buy_fx(p: Dictionary, args: Dictionary, r: Dictionary) -> void:

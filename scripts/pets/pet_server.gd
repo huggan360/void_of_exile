@@ -157,6 +157,12 @@ func _owner_yard(p: Dictionary) -> bool:
 func _by_yard_prop(p: Dictionary, point: Vector3) -> bool:
 	return _owner_yard(p) and p.get("pos") is Vector3 and (p.pos as Vector3).is_finite() and (p.pos as Vector3).distance_to(point) <= 4.0
 
+## Beside the Hatching Station in the player's own fellowship Pet Yard.
+func _by_hatching_station(p: Dictionary) -> bool:
+	if server.get("fellowship") == null or server.fellowship.valley == null: return false
+	var context: Dictionary = server.fellowship.valley.pet_yard_context(p)
+	return not context.is_empty() and "hatching_station" in context.get("addons", []) and bool(context.get("hatchery", false))
+
 func on_action(p: Dictionary, kind: String, args: Array) -> void:
 	if p.get("dead", false) or p.get("switching", false) or not p.has("pets"): return
 	if yard_care.busy(int(p.account_id)): return
@@ -175,7 +181,7 @@ func _integer(value: Variant) -> bool:
 	return value is int or (value is float and is_finite(value) and value == floor(value) and absf(value) < 2147483647.0)
 
 func hatch(p: Dictionary) -> bool:
-	if not _by_yard_prop(p, PetYardWorld.NEST_POS) or p.pets.pets.size() >= PetDefs.MAX_PETS: return false
+	if not (_by_yard_prop(p, PetYardWorld.NEST_POS) or _by_hatching_station(p)) or p.pets.pets.size() >= PetDefs.MAX_PETS: return false
 	var stats := GameServer.character(int(p.player_id))
 	if stats == null: return false
 	var place := stats.find_item("pet_egg")

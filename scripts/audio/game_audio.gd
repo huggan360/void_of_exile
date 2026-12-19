@@ -48,6 +48,7 @@ var _player: Player
 var _world: GameWorld
 var _scene_id := 0
 var _ambience := {}
+var _inside := false  # in a walk-in house: the outside ambience fades out
 var _emitters := {}
 var _remote_shields := {}
 var _music := {}
@@ -814,13 +815,19 @@ func _update_context() -> void:
 	else:
 		var ambient := "ambience.tavern" if tavern else "ambience.cinematic"
 		weights[ambient] = 1.0
+	# Inside any walk-in house (towns, the Tavern's, bars, fellowship houses)
+	# the outside world goes quiet, and comes back as you step out.
+	var inside := _world.first_person_at(_player.global_position)
+	if inside != _inside:
+		_inside = inside
+		for name in _ambience: if not _ambience[name].is_empty(): _ambience[name].fade = 1.4
 	for name in weights:
 		if not _ambience.has(name) or _ambience[name].get("stopping",false):
 			_ambience[name] = play(name,Vector3.INF,{loop=true,bus="Ambience",fade=3.5,volume_db=-9 if name == "ambience.tavern" else -7,priority=0})
-		if not _ambience[name].is_empty(): _ambience[name].target = sqrt(float(weights[name]))
+		if not _ambience[name].is_empty(): _ambience[name].target = 0.0 if _inside else sqrt(float(weights[name]))
 	for name in _ambience.keys():
 		if not weights.has(name): stop(_ambience[name],3.5); _ambience.erase(name)
-	var indoor := tavern or not _world is IslandWorld
+	var indoor := tavern or not _world is IslandWorld or _inside
 	var cave := "cave" in _world.realm_id
 	var target_wet := .26 if cave else .17 if indoor and not tavern else .10 if tavern else .035
 	_reverb.wet = lerpf(_reverb.wet,target_wet,.12)
@@ -913,7 +920,9 @@ func _music_world_key() -> String:
 
 
 func _music_plan() -> Dictionary:
-	var normal := "music.space_theme" if _world is SpaceWorld else "music.tavern" if Campaigns.is_tavern(_world.realm_id) or _world is PetYardWorld or _world is FellowshipValleyWorld \
+	# The Tavern, the Pet Yard and Fellowship Valley share the Chambers' calm
+	# track; the main theme (music.tavern) is kept for films (lily_intro, towns).
+	var normal := "music.space_theme" if _world is SpaceWorld else "music.chamber" if Campaigns.is_tavern(_world.realm_id) or _world is PetYardWorld or _world is FellowshipValleyWorld \
 		else "music.surface" if _world is IslandWorld else "music.chamber" if _world is ChambersWorld else "music.japanese"
 	# Give the death cue space until the next character/world. (Not the
 	# model's visibility: first person hides it while you are alive.)

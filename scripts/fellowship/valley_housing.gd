@@ -101,7 +101,8 @@ func pet_yard_context(p: Dictionary, post := -1) -> Dictionary:
 			if post >= level - 1 or local.distance_to(PetYardFence.training_post_position(post, size)) > 3.5: continue
 		elif not Rect2(-size * 0.5, size).has_point(Vector2(local.x, local.z)):
 			continue
-		return {level = level, fellowship_id = fid, pets = _yard_pets(fid, view)}
+		return {level = level, fellowship_id = fid, pets = _yard_pets(fid, view), addons = data.get("pet_addons", []),
+				hatchery = (frame * PetYardFence.addon_position("hatching_station", size)).distance_to(p.pos) <= 4.0}
 	return {}
 
 
@@ -210,7 +211,7 @@ func plot_wire(fid: int) -> Dictionary:
 	var view: Dictionary = fellowships.views.get(fid, {})
 	var data: Dictionary = view.get("data", {})
 	return {fellowship_id = fid, name = str(view.get("name", "")), tier = int(data.get("tier", 1)),
-			slots = data.get("slots", {}), cosmetics = data.get("cosmetics", {}),
+			slots = data.get("slots", {}), cosmetics = data.get("cosmetics", {}), pet_addons = data.get("pet_addons", []),
 			tier_project = data.get("tier_project"), research_project = data.get("research_project"), pets = _yard_pets(fid, view), members = (view.get("members", []) as Array).map(
 				func(m: Dictionary) -> int: return int(m.get("account_id", 0)))}
 

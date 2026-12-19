@@ -396,3 +396,28 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
 * **Item texts**: essences and materials use bold labels and coloured words like weapons: Infuses,
   Soulforge level, Drops from, Use; Made at, Found in, Used for. Ability lines "Label: text" show the
   label in bold. Look: `house_screen_preview.tscn -- --tooltips=E_fungal,M_wood,P_swift`.
+
+## 14. Door, Pet Yard add-ons, builders, sounds and quiet indoors (2026-12-19)
+
+* **Builders**: unlimited (`rules.parallel_projects` 99 at every tier): every paid project builds at once.
+* **The house door** (`HouseDoor`, in the shell's space): two plank leaves in the doorway in the Door
+  colour, swinging outward. Fellows open and close it with interact; it closes itself after 8 s with
+  nobody near; visitors find it locked. Closed, it blocks. Each game's own, like the plot gate. The
+  art's open leaves (part `door`) are hidden. Layout `door` x is the doorway centre (tier 5: -9).
+* **Pet Yard** (`PetYardFence`): the plot's white picket art round the yard with colliders, a picket
+  gate that swings in by itself as you come up, the food bowl, training posts (yard level), and the
+  **add-ons** the fellowship owns (`data.pet_addons`, catalogue `pet_addons`: Hatching Station, Feeding
+  Trough, Toy Ball, Pet House, Scratching Post; each needs a yard level). Account op `pet_addon {id,
+  from_treasury}` pays whole (materials from the bags through the game server). The yard itself has no
+  interaction; the **Hatching Station** has: Hatch an egg (PetServer.hatch accepts the station in your
+  own yard) and Your pets (PetPanel). Plot wires carry `pet_addons`.
+* **House screen, Pets page**: the Pet Yard (build or upgrade), who lives there, and the add-ons. The Pet
+  Yard is no longer in the Shop or Upgrades.
+* **Sounds** (`tools/build_fellowship_sounds.py`): new `fellowship.door_open/close`, `gate_open/close`,
+  `hatch`; wired chest lid open/close, infuse, tier up (claiming a tier), travel map open/hover; the
+  construction loop is louder (-19 dB).
+* **Indoors**: in any walk-in house (`world.first_person_at`: towns, the Tavern's, bars, fellowship houses)
+  the world ambience fades to silence and returns outside (`GameAudio._inside`).
+* **Music**: the Tavern, the Pet Yard and Fellowship Valley play the Chambers' track; the main theme
+  (`music.tavern`) plays in the Lily Thief's opening film and in The Realm Breathes.
+* Looks: `look.sh` with `ONLY=door,petyard`; shop pictures `house_screen_preview.tscn -- --thumbs`.
