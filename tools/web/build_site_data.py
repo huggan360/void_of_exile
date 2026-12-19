@@ -213,6 +213,11 @@ def main():
             keyed(art, out / "classes" / (cid + ".webp"), 320)
 
     dungeons, regions, keys = world(c, {x["id"] for x in creatures})
+    for d in dungeons:  # each dungeon's portal as it stands in the realm
+        name = media.get("portals", {}).get(d["id"])
+        if name and (WORK / "media" / name).exists():
+            keyed(WORK / "media" / name, out / "portals" / (d["id"] + ".webp"), 360)
+            d["portal"] = "portals/%s.webp?v=%s" % (d["id"], hashlib.sha256((out / "portals" / (d["id"] + ".webp")).read_bytes()).hexdigest()[:12])
     data = {"version": a.version, "generated": int(time.time()), "items": list(items.values()),
             "creatures": creatures, "classes": classes, "sets": sets,
             "dungeons": dungeons, "regions": regions, "keys": keys}

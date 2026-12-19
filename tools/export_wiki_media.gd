@@ -1,6 +1,6 @@
 extends Node
 var out := "/home/hugo/tmp/void_wiki/media"
-var index := {enemies = {}, items = {}, attacks = {}}
+var index := {enemies = {}, items = {}, attacks = {}, portals = {}}
 var view: SubViewport
 var stage: Node3D
 var camera: Camera3D
@@ -46,6 +46,16 @@ func run() -> void:
 	stage.add_child(camera)
 	camera.current = true
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("/home/hugo/tmp/void_wiki/catalog.json"))
+	await render_portals(data)
+	if OS.get_cmdline_user_args().has("--portals-only"):
+		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(out+"/index.json")) if FileAccess.file_exists(out+"/index.json") else null
+		if old is Dictionary:
+			old.portals = index.portals
+			index = old
+		FileAccess.open(out+"/index.json", FileAccess.WRITE).store_string(JSON.stringify(index))
+		print("Wiki portal renders complete: ", index.portals.size())
+		get_tree().quit()
+		return
 	var seen := {}
 	for row: Dictionary in data.enemies:
 		var model := str(row.model)
@@ -121,3 +131,35 @@ func render(object: Node3D, key: String) -> void:
 	view.get_texture().get_image().save_png(out+"/"+key+".png")
 	object.queue_free()
 	await get_tree().process_frame
+
+
+## Each dungeon's portal as it stands open in the realm, seen from above at an angle.
+func render_portals(data: Dictionary) -> void:
+	var dungeons: Array = data.dungeons.values() if data.dungeons is Dictionary else data.dungeons
+	var normal_size := view.size
+	view.size = Vector2i(720, 600)
+	for row: Dictionary in dungeons:
+		var key := "portal_" + str(row.id)
+		index.portals[row.id] = key + ".png"
+		if FileAccess.file_exists(out + "/" + key + ".png"): continue
+		var portal := DungeonPortal.new({dungeon = str(row.id), pos = Vector3.ZERO})
+		stage.add_child(portal)
+		for frame in 150: await get_tree().process_frame  # it opens and its growth spreads
+		var bounds := AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 3, 3))
+		for node: Node in portal.find_children("*", "GeometryInstance3D", true, false):
+			var geo := node as GeometryInstance3D
+			if not geo.is_visible_in_tree(): continue
+			var local: AABB = geo.get_aabb()
+			if local.size.length() > 12.0: continue  # skip swirls and other effect-sized boxes
+			bounds = bounds.merge(geo.global_transform * local)
+		var center := bounds.get_center()
+		camera.position = center + Vector3(9, 11, -16)
+		camera.look_at(center)
+		var box := camera.global_transform.affine_inverse() * bounds
+		camera.size = 5.2  # gates stand 3 to 4 m tall; the frame fits the biggest
+		for frame in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		view.get_texture().get_image().save_png(out + "/" + key + ".png")
+		portal.queue_free()
+		await get_tree().process_frame
+	view.size = normal_size
