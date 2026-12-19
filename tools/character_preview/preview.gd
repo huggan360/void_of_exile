@@ -121,7 +121,7 @@ func _store_edit_offsets() -> void:
 				if offsets.is_empty(): rig.parts[part].erase("offsets")
 				else: rig.parts[part]["offsets"] = offsets
 				changed = true
-		if changed: FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(rig, " "))
+		if changed: FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(rig, " ", false))
 
 
 func _reload_art() -> void:

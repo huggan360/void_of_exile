@@ -25,6 +25,7 @@ var _pins: Array[Vector3] = []   # rig space
 var _shape: Array[Vector3] = []  # rig space: the cut, before it drapes
 const SHOULDERS := Vector2(5.3, 2.4) * (1.8 / 16.0)  # half width (arms) and half depth of the shoulders (m)
 var _rest: Array[Vector3] = []   # character space, hanging still
+var _rig_rest := Vector3.ZERO     # the rig's position when _rest was taken
 var _p := PackedVector3Array()
 var _prev := PackedVector3Array()
 var _links: Array[Vector3i] = []  # a, b, rest length * 1000
@@ -35,14 +36,16 @@ var _material := ShaderMaterial.new()
 
 
 ## `image`: the cape's pixels. `pins`: rig-space points (metres) the top row
-## hangs from, left to right: a curve round the base of the neck lays it over
-## the shoulders. `colliders`: [node, local AABB] pairs the cloth lies against.
-func setup(p_rig: Node3D, image: Image, pins: PackedVector3Array, p_colliders: Array) -> void:
+## hangs from, left to right. `colliders`: [node, local AABB] pairs the cloth
+## lies against. `drape`: "around" (a curve round the base of the neck lays it
+## over the shoulders and arms) or "back" (pinned along the backs of the
+## shoulders, every column runs straight back and falls down the back).
+func setup(p_rig: Node3D, image: Image, pins: PackedVector3Array, p_colliders: Array, drape := "around") -> void:
 	rig = p_rig
 	collision_boxes = p_colliders
 	var size := image.get_size()
-	var lowest := pins[0].y
-	for pin in pins: lowest = minf(lowest, pin.y)
+	var lowest := INF
+	for pin in pins: lowest = minf(lowest, (rig.transform * pin).y)  # above the ground, as the rig stands
 	_length = minf(size.y * UNIT, lowest - 0.16)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
@@ -79,6 +82,7 @@ func setup(p_rig: Node3D, image: Image, pins: PackedVector3Array, p_colliders: A
 		# the chest: a mantle clasped at the throat falls at the sides and back.
 		if pin.z < centre.z - 0.5 * UNIT: out = Vector3(signf(pin.x) if absf(pin.x) > 0.01 else 1.0, 0, 0)
 		out = out.normalized() if out.length() > 0.001 else Vector3.BACK
+		if drape == "back": out = Vector3.BACK
 		var edge := pin
 		# The two ends beside the clasp only reach the shoulder joint and hang
 		# as the front edges; the rest run out over the arms or down the back.
@@ -107,6 +111,7 @@ func setup(p_rig: Node3D, image: Image, pins: PackedVector3Array, p_colliders: A
 			if c + 2 < COLS: _link(i, i + 2)
 			if r + 2 < ROWS: _link(i, i + COLS * 2)
 	_update_colliders()
+	_rig_rest = rig.position
 	for i in _p.size():
 		_p[i] = _settle(_p[i])
 		_prev[i] = _p[i]
@@ -172,7 +177,7 @@ func _keep(i: int, p: Vector3, top: float) -> Vector3:
 	# It may lie level (across a shoulder) but never fold up over the row above.
 	var above := _p[i - COLS].y
 	p.y = clampf(p.y, 0.03, minf(top + 0.01, above + 0.006))
-	var home := _rest[i] + (rig.position - Vector3.ZERO)
+	var home := _rest[i] + (rig.position - _rig_rest)
 	var off := p - home
 	var reach := REACH * _length * float(i / COLS) / (ROWS - 1)
 	if off.length() > reach and reach > 0.0: p = home + off.normalized() * reach
@@ -213,6 +218,7 @@ func reset() -> void:
 	_time = 0.0
 	_left = 0.0
 	_update_colliders()
+	_rig_rest = rig.position
 	for r in ROWS:
 		for c in COLS:
 			var i := r * COLS + c

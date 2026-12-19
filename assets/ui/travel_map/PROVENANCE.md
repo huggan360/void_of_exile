@@ -90,9 +90,33 @@ Scene: The Tavern town on its round green island, surrounded by a sandy beach an
 
 File: `places/fellowship_valley.jpg`
 
-PNG source: `/home/hugo/tmp/travel_art_src/fellowship_valley.png`
+Generated on: 2026-12-19 with the built-in image generation tool.
 
-Original generated artifact: `/home/hugo/.codex/generated_images/01a289ce-5483-77a3-a9e6-42836c8e81dd/exec-06ffdd65-f3c9-443d-8f09-cc7fdfec6bf3.png`
+PNG source: `/home/hugo/tmp/travel_art_src2/fellowship_valley.png`
+
+Original generated artifact: `/home/hugo/.codex/generated_images/01a28fa6-6db8-7f50-9088-431729eb6740/exec-848169de-3840-40c7-a655-2fd25aca98b6.png`
+
+Kept try 2 of 2 generated images. It preserves the approved warm voxel style while showing a low round island, pale sandy beaches, a calm river mouth and distant hazy ranges separated by open sea. The first try retained small stepped cascades; the selected image has no waterfalls or enclosing cliffs.
+
+References inspected with the image viewer before generation:
+
+- `/home/hugo/tmp/travel_art_src2/old_fellowship_valley.png`
+- `/home/hugo/tmp/travel_art_src2/sea_east.png`
+- `/home/hugo/tmp/travel_art_src2/sea_high.png`
+- `/home/hugo/tmp/travel_art_src2/sea_north.png`
+- `/home/hugo/tmp/travel_art_src2/sea_south.png`
+- `/home/hugo/tmp/travel_art_src2/sea_west.png`
+- `assets/ui/tactical/mother_tree_title.png`
+- `assets/ui/tactical/mother_tree_loading.png`
+- `assets/ui/chronicler/packs/hidden_power.jpg`
+
+The approved old picture supplies the primary art style, lighting, voxel construction and quality. The five island gameplay stills supply the beach, sea, haze and distant ranges; their HUD and character were excluded. The title/loading images and Hidden Power reinforce the original cinematic voxel art direction. The generation tool accepts at most five image inputs, so the old picture, sea_north.png and the three style references were passed directly; all five sea stills were inspected and informed the scene description.
+
+Conversion command for this replacement:
+
+```sh
+magick ~/tmp/travel_art_src2/fellowship_valley.png -resize 1200x800^ -gravity center -extent 1200x800 -strip -quality 88 assets/ui/travel_map/places/fellowship_valley.jpg
+```
 
 Prompt used:
 
@@ -103,6 +127,6 @@ Output: exactly one image, landscape 3:2, 1536x1024 pixels.
 Art direction: match the approved Mother Tree title and loading key art and Hidden Power story art inspected in this conversation, with the distinctive construction of the real in-game references. Polished cinematic game key art with atmospheric depth, beautiful physically lit materials, soft volumetric light, rich but restrained color. Clearly cuboid voxel construction throughout: stepped block terrain, cubic leaf clusters on block trunks, squared timber, stone masonry blocks and small block-built houses. Dense foliage can form rounded overall crowns but every leaf cluster is visibly cubic. Daylight or golden hour, inviting and luminous, never gloomy. Spacious scenic illustration, readable large silhouettes at card size.
 Constraints: no text, letters, numbers, logos, UI, borders, frames or watermark anywhere. No close-up faces; any people must be tiny distant figures. Avoid smooth generic fantasy terrain or foliage, flat pixel art, toy tabletop diorama, overly saturated colors and clutter. Do not copy any HUD from the gameplay references.
 
-Scene: Fellowship Valley. A peaceful green voxel valley ringed by tall snowy block mountains, seen as a welcoming wide landscape from a gently elevated viewpoint inside the valley. Silverfall is a graceful waterfall descending from stepped stone cliffs in the middle distance into a stream that meanders toward a willow pond. A willow has cubic cascading leaf clusters and squared branches. Winding paths and little timber or stone bridges link cosy voxel cottages with distinct garden plots around a central shared green. Houses use squared timber and stone construction, stepped warm roofs and amber windows; flowers and small vegetable gardens stay neatly on their plots. A small fenced grassy pet yard contains a few tiny block-built pets, recognizable as small dogs or cats at a distance, secondary to the valley landscape. Snowy mountain ring shelters the green basin; home and fellowship, tranquil and lived-in. Soft morning light, fresh grass, pale sky, atmospheric mountain depth. Keep the plot-and-path organization, grassy central area and enclosed valley character of the inspected world-layout and Valley gameplay references, translated into approved polished key art. No faces in close-up, no signs or writing.
+Scene: Fellowship Valley rebuilt as a peaceful round green island surrounded on every side by calm blue sea. Use old_fellowship_valley.png as the primary reference for its exact approved art style, soft warm morning light, voxel construction, material detail, inviting mood and finished quality; change only the geography and raise the viewpoint a little. A gently elevated wide scenic viewpoint reveals the coast curving around the settlement and sea all round, while the cosy cottages and shared central green remain readable in the middle ground rather than becoming a tiny tabletop diorama. Preserve the same green middle: little block-built cottages with squared timber and stone construction, stepped warm roofs and amber windows on distinct flower and vegetable garden plots around a shared grassy central green with a leafy voxel tree. White picket fences surround the plots. Winding paths and little timber or stone bridges link the cottages, gardens, willow pond and a small fenced grassy pet yard containing a few tiny block-built dogs or cats. The willow has cubic cascading leaf clusters and squared branches. A single calm river runs FROM Willow Pond outward through the low green land, crosses a pale sandy beach and joins the sea at a visible river mouth. Its water surface is level, continuous and placid all the way from pond to sea: no stepped water, no weirs, no rapids, no whitewater, no cascades and no waterfalls even in miniature. Upstream of the pond there is green grass and cottages, not a second cascading stream. The flat low island has no elevation change that could support a waterfall. The ground eases gradually down from the green to pale sandy beaches about 140 metres out from the central green; the island is low and gently sloping, with no cliffs, no enclosing rock walls, no Silverfall and no waterfall anywhere. Show beaches and open sea beyond the middle-ground cottages, with the sandy shore also curving around the visible sides of the island so its round island geography is unmistakable. The sea_*.png gameplay references supply the pale beach, calm sea, light haze and remote broken mountain silhouettes only; ignore their HUD and character. Mountains exist ONLY far away across broad uninterrupted open water: broken low-detail pale blue hazy ranges along parts of the horizon, some with a little snow, clearly separated from the island by an extensive visible band of sea. No mountains touch the island, no mountain ring around the green, no land bridge to the horizon. Soft light haze, pale blue sky with soft clouds, calm blue sea meeting a pale blue horizon. The elevated viewpoint is unobstructed, with open water in the immediate foreground rather than an extra foreground cliff or a tree rooted on separate land. Keep the approved original's luminous natural materials, rich restrained greens, flowers, warm cottage roofs and tranquil lived-in feeling. No faces in close-up, no signs or writing.
 ```
 

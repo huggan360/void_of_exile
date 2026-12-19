@@ -490,12 +490,12 @@ func biome_at(_pos: Vector3) -> BiomeDef:
 		_biome.indoor = false
 		_biome.mood = 1.0
 		_biome.sky_top_color = Color("7ba8bc")
-		_biome.sky_horizon_color = Color("f6dfb4")
+		_biome.sky_horizon_color = Color("c6dfea")  # pale sea blue: the sea meets the sky blue, not grey-brown
 		_biome.sun_color = Color("ffe0ab")
 		_biome.sun_energy = 0.95
 		_biome.sun_pitch = 32.0
 		_biome.ambient_energy = 0.72
-		_biome.fog_color = Color("c6d4d4")
+		_biome.fog_color = Color("aecbd8")
 		# Thin haze, so the sea stays blue out to the far ranges (which have their own).
 		_biome.fog_density = 0.0011
 		_biome.volumetric_fog_density = 0.004

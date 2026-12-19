@@ -22,7 +22,7 @@ const CADENCE := 0.8           # of the rate that keeps the feet planted: a calm
 const SHOT_TIME := 0.3      # release / strike and recovery after play_shot()
 const AIM_KEEP := 1.0       # the weapon stays up this long after a shot (redrawn between shots)
 const IDLE_AFTER := 5.0     # seconds standing still before the long idle
-const CAPE_RANGE := 32.0    # mantles further than this from the camera hold still (cost)
+const CAPE_RANGE := 32.0    # mantles further than this (along the ground) from the camera hold still (cost)
 
 var class_id := ""
 ## 0..1: how far a shot is wound up, drawn or charged (Player sets it).
@@ -45,7 +45,7 @@ var _armed := true
 var _built := false
 var _rest := {}
 var _capes := {}
-var _clasp: Node3D
+var _clasp: Node3D  # the back mantle's two shoulder clasps
 var _socket: Node3D
 var _strings: Array[MeshInstance3D] = []
 var _nocked: Node3D
@@ -63,6 +63,11 @@ var _ground_speed := 0.0
 var _teleported := false
 var _cape_check := 0.0
 var _cape_near := true
+## Thigh and shin length (m), from rig.json (the shin's pivot under the hip).
+var _bone := 3.0 * UNIT
+## How far the rig sits below its rig.json frame (m): hips at rig.json's hip
+## height stand on legs of 2 * _bone, the old short-legged proportions.
+var _drop := 0.0
 
 static var _materials := {}
 
@@ -95,9 +100,13 @@ func build(id := "") -> void:
 		nodes[key] = pivot
 		_add_part(pivot, folder, str(info.part), data.parts[str(info.part)], info)
 	for key: String in nodes: _rest[key] = (nodes[key] as Node3D).position
+	if _rest.has("shin_l") and _rest.has("leg_l"):
+		_bone = -(_rest.shin_l as Vector3).y
+		_drop = maxf(0.0, (_rest.leg_l as Vector3).y - 2.0 * _bone)
+	rig.position.y = -_drop
 	_make_weapon_socket()
 	_make_capes(folder, data)
-	set_cape("shoulder" if class_id == "archer" else "back")
+	set_cape("back")
 	VoxModel.mark_actor(self)
 	_pose()
 
@@ -180,13 +189,14 @@ func _make_weapon_socket() -> void:
 	_nocked.visible = false
 
 
-## Mantles: cloth pinned close round the neck, lying over the shoulders. The
-## back mantle goes all the way round to a clasp under the chin; the archer's
-## from the front of the neck over the left shoulder.
+## Mantles. The back mantle (every class) hangs from the backs of the
+## shoulders like the old characters' cloaks: fastened on top of each
+## shoulder with a clasp, straight down the back, never over the arms or chest.
+## The archer's one-shoulder mantle (the preview's other style) runs from the
+## front of the neck over the left shoulder.
 func _make_capes(folder: String, data: Dictionary) -> void:
-	var pins := {"back": [Vector3(-0.8, 11.4, -2.55), Vector3(-2.55, 11.4, -1.6), Vector3(-2.55, 11.4, 1.0),
-				Vector3(-1.6, 11.4, 2.55), Vector3(1.6, 11.4, 2.55), Vector3(2.55, 11.4, 1.0),
-				Vector3(2.55, 11.4, -1.6), Vector3(0.8, 11.4, -2.55)],
+	var pins := {"back": [Vector3(-3.0, 11.0, 0.2), Vector3(-2.7, 11.3, 1.7), Vector3(-1.3, 11.4, 2.5),
+				Vector3(1.3, 11.4, 2.5), Vector3(2.7, 11.3, 1.7), Vector3(3.0, 11.0, 0.2)],
 			"shoulder": [Vector3(-0.6, 11.4, -2.5), Vector3(-2.5, 11.4, -1.4), Vector3(-2.5, 11.4, 1.0),
 				Vector3(-1.6, 11.4, 2.5), Vector3(0.6, 11.4, 2.5), Vector3(2.0, 11.2, 2.4)]}
 	# What the cloth lies against: chest and arms (it rests on their tops),
@@ -204,20 +214,24 @@ func _make_capes(folder: String, data: Dictionary) -> void:
 		add_child(cape)
 		var points := PackedVector3Array()
 		for pin: Vector3 in pins[style]: points.append(pin * UNIT)
-		cape.setup(rig, image, points, colliders)
+		cape.setup(rig, image, points, colliders, "back" if style == "back" else "around")
 		_capes[style] = cape
-	_clasp = MeshInstance3D.new()
-	_clasp.name = "Clasp"
+	# Two small gold clasps where the back mantle fastens, on top of the shoulders.
+	_clasp = Node3D.new()
+	_clasp.name = "Clasps"
+	rig.add_child(_clasp)
 	var shape := BoxMesh.new()
-	shape.size = Vector3(1.6, 0.9, 0.6) * UNIT
-	_clasp.mesh = shape
+	shape.size = Vector3(0.9, 0.7, 0.9) * UNIT
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color8(220, 184, 98)
 	metal.metallic = 0.6
 	metal.roughness = 0.45
-	_clasp.material_override = metal
-	_clasp.position = Vector3(0, 11.2, -2.6) * UNIT
-	rig.add_child(_clasp)
+	for side in [-1.0, 1.0]:
+		var clasp := MeshInstance3D.new()
+		clasp.mesh = shape
+		clasp.material_override = metal
+		clasp.position = Vector3(3.0 * side, 11.15, 0.2) * UNIT
+		_clasp.add_child(clasp)
 
 
 func set_cape(style: String) -> void:
@@ -260,7 +274,7 @@ func animate(move_ratio: float, delta: float) -> void:
 	_walk = lerpf(_walk, clampf(ratio, 0.0, 1.0), minf(1.0, delta * 8.0))
 	if game:
 		# One stride cycle is two sweeps of the planted foot.
-		var cycle := 4.0 * sin(_stride_angle(run_blend)) * 6.0 * UNIT
+		var cycle := 4.0 * sin(_stride_angle(run_blend)) * 2.0 * _bone
 		_phase += delta * minf(MAX_STRIDE_RATE, CADENCE * TAU * _ground_speed / cycle)
 	else:
 		_phase += delta * STRIDE_RATE * ratio * lerpf(1.0, 1.25, run_blend)
@@ -334,7 +348,10 @@ func _step_cape(delta: float) -> void:
 	if _cape_check <= 0.0 and is_inside_tree():
 		_cape_check = 0.4
 		var camera := get_viewport().get_camera_3d()
-		_cape_near = camera == null or (camera.global_position.distance_to(global_position) < CAPE_RANGE \
+		# Along the ground: a top-down camera far overhead still sees it up close.
+		var across := Vector2(camera.global_position.x - global_position.x, camera.global_position.z - global_position.z) \
+				if camera else Vector2.ZERO
+		_cape_near = camera == null or (across.length() < CAPE_RANGE \
 				and camera.is_position_in_frustum(global_position + Vector3.UP))
 	if _cape_near: mantle.step(delta)
 
@@ -350,7 +367,7 @@ func _pose() -> void:
 	var breath := sin(_time * 1.6) * (1.0 - walk)
 	var rise := 0.5 + 0.5 * cos(_phase * 2.0)
 	var pace := clampf(_ground_speed / 8.0, 0.0, 1.0)
-	rig.position = Vector3(s * lerpf(0.012, 0.022, run) * walk, rise * lerpf(0.012, 0.035, run) * walk + breath * 0.004, 0)
+	rig.position = Vector3(s * lerpf(0.012, 0.022, run) * walk, rise * lerpf(0.012, 0.035, run) * walk + breath * 0.004 - _drop, 0)
 	rig.rotation = Vector3(-deg_to_rad(3.0 + 12.0 * pace) * walk, s * deg_to_rad(3.0) * walk, s * deg_to_rad(lerpf(3.0, 6.5, run)) * walk)
 	var idle := _idle()
 	var still := _idle_weight * (1.0 - walk)
@@ -394,12 +411,12 @@ func _leg(side: String, phase: float, stride: float, walk: float, run: float) ->
 	var thigh := nodes["leg_" + side] as Node3D
 	var shin := nodes["shin_" + side] as Node3D
 	var swing := maxf(0.0, cos(phase))
-	var z := -sin(phase) * sin(stride) * 6.0 * UNIT
+	var z := -sin(phase) * sin(stride) * 2.0 * _bone
 	var lift := swing * swing * lerpf(0.045, 0.085, run) * walk
 	var hip: Vector3 = rig.transform * _rest["leg_" + side]
 	var ground := Vector3(hip.x, lift + 0.004, z)
 	var target := rig.transform.affine_inverse() * ground - thigh.position
-	var length := 3.0 * UNIT
+	var length := _bone
 	var distance := clampf(Vector2(target.y, target.z).length(), 0.01, length * 2.0 - 0.0001)
 	var bend := acos(clampf(distance / (2.0 * length), 0.0, 1.0))
 	thigh.rotation.x = atan2(-target.z, -target.y) + bend

@@ -92,12 +92,16 @@ func _ready() -> void:
 			print("[demo] %d lines" % lines.size())
 			get_tree().quit()
 			return
-		if a == "--thumbs":
+		if a == "--thumbs" or a.begins_with("--thumbs="):
 			# Shop pictures for things with none: 192 px, transparent, from the front left.
+			# --thumbs=plot_wall_2,toy_ball makes only those.
 			var list := {hatching_station = "res://props/pets/hatching_nest", feeding_trough = "res://props/fellowship/yard_trough",
 					toy_ball = "res://props/fellowship/yard_ball", pet_house = "res://props/fellowship/yard_pet_house",
-					scratching_post = "res://props/fellowship/yard_scratcher", plot_wall = "wall", pet_yard = "yard1", pet_yard_2 = "yard3"}
+					scratching_post = "res://props/fellowship/yard_scratcher", plot_wall = "wall_stone", plot_wall_2 = "wall_grand",
+					pet_yard = "yard1", pet_yard_2 = "yard3"}
+			var only := a.trim_prefix("--thumbs=").split(",", false) if a.begins_with("--thumbs=") else PackedStringArray()
 			for id: String in list:
+				if not only.is_empty() and id not in only: continue
 				var vp := SubViewport.new()
 				vp.size = Vector2i(192, 192)
 				vp.transparent_bg = true
@@ -106,8 +110,9 @@ func _ready() -> void:
 				add_child(vp)
 				var root := Node3D.new()
 				vp.add_child(root)
-				if list[id] == "wall":
-					for piece: Array in [["fence_stone_section", Vector3.ZERO], ["fence_stone_post", Vector3(-0.95, 0, 0)], ["fence_stone_post", Vector3(0.95, 0, 0)]]:
+				if str(list[id]).begins_with("wall_"):
+					var look := str(list[id]).trim_prefix("wall_")
+					for piece: Array in [["fence_%s_section" % look, Vector3.ZERO], ["fence_%s_post" % look, Vector3(-0.95, 0, 0)], ["fence_%s_post" % look, Vector3(0.95, 0, 0)]]:
 						var art := PlotFence.art(piece[0])
 						for part: String in art.meshes:
 							if art.meshes[part] == null or art.meshes[part].get_surface_count() == 0: continue

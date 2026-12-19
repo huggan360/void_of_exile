@@ -10,7 +10,8 @@ extends ResponsiveUILayer
 ##                 (AccountBar); under it the health bar of a boss you're
 ##                 fighting (BossBars: one, or two side by side)
 ##   top right     Stats button, XP ring with level, gear slots, and the two
-##                 quickslots (F and G) for elixirs
+##                 quickslots (F and G) for elixirs; left of them the
+##                 developers' alerts (GameAlerts)
 ##   bottom center health bar with the magic bar under it
 ##   anywhere      drag an item out of your inventory onto the world to drop it
 ##   bottom right  round minimap (mouse wheel zooms it)
@@ -288,6 +289,16 @@ func _ready() -> void:
 	_stats_panel.z_index = 30
 	_stats_panel.hide()
 	root.add_child(_stats_panel)
+
+	# Left of the right-hand column, under the stats tab: the developers' alerts (GameAlerts).
+	var alerts := GameAlerts.new()
+	alerts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	alerts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	alerts.offset_left = -MARGIN - 290 - GameAlerts.WIDTH
+	alerts.offset_right = -MARGIN - 290
+	alerts.offset_top = MARGIN
+	alerts.z_index = 20
+	root.add_child(alerts)
 
 	# Middle: backpack (Tab, or standing on a bag) with the bag under it.
 	# Centered in the left half, so your character (mid-screen) stays in view.

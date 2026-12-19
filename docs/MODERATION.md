@@ -1,4 +1,4 @@
-# Moderation: suspensions, live edits, gifts, reports and the chat log
+# Moderation: suspensions, live edits, gifts, reports, alerts and the chat log
 
 The website's admin panel (void_of_exile_account `site/`, `/admin`, developer accounts only) talks to the
 account service (`server/admin_store.py`). Game servers take part through the heartbeat they already send
@@ -22,6 +22,12 @@ every few seconds (`NetServer._heartbeat`, `ModerationServer`):
   of seven categories, what happened). `ModerationServer.report` sends it to `/server/report`, which keeps the
   last day's chat of both players with it.
 - Developer messages show as a toast and a chat line.
+
+- **Alerts** the developers post on the website (`/admin/notices`, account service `notice_store.py`) show as
+  cards at the top right of the HUD, left of the gear column (`GameAlerts`, asks `GET /public/notices?for=game`
+  once a minute through `Account.api`). Blue (information) and yellow (warning) close with the x, remembered
+  in `user://notices.cfg` by id and edit; red (critical) stays until the developers end it. News posts only show
+  in the launcher. Look: `tools/dev/alerts_preview.tscn -- --out=<png>`.
 
 Edits on characters playing on player-run servers (Singleplayer, hosted) are refused; they apply when the
 player is offline. The Chambers are only edited while the account is offline.
