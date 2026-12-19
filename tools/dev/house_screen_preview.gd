@@ -74,6 +74,16 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/tooltips.png" % out)
 			get_tree().quit()
 			return
+		if a == "--celebrate":
+			var screen := HouseScreen.open(self, null, null)
+			screen.show_page("upgrades")
+			for i in 10: await get_tree().process_frame
+			FellowshipCelebration.play(self, "NEW MATERIAL REFINERY", "[Star Mages] built it together.")
+			await get_tree().create_timer(1.0).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/celebrate.png" % out)
+			get_tree().quit()
+			return
 		if a == "--soulforge":
 			var st := PlayerStats.new()
 			SoulforgePanel.open(self, st, 3, null)

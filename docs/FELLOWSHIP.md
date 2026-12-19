@@ -392,6 +392,7 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
 * **Crafting** (`FacilityPanel`): one page, At work (every place, free or busy, Collect) over the
   recipes; each recipe says what it makes and does (potion effects from `BrewedPotions`).
 * **Soulforge**: a GameScreen like the others (gear left, altar middle, essences right).
+* **Celebrations** (`FellowshipCelebration`): a small card at the top centre that slides in and fades (no rays, sparks or full-width band over menus); a newer one replaces the old.
 * **Item texts**: essences and materials use bold labels and coloured words like weapons: Infuses,
   Soulforge level, Drops from, Use; Made at, Found in, Used for. Ability lines "Label: text" show the
   label in bold. Look: `house_screen_preview.tscn -- --tooltips=E_fungal,M_wood,P_swift`.
