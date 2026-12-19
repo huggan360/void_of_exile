@@ -105,33 +105,29 @@ func _update_focus(camera: Camera3D, delta: float, off := false, target := Vecto
 	# Focus on what the crosshair is on, but never farther than this: past it
 	# the far band starts, so the near world stays sharp and the distance soft.
 	const FOCUS_REACH := 40.0
-	# Overhead the band round the character is narrow and soft edges show; the
-	# shoulder view looks far along the ground, so less blur keeps it readable.
-	_focus.dof_blur_amount = 0.04 if aimed else 0.06
-	_focus.dof_blur_near_enabled = not aimed  # the near band would blur your own character
+	# The character is always in focus; the near band is measured from them,
+	# so whatever stands between the lens and the character (a tree, a roof
+	# edge, a wall corner) blurs more the closer it is to the camera, in every
+	# view and at every camera distance (the close view's band is closer too).
 	var character := camera.global_position.distance_to(player.global_position + player.up_direction)
 	var aim := character
-	if aimed: aim = clampf(camera.global_position.distance_to(target), character + 1.0, FOCUS_REACH)
-	# Eased, so the blur bands don't breathe with every step, shake, hill or
-	# the crosshair crossing a tree.
-	if _focus_distance < 0.0 or (not aimed and absf(aim - _focus_distance) > 20.0):
-		_focus_distance = aim
-	else:
-		_focus_distance = lerpf(_focus_distance, aim, 1.0 - exp(-(2.5 if aimed else 4.0) * delta))
-	var focus := _focus_distance
-	if aimed:
-		# Close behind the shoulder the band is shallow, like a near lens.
-		var depth := lerpf(maxf(14.0, focus * 0.5), maxf(3.0, focus * 0.35), close_view)
-		_focus.dof_blur_far_distance = focus + depth
-		_focus.dof_blur_far_transition = lerpf(maxf(24.0, focus * 0.8), maxf(6.0, focus * 0.5), close_view)
-		_focus.dof_blur_amount = lerpf(0.04, 0.07, close_view)
-		return
-	# Overhead (focus ~38 m) the treetops a few meters above the character
-	# already soften and the top of the screen blurs.
-	_focus.dof_blur_far_distance = focus + maxf(18.0, focus * 0.45)
-	_focus.dof_blur_far_transition = maxf(22.0, focus * 0.8)
-	_focus.dof_blur_near_distance = maxf(focus - maxf(4.0, focus * 0.15), focus * 0.5)
-	_focus.dof_blur_near_transition = maxf(3.0, focus * 0.3)
+	if aimed: aim = clampf(camera.global_position.distance_to(target), character, FOCUS_REACH)
+	# Eased, so the bands don't breathe with every step, shake, hill or the
+	# crosshair crossing a tree (and glide when the view changes).
+	if _focus_distance < 0.0: _focus_distance = aim
+	else: _focus_distance = lerpf(_focus_distance, aim, 1.0 - exp(-3.0 * delta))
+	var focus := maxf(_focus_distance, character)
+	var close := close_view if aimed else 0.0
+	_focus.dof_blur_near_enabled = true
+	_focus.dof_blur_near_distance = character * 0.75
+	_focus.dof_blur_near_transition = character * 0.6
+	# The far band as it was (the user liked it): overhead the treetops and the
+	# top of the screen soften; over the shoulder it starts past the crosshair,
+	# shallower in the close view.
+	var depth := maxf(18.0, focus * 0.45) if not aimed else lerpf(maxf(14.0, focus * 0.5), maxf(3.0, focus * 0.35), close)
+	_focus.dof_blur_far_distance = focus + depth
+	_focus.dof_blur_far_transition = maxf(22.0, focus * 0.8) if not aimed else lerpf(maxf(24.0, focus * 0.8), maxf(6.0, focus * 0.5), close)
+	_focus.dof_blur_amount = 0.06 if not aimed else lerpf(0.04, 0.07, close)
 
 ## A soft round window opens around the character through whatever stands
 ## between them and the camera (treetops, roofs, trunks, bushes), overhead and

@@ -109,7 +109,9 @@ func _process(delta: float) -> void:
 	var own := camera == player.camera
 	# Overhead to shoulder and back glide instead of cutting.
 	if own: blend_view(camera, "shoulder" if free_look() else "overhead", delta)
-	GraphicsSettings.overhead_view = player.camera_distance if own and not free_look() else 0.0
+	# The fitted overhead shadow map only once the camera has arrived up
+	# there: switched mid-glide, the shadows jumped on a camera still low.
+	GraphicsSettings.overhead_view = player.camera_distance if own and not free_look() and _blend >= 1.0 else 0.0
 	_update_see_through(camera, delta, (0.2 if camera_mode == 0 else 0.3) * (1.0 - close_view) if own else 0.0)
 	# Overhead the character is in focus; free-look views focus on what the
 	# crosshair is on (it was off there, so most play had no depth of field).

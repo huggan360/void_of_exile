@@ -12,7 +12,7 @@ const OFFSET := Vector3(1.6, 0.95, 6.5)
 const FOV := 62.0
 ## The close shoulder view (in houses, rooms and bars): just behind and over
 ## the right shoulder, wider. It replaced first person everywhere on foot.
-const CLOSE_OFFSET := Vector3(1.0, 0.38, 2.7)
+const CLOSE_OFFSET := Vector3(1.05, 0.55, 2.9)
 const CLOSE_FOV := 72.0
 const COLLISION_RADIUS := 0.2
 ## After an obstruction pulled the camera in, it eases back out at this rate.
