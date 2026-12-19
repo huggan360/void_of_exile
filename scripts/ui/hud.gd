@@ -74,6 +74,7 @@ var _bag_panel: BagPanel
 var forge: ForgePanel
 ## A shopkeeper's wares, on the right while you talk to them.
 var shop: ShopPanel
+var trade: TradePanel
 var fleet: FleetPanel
 var dossier: CharacterMenu
 var blessing_panel: BlessingPanel
@@ -340,6 +341,11 @@ func _ready() -> void:
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(right)
 	right.add_child(shop)
+	trade = TradePanel.new(stats)
+	trade.interaction = interaction
+	trade.item_hovered.connect(_tooltip.show_item)
+	trade.item_unhovered.connect(_tooltip.hide)
+	right.add_child(trade)
 	fleet = FleetPanel.new()
 	fleet.interaction = interaction
 	add_centered(fleet)
@@ -684,12 +690,12 @@ func _profile_process(_delta: float) -> void:
 		_bag_panel.show_bag(bag)
 	var flight := player.spatial_controller as SpaceTraversal
 	var tab := not player.controls_locked() and (flight==null or not flight.blocks_action("inventory")) and (Input.is_action_pressed("inventory") or (_inventory.visible and dragging and bag == null))
-	var open := (tab or bag != null or forge.visible or shop.visible) and not dossier.visible and not blessing_panel.visible
+	var open := (tab or bag != null or forge.visible or shop.visible or trade.visible) and not dossier.visible and not blessing_panel.visible
 	if open != _inventory.visible:
 		_inventory.visible = open
 		if not open:
 			_tooltip.hide()
-	var prompt_blocked := dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible
+	var prompt_blocked := dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible and not trade.visible
 	interaction_prompt.menu = _seat_menu() if not prompt_blocked and not interaction.suppressed and not player.frozen and not player.input_locked else []
 	interaction.menu_shown = not interaction_prompt.menu.is_empty()
 	interaction.update_prompt(player, prompt_blocked)

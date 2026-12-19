@@ -40,6 +40,7 @@ var api := AccountApi.new()
 var social := SocialServer.new()
 var dungeons := DungeonServer.new()
 var raids := RaidServer.new()
+var trades := TradeServer.new()
 var realm_close := RealmClose.new()
 var travel := RealmTravel.new()
 ## Campaigns and their quests.
@@ -121,6 +122,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(dungeons)
 	raids.server = self
 	add_child(raids)
+	trades.server = self
+	add_child(trades)
 	realm_close.server = self
 	add_child(realm_close)
 	travel.server = self
@@ -1107,6 +1110,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			market.on_action(p, args)
 		"raid":  # [op, ...]: raid places (RaidServer, docs/RAIDS.md)
 			raids.on_action(p, args)
+		"trade":  # [npc, offer id, hour]: a trader's row (TradeServer, docs/NPCS.md)
+			trades.on_action(p, args)
 		"gift":  # [gift id]: claim a gift from the developers
 			if args.size() == 1: moderation.claim(p, int(args[0]))
 		"port":  # ["buy"] / ["launch"] at the Skyward Launch Pad

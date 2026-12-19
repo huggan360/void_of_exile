@@ -27,9 +27,9 @@ const SMITH_SCALE := 0.8  # a smaller forge house: it took too much of the stree
 const SMITH_AT_ANVIL := Vector3(0.35, 0, -1.25)
 ## Who keeps a market stall, by kind of place (like the Tavern's market, town sized).
 const MARKET_SHOPS := {
-	capital = ["weaponsmith", "spellbinder", "weaver", "alchemist"],
-	woodland = ["bowyer", "general"], desert = ["wizard", "curio"], fosen = ["weaponsmith", "priest"],
-	coast = ["tidecaller", "general"], village = ["general", "alchemist", "bowyer", "weaver"],
+	capital = ["weaponsmith", "spellbinder", "weaver", "alchemist", "hunter", "butcher"],
+	woodland = ["bowyer", "general", "butcher"], desert = ["wizard", "curio", "butcher"], fosen = ["weaponsmith", "priest", "butcher"],
+	coast = ["tidecaller", "general", "butcher"], village = ["general", "alchemist", "bowyer", "weaver"],
 }
 ## Where a stall's keeper stands: at its front corner, beside the counter (stall space).
 ## Behind the counter only their hat showed over it.

@@ -221,6 +221,9 @@ func _ready() -> void:
 		var raids := RaidEntrances.new()
 		raids.world = self
 		add_child(raids)
+		var folk := NpcPlaces.Builder.new()
+		folk.world = self
+		add_child(folk)
 	var r := half_extent * IslandGenerator.FINE
 	var sources: Array = generator.map.sources + ["res://scripts/world/realm_feature.gd", "res://scripts/world/surface/surface_map.gd",
 		"res://scripts/world/surface/surface_blocks.gd", "res://scripts/world/stronghold_feature.gd",
@@ -333,6 +336,8 @@ func beacon_spots() -> Array:
 			arrive.y = ground_height(arrive.x, arrive.z)
 			_beacons.append({name = str(b.name), biome = int(b.biome), pos = pos, arrive = arrive,
 				color = BEACON_COLORS.get(int(b.biome), Color("c8f0ff"))})
+		# The Mother Tree's own, on its summit by the stalls (docs/NPCS.md).
+		_beacons.append(NpcPlaces.beacon())
 	return _beacons
 
 var _beacons: Array = []

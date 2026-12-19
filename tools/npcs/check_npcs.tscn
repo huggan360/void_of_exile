@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/npcs/check_npcs.gd" id="1"]
+
+[node name="CheckNpcs" type="Node"]
+script = ExtResource("1")

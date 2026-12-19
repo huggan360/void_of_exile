@@ -47,6 +47,10 @@ static func all() -> Array[Item]:
 		item.stack_max = 8 if item.slot == "consumable" else 16
 		item.drop_bag = "gray"
 		item.lore = LORE.get(id, "A rare ingredient for fellowship crafts.")
+		if PetDefs.YARD_FOOD.has(id):
+			var bites := int(PetDefs.YARD_FOOD[id])
+			item.abilities = PackedStringArray(["Feed power: %d bites (%d pet XP)" % [bites, bites * PetDefs.BITE_XP],
+				"Feed it at your Pet Yard"])
 		out.append(item)
 	return out
 

@@ -27,7 +27,9 @@ static func place(parent: Node, shop: String, at: Transform3D, model_override :=
 
 func _ready() -> void:
 	add_to_group("shop_keepers")
-	var def: Dictionary = Shops.DEFS.get(shop_id, Shops.DEFS.general)
+	# Trading folk (Exchanges: the Hunter, the Butcher...) open the trade panel instead.
+	var trader := Exchanges.NPCS.has(shop_id)
+	var def: Dictionary = Exchanges.NPCS[shop_id] if trader else Shops.DEFS.get(shop_id, Shops.DEFS.general)
 	model = CreatureModel.new(model_id if model_id!="" else str(def.model))
 	add_child(model)
 	target = InteractionTarget.new()
@@ -39,7 +41,8 @@ func _ready() -> void:
 	target.reach = reach
 	target.position = Vector3.UP
 	add_child(target)
-	target.activated.connect(func(_actor: Node3D) -> void: get_tree().call_group("shop_panels", "open_for", target, shop_id))
+	target.activated.connect(func(_actor: Node3D) -> void:
+		get_tree().call_group("trade_panels" if trader else "shop_panels", "open_for", target, shop_id))
 	_timer = randf_range(1.0, BUBBLE_EVERY)
 	_beat = randi() % 7
 
@@ -50,6 +53,6 @@ func _process(delta: float) -> void:
 	_timer = BUBBLE_EVERY+randf_range(-2.0, 2.0)
 	var camera := get_viewport().get_camera_3d()
 	if camera==null or camera.global_position.distance_to(global_position)>BUBBLE_RANGE: return
-	var text := Shops.pitch(shop_id, _beat)
+	var text := str(Exchanges.NPCS[shop_id].hello[_beat % 3]) if Exchanges.NPCS.has(shop_id) else Shops.pitch(shop_id, _beat)
 	_beat += 1
 	if text!="": SpeechBubble.say(self, text, "shop", 2.4)
