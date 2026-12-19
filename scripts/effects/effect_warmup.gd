@@ -37,6 +37,7 @@ static func batches() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.append({run = _fire, count = FireFX.PALETTES.size() * 3 + 10})
 	out.append({run = _magic, count = 20 + MagicOrb.Element.size() * 2})
+	out.append({run = _pickups, count = LootBag.TYPES.size() + 2})
 	var spells: Array[Item] = []
 	var weapons: Array[Item] = []
 	var gear: Array[Item] = []
@@ -87,6 +88,27 @@ static func _fire(stage: Node3D) -> void:
 	var burn := HazardLook.burning(2.0, Color.ORANGE, 2.0)
 	if burn: stage.add_child(burn)
 	EnemyRipple.spawn(stage, SPOT, {radius = 6.0, speed = 6.0, damage_min = 1, damage_max = 2}, Color(0.7, 0.3, 1.0), [], [], false)
+
+
+## Chests (every type, open: their model, sparks and light), XP dots and the
+## chips a broken object throws. A chest type's model is built the first time
+## one is seen (~32,000 voxels set in script): during play that held a frame
+## for ~100 ms when the first chest dropped.
+static func _pickups(stage: Node3D) -> void:
+	var expires := Time.get_ticks_msec() + 60000
+	for i in LootBag.TYPES.size():
+		var bag := LootBag.new({id = -1 - i, type = LootBag.TYPES[i], expires = expires, pos = SPOT, opened = true})
+		stage.add_child(bag)
+	var dot := MeshInstance3D.new()
+	dot.mesh = XpOrbs.orb_mesh()
+	dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(dot)
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	for i in 12:
+		points.append(SPOT + Vector3(i % 3, i / 3 % 2, i / 6) * 0.1)
+		colors.append(Color(0.6, 0.45, 0.3))
+	Debris.burst_points(stage, points, colors, 0.1, points.size(), SPOT, SPOT.y - 1.0)
 
 
 static func _magic(stage: Node3D) -> void:

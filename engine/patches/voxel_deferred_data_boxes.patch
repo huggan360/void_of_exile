@@ -1,0 +1,223 @@
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index 25c3945..9fdd625 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -1633,7 +1633,15 @@ void VoxelTerrain::process_viewers() {
+ 				const Box3i &prev_data_box = viewer.prev_state.data_box;
+ 
+ 				if (prev_data_box != new_data_box) {
+-					process_viewer_data_box_change(viewer.id, prev_data_box, new_data_box, can_load_blocks);
++					if (!viewer.state.requires_collisions && !viewer.prev_state.requires_collisions &&
++						!prev_data_box.is_empty() && !new_data_box.is_empty()) {
++						defer_viewer_data_box_change(viewer.id, prev_data_box, new_data_box, can_load_blocks,
++								math::floordiv(viewer.state.local_position_voxels.y, get_data_block_size()));
++					} else {
++						// A viewer appearing, leaving or changing flags: its earlier rows first.
++						process_deferred_data_boxes(0);
++						process_viewer_data_box_change(viewer.id, prev_data_box, new_data_box, can_load_blocks);
++					}
+ 				}
+ 				_stats.time_data_box_changes += box_clock.restart();
+ 			}
+@@ -1726,6 +1734,12 @@ void VoxelTerrain::process_viewers() {
+ 
+ 	_stats.time_detect_required_blocks = profiling_clock.restart();
+ 
++	{
++		ProfilingClock deferred_clock;
++		process_deferred_data_boxes(math::min<uint64_t>(800 + _deferred_data_box_blocks / 16, 2000));
++		_stats.time_data_box_changes += deferred_clock.restart();
++	}
++
+ 	// We no longer need unpaired viewers.
+ 	for (size_t i = 0; i < unpaired_viewer_indexes.size(); ++i) {
+ 		// Iterating backward so indexes of paired viewers that need removal will not change because of the removal
+@@ -1756,13 +1770,110 @@ void VoxelTerrain::process_viewer_data_box_change(
+ 	ZN_PROFILE_SCOPE();
+ 	ZN_ASSERT_RETURN(prev_data_box != new_data_box);
+ 
+-	static thread_local StdVector<Vector3i> tls_missing_blocks;
+-	static thread_local StdVector<Vector3i> tls_found_blocks_positions;
++	Ref<VoxelGenerator> generator = get_generator();
++	if (generator.is_valid()) {
++		generator->process_viewer_diff(viewer_id, new_data_box, prev_data_box);
++	}
+ 
++	static thread_local StdVector<Box3i> tls_unview_boxes;
++	static thread_local StdVector<Box3i> tls_view_boxes;
++	tls_unview_boxes.clear();
++	tls_view_boxes.clear();
++	prev_data_box.difference(new_data_box, [](Box3i box) { tls_unview_boxes.push_back(box); });
++	new_data_box.difference(prev_data_box, [](Box3i box) { tls_view_boxes.push_back(box); });
++	apply_data_box_change(viewer_id, to_span(tls_unview_boxes), to_span(tls_view_boxes), can_load_blocks);
++}
++
++// Void Realms: a visual-only viewer crossing a block border unviews and views a slab of the data box each way
++// (~9,000 data blocks on the Surface, whose box spans the world's height): ~4 ms in one frame. Its slabs are
++// queued in rows instead and applied in order within a time budget (process_deferred_data_boxes). Viewers with
++// collision stay immediate. Refcounts make the delay harmless: each viewer's own views and unviews keep their order.
++void VoxelTerrain::defer_viewer_data_box_change(
++		const ViewerID viewer_id,
++		const Box3i prev_data_box,
++		const Box3i new_data_box,
++		const bool can_load_blocks,
++		const int viewer_block_y
++) {
++	ZN_PROFILE_SCOPE();
+ 	Ref<VoxelGenerator> generator = get_generator();
+ 	if (generator.is_valid()) {
+ 		generator->process_viewer_diff(viewer_id, new_data_box, prev_data_box);
+ 	}
++	// One row (one block thick in Y and in the thinner horizontal axis) per entry.
++	auto push_rows = [this, viewer_id, can_load_blocks](Box3i box, bool view, StdVector<DeferredDataBox> &out) {
++		const bool along_x = box.size.x >= box.size.z;
++		for (int y = 0; y < box.size.y; ++y) {
++			const int across = along_x ? box.size.z : box.size.x;
++			for (int a = 0; a < across; ++a) {
++				Box3i row = box;
++				row.position.y += y;
++				row.size.y = 1;
++				if (along_x) {
++					row.position.z += a;
++					row.size.z = 1;
++				} else {
++					row.position.x += a;
++					row.size.x = 1;
++				}
++				out.push_back(DeferredDataBox{ row, viewer_id, view, can_load_blocks });
++			}
++		}
++	};
++	static thread_local StdVector<DeferredDataBox> tls_rows;
++	tls_rows.clear();
++	prev_data_box.difference(new_data_box, [&](Box3i box) { push_rows(box, false, tls_rows); });
++	const size_t first_view = tls_rows.size();
++	new_data_box.difference(prev_data_box, [&](Box3i box) { push_rows(box, true, tls_rows); });
++	// Rows coming into view nearest the viewer's height first: that is where the ground usually is.
++	std::stable_sort(tls_rows.begin() + first_view, tls_rows.end(),
++			[viewer_block_y](const DeferredDataBox &a, const DeferredDataBox &b) {
++				return Math::abs(a.box.position.y - viewer_block_y) < Math::abs(b.box.position.y - viewer_block_y);
++			});
++	for (const DeferredDataBox &row : tls_rows) {
++		_deferred_data_boxes.push_back(row);
++		_deferred_data_box_blocks += Vector3iUtil::get_volume_u64(row.box.size);
++	}
++	tls_rows.clear();
++}
++
++void VoxelTerrain::process_deferred_data_boxes(uint64_t budget_usec) {
++	if (_deferred_data_boxes_head >= _deferred_data_boxes.size()) {
++		return;
++	}
++	ZN_PROFILE_SCOPE();
++	ProfilingClock clock;
++	while (_deferred_data_boxes_head < _deferred_data_boxes.size()) {
++		const DeferredDataBox row = _deferred_data_boxes[_deferred_data_boxes_head++];
++		_deferred_data_box_blocks -= math::min(_deferred_data_box_blocks, Vector3iUtil::get_volume_u64(row.box.size));
++		if (row.view) {
++			apply_data_box_change(row.viewer_id, Span<const Box3i>(), Span<const Box3i>(&row.box, 1), row.can_load);
++		} else {
++			apply_data_box_change(row.viewer_id, Span<const Box3i>(&row.box, 1), Span<const Box3i>(), row.can_load);
++		}
++		if (budget_usec > 0 && clock.get_elapsed_microseconds() >= budget_usec) {
++			break;
++		}
++	}
++	if (_deferred_data_boxes_head >= _deferred_data_boxes.size()) {
++		_deferred_data_boxes.clear();
++		_deferred_data_boxes_head = 0;
++		_deferred_data_box_blocks = 0;
++	} else if (_deferred_data_boxes_head > 4096 && _deferred_data_boxes_head * 2 > _deferred_data_boxes.size()) {
++		_deferred_data_boxes.erase(_deferred_data_boxes.begin(), _deferred_data_boxes.begin() + _deferred_data_boxes_head);
++		_deferred_data_boxes_head = 0;
++	}
++}
++
++void VoxelTerrain::apply_data_box_change(
++		const ViewerID viewer_id,
++		Span<const Box3i> unview_boxes,
++		Span<const Box3i> view_boxes,
++		const bool can_load_blocks
++) {
++
++	static thread_local StdVector<Vector3i> tls_missing_blocks;
++	static thread_local StdVector<Vector3i> tls_found_blocks_positions;
+ 
+ 	// Unview blocks that just fell out of range
+ 	//
+@@ -1777,8 +1888,7 @@ void VoxelTerrain::process_viewer_data_box_change(
+ 		const unsigned int to_save_index0 = _blocks_to_save.size();
+ 
+ 		// Decrement refcounts from loaded blocks, and unload them
+-		prev_data_box.difference(new_data_box, [this, may_save](Box3i out_of_range_box) {
+-			// ZN_PRINT_VERBOSE(format("Unview data box {}", out_of_range_box));
++		for (const Box3i out_of_range_box : unview_boxes) {
+ 			_data->unview_area(
+ 					out_of_range_box,
+ 					0,
+@@ -1786,7 +1896,7 @@ void VoxelTerrain::process_viewer_data_box_change(
+ 					&tls_missing_blocks,
+ 					may_save ? &_blocks_to_save : nullptr
+ 			);
+-		});
++		}
+ 
+ 		// Temporarily store unloaded blocks in a map until saving completes
+ 		for (unsigned int i = to_save_index0; i < _blocks_to_save.size(); ++i) {
+@@ -1813,7 +1923,7 @@ void VoxelTerrain::process_viewer_data_box_change(
+ 				if (loading_block_it == _loading_blocks.end()) {
+ 					ZN_PRINT_VERBOSE("Request to unview a loading block that was never requested");
+ 					// Not expected, but fine I guess
+-					return;
++					continue;
+ 				}
+ 
+ 				LoadingBlock &loading_block = loading_block_it->second;
+@@ -1850,10 +1960,9 @@ void VoxelTerrain::process_viewer_data_box_change(
+ 		tls_found_blocks.clear();
+ 		tls_found_blocks_positions.clear();
+ 
+-		new_data_box.difference(prev_data_box, [this](Box3i box_to_load) {
+-			// ZN_PRINT_VERBOSE(format("View data box {}", box_to_load));
++		for (const Box3i box_to_load : view_boxes) {
+ 			_data->view_area(box_to_load, 0, &tls_missing_blocks, &tls_found_blocks_positions, &tls_found_blocks);
+-		});
++		}
+ 
+ 		// Schedule loading of missing blocks
+ 		{
+diff --git a/terrain/fixed_lod/voxel_terrain.h b/terrain/fixed_lod/voxel_terrain.h
+index ecf7ec7..6b974d6 100644
+--- a/terrain/fixed_lod/voxel_terrain.h
++++ b/terrain/fixed_lod/voxel_terrain.h
+@@ -224,6 +224,12 @@ private:
+ 			const Box3i new_data_box,
+ 			const bool can_load_blocks
+ 	);
++	void defer_viewer_data_box_change(ViewerID viewer_id, Box3i prev_data_box, Box3i new_data_box,
++			bool can_load_blocks, int viewer_block_y);
++	void process_deferred_data_boxes(uint64_t budget_usec);
++	void apply_data_box_change(
++			ViewerID viewer_id, Span<const Box3i> unview_boxes, Span<const Box3i> view_boxes, bool can_load_blocks
++	);
+ 	// void process_received_data_blocks();
+ 	void process_meshing();
+ 	void apply_mesh_update(const VoxelEngine::BlockMeshOutput &ob);
+@@ -373,6 +379,17 @@ private:
+ 	// gathered here and checked once at the end. Neighbouring data blocks share mesh blocks (a 32-voxel mesh block
+ 	// with its padding touches 27 data blocks), so checking per data block repeated the same ~64-lookup check
+ 	// 10-20 times: ~10 us per uniform block, the bulk of applying the thousands a viewer crossing a border brings.
++	// Void Realms: data box rows of visual-only viewers waiting to be viewed or unviewed (see
++	// defer_viewer_data_box_change), applied in order from _deferred_data_boxes_head.
++	struct DeferredDataBox {
++		Box3i box;
++		ViewerID viewer_id;
++		bool view;
++		bool can_load;
++	};
++	StdVector<DeferredDataBox> _deferred_data_boxes;
++	size_t _deferred_data_boxes_head = 0;
++	uint64_t _deferred_data_box_blocks = 0;
+ 	bool _batching_mesh_schedules = false;
+ 	StdUnorderedSet<Vector3i> _batched_mesh_schedules;
+ 	void flush_batched_mesh_schedules();

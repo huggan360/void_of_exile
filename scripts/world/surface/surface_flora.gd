@@ -486,15 +486,31 @@ static func group_bounds(groups: Dictionary) -> Dictionary:
 ## every plant on the main thread (~0.25 ms per kind, ~9 ms for a chunk's kinds).
 static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDarkGlow = null, bounds: Array = []) -> void:
 	if not is_instance_valid(root): return
+	var mm := begin_kind(kind, list, bounds)
+	fill_kind(mm, kind, list, 0, list.size())
+	finish_kind(root, kind, mm, list, chatter)
+
+
+## build_kind in parts (a streamed chunk spreads a big kind over several build
+## steps): begin_kind, fill_kind for slices of `list`, then finish_kind.
+static func begin_kind(kind: String, list: Array, bounds: Array = []) -> MultiMesh:
 	var spec := _kind(kind)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = spec.mesh
 	mm.instance_count = list.size()
+	if not bounds.is_empty():
+		var reach: float = spec.mesh.get_aabb().size.length() * float(spec.unit) * float(bounds[1]) + 0.1
+		mm.custom_aabb = (bounds[0] as AABB).grow(reach)
+	return mm
+
+
+static func fill_kind(mm: MultiMesh, kind: String, list: Array, from: int, to: int) -> void:
+	var spec := _kind(kind)
 	var unit: float = spec.unit
 	var offset: Vector3 = spec.offset
-	for k in list.size():
+	for k in range(from, mini(to, list.size())):
 		var e: Array = list[k]
 		var basis := Basis(Vector3.UP, e[1]).scaled(Vector3.ONE * float(e[2]) * unit)
 		# Each plant stands a different 1-3.5 cm up: their lowest leaves never lie
@@ -504,9 +520,11 @@ static func build_kind(root: Node3D, kind: String, list: Array, chatter: DeepDar
 		var lift := 0.01 + SurfaceMap.hash01(floori(at.x * 16.0), floori(at.z * 16.0), 97) * 0.025
 		mm.set_instance_transform(k, Transform3D(basis, at + basis * offset + Vector3.UP * lift))
 		mm.set_instance_custom_data(k, e[3])
-	if not bounds.is_empty():
-		var reach: float = spec.mesh.get_aabb().size.length() * unit * float(bounds[1]) + 0.1
-		mm.custom_aabb = (bounds[0] as AABB).grow(reach)
+
+
+static func finish_kind(root: Node3D, kind: String, mm: MultiMesh, list: Array, chatter: DeepDarkGlow = null) -> void:
+	if not is_instance_valid(root): return
+	var spec := _kind(kind)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = material()

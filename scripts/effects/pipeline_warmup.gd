@@ -55,8 +55,21 @@ func prepare(progress: Callable) -> void:
 
 
 func _marker_key() -> String:
-	return "%s|%s|%s|%s" % [Engine.get_version_info().string, Net.VERSION,
-		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version()]
+	return "%s|%s|%s|%s|%s" % [Engine.get_version_info().string, Net.VERSION,
+		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), _build_stamp()]
+
+
+## A new export or engine build has new pipelines to compile even when the game
+## version is the same: its pack's (else the executable's) modification time.
+## Without it an update's first arrival skipped waiting and the warm-up ran
+## behind the game (8 fps for over a minute).
+static func _build_stamp() -> int:
+	var exe := OS.get_executable_path()
+	var pck := exe.get_basename() + ".pck"
+	var stamp := FileAccess.get_modified_time(exe)
+	if OS.has_feature("template") and FileAccess.file_exists(pck):
+		stamp = maxi(stamp, FileAccess.get_modified_time(pck))
+	return stamp
 
 
 func _warmed_before() -> bool:

@@ -58,6 +58,9 @@ var _retired: Array[Node3D] = []
 var _chunks := {}  # Vector2i -> Node3D holding that chunk's content
 var _queue: Array[Vector2i] = []
 var _build_steps: Array[Callable] = []
+## Residents whose town's walking grid is still building on a worker: [root, resident].
+## They join the build steps once it is done, instead of stalling a frame on it.
+var _residents_waiting: Array = []
 var _building_root: Node3D
 ## Grass and flowers are gathered on worker threads, one task per chunk:
 ## {c, root, groups, task}. Their meshes are built on the main thread after.
@@ -549,6 +552,7 @@ func _prune_chunks(keep: Dictionary, all_now: bool) -> void:
 func _build_queued(build_all_now: bool) -> void:
 	var deadline := Time.get_ticks_usec() + (3000 if get_meta("asynchronous_load",false) else FrameBudget.usec(STREAM_BUDGET_USEC))
 	_collect_decor()
+	_release_residents()
 	while not _queue.is_empty() or not _build_steps.is_empty():
 		if _build_steps.is_empty():
 			_start_chunk(_queue.pop_front())
@@ -561,6 +565,22 @@ func _build_queued(build_all_now: bool) -> void:
 	if build_all_now:
 		_collect_decor(true)
 		while not _build_steps.is_empty(): _build_steps.pop_front().call()
+		for w: Array in _residents_waiting:
+			if is_instance_valid(w[0]): _build_resident(w[0], w[1], true)
+		_residents_waiting.clear()
+
+
+## Residents whose town grid has finished go back into the build steps (a
+## retired chunk's are dropped).
+func _release_residents() -> void:
+	if _residents_waiting.is_empty(): return
+	var still: Array = []
+	for w: Array in _residents_waiting:
+		var root: Node3D = w[0]
+		if not is_instance_valid(root) or root.process_mode == Node.PROCESS_MODE_DISABLED: continue
+		if _town_navigation_ready(w[1].village): _build_steps.push_front(_build_resident.bind(root, w[1]))
+		else: still.append(w)
+	_residents_waiting = still
 
 func is_presentation_ready() -> bool:
 	return super.is_presentation_ready() and _queue.is_empty() and _build_steps.is_empty() and _decor_jobs.is_empty()
@@ -930,7 +950,10 @@ func _build_town_magic(root: Node3D, village: VillageFeature) -> void:
 		keeper.target.reach = 4.5  # over the counter
 
 
-func _build_resident(root: Node3D, resident: Dictionary) -> void:
+func _build_resident(root: Node3D, resident: Dictionary, wait := false) -> void:
+	if not wait and not _town_navigation_ready(resident.village):
+		_residents_waiting.append([root, resident])
+		return
 	var npc := TownNPC.new().setup(resident, town_navigation(resident.village))
 	root.add_child(npc)
 	npc.add_child(_talk_target(resident))
@@ -990,9 +1013,24 @@ func _start_town_navigation(near: Vector3) -> void:
 		if _town_navigation.has(village) or _town_jobs.has(village): continue
 		var plan: VillageFeature = _village_plans[village]
 		if Vector2(plan.center).distance_to(Vector2(near.x, near.z)) > TOWN_PATHS_AHEAD: continue
-		var holder := {}
-		_town_jobs[village] = {holder = holder, task = WorkerThreadPool.add_task(func() -> void:
-			holder.navigation = TownNavigation.new(plan, self), false, "town paths")}
+		_start_town_job(village)
+
+
+func _start_town_job(village: String) -> void:
+	var plan: VillageFeature = _village_plans[village]
+	var holder := {}
+	_town_jobs[village] = {holder = holder, task = WorkerThreadPool.add_task(func() -> void:
+		holder.navigation = TownNavigation.new(plan, self), false, "town paths")}
+
+
+## True when town_navigation(village) won't stall: the grid is made (or the
+## town has none). Otherwise its worker is started if it wasn't yet.
+func _town_navigation_ready(village: String) -> bool:
+	if _town_navigation.has(village) or not _village_plans.has(village): return true
+	if not _town_jobs.has(village):
+		_start_town_job(village)
+		return false
+	return WorkerThreadPool.is_task_completed(_town_jobs[village].task)
 
 
 func _towns_by_distance(from: Vector3) -> Array:
@@ -1045,7 +1083,24 @@ func _collect_decor(wait := false) -> void:
 func _finish_decor(root: Node3D, groups: Dictionary, bounds: Dictionary = {}) -> void:
 	# One kind of plant per step, so no single frame builds them all.
 	for kind: String in groups:
-		_build_steps.push_front(SurfaceFlora.build_kind.bind(root, kind, groups[kind], deep_dark_glow, bounds.get(kind, [])))
+		_build_steps.push_front(_build_flora_kind.bind(root, kind, groups[kind], bounds.get(kind, []), {}))
+
+
+## One kind of plant, FLORA_SLICE plants per build step: a dense grass kind
+## filled in one go held a frame for up to ~55 ms.
+const FLORA_SLICE := 384
+func _build_flora_kind(root: Node3D, kind: String, list: Array, bounds: Array, state: Dictionary) -> void:
+	if not is_instance_valid(root): return
+	if state.is_empty():
+		state.mm = SurfaceFlora.begin_kind(kind, list, bounds)
+		state.at = 0
+	var to: int = mini(int(state.at) + FLORA_SLICE, list.size())
+	SurfaceFlora.fill_kind(state.mm, kind, list, state.at, to)
+	state.at = to
+	if to < list.size():
+		_build_steps.push_front(_build_flora_kind.bind(root, kind, list, bounds, state))
+	else:
+		SurfaceFlora.finish_kind(root, kind, state.mm, list, deep_dark_glow)
 
 
 ## Trees: trunk collision everywhere, meshes on clients.

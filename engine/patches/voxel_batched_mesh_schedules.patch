@@ -1,0 +1,76 @@
+diff --git a/terrain/fixed_lod/voxel_terrain.cpp b/terrain/fixed_lod/voxel_terrain.cpp
+index 8ded5d0..25c3945 100644
+--- a/terrain/fixed_lod/voxel_terrain.cpp
++++ b/terrain/fixed_lod/voxel_terrain.cpp
+@@ -886,6 +886,10 @@ void VoxelTerrain::try_schedule_mesh_update_from_data(const Box3i &box_in_voxels
+ 	}
+ 	// We pad by 1 because neighbor blocks might be affected visually (for example, baked ambient occlusion)
+ 	const Box3i mesh_box = box_in_voxels.padded(1).downscaled(get_mesh_block_size());
++	if (_batching_mesh_schedules) {
++		mesh_box.for_each_cell([this](Vector3i pos) { _batched_mesh_schedules.insert(pos); });
++		return;
++	}
+ 	mesh_box.for_each_cell([this](Vector3i pos) {
+ 		VoxelMeshBlockVT *block = _mesh_map.get_block(pos);
+ 		// There isn't necessarily a mesh block, if the edit happens in a boundary,
+@@ -896,6 +900,18 @@ void VoxelTerrain::try_schedule_mesh_update_from_data(const Box3i &box_in_voxels
+ 	});
+ }
+ 
++void VoxelTerrain::flush_batched_mesh_schedules() {
++	ZN_PROFILE_SCOPE();
++	_batching_mesh_schedules = false;
++	for (const Vector3i pos : _batched_mesh_schedules) {
++		VoxelMeshBlockVT *block = _mesh_map.get_block(pos);
++		if (block != nullptr) {
++			try_schedule_mesh_update(*block);
++		}
++	}
++	_batched_mesh_schedules.clear();
++}
++
+ void VoxelTerrain::post_edit_area(Box3i box_in_voxels, bool update_mesh) {
+ 	_data->mark_area_modified(box_in_voxels, nullptr, false);
+ 
+@@ -1394,6 +1410,7 @@ void VoxelTerrain::process() {
+ 		const uint64_t budget_usec = math::min<uint64_t>(1000 + _uniform_generated_blocks.size() / 8, 3000);
+ 		ProfilingClock clock;
+ 		_stats.time_uniform_blocks = 0;
++		_batching_mesh_schedules = true;
+ 		while (_uniform_generated_blocks.size() > 0) {
+ 			QuickReloadingBlock ub = std::move(_uniform_generated_blocks.back());
+ 			_uniform_generated_blocks.pop_back();
+@@ -1416,6 +1433,7 @@ void VoxelTerrain::process() {
+ 				break;
+ 			}
+ 		}
++		flush_batched_mesh_schedules();
+ 		_stats.time_uniform_blocks = clock.get_elapsed_microseconds();
+ 	} else {
+ 		_stats.time_uniform_blocks = 0;
+diff --git a/terrain/fixed_lod/voxel_terrain.h b/terrain/fixed_lod/voxel_terrain.h
+index fbd1ffe..ecf7ec7 100644
+--- a/terrain/fixed_lod/voxel_terrain.h
++++ b/terrain/fixed_lod/voxel_terrain.h
+@@ -5,6 +5,7 @@
+ #include "../../engine/meshing_dependency.h"
+ #include "../../storage/voxel_data.h"
+ #include "../../util/containers/std_unordered_map.h"
++#include "../../util/containers/std_unordered_set.h"
+ #include "../../util/containers/std_vector.h"
+ #include "../../util/godot/core/gdvirtual.h"
+ #include "../../util/godot/memory.h"
+@@ -368,6 +369,13 @@ private:
+ 	StdVector<QuickReloadingBlock> _uniform_generated_blocks;
+ 	// New ones were added since the last sort by distance (nearest are applied first, within a time budget).
+ 	bool _uniform_blocks_unsorted = false;
++	// Void Realms: while uniform blocks are applied in a batch, the mesh blocks each one may have made meshable are
++	// gathered here and checked once at the end. Neighbouring data blocks share mesh blocks (a 32-voxel mesh block
++	// with its padding touches 27 data blocks), so checking per data block repeated the same ~64-lookup check
++	// 10-20 times: ~10 us per uniform block, the bulk of applying the thousands a viewer crossing a border brings.
++	bool _batching_mesh_schedules = false;
++	StdUnorderedSet<Vector3i> _batched_mesh_schedules;
++	void flush_batched_mesh_schedules();
+ 	struct DeferredMeshView {
+ 		Vector3i position;
+ 		bool view;

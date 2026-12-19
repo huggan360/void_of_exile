@@ -32,16 +32,8 @@ checkout() {  # <dir> <repo url> <commit>
 echo "Godot $GODOT_COMMIT, voxel $VOXEL_COMMIT -> $SRC"
 checkout "$SRC" https://github.com/godotengine/godot.git "$GODOT_COMMIT"
 checkout "$SRC/modules/voxel" https://github.com/Zylann/godot_voxel.git "$VOXEL_COMMIT"
-for patch in "$HERE"/engine/patches/voxel_*.patch; do  # our fixes to the pinned voxel module
-    if git -C "$SRC/modules/voxel" apply -R --check "$patch" 2>/dev/null; then continue; fi  # already applied
-    git -C "$SRC/modules/voxel" apply "$patch"
-    echo "applied $(basename "$patch")"
-done
-for patch in "$HERE"/engine/patches/godot_*.patch; do  # our fixes to Godot itself (e.g. Jolt)
-    if git -C "$SRC" apply -R --check "$patch" 2>/dev/null; then continue; fi  # already applied
-    git -C "$SRC" apply "$patch"
-    echo "applied $(basename "$patch")"
-done
+"$HERE/engine/patches/apply.sh" "$SRC/modules/voxel" voxel_  # our fixes to the pinned voxel module
+"$HERE/engine/patches/apply.sh" "$SRC" godot_  # our fixes to Godot itself (e.g. Jolt)
 mkdir -p "$DEST"
 cd "$SRC"
 for platform in "${PLATFORMS[@]}"; do

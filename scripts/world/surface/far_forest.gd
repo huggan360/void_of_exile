@@ -19,6 +19,10 @@ const RING_MARGIN := 16.0
 const RING_KEEP := 48.0
 const FAR := 2000.0
 const MESH_TO := 320.0
+## The 3D ring in two bands: half-size voxels (LOD2) out to MID_TO, quarter-size
+## (LOD4, 1 m voxels on most trees: a few pixels there) from MID_TO to MESH_TO.
+## The outer band is the bigger area; LOD4 has about a quarter of the triangles.
+const MID_TO := 200.0
 var generator: IslandGenerator
 var _tiles := {}
 var _jobs := {}
@@ -131,7 +135,7 @@ func _update_near() -> void:
 		var entry: Dictionary = _near[key]
 		if not is_instance_valid(entry.node):
 			_near.erase(key)
-		elif not _rect_in_band(entry.rect, begin - RING_KEEP, MESH_TO + RING_KEEP):
+		elif not _rect_in_band(entry.rect, float(entry.band.x) - RING_KEEP, float(entry.band.y) + RING_KEEP):
 			entry.node.queue_free()
 			_near.erase(key)
 	# Only the tiles round the ring (a few), found from the grid.
@@ -150,26 +154,33 @@ func _ring_tile(tile: Vector2i, begin: float) -> void:
 	var root: Node3D = _tiles.get(tile)
 	if not is_instance_valid(root): return
 	var cells: Dictionary = _tile_cells[tile]
+	var mid := maxf(MID_TO, begin + 24.0)
 	for cell: Vector2i in cells:
 		var rect := Rect2(Vector2(cell * CELL), Vector2.ONE * CELL)
 		if not _rect_in_band(rect, begin - RING_MARGIN, MESH_TO + RING_MARGIN): continue
-		for tree: Dictionary in cells[cell]:
-			var key := "%d,%d|%s" % [cell.x, cell.y, tree.kind]
-			if _near.has(key): continue
-			if not GpuUploads.has_time():
-				_near_backlog = true
-				return
-			var spent := Time.get_ticks_usec()
-			_near[key] = {node = _near_batch(root, tree, begin), rect = rect}
-			GpuUploads.spend(spent)
+		for band: Vector2 in [Vector2(begin, mid), Vector2(mid, MESH_TO)]:
+			if not _rect_in_band(rect, band.x - RING_MARGIN, band.y + RING_MARGIN): continue
+			var outer := band.x > begin
+			for tree: Dictionary in cells[cell]:
+				var key := "%d,%d|%s|%d" % [cell.x, cell.y, tree.kind, int(outer)]
+				if _near.has(key): continue
+				if not GpuUploads.has_time():
+					_near_backlog = true
+					return
+				var spent := Time.get_ticks_usec()
+				_near[key] = {node = _near_batch(root, tree, band, outer), rect = rect, band = band}
+				GpuUploads.spend(spent)
 
 
-func _near_batch(root: Node3D, tree: Dictionary, begin: float) -> MultiMeshInstance3D:
+## A cell's 3D trees for one band: LOD2 in the inner band, LOD4 in the outer,
+## dithered into each other (and into the impostors at MESH_TO) over 12 m.
+func _near_batch(root: Node3D, tree: Dictionary, band: Vector2, outer: bool) -> MultiMeshInstance3D:
 	var parts := (tree.kind as String).split("|")
 	var prefab := ObstacleLibrary.get_prefab(parts[0])
 	var biome := Biomes.get_biome(int(parts[1]))
-	var batch := _batch(root, null, prefab.lod_mesh_for(biome), VoxModel.material(), tree.buffer, begin, MESH_TO,
-		prefab.height, tree.bounds)
+	var batch := _batch(root, null, prefab.lod_mesh_for(biome, 4 if outer else 2), VoxModel.material(),
+		tree.buffer4 if outer else tree.buffer, band.x, band.y, prefab.height, tree.bounds)
+	if outer: batch.set_instance_shader_parameter("lod_blend", 12.0)
 	batch.set_instance_shader_parameter("lod_end_blend", 12.0)
 	batch.visible = true
 	return batch
@@ -225,7 +236,7 @@ func _gather(key: Vector2i) -> void:
 			var local := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 2.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size)
 			var coarse := Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * 8.0), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * 7.0)
 			var captured := ForestImpostors.has_material(kind) or entry.has("atlas")
-			locals[kind] = [local, Transform3D.IDENTITY if captured else coarse]
+			locals[kind] = [local, Transform3D.IDENTITY if captured else coarse, _lod_local(prefab, 4)]
 		entry.far = _buffer(transforms, locals[kind][1])
 		entry.bounds = _origins(transforms)
 		# The 3D trees by CELL, each cell's buffer ready for its batch.
@@ -236,12 +247,18 @@ func _gather(key: Vector2i) -> void:
 			by_cell[cell].append(t)
 		var cells := {}
 		for cell: Vector2i in by_cell:
-			cells[cell] = {kind = kind, buffer = _buffer(by_cell[cell], locals[kind][0]), bounds = _origins(by_cell[cell])}
+			cells[cell] = {kind = kind, buffer = _buffer(by_cell[cell], locals[kind][0]),
+				buffer4 = _buffer(by_cell[cell], locals[kind][2]), bounds = _origins(by_cell[cell])}
 		entry.cells = cells
 		out[kind] = entry
 	_lock.lock()
 	_results[key] = out
 	_lock.unlock()
+
+
+## Where a prefab's LOD mesh (voxels `factor` times bigger) sits in an instance.
+static func _lod_local(prefab: ObstacleLibrary.Prefab, factor: int) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3.ONE * prefab.voxel_size * factor), prefab.mesh_offset() - Vector3.ONE * prefab.voxel_size * (factor - 1))
 
 
 ## The box round the transforms' origins and their largest scale ([AABB, scale]):
@@ -294,7 +311,7 @@ func _build_kind(root: Node3D, key: Vector2i, kind: String, entry: Dictionary) -
 	var far_local := Transform3D.IDENTITY if impostor != null else coarse
 	if not _locals.has(kind):
 		_lock.lock()
-		_locals[kind] = [local, far_local]
+		_locals[kind] = [local, far_local, _lod_local(prefab, 4)]
 		_lock.unlock()
 	var far_buf: PackedFloat32Array = entry.far if entry.has("far") else _buffer(transforms, far_local)
 	var bounds: Array = entry.bounds if entry.has("bounds") else _origins(transforms)

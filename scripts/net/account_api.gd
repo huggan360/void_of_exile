@@ -36,8 +36,22 @@ func _call_once(method: String, path: String, body: Dictionary) -> Dictionary:
 	if base_url == "":
 		return {ok = false, status = 0, data = {}, error = "No account server is set."}
 	var http := HTTPRequest.new()
-	http.timeout = TIMEOUT
 	add_child(http)
+	# HTTPRequest's frame timer can consume a long frame that happened before
+	# the request started. Measure its actual age before cancelling it.
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.ignore_time_scale = true
+	http.add_child(timer)
+	var deadline := Time.get_ticks_msec() + int(TIMEOUT * 1000)
+	timer.timeout.connect(func() -> void:
+		var remaining := (deadline - Time.get_ticks_msec()) / 1000.0
+		if remaining > 0.0:
+			timer.start(remaining)
+		else:
+			http.cancel_request()
+			http.request_completed.emit(HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray()))
+	timer.start(TIMEOUT)
 	var headers := PackedStringArray(["Content-Type: application/json", "Accept: application/json",
 			"User-Agent: VoidRealms/%s" % Net.VERSION])
 	if token != "":
@@ -51,6 +65,7 @@ func _call_once(method: String, path: String, body: Dictionary) -> Dictionary:
 		http.queue_free()
 		return {ok = false, status = 0, data = {}, error = "Couldn't reach the account server (%s)." % error_string(err)}
 	var result: Array = await http.request_completed
+	timer.stop()
 	http.queue_free()
 	var status: int = result[1]
 	if result[0] != HTTPRequest.RESULT_SUCCESS:

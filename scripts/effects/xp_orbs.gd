@@ -24,21 +24,7 @@ var _mesh: Mesh
 
 
 func _ready() -> void:
-	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 0.13
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/fire_voxel.gdshader")
-	mat.set_shader_parameter("brightness", 3.0)
-	cube.material = mat
-	var arrays := cube.get_mesh_arrays()
-	var colors := PackedColorArray()
-	colors.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	colors.fill(COLOR)
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, mat)
-	_mesh = mesh
+	_mesh = orb_mesh()
 	GameServer.xp_dropped.connect(_on_xp_dropped)
 	GameServer.xp_taken.connect(_on_xp_taken)
 
@@ -108,3 +94,27 @@ func _physics_process(delta: float) -> void:
 		if _orbs[i].age > LIFETIME:
 			_orbs[i].node.queue_free()
 			_orbs.remove_at(i)
+
+
+static var _orb_mesh: Mesh
+
+
+## The dot's mesh, shared (made once: EffectWarmup draws it at launch).
+static func orb_mesh() -> Mesh:
+	if _orb_mesh: return _orb_mesh
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 0.13
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/fire_voxel.gdshader")
+	mat.set_shader_parameter("brightness", 3.0)
+	cube.material = mat
+	var arrays := cube.get_mesh_arrays()
+	var colors := PackedColorArray()
+	colors.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	colors.fill(COLOR)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, mat)
+	_orb_mesh = mesh
+	return mesh

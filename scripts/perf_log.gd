@@ -4,12 +4,12 @@ extends Node
 ##   every second  FPS, worst frame, process/physics time, memory, objects,
 ##                 orphans, resources, draw calls, video memory, voxel tasks,
 ##                 the FrameTrace sections that cost the most
-##   every 5 s     node counts per script/class, with what grew since last time
-##   on a hitch    (frame > 33 ms) which FrameTrace sections ate that frame
-##   always        terrain blocks loaded/unloaded, and every spawned node of a
-##                 gameplay script (enemies, loot bags, projectiles...) tallied
+##   every 30 s    node counts per script/class, with what grew since last time
+##   on a hitch    (frame > 20 ms) which FrameTrace sections ate that frame
+##   always        every spawned node of a gameplay script (enemies, loot
+##                 bags, projectiles...) tallied
 
-const HITCH_MS := 33.0
+const HITCH_MS := 20.0
 var _file: FileAccess
 var _second := 0.0
 var _census_timer := 0.0
@@ -19,8 +19,6 @@ var _hitches := 0
 var _prev_totals := {}
 var _census := {}
 var _spawns := {}
-var _blocks_loaded := 0
-var _blocks_unloaded := 0
 var _start_ms := 0
 var _pipelines := {}
 const PIPELINE_INFO := {canvas = RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS,
@@ -75,18 +73,11 @@ func _log(line: String) -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	# Terrain streaming: hook its block signals when a terrain appears.
-	for sig: String in ["block_loaded", "block_unloaded"]:
-		if node.has_signal(sig):
-			node.connect(sig, _on_block.bind(sig))
+	# No terrain block signals: a script call per block_loaded/unloaded cost
+	# ~10-20 ms in the frame a viewer crossed a block border (thousands at once).
 	var kind := _kind(node)
 	if kind != "":
 		_spawns[kind] = int(_spawns.get(kind, 0)) + 1
-
-
-func _on_block(_pos: Variant, sig: String) -> void:
-	if sig == "block_loaded": _blocks_loaded += 1
-	else: _blocks_unloaded += 1
 
 
 ## Gameplay scripts only (named classes or script file names), not engine nodes.
@@ -123,20 +114,19 @@ func _process(delta: float) -> void:
 		_second = 0.0
 		_log_second()
 	_census_timer += delta
-	if _census_timer >= 5.0:
+	if _census_timer >= 30.0:
 		_census_timer = 0.0
 		_log_census()
 
 
 func _log_second() -> void:
 	var P := Performance
-	_log("SEC fps=%d worst=%.1fms hitches=%d proc=%.1fms phys=%.1fms mem=%.0fMB vram=%.0fMB obj=%d nodes=%d orphans=%d res=%d draws=%d objs_drawn=%d phys_active=%d blocks+%d/-%d" % [
+	_log("SEC fps=%d worst=%.1fms hitches=%d proc=%.1fms phys=%.1fms mem=%.0fMB vram=%.0fMB obj=%d nodes=%d orphans=%d res=%d draws=%d objs_drawn=%d phys_active=%d" % [
 		_frames, _worst_ms, _hitches, P.get_monitor(P.TIME_PROCESS) * 1000.0, P.get_monitor(P.TIME_PHYSICS_PROCESS) * 1000.0,
 		P.get_monitor(P.MEMORY_STATIC) / 1048576.0, P.get_monitor(P.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		P.get_monitor(P.OBJECT_COUNT), P.get_monitor(P.OBJECT_NODE_COUNT), P.get_monitor(P.OBJECT_ORPHAN_NODE_COUNT),
 		P.get_monitor(P.OBJECT_RESOURCE_COUNT), P.get_monitor(P.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-		P.get_monitor(P.RENDER_TOTAL_OBJECTS_IN_FRAME), P.get_monitor(P.PHYSICS_3D_ACTIVE_OBJECTS),
-		_blocks_loaded, _blocks_unloaded])
+		P.get_monitor(P.RENDER_TOTAL_OBJECTS_IN_FRAME), P.get_monitor(P.PHYSICS_3D_ACTIVE_OBJECTS)])
 	# Heaviest FrameTrace sections this second.
 	var rows := PackedStringArray()
 	var names := FrameTrace.sections.keys()
@@ -154,8 +144,6 @@ func _log_second() -> void:
 	_frames = 0
 	_worst_ms = 0.0
 	_hitches = 0
-	_blocks_loaded = 0
-	_blocks_unloaded = 0
 	_file.flush()
 
 
