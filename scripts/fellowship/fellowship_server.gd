@@ -341,9 +341,8 @@ func _craft(p: Dictionary, a: Dictionary) -> void:
 		if count_of(stats, id) < int(inputs[id]):
 			_fail(p, "craft", "You need %d %s." % [int(inputs[id]), _name(id)])
 			return
-	if int(p.get("dots", 0)) < int(recipe.get("dots", 0)):
-		_fail(p, "craft", "Not enough Dots.")
-		return
+	# The account service checks the selected payer and both balances atomically.
+	# A player with no personal Dots can still craft from the treasury.
 	if not await _synced(p):
 		_fail(p, "craft", "Your character couldn't be saved just now. Try again.")
 		return
