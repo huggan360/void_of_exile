@@ -13,7 +13,8 @@ extends Node
 ##
 ## Commands typed in chat: /t or /tell <name> <text>, /p <text> (party),
 ## /invite <name>, /accept, /decline, /leave, /kick <name>, /lead <name>,
-## /tp <name>, /who, /help. Developers also have /give, /lvl and /max.
+## /tp <name>, /who, /help. /report opens the report menu on the client
+## (SocialClient). Developers also have /give, /lvl and /max.
 ## Parties live on this server; a departing leader hands the lead to the next member.
 
 const MAX_PARTY := 6
@@ -24,7 +25,7 @@ const INVITE_TIME := 90.0
 const FOG_CELL := 4.0  # blocks per shared fog cell
 const FOG_INTERVAL := 0.5
 const FOG_SAVE_INTERVAL := 10.0
-const HELP := "Commands: /t <name> <text> (private), /p <text> (party), /invite <name>, /accept, /decline, /leave, /kick <name>, /lead <name>, /tp <name>, /who"
+const HELP := "Commands: /t <name> <text> (private), /p <text> (party), /invite <name>, /accept, /decline, /leave, /kick <name>, /lead <name>, /tp <name>, /who, /report <name>"
 
 var server: NetServer
 var parties := {}  # party id -> {id, leader: player id, members: [player ids], invites: {player id: expires}, campaign}
@@ -102,6 +103,7 @@ func on_chat(p: Dictionary, text: String) -> void:
 	if text.begins_with("/"):
 		_command(p, text)
 		return
+	server.moderation.log_chat(p, "say", text)
 	for o: Dictionary in server.peers.values():
 		if o.joined and o.realm == p.realm:
 			send(o.player_id, ["chat", "say", p.name, p.player_id, text, ""])
@@ -131,6 +133,7 @@ func _command(p: Dictionary, text: String) -> void:
 		"/kick": kick(p, arg)
 		"/lead": promote(p, arg)
 		"/tp", "/teleport": teleport(p, arg)
+		"/report": system(p.player_id, "Open the report menu from the Esc menu, or type /report <name>.")
 		"/give": server.economy.give(p, (arg + " " + rest).strip_edges())
 		"/lvl": _level(p, (arg + " " + rest).strip_edges())
 		"/max": _max_stats(p, (arg + " " + rest).strip_edges())
@@ -222,6 +225,7 @@ func _tell(p: Dictionary, to_name: String, text: String) -> void:
 		system(p.player_id, "Talking to yourself?")
 	else:
 		var line := ["chat", "tell", p.name, p.player_id, text, o.name]
+		server.moderation.log_chat(p, "tell", text, o)
 		send(o.player_id, line)
 		send(p.player_id, line)
 
@@ -231,6 +235,7 @@ func party_chat(p: Dictionary, text: String) -> void:
 	if party.is_empty():
 		system(p.player_id, "You're not in a party. Invite someone with /invite <name>.")
 		return
+	server.moderation.log_chat(p, "party", text)
 	for pid: int in party.members:
 		send(pid, ["chat", "party", p.name, p.player_id, text, ""])
 

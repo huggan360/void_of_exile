@@ -7,6 +7,7 @@ signal closed
 signal join_requested(address: String, port: int)
 signal leave_pressed
 signal unstuck_pressed
+signal report_pressed
 signal quit_pressed
 
 const LOGO := preload("res://assets/branding/void_lime_emblem.png")
@@ -131,6 +132,7 @@ func _ready() -> void:
 	pause_box.add_child(resume)
 	pause_box.add_child(_button("Unstuck", func() -> void: unstuck_pressed.emit()))
 	pause_box.add_child(_button("Options", show_options))
+	pause_box.add_child(_button("Report a Player", func() -> void: report_pressed.emit()))
 	_leave = _button("Leave Server", func() -> void: leave_pressed.emit())
 	pause_box.add_child(_leave)
 	pause_box.add_child(_button("Quit Game", func() -> void: quit_pressed.emit()))

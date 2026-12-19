@@ -72,6 +72,32 @@ def grade(item):
     return ""
 
 
+def world(c, creature_ids):
+    """Dungeons, Surface regions and dungeon keys: who lives where, never the odds."""
+    dungeons = []
+    raw = c["dungeons"].values() if isinstance(c["dungeons"], dict) else c["dungeons"]
+    for d in raw:
+        enemies = [e for e in list(dict.fromkeys((d.get("low_enemies") or []) + (d.get("mid_enemies") or []))) if e in creature_ids]
+        dungeons.append({"id": d["id"], "name": d["name"], "boss": d.get("boss") if d.get("boss") in creature_ids else None,
+                         "miniboss": d.get("miniboss") if d.get("miniboss") in creature_ids else None,
+                         "enemies": enemies, "hint": d.get("damage_hint", ""), "level": int(d.get("common_tier", 0) or 0),
+                         "theme": d.get("generator_style", "")})
+    regions = []
+    for b in c["biomes"]:
+        found = []
+        for pack in b.get("enemy_packs") or []:
+            pid = pack.get("pack") if isinstance(pack, dict) else pack
+            p = c["packs"].get(pid, {})
+            for m in ([p["leader"]] if p.get("leader") else []) + p.get("members", []):
+                if m.get("enemy") in creature_ids and m["enemy"] not in found:
+                    found.append(m["enemy"])
+        if found:
+            regions.append({"id": b["id"], "name": b["biome_name"], "enemies": found, "stat": b.get("god_stat", "")})
+    keys = [{"id": k, "name": v[0], "opens": v[1], "lore": v[2] if len(v) > 2 else ""}
+            for k, v in (c.get("item_gate_keys") or {}).items()]
+    return dungeons, regions, keys
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -186,8 +212,10 @@ def main():
         if art.exists():
             keyed(art, out / "classes" / (cid + ".webp"), 320)
 
+    dungeons, regions, keys = world(c, {x["id"] for x in creatures})
     data = {"version": a.version, "generated": int(time.time()), "items": list(items.values()),
-            "creatures": creatures, "classes": classes, "sets": sets}
+            "creatures": creatures, "classes": classes, "sets": sets,
+            "dungeons": dungeons, "regions": regions, "keys": keys}
     (out / "wiki.json").write_text(json.dumps(data, separators=(",", ":")))
     print("wiki: %d items, %d creatures (%d bosses), %d classes -> %s" % (
         len(items), len(creatures), sum(x["boss"] for x in creatures), len(classes), out))

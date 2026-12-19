@@ -170,6 +170,12 @@ func _ready() -> void:
 	social.space_unlocked.connect(func() -> void:
 		hud.toasts.push("The way to Space is open! Find the Skyward Launch Pad south of Hearthwick.", UIStyle.GOLD, 10.0))
 	social.join_requested.connect(join_friend)
+	# Moderation (ModerationServer): reports, gifts and messages from the developers.
+	social.report_requested.connect(_open_report)
+	social.report_done.connect(func(ok: bool, text: String) -> void: if ok: hud.toasts.push(text, UIStyle.GOOD, 6.0))
+	social.gift_received.connect(func(gift: Dictionary) -> void: GiftDialog.offer(hud, social, player.stats, gift))
+	social.gift_done.connect(func(_id: int, ok: bool, _text: String) -> void: if ok: hud.toasts.push("Gift claimed. It's in your backpack.", UIStyle.GOOD, 5.0))
+	social.dev_message.connect(func(from: String, text: String) -> void: hud.toasts.push("%s: %s" % [from, text], UIStyle.ACCENT, 12.0))
 	add_child(transition)
 	add_child(_world_loader)
 	add_child(_pipeline_warmup)
@@ -181,6 +187,9 @@ func _ready() -> void:
 	menus.leave_pressed.connect(func() -> void: _return_offline("You left."))
 	menus.quit_pressed.connect(_quit)
 	menus.unstuck_pressed.connect(_unstuck)
+	menus.report_pressed.connect(func() -> void:
+		await menus.close()
+		_open_report(""))
 	menus.closed.connect(func() -> void: player.input_locked = _traveling or _dead)
 	get_tree().auto_accept_quit = false
 	hud.picker.switch_requested.connect(_switch_character)
@@ -957,6 +966,11 @@ func _join_server(address: String, port: int, token := 0) -> void:
 	Account.friends()
 	client.refused.connect(func(reason: String) -> void:
 		if token != _join_token: return
+		# Sent away while playing (a developer, a suspension, the host): the
+		# reason shows on the way back to the menu.
+		if not _connecting:
+			_return_offline(reason, UIStyle.HP_LIGHT)
+			return
 		Net.leave()
 		_join_failed(reason), CONNECT_ONE_SHOT)
 	client.welcomed.connect(_on_welcomed, CONNECT_ONE_SHOT)
@@ -1159,10 +1173,20 @@ func _death_choice(record: Dictionary) -> void:
 
 
 ## Leaves (or lost) the server: back to the start screen.
+## The report menu (/report <name>, Esc menu): only on a server.
+func _open_report(target: String) -> void:
+	if not Net.is_client():
+		hud.toasts.push("Reports need a server: join one first.", UIStyle.BAD, 5.0)
+		return
+	if hud.chat.is_open(): hud.chat.close()
+	ReportDialog.open_for(hud, player, social, target)
+
+
 func _return_offline(message: String, color := UIStyle.TEXT_DIM) -> void:
 	if not Net.is_client():
 		return
 	var was_singleplayer: bool = Net.client.info.get("singleplayer", false)
+	GiftDialog.forget()
 	print("[client] back to the main menu: ", message)
 	Net.leave()
 	_switching = false
@@ -1935,6 +1959,12 @@ func _debug_online() -> void:
 		return
 	if _args.has("economy-test"):
 		await _economy_test()
+		return
+	if _args.has("moderation-test"):
+		var mod := ModerationTest.new()
+		mod.main = self
+		add_child(mod)
+		await mod.run(str(_args["moderation-test"]))
 		return
 	if _args.has("space-test"):
 		return  # tools/test_space_online.gd drives the session

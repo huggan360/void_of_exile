@@ -54,6 +54,8 @@ var surface_port := PortServer.new()
 ## The travel map between worlds (realm "map") and its party votes.
 var travel_map := TravelMapServer.new()
 var fleet := FleetServer.new()
+## Bans, live edits, gifts, reports and the chat log (through the heartbeat).
+var moderation := ModerationServer.new()
 var peer := ENetMultiplayerPeer.new()
 ## peer id -> player record (see on_hello)
 var peers := {}
@@ -142,6 +144,8 @@ func start(p_config: ServerConfig) -> Error:
 	add_child(fleet)
 	surface_port.server = self
 	add_child(surface_port)
+	moderation.server = self
+	add_child(moderation)
 	print("[server] %s listening on UDP %d (status %d), account service %s" % [
 			config.value("server", "name"), port, port + Net.STATUS_PORT_OFFSET, api.base_url])
 	if api.server_key == "":
@@ -339,6 +343,7 @@ func on_hello(peer_id: int, protocol: int, token: String, character_id: int, acc
 	economy.send_shops.call_deferred(p)
 	pets.send_state.call_deferred(p)
 	fellowship.on_join.call_deferred(p)
+	moderation.on_join.call_deferred(p)
 	stats.changed.connect(_on_stats_changed.bind(peer_id))
 	stats.leveled_up.connect(func(level: int, gains: Dictionary) -> void:
 		_to_peer(peer_id, ["lvl", level, gains]))
@@ -476,6 +481,7 @@ func _switch_character(peer_id: int, p: Dictionary, token: String, character_id:
 	_to_peer(peer_id, ["switched", character_id, stats.class_id, p.acct_xp, stats.to_data()])  # (after dying they ask to enter the Tavern)
 	progression.send(p)
 	fellowship.on_join(p)
+	moderation.on_join(p)
 	print("[server] %s switched to character #%d (%s)" % [p.name, character_id, stats.class_id])
 
 
@@ -982,6 +988,9 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 		"map":  # [op, ...]: together, answer, cancel (see TravelMapServer.on_action)
 			travel_map.on_action(p, args)
 			return
+		"report":  # [name, category, reason]: to the developers (ModerationServer)
+			moderation.report(p, args)
+			return
 	if p.dead or p.switching:
 		return
 	var pid: int = p.player_id
@@ -1092,6 +1101,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			fellowship.on_action(p, args)
 		"market":
 			market.on_action(p, args)
+		"gift":  # [gift id]: claim a gift from the developers
+			if args.size() == 1: moderation.claim(p, int(args[0]))
 		"port":  # ["buy"] / ["launch"] at the Skyward Launch Pad
 			surface_port.on_action(p, args)
 		"forge":  # [place, item id]: dismantle it at the forge for Dots
@@ -1829,7 +1840,13 @@ func _heartbeat() -> void:
 	info.public = config.value("server", "public", false)
 	info.characters = peers.values().filter(func(p: Dictionary) -> bool: return p.joined and not p.dead).map(
 			func(p: Dictionary) -> int: return p.character_id)
+	var mail := moderation.outgoing()
+	info.merge(mail)
 	var r := await api.call_api("POST", "/server/heartbeat", info)
+	if r.ok and r.data is Dictionary:
+		moderation.on_beat(r.data)
+	else:
+		moderation.beat_failed(mail)
 	if not r.ok and not has_meta(&"warned_heartbeat"):
 		set_meta(&"warned_heartbeat", true)
 		push_warning("Account service heartbeat failed: %s" % r.error)

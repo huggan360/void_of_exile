@@ -26,6 +26,15 @@ signal scene(ev: Array)  # ["camp_scene", ...], ["camp_scene_page", n], ["camp_s
 signal local_campaign_requested(args: Array)
 ## A player's card came back (RealmTravel.inspect): {name, level, class_id, gear, here}.
 signal inspected(card: Dictionary)
+## /report <name>: open the report menu (Main).
+signal report_requested(target: String)
+## The server's answer to a report (ModerationServer).
+signal report_done(ok: bool, text: String)
+## A gift from the developers to show: {id, title, message, sender, items, dots}.
+signal gift_received(gift: Dictionary)
+signal gift_done(id: int, ok: bool, text: String)
+## A developer wrote to this player from the website.
+signal dev_message(from: String, text: String)
 
 const MAX_LINES := 80
 ## Name colors: you, your party, your fellowship, your friends, everyone else.
@@ -173,6 +182,15 @@ func _on_event(ev: Array) -> void:
 		"inspect":
 			if ev[1] is Dictionary: inspected.emit(ev[1])
 		"camp_scene", "camp_scene_page", "camp_scene_end", "camp_answer": scene.emit(ev)
+		"gift":
+			if ev[1] is Dictionary: gift_received.emit(ev[1])
+		"gift_done": gift_done.emit(int(ev[1]), bool(ev[2]), str(ev[3]))
+		"report_done":
+			if bool(ev[1]): add_line("system", "", 0, str(ev[2]))
+			report_done.emit(bool(ev[1]), str(ev[2]))
+		"dev_message":
+			add_line("announce", "", 0, "%s (developer): %s" % [str(ev[1]), str(ev[2])])
+			dev_message.emit(str(ev[1]), str(ev[2]))
 
 
 func add_line(channel: String, from: String, from_id: int, text: String, to := "") -> void:
@@ -187,6 +205,9 @@ func add_line(channel: String, from: String, from_id: int, text: String, to := "
 
 func send_chat(text: String) -> void:
 	var parts := text.strip_edges().split(" ", false, 2)
+	if not parts.is_empty() and parts[0].to_lower() == "/report":
+		report_requested.emit(str(parts[1]) if parts.size() > 1 else "")
+		return
 	if not parts.is_empty() and parts[0].to_lower() in ["/accept", "/decline"]:
 		party_op(parts[0].trim_prefix("/").to_lower(), str(parts[1]) if parts.size() > 1 else "")
 		return
