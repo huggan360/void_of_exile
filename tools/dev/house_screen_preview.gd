@@ -74,6 +74,24 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/tooltips.png" % out)
 			get_tree().quit()
 			return
+		if a.begins_with("--demo-items="):
+			# The demo stack's stock (Play Fellowship): every essence, then the
+			# materials, pet food and eggs, a full stack of each ("id count").
+			var lines: PackedStringArray = ["# Play Fellowship's demo stock: every essence first (they fill the bags), then the rest (the Chambers)."]
+			var lesser: Array[String] = []
+			var boss: Array[String] = []
+			for id: String in Essences.all_ids():
+				if id.begins_with("EB_"): boss.append(id)
+				else: lesser.append(id)
+			for id: String in lesser + boss: lines.append("%s %d" % [id, Items.make(id).stack_max])
+			for item: Item in Materials.all(): lines.append("%s %d" % [item.id, item.stack_max])
+			lines.append("pet_egg %d" % Items.make("pet_egg").stack_max)
+			var f := FileAccess.open(a.substr(13), FileAccess.WRITE)
+			f.store_string("\n".join(lines) + "\n")
+			f.close()
+			print("[demo] %d lines" % lines.size())
+			get_tree().quit()
+			return
 		if a == "--thumbs":
 			# Shop pictures for things with none: 192 px, transparent, from the front left.
 			var list := {hatching_station = "res://props/pets/hatching_nest", feeding_trough = "res://props/fellowship/yard_trough",
