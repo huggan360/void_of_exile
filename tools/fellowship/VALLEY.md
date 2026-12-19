@@ -10,9 +10,10 @@ restriction. It is the requested VALLEY.md handoff document.
 
 ## Layout
 
-North is negative Z. Silverfall descends the north mountain into a narrow river
-between the northern plots. The river bends west of the Valley Green, then turns
-southeast into Willow Pond. Four timber bridges cross the river: the north loop
+North is negative Z. The valley is an island in a calm sea (coast about 143 m out,
+sandy beaches; `FellowshipValleyWorld.coast_depth`), with far mountain ranges across
+the water as scenery only. A river runs from Willow Pond west of the Valley Green and
+north between the northern plots out to the sea. Four timber bridges cross the river: the north loop
 road and the north, west and south footpaths. All decks are real suspended terrain
 voxels with an open riverbed beneath them; rails use the same layout boxes on the
 server and client.

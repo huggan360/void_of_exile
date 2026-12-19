@@ -64,105 +64,84 @@ func _multi(mesh: Mesh, transforms: Array, local: Transform3D, mat: Material, be
 	add_child(node)
 
 
-## The mountain ring round the valley: scenery only, one smooth mesh on the
-## valley's own heights (FellowshipValleyWorld.surface_height), 4 m apart near
-## the rim and 12 m far out, coloured by height and steepness: meadow,
-## forest, rock and snow. It starts just under the voxel ground's edge.
-const MOUNTAIN_NEAR := 330.0
-const MOUNTAIN_FAR := 900.0
-var _mountain_rows: Array = []
+## Far off across the sea, a broken ring of mountain islands: scenery only,
+## one low-detail mesh between RANGE_NEAR and RANGE_FAR (like the Surface's
+## SurfaceHorizon, scaled down), with open water between the ranges, forest
+## low down, rock, and snow on the peaks, veiled in the sky's haze by distance.
+const RANGE_NEAR := 600.0
+const RANGE_FAR := 1900.0
+const SEGMENTS := 448
+const RINGS := 40
 
 
 func _mountains() -> void:
-	_mountain_rows.clear()
-	_world.queue_load_step(_mountain_band.bind(4.0, 0.0, MOUNTAIN_NEAR))
-	_world.queue_load_step(_mountain_band.bind(12.0, MOUNTAIN_NEAR - 24.0, MOUNTAIN_FAR))
+	var along := FastNoiseLite.new()
+	along.seed = 5113
+	along.frequency = 1.0
+	along.fractal_octaves = 3
+	var ridged := FastNoiseLite.new()
+	ridged.seed = 8821
+	ridged.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	ridged.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	ridged.fractal_octaves = 4
+	ridged.frequency = 1.0 / 420.0
+	var sea := FellowshipValleyWorld.WATER_LEVEL
+	var heights := PackedFloat32Array()
+	heights.resize((SEGMENTS + 1) * (RINGS + 1))
+	var points := PackedVector3Array()
+	points.resize(heights.size())
+	for i in SEGMENTS + 1:
+		var d := Vector2.from_angle(TAU * float(i % SEGMENTS) / SEGMENTS)
+		# Along the ring: where a range stands (and how tall), where the sea is open.
+		var mass := smoothstep(-0.12, 0.25, along.get_noise_2d(d.x * 2.4, d.y * 2.4))
+		var tall := 0.5 + 0.5 * along.get_noise_2d(d.x * 5.0 + 31.0, d.y * 5.0)
+		var spine := lerpf(950.0, 1450.0, 0.5 + 0.5 * along.get_noise_2d(d.x * 3.1 - 17.0, d.y * 3.1))
+		var width := 200.0 + 180.0 * (0.5 + 0.5 * along.get_noise_2d(d.x * 4.0, d.y * 4.0 + 50.0))
+		for j in RINGS + 1:
+			var r := lerpf(RANGE_NEAR, RANGE_FAR, float(j) / RINGS)
+			var p := d * r
+			var across := exp(-pow((r - spine) / width, 2.0)) * smoothstep(RANGE_NEAR, RANGE_NEAR + 120.0, r) \
+				* (1.0 - smoothstep(RANGE_FAR - 150.0, RANGE_FAR, r))
+			var ridge := clampf(0.5 + 0.5 * ridged.get_noise_2d(p.x, p.y), 0.0, 1.0)
+			var h := mass * across * (110.0 + 230.0 * tall) * (0.5 + 0.7 * ridge) - 12.0
+			var at := i * (RINGS + 1) + j
+			heights[at] = h
+			points[at] = Vector3(p.x, sea + h, p.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in SEGMENTS:
+		for j in RINGS:
+			var q := [i * (RINGS + 1) + j, (i + 1) * (RINGS + 1) + j, (i + 1) * (RINGS + 1) + j + 1, i * (RINGS + 1) + j + 1]
+			# Leave out the quads wholly under the sea.
+			if heights[q[0]] < 0.0 and heights[q[1]] < 0.0 and heights[q[2]] < 0.0 and heights[q[3]] < 0.0: continue
+			for at: int in [q[0], q[2], q[1], q[0], q[3], q[2]]:
+				st.set_color(_range_color(heights[at], at))
+				st.add_vertex(points[at])
+	st.generate_normals()
+	var ranges := MeshInstance3D.new()
+	ranges.name = "FarRanges"
+	ranges.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/horizon_range.gdshader")
+	mat.set_shader_parameter("haze_near", 600.0)
+	mat.set_shader_parameter("haze_far", 2000.0)
+	mat.set_shader_parameter("haze_min", 0.3)
+	mat.set_shader_parameter("haze_max", 0.65)
+	ranges.material_override = mat
+	ranges.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ranges)
 
 
-func _mountain_band(step: float, inner: float, outer: float) -> void:
-	var n := int(outer * 2.0 / step) + 1
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var index := PackedInt32Array()
-	var ids := PackedInt32Array()
-	ids.resize(n * n)
-	ids.fill(-1)
-	var start := FellowshipValleyWorld.VOXEL_EDGE - 8.0
-	for j in n:
-		for i in n:
-			var x := -outer + i * step
-			var z := -outer + j * step
-			var edge := pow(pow(absf(x), 8) + pow(absf(z), 8), 0.125)
-			if edge < start - step or edge < inner - step * 2.0: continue
-			var y := FellowshipValleyWorld.surface_height(x, z)
-			if edge < FellowshipValleyWorld.VOXEL_EDGE + 2.0: y -= 0.4  # tucked under the voxel ground
-			var dx := FellowshipValleyWorld.surface_height(x + 1.5, z) - FellowshipValleyWorld.surface_height(x - 1.5, z)
-			var dz := FellowshipValleyWorld.surface_height(x, z + 1.5) - FellowshipValleyWorld.surface_height(x, z - 1.5)
-			var normal := Vector3(-dx / 3.0, 1.0, -dz / 3.0).normalized()
-			ids[j * n + i] = verts.size()
-			verts.append(Vector3(x, y, z))
-			normals.append(normal)
-			colors.append(_mountain_color(x, z, y, normal.y))
-	for j in n - 1:
-		for i in n - 1:
-			var a := ids[j * n + i]
-			var b := ids[j * n + i + 1]
-			var c := ids[(j + 1) * n + i]
-			var d := ids[(j + 1) * n + i + 1]
-			if a < 0 or b < 0 or c < 0 or d < 0: continue
-			# Clockwise seen from above: Godot's front faces.
-			index.append_array(PackedInt32Array([a, b, d, a, d, c]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = index
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var node := MeshInstance3D.new()
-	node.name = "Mountains%d" % int(step)
-	node.mesh = mesh
-	node.material_override = _mountain_material()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if step > 4.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	node.extra_cull_margin = 64.0
-	add_child(node)
-
-
-static func _mountain_color(x: float, z: float, y: float, up: float) -> Color:
-	var rise := y - 3.5
-	var n := SurfaceMap.hash01(floori(x * 0.25), floori(z * 0.25), 77)
-	var meadow := Color("7fae52").lerp(Color("6c9a45"), n)
-	var forest := Color("3f6b36").lerp(Color("4a7a3c"), n)
-	var rock := Color("8a8478").lerp(Color("9b958a"), n)
-	var snow := Color("eef2f4")
-	var c := meadow.lerp(forest, smoothstep(10.0, 30.0, rise))
-	c = c.lerp(rock, smoothstep(55.0, 85.0, rise))
-	c = c.lerp(rock.darkened(0.08), 1.0 - smoothstep(0.55, 0.8, up))  # steep faces are bare rock
-	var line := 108.0 + sin(x * 0.05) * 6.0 + cos(z * 0.043) * 6.0
-	return c.lerp(snow, smoothstep(line - 4.0, line + 4.0, rise) * smoothstep(0.45, 0.7, up))
-
-
-static var _mountain_mat: ShaderMaterial
-static func _mountain_material() -> ShaderMaterial:
-	if _mountain_mat == null:
-		_mountain_mat = ShaderMaterial.new()
-		_mountain_mat.shader = Shader.new()
-		_mountain_mat.shader.code = """shader_type spatial;
-render_mode cull_back;
-// The valley's mountain ring (FellowshipValleyNature): vertex colours, with a
-// fine grain so near slopes are not flat paint.
-varying vec3 world;
-void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-void fragment() {
-	float grain = hash(floor(world.xz * 0.5)) * 0.08 - 0.04;
-	ALBEDO = COLOR.rgb * (1.0 + grain);
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.15;
-}"""
-	return _mountain_mat
+## Forest low down, bare rock higher, snow on the tops, a beach at the water.
+static func _range_color(h: float, at: int) -> Color:
+	var jitter := SurfaceMap.hash01(at, 0, 611) * 0.08
+	var forest := Color(0.22, 0.33, 0.2)
+	var rock := Color(0.42, 0.41, 0.43)
+	var snow := Color(0.88, 0.9, 0.94)
+	var c := forest.lerp(rock, smoothstep(40.0, 130.0, h + jitter * 120.0))
+	c = c.lerp(snow, smoothstep(170.0, 215.0, h + jitter * 150.0))
+	if h < 3.0: c = Color(0.66, 0.62, 0.5)
+	return c.lightened(jitter)
 
 
 func _stream(at: Vector3) -> void:
@@ -195,7 +174,7 @@ func _flora(key: Vector2i) -> void:
 			if maxf(absf(x), absf(z)) >= 158: continue
 			if not FellowshipValleyWorld.scenery_open(x, z, 0.5): continue
 			var c := FellowshipValleyWorld.column(x, z)
-			if c.x > 150 or c.y in [SurfaceBlocks.MOSS_ROCK, SurfaceBlocks.SNOW_FINE]: continue
+			if c.y in [SurfaceBlocks.SAND_FINE, SurfaceBlocks.SEAFLOOR_FINE] or c.x * 0.25 < FellowshipValleyWorld.WATER_LEVEL + 0.4: continue
 			var pick := SurfaceMap.hash01(gx, gz, 503)
 			var h := SurfaceMap.hash01(gx, gz, 504)
 			var kind := "tuft_%d" % (int(h * 3) % 3)

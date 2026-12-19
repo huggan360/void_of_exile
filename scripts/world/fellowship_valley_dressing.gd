@@ -81,67 +81,64 @@ func _furniture() -> void:
 		_box(Transform3D(Basis(), p), Vector3(2.5, 0.1, 2.5), "66513a")
 
 
+## The sea in 2 m cells out to SEA_NEAR, then four wide quads to SEA_FAR.
+const SEA_NEAR := 172
+const SEA_FAR := 8000.0
+const STILL := Color(0.5, 0.5, 0.0)
+
+
 func _water() -> void:
-	# Restrict the water mesh to the channel and pond. No world-sized water plane.
+	# One water mesh, one material: the river and pond in half metres, wet to
+	# their dug banks (no ring of bare riverbed), the sea round the island in
+	# 2 m cells. Every 2 m cell belongs to one or the other, so nothing overlaps.
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Every half metre whose ground (or a neighbour's) lies under the water line:
-	# the dug banks round the river and the pond are wet to their edge, with no
-	# ring of bare riverbed (the old 0.2 m band around the river's line left one).
 	var y := FellowshipValleyWorld.WATER_LEVEL
-	for zz in range(-262, 114):
-		for xx in range(-72, 106):
-			var x := xx * 0.5
-			var z := zz * 0.5
-			# The river's own line counts too: under a bridge the "ground" is its deck.
-			var wet := FellowshipValleyWorld.river_distance(Vector2(x + 0.25, z + 0.25)) <= 0.2
-			for o: Vector2 in [Vector2(0.25, 0.25), Vector2(-0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, -0.25), Vector2(0.25, 0.75)]:
-				if not wet and FellowshipValleyWorld.bridge_at(x + o.x, z + o.y) < 0 and _world.ground_height(x + o.x, z + o.y) < y - 0.02: wet = true
+	var n := SEA_NEAR / 2
+	for cz in range(-n, n):
+		for cx in range(-n, n):
+			var x0 := cx * 2.0
+			var z0 := cz * 2.0
+			var centre := Vector2(x0 + 1.0, z0 + 1.0)
+			if FellowshipValleyWorld.river_distance(centre) < 9.0 and FellowshipValleyWorld.coast_depth(centre.x, centre.y) > 2.0:
+				for sz in 4:
+					for sx in 4:
+						_river_cell(mesh, x0 + sx * 0.5, z0 + sz * 0.5, y)
+				continue
+			var wet := false
+			for o: Vector2 in [Vector2(0, 0), Vector2(2, 0), Vector2(0, 2), Vector2(2, 2), Vector2(1, 1)]:
+				if _world.ground_height(x0 + o.x, z0 + o.y) < y - 0.02:
+					wet = true
+					break
 			if not wet: continue
-			mesh.set_color(_current(Vector2(x + 0.25, z + 0.25)))
-			_quad(mesh, Vector3(x, y, z), Vector3(x + 0.5, y, z), Vector3(x + 0.5, y, z + 0.5), Vector3(x, y, z + 0.5))
+			mesh.set_color(STILL)
+			_quad(mesh, Vector3(x0, y, z0), Vector3(x0 + 2, y, z0), Vector3(x0 + 2, y, z0 + 2), Vector3(x0, y, z0 + 2))
+	# Open sea out to the horizon round the near square.
+	var a := float(SEA_NEAR)
+	var f := SEA_FAR
+	mesh.set_color(STILL)
+	for r: Rect2 in [Rect2(-f, -f, f * 2, f - a), Rect2(-f, a, f * 2, f - a), Rect2(-f, -a, f - a, a * 2), Rect2(a, -a, f - a, a * 2)]:
+		_quad(mesh, Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y),
+			Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y))
 	var water := MeshInstance3D.new()
+	water.name = "Water"
 	water.mesh = mesh.commit()
 	water.material_override = SurfaceWater.material()
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.extra_cull_margin = 16.0
 	add_child(water)
-	# Silverfall tumbles down the north rock face into the head of the river.
-	var fall := SurfaceTool.new()
-	fall.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lip := _world.ground_height(31, -154) + 0.12
-	var drop := lip - FellowshipValleyWorld.WATER_LEVEL
-	for z in range(-154, -128):
-		var a := maxf(FellowshipValleyWorld.WATER_LEVEL, _world.ground_height(31, z) + 0.12)
-		var b := maxf(FellowshipValleyWorld.WATER_LEVEL, _world.ground_height(31, z + 1) + 0.12)
-		var vertices := [Vector3(29.8, a, z), Vector3(32.2, a, z), Vector3(32.2, b, z + 1), Vector3(29.8, b, z + 1)]
-		for i in [0, 2, 1, 0, 3, 2]:
-			var p: Vector3 = vertices[i]
-			fall.set_normal(Vector3.UP)
-			fall.set_uv(Vector2((p.x - 29.8) / 2.4, (lip - p.y) / drop))
-			fall.set_uv2(Vector2(drop, 0))
-			fall.add_vertex(p)
-	var waterfall := MeshInstance3D.new()
-	waterfall.mesh = fall.commit()
-	waterfall.material_override = SurfaceWater.fall_material()
-	waterfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(waterfall)
-	var spray := CPUParticles3D.new()
-	spray.position = Vector3(31, 0.3, -129)
-	spray.amount = 24
-	spray.lifetime = 2.5
-	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	spray.emission_sphere_radius = 1.2
-	spray.direction = Vector3.UP
-	spray.spread = 50
-	spray.initial_velocity_min = 0.2
-	spray.initial_velocity_max = 0.7
-	spray.gravity = Vector3(0, -0.1, 0)
-	spray.scale_amount_min = 0.04
-	spray.scale_amount_max = 0.12
-	var cube := BoxMesh.new()
-	cube.material = PetFollower.light_material(Color("d4e9de"))
-	spray.mesh = cube
-	add_child(spray)
+
+
+## A half metre of river or pond, if its ground (or a neighbour's) lies under
+## the water line; the river's own line counts too (under a bridge the
+## "ground" is its deck).
+func _river_cell(mesh: SurfaceTool, x: float, z: float, y: float) -> void:
+	var wet := FellowshipValleyWorld.river_distance(Vector2(x + 0.25, z + 0.25)) <= 0.2
+	for o: Vector2 in [Vector2(0.25, 0.25), Vector2(-0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, -0.25), Vector2(0.25, 0.75)]:
+		if not wet and FellowshipValleyWorld.bridge_at(x + o.x, z + o.y) < 0 and _world.ground_height(x + o.x, z + o.y) < y - 0.02: wet = true
+	if not wet: return
+	mesh.set_color(_current(Vector2(x + 0.25, z + 0.25)))
+	_quad(mesh, Vector3(x, y, z), Vector3(x + 0.5, y, z), Vector3(x + 0.5, y, z + 0.5), Vector3(x, y, z + 0.5))
 
 
 func _current(p: Vector2) -> Color:
@@ -152,11 +149,12 @@ func _current(p: Vector2) -> Color:
 		var q := Geometry2D.get_closest_point_to_segment(p, river[i], river[i + 1])
 		if p.distance_squared_to(q) < distance:
 			distance = p.distance_squared_to(q)
-			flow = (river[i + 1] - river[i]).normalized()
-	# Let the current slow naturally as the river opens into the pond.
+			flow = (river[i] - river[i + 1]).normalized()  # listed from the mouth: it flows the other way
+	# The current gathers as it leaves the pond and spreads out into the sea.
 	var pond := ((p - FellowshipValleyWorld.POND_CENTER) / FellowshipValleyWorld.POND_RADII).length()
-	var speed := smoothstep(0.5, 1.15, pond) * 0.3
-	flow *= smoothstep(0.5, 1.15, pond)
+	var calm := smoothstep(0.5, 1.15, pond) * smoothstep(2.0, 10.0, FellowshipValleyWorld.coast_depth(p.x, p.y))
+	var speed := calm * 0.3
+	flow *= calm
 	return Color(flow.x * 0.5 + 0.5, flow.y * 0.5 + 0.5, speed)
 
 

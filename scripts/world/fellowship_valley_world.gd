@@ -40,7 +40,8 @@ const FOOTPATHS: Array = [
 	[Vector3(0, 0.75, 0), Vector3(34, 1, -6), Vector3(63, 1.5, 0)],
 ]
 const DRIVE: Array[Vector3] = [Vector3(-8, 0, 4), Vector3(-5, 0, 12), Vector3(0, 0, 24), Vector3(0, 0, 29)]
-const RIVER: Array[Vector2] = [Vector2(31, -129), Vector2(31, -116), Vector2(31, -88),
+## The river runs from Willow Pond north out to the sea (listed from the mouth).
+const RIVER: Array[Vector2] = [Vector2(31, -170), Vector2(31, -129), Vector2(31, -116), Vector2(31, -88),
 	Vector2(31, -65), Vector2(25, -45), Vector2(12, -32), Vector2(-12, -27),
 	Vector2(-25, -8), Vector2(-25, 8), Vector2(-4, 28), Vector2(22, 38)]
 const POND_CENTER := Vector2(28, 38)
@@ -70,16 +71,19 @@ static var _trees: Array = []
 static var _furniture: Array = []
 static var _solid_cells := {}
 static var _noise := FastNoiseLite.new()
-static var _ridges := FastNoiseLite.new()
+static var _coast := FastNoiseLite.new()
 
-## The playable valley ends at RIM (an invisible edge, like the Tavern's
-## shore); the voxel ground reaches a little past it. Everything beyond is the
-## mountain ring, scenery only (FellowshipValleyNature._mountains), on the
-## same heights, so the two meet without a seam.
-const RIM := 140.0
-const VOXEL_EDGE := 152.0
-## Silverfall leaps from a cliff in the north range into the river's head.
-const FALLS_X := 31.0
+## The valley is an island in a calm sea, like the Tavern's: its coast lies
+## about COAST m out (a rounded square, wobbling by COAST_WOBBLE), sandy
+## beaches run down into the water and the seafloor drops to SEA_FLOOR. The
+## water is the edge you walk to; RIM is only an invisible backstop out in it.
+## The mountains stand far off across the sea, scenery only
+## (FellowshipValleyNature._mountains).
+const COAST := 143.0
+const COAST_WOBBLE := 4.0
+const SEA_FLOOR := -9.0
+const RIM := 152.0
+const VOXEL_EDGE := 170.0
 
 static func is_valley(id: String) -> bool:
 	return id == "fellowship_valley" or id.begins_with(PREFIX)
@@ -125,7 +129,7 @@ func _ready() -> void:
 		root.transform = plot_transform(i)
 		add_child(root)
 		_plot_roots.append(root)
-	# Voxel ground for the valley and its rim only; the mountains are scenery.
+	# Voxel ground for the island and its seafloor; the sea and the mountains past it are meshes.
 	var e := int(VOXEL_EDGE * 4)
 	_add_terrain(FellowshipValleyTerrain.new(),
 		AABB(Vector3(-e, -48, -e), Vector3(e * 2, 400, e * 2)), "fellowship_valley",
@@ -137,7 +141,7 @@ func _ready() -> void:
 	format.set_channel_depth(VoxelBuffer.CHANNEL_TYPE, VoxelBuffer.DEPTH_8_BIT)
 	terrain.format = format
 	terrain.material_override = SurfaceBlocks.material()
-	# The rim: an invisible edge, like the Tavern's shore.
+	# The rim: an invisible backstop out in the water (the water itself stops walking).
 	var rim := StaticBody3D.new()
 	rim.name = "Rim"
 	rim.collision_layer = Player.OBSTACLE_LAYER
@@ -224,39 +228,33 @@ static func bridge_at(x: float, z: float) -> int:
 
 
 ## The ground before paths, river, plots and the Green shape it: the valley's
-## gentle swell, a soft grassy rise to the rim and the mountains past it.
+## gentle swell, easing down to the beach and under the sea past the coast.
 static func surface_height(x: float, z: float) -> float:
 	_init_noise()
-	return 1.5 + _noise.get_noise_2d(x, z) * 2.0 + mountain_rise(x, z)
+	var h := 1.5 + _noise.get_noise_2d(x, z) * 2.0
+	var d := coast_depth(x, z)
+	if d < 16.0: h = lerpf(WATER_LEVEL + 0.3 + maxf(d, 0.0) * 0.12, h, smoothstep(4.0, 16.0, d))
+	if d < 0.0: h = maxf(SEA_FLOOR, WATER_LEVEL + 0.3 + d * 0.45)
+	return h
+
+
+## Metres inside the coast (negative out at sea).
+static func coast_depth(x: float, z: float) -> float:
+	_init_noise()
+	var edge := pow(pow(absf(x), 4) + pow(absf(z), 4), 0.25)
+	var a := atan2(z, x)
+	var wobble := _coast.get_noise_2d(cos(a) * 70.0, sin(a) * 70.0) + 0.35 * sin(a * 3.0 + 0.7)
+	return COAST + wobble * COAST_WOBBLE - edge
 
 
 static func _init_noise() -> void:
-	if _ridges.seed == 9127: return
+	if _coast.seed == 9127: return
 	_noise.seed = 734219
 	_noise.frequency = 0.025
 	_noise.fractal_octaves = 3
-	_ridges.seed = 9127
-	_ridges.frequency = 0.0045
-	_ridges.fractal_octaves = 4
-	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-
-
-## Height above the valley floor: a few metres of foothill to the rim, then
-## ridged peaks of 70 to 160 m climbing over the next 150 m.
-static func mountain_rise(x: float, z: float) -> float:
-	_init_noise()
-	var edge := pow(pow(absf(x), 8) + pow(absf(z), 8), 0.125)
-	var foot := smoothstep(118.0, VOXEL_EDGE, edge) * 6.0
-	var r := edge - RIM
-	if r <= 0.0: return foot
-	var angle := atan2(z, x)
-	var peaks := 105.0 + 38.0 * sin(angle * 3.0 + 1.3) + 22.0 * cos(angle * 7.0 + 0.4)
-	var ridge := 0.5 + 0.5 * _ridges.get_noise_2d(x, z)
-	var rise := smoothstep(0.0, 150.0, r) * peaks * (0.55 + 0.6 * ridge)
-	# The falls: a sheer cliff straight up from the rim in the north.
-	var falls := (1.0 - smoothstep(8.0, 22.0, absf(x - FALLS_X))) * (1.0 - smoothstep(-0.5, 0.5, z + 120.0))
-	rise = lerpf(rise, maxf(rise, smoothstep(2.0, 16.0, r) * 34.0), falls)
-	return foot + rise
+	_coast.seed = 9127
+	_coast.frequency = 0.02
+	_coast.fractal_octaves = 2
 
 
 static func _sample(data: PackedFloat32Array, x: float, z: float) -> float:
@@ -284,7 +282,7 @@ static func build_grid() -> void:
 		for i in GRID_SIZE + 1:
 			var p := Vector2(GRID_MIN + i, GRID_MIN + j)
 			var k := j * (GRID_SIZE + 1) + i
-			var edge := pow(pow(absf(p.x), 8) + pow(absf(p.y), 8), 0.125)
+			var shore := coast_depth(p.x, p.y)
 			var n := _noise.get_noise_2d(p.x, p.y)
 			var h := surface_height(p.x, p.y)
 			var near := _nearest(ROAD, p)
@@ -303,7 +301,7 @@ static func build_grid() -> void:
 			var path := 1.0 - smoothstep(path_width - 0.4, path_width + 0.5, near.x)
 			h = lerpf(h, GREEN_HEIGHT, 1.0 - smoothstep(17, 22, p.length()))
 			var water := river_distance(p)
-			h = lerpf(h, WATER_LEVEL - 1.5, 1.0 - smoothstep(-0.2, 3.5, water))
+			h = lerpf(h, minf(h, WATER_LEVEL - 1.5), 1.0 - smoothstep(-0.2, 3.5, water))
 			var pad := false
 			for plot: Dictionary in PLOTS:
 				var center: Vector3 = plot.pos
@@ -317,7 +315,9 @@ static func build_grid() -> void:
 			var block := SurfaceBlocks.MEADOW
 			if n > 0.18: block = SurfaceBlocks.FOREST_FLOOR
 			elif n > -0.2: block = SurfaceBlocks.GRASS_LUSH
-			if edge > 128: block = SurfaceBlocks.GRASS
+			if shore < 12.0: block = SurfaceBlocks.GRASS
+			if shore < 5.0 + n * 2.0: block = SurfaceBlocks.SAND_FINE
+			if h < WATER_LEVEL - 1.2 and shore < 0.0: block = SurfaceBlocks.SEAFLOOR_FINE
 			if water < 0: block = SurfaceBlocks.RIVERBED
 			if pad: block = SurfaceBlocks.GRASS_LUSH
 			if path > 0.45: block = SurfaceBlocks.GRAVEL_FINE
@@ -367,7 +367,7 @@ static func _build_trees() -> void:
 		for x in range(-138, 139, 6):
 			var px := x + SurfaceMap.hash01(x, z, 401) * 4
 			var pz := z + SurfaceMap.hash01(x, z, 402) * 4
-			if maxf(absf(px), absf(pz)) > RIM - 3.0 or not scenery_open(px, pz, 4): continue
+			if coast_depth(px, pz) < 12.0 or not scenery_open(px, pz, 4): continue
 			var h := column(px, pz).x * 0.25
 			if h > 43 or SurfaceMap.hash01(x, z, 403) > 0.38: continue
 			var kinds := ["oak_round", "maple", "blossom", "birch", "maple_gold", "maple_red"]
@@ -375,19 +375,6 @@ static func _build_trees() -> void:
 			var kind: String = kinds[int(SurfaceMap.hash01(x, z, 404) * kinds.size()) % kinds.size()]
 			_trees.append({kind = kind, pos = Vector3(px, h, pz), yaw = SurfaceMap.hash01(x, z, 405) * TAU,
 				scale = 0.8 + SurfaceMap.hash01(x, z, 406) * 0.45})
-	# Firs on the mountains' lower slopes, below the tree line: scenery, no trunks to bump.
-	for z in range(-330, 331, 9):
-		for x in range(-330, 331, 9):
-			var px := x + SurfaceMap.hash01(x, z, 411) * 6
-			var pz := z + SurfaceMap.hash01(x, z, 412) * 6
-			var edge := pow(pow(absf(px), 8) + pow(absf(pz), 8), 0.125)
-			if edge < RIM + 8.0 or edge > RIM + 190.0: continue
-			var rise := mountain_rise(px, pz)
-			if rise > 62.0 or SurfaceMap.hash01(x, z, 413) > 0.62 - rise / 140.0: continue
-			if absf(mountain_rise(px + 3, pz) - rise) > 3.2 or absf(mountain_rise(px, pz + 3) - rise) > 3.2: continue  # not on cliffs
-			var kinds := ["fir", "pine_tall", "fir_tall"]
-			_trees.append({kind = kinds[int(SurfaceMap.hash01(x, z, 414) * 3) % 3], pos = Vector3(px, surface_height(px, pz) - 0.3, pz),
-				yaw = SurfaceMap.hash01(x, z, 415) * TAU, scale = 1.0 + SurfaceMap.hash01(x, z, 416) * 0.6, scenery = true})
 
 
 static func _furnish(kind: String, xform: Transform3D, size: Vector3) -> void:
@@ -478,14 +465,16 @@ func region_at(pos: Vector3) -> String:
 	var plot := plot_at(pos)
 	if plot >= 0: return "Fellowship Plot %d" % (plot + 1)
 	if ((Vector2(pos.x, pos.z) - POND_CENTER) / POND_RADII).length() < 1.3: return "Willow Pond"
-	if pos.z < -122: return "Silverfall"
+	if coast_depth(pos.x, pos.z) < 9.0: return "Valley Shore"
 	return display_name
 
 
 func map_color(x: int, z: int) -> Color:
 	var c := column(x, z)
 	if river_distance(Vector2(x, z)) < 0 and bridge_at(x, z) < 0: return WATER_COLOR
+	if c.x < roundi(WATER_LEVEL * 4.0): return WATER_COLOR
 	match c.y:
+		SurfaceBlocks.SAND_FINE: return Color("e3d3a2")
 		SurfaceBlocks.PLANKS: return Color("ae8959")
 		SurfaceBlocks.GRAVEL_FINE, SurfaceBlocks.FAN_COBBLE: return Color("bcb49b")
 		SurfaceBlocks.SNOW_FINE: return Color("edf1ed")
@@ -506,8 +495,9 @@ func biome_at(_pos: Vector3) -> BiomeDef:
 		_biome.sun_energy = 0.95
 		_biome.sun_pitch = 32.0
 		_biome.ambient_energy = 0.72
-		_biome.fog_color = Color("d2d9bf")
-		_biome.fog_density = 0.0025
-		_biome.volumetric_fog_density = 0.006
+		_biome.fog_color = Color("c6d4d4")
+		# Thin haze, so the sea stays blue out to the far ranges (which have their own).
+		_biome.fog_density = 0.0011
+		_biome.volumetric_fog_density = 0.004
 		_biome.fog_of_war_enabled = false
 	return _biome

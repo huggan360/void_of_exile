@@ -2,7 +2,7 @@ class_name ValleyLook
 extends Node
 ## --valley-look=<dir> (online, on a real window, a --test server so the
 ## camera may jump): stills of Fellowship Valley from the places players look
-## at, over the shoulder: the mountains all round, the pond and river, the
+## at, over the shoulder: the sea and far mountains all round, the shore, the pond and river, the
 ## fellowship's house from outside and in, its chests. For reviewing the look.
 
 var main: Node
@@ -35,7 +35,9 @@ func run(out: String) -> void:
 	await _shot("mountains_up", Vector3(0, 0.75, 0), 0.6, -0.35)
 	await _shot("pond", Vector3(28, 0, 62), 0.0, 0.25)
 	await _shot("river", Vector3(40, 0, -60), PI * 0.35, 0.2)
-	await _shot("silverfall", Vector3(31, 0, -100), 0.0, -0.05)
+	await _shot("river_mouth", Vector3(31, 0, -112), 0.0, 0.1)
+	await _shot("shore_east", Vector3(128, 0, 10), -PI * 0.5, 0.05)
+	await _shot("shore_corner", Vector3(-100, 0, 100), PI * 0.75, 0.15)
 	# The house: front, side, a window close, inside, and its chests.
 	var house: FellowshipHouse = null
 	for h: FellowshipHouse in world.houses.values():
@@ -80,6 +82,14 @@ func run(out: String) -> void:
 ## --look-only=door,petyard: the house door (closed, open, from inside) and
 ## a full Pet Yard with every add-on, built on this client for review.
 func _focused(world: FellowshipValleyWorld, only: String) -> void:
+	if "sea" in only:
+		# From the beach out over the sea to the far ranges, four ways round.
+		await _shot("sea_east", Vector3(138, 0, 4), -PI * 0.5, 0.05)
+		await _shot("sea_west", Vector3(-138, 0, -4), PI * 0.5, 0.05)
+		await _shot("sea_south", Vector3(-30, 0, 138), PI, 0.05)
+		await _shot("sea_north", Vector3(-20, 0, -138), 0.0, 0.05)
+		await _shot("sea_high", Vector3(0, 0, 60), 0.0, -0.3)
+		return
 	var house: FellowshipHouse = null
 	for h: FellowshipHouse in world.houses.values():
 		if is_instance_valid(h): house = h

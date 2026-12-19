@@ -49,7 +49,7 @@ func _pond_spot() -> Vector3:
 func configure_ambience(river_event := "", birds_event := "") -> void:
 	for handle in _sounds: GameAudio.stop(handle, 0.3)
 	_sounds.clear()
-	for entry in [[river_event, Vector3(31, 1, -125)], [river_event, Vector3(-25, 0, 0)],
+	for entry in [[river_event, Vector3(31, 0, -134)], [river_event, Vector3(-25, 0, 0)],
 		[river_event, Vector3(28, 0, 38)], [birds_event, Vector3(0, 5, -3)]]:
 		if str(entry[0]).is_empty(): continue
 		_sounds.append(GameAudio.play(entry[0], entry[1], {loop = true, bus = "Ambience", fade = 2.0,

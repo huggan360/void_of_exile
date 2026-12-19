@@ -369,10 +369,14 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
   anyone else finds it locked. The Pet Yard's fence is white pickets in the same colour.
 * **Chests**: the house's chest is the Chambers' big chest (`FellowshipChestModel`, its lid opens as
   you come up); the storage bag behind it is never drawn.
-* **The valley**: voxel ground only for the valley and a soft rise to its rim (`RIM`, an invisible
-  edge like the Tavern's shore); the mountains round it are scenery (`FellowshipValleyNature`
-  `_mountains`: one smooth mesh on `surface_height`, meadow, fir forest, rock and snow) with Silverfall
-  leaping from a north cliff. Look: `--valley-look=<dir>` (`ValleyLook`, a `--test` server).
+* **The valley** (island, 2026-12-19): the valley is an island like the Tavern's, its coast about
+  `COAST` m out (`coast_depth`, a rounded square with a wobble), sandy beaches down to the water and
+  a seafloor under it; the water stops walking (`RIM` is only a backstop out at sea). One water mesh
+  (`FellowshipValleyDressing._water`): river and pond in half metres, the sea in 2 m cells, then wide
+  quads to the horizon. The river flows from Willow Pond north out to the sea. The mountains are far
+  off across the water, low-detail scenery only (`FellowshipValleyNature._mountains`, 600 to 1900 m,
+  `horizon_range.gdshader` haze, like the Surface's `SurfaceHorizon`). Look: `--valley-look=<dir>`
+  (`ValleyLook`, a `--test` server; `--look-only=sea` for the beach views).
 * **Demo stacks**: account config `"fellowship_free_materials": true` (Play Fellowship sets it):
   projects need only Dots.
 
