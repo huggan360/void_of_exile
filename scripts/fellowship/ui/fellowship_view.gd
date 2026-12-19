@@ -17,6 +17,7 @@ var _dirty := true
 var _avatars := {}  # "account:class" -> CharacterAvatar, kept across rebuilds
 var _invite_field: LineEdit
 var _status := UIStyle.label("", 16, UIStyle.TEXT_DIM)
+var _managing := ""  # the member whose rank actions are open
 
 
 func _ready() -> void:
@@ -83,17 +84,17 @@ func _member_view() -> void:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(names)
-	names.add_child(UIStyle.label("FELLOWSHIP  -  LEVEL %d" % lvl, 17, UIStyle.FELLOWSHIP))
-	names.add_child(UIStyle.heading("[%s]" % FellowshipClient.name(), 52, UIStyle.TEXT))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 14)
+	names.add_child(name_row)
+	name_row.add_child(UIStyle.heading("[%s]" % FellowshipClient.name(), 52, UIStyle.TEXT))
+	name_row.add_child(_rank_tag(FellowshipClient.my_rank()))
 	var house := HBoxContainer.new()
 	house.add_theme_constant_override("separation", 12)
 	names.add_child(house)
-	house.add_child(UIStyle.label("%s  -  house tier %d of %d" % [FellowshipCatalog.tier(tier).get("name", "House"), tier, FellowshipCatalog.max_tier()], 18, UIStyle.TEXT_DIM))
+	house.add_child(UIStyle.label(str(FellowshipCatalog.tier(tier).get("name", "House")), 18, UIStyle.TEXT))
 	house.add_child(FellowshipTab.TierPips.new(tier))
-	var founded := float(view.get("created", 0.0))
-	names.add_child(UIStyle.label("%s to level %d   -   you are %s%s" % [_num(next - points), lvl + 1,
-			FellowshipTab.RANK_TITLE.get(FellowshipClient.my_rank(), "MEMBER").to_lower(),
-			"   -   founded " + HouseScreen._ago(founded) if founded > 0.0 else ""], 17, UIStyle.TEXT_DIM))
+	names.add_child(UIStyle.label("%s points to level %d" % [_num(next - points), lvl + 1], 16, UIStyle.TEXT_DIM))
 	var actions := VBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -103,7 +104,7 @@ func _member_view() -> void:
 		var menu := _menu()
 		if menu and menu.has_method("close"): menu.close()
 		TravelMapScreen.travel_to("fellowship_valley"), true, Net.is_client(), "Join a server first."))
-	actions.add_child(_button("Invite fellows to party (%d here)" % here.size(), _invite_party.bind(here), false,
+	actions.add_child(_button("Invite fellows to party", _invite_party.bind(here), false,
 			Net.is_client() and not here.is_empty(), "No other fellows on this server."))
 	# The numbers.
 	var tiles := HFlowContainer.new()
@@ -112,22 +113,15 @@ func _member_view() -> void:
 	add_child(tiles)
 	var online := members.filter(func(m: Dictionary) -> bool: return m.get("online", false)).size()
 	var built := 0
-	var levels := 0
 	for slot_id: String in FellowshipClient.data().get("slots", {}):
-		var lv := int((FellowshipClient.data().slots[slot_id] as Dictionary).get("lvl", 0))
-		if lv > 0:
-			built += 1
-			levels += lv
+		if int((FellowshipClient.data().slots[slot_id] as Dictionary).get("lvl", 0)) > 0: built += 1
 	var studied := 0
 	for r: String in FellowshipClient.data().get("research", {}): studied += int(FellowshipClient.data().research[r])
-	var given := 0
-	for m: Dictionary in members: given += int(m.get("contributed", 0))
-	tiles.add_child(_tile("SCORE", _num(points), "everything built, studied and given"))
-	tiles.add_child(_tile("MEMBERS", "%d / %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], "%d online now" % online))
-	tiles.add_child(_tile("TREASURY", "", "shared Dots", DotsCounter.amount(int(view.get("treasury", 0)), 30)))
-	tiles.add_child(_tile("BUILDINGS", str(built), "%d levels in all" % levels))
-	tiles.add_child(_tile("RESEARCH", str(studied), "levels studied"))
-	tiles.add_child(_tile("GIVEN", "", "by all members, in Dots worth", DotsCounter.amount(given, 30)))
+	tiles.add_child(_tile("SCORE", _num(points)))
+	tiles.add_child(_tile("MEMBERS", "%d / %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], "%d online" % online))
+	tiles.add_child(_tile("TREASURY", "", "", DotsCounter.amount(int(view.get("treasury", 0)), 30)))
+	tiles.add_child(_tile("BUILDINGS", str(built)))
+	tiles.add_child(_tile("RESEARCH", str(studied)))
 	# Members: leader first, then officers, online first.
 	members.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ra := FellowshipCatalog.rank_value(str(a.get("rank", "")))
@@ -176,7 +170,7 @@ func _member_view() -> void:
 				FellowshipClient.send.bind("disband"))))
 	else:
 		var leave := _danger("Leave the fellowship", _confirm.bind("Leave the fellowship?",
-				"Leave [%s]? What you gave stays with the fellowship. Your crafts in progress are sent to your Chambers." % FellowshipClient.name(),
+				"Leave [%s]? Your crafts in progress are sent to your Chambers." % FellowshipClient.name(),
 				FellowshipClient.send.bind("leave")))
 		leave.disabled = not Net.is_client() or (FellowshipClient.my_rank() == "leader" and not alone)
 		if leave.disabled: leave.tooltip_text = "Make someone else leader first." if Net.is_client() else "Join a server first."
@@ -222,18 +216,24 @@ func _member_card(m: Dictionary, used: Dictionary) -> Control:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(name_label)
 	name_row.add_child(_rank_tag(rank))
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation", 10)
+	lines.add_child(info)
+	info.add_child(UIStyle.label(PlayerClasses.display_name(class_id), 17, UIStyle.TEXT))
 	var level := int(m.get("level", 0))
-	lines.add_child(UIStyle.label("%s%s" % [PlayerClasses.display_name(class_id), "  -  level %d" % level if level > 0 else ""], 16, UIStyle.TEXT))
-	var seen := "Online now" if online else ("Seen " + HouseScreen._ago(float(m.get("last_seen", 0.0)))) if float(m.get("last_seen", 0.0)) > 0.0 else "Offline"
-	var status := UIStyle.label(seen, 15, UIStyle.FELLOWSHIP if online else UIStyle.TEXT_DIM)
+	if level > 0: info.add_child(_level_chip(level))
+	var status := HBoxContainer.new()
+	status.add_theme_constant_override("separation", 8)
 	lines.add_child(status)
-	var given := HBoxContainer.new()
-	given.add_theme_constant_override("separation", 8)
-	column.add_child(given)
-	given.add_child(UIStyle.label("Gave", 15, UIStyle.TEXT_DIM))
-	given.add_child(DotsCounter.amount(int(m.get("contributed", 0)), 16))
+	var dot := ColorRect.new()
+	dot.custom_minimum_size = Vector2(9, 9)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.color = Color("7ee08a") if online else Color(UIStyle.TEXT_DIM, 0.45)
+	status.add_child(dot)
+	var seen := "Online" if online else ("Seen " + FellowshipUI.ago(float(m.get("last_seen", 0.0)))) if float(m.get("last_seen", 0.0)) > 0.0 else "Offline"
+	status.add_child(UIStyle.label(seen, 15, UIStyle.TEXT if online else UIStyle.TEXT_DIM))
 	if you: return panel
-	# What my rank may do to theirs.
+	# What my rank may do to theirs, behind Manage.
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
@@ -246,11 +246,28 @@ func _member_card(m: Dictionary, used: Dictionary) -> Control:
 		actions.add_child(_small("Make leader", _confirm.bind("Pass leadership?", "Make %s the leader of [%s]? You become an officer." % [who, FellowshipClient.name()],
 				FellowshipClient.send.bind("transfer", {username = who}))))
 	if FellowshipClient.can("kick") and lower:
-		actions.add_child(_small("Remove", _confirm.bind("Remove member?", "Remove %s from the fellowship? What they gave stays with the fellowship." % who,
+		actions.add_child(_small("Remove", _confirm.bind("Remove member?", "Remove %s from the fellowship?" % who,
 				FellowshipClient.send.bind("kick", {username = who}))))
-	if actions.get_child_count() > 0: column.add_child(actions)
+	if actions.get_child_count() == 0:
+		actions.free()
+		return panel
+	var open := _managing == who
+	var manage := _small("Close" if open else "Manage", func() -> void:
+		_managing = "" if _managing == who else who
+		refresh())
+	manage.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(manage)
+	if open: column.add_child(actions)
 	else: actions.free()
 	return panel
+
+
+func _level_chip(level: int) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UIStyle.flat(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 4, 4))
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(UIStyle.label("LV %d" % level, 13, UIStyle.TEXT))
+	return box
 
 
 func _rank_tag(rank: String) -> Control:
@@ -262,7 +279,7 @@ func _rank_tag(rank: String) -> Control:
 	return box
 
 
-func _tile(caption: String, value: String, note: String, counter: Control = null) -> Control:
+func _tile(caption: String, value: String, note := "", counter: Control = null) -> Control:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UIStyle.flat(Color(UIStyle.CONTROL_SURFACE), Color.TRANSPARENT, 8, 16))
 	panel.custom_minimum_size = Vector2(176, 0)
@@ -270,12 +287,16 @@ func _tile(caption: String, value: String, note: String, counter: Control = null
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
 	panel.add_child(column)
-	column.add_child(UIStyle.label(caption, 16, UIStyle.FELLOWSHIP))
-	if counter: column.add_child(counter)
-	else: column.add_child(UIStyle.heading(value, 34, UIStyle.TEXT))
-	var n := UIStyle.label(note, 15, UIStyle.TEXT_DIM)
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(n)
+	column.add_child(UIStyle.label(caption, 15, UIStyle.FELLOWSHIP))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	column.add_child(line)
+	if counter: line.add_child(counter)
+	else: line.add_child(UIStyle.heading(value, 34, UIStyle.TEXT))
+	if note != "":
+		var n := UIStyle.label(note, 15, UIStyle.TEXT_DIM)
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(n)
 	return panel
 
 

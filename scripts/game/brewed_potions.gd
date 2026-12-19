@@ -23,7 +23,7 @@ static func all() -> Array[Item]:
 		item.stack_max = 8
 		item.drop_bag = "gray"
 		item.consumable = {brew=id}
-		item.abilities = PackedStringArray([def.description, "Use: double-click or quickslot"])
+		item.abilities = PackedStringArray(["Effect: " + def.description, "Use: double-click or quickslot"])
 		item.lore = "Brewed with care at the fellowship house's Alchemy Table."
 		out.append(item)
 	return out

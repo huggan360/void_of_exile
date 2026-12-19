@@ -214,7 +214,7 @@ func _friends() -> void:
 			var card := _card(name_value,_friend_status(result),result.get("online",false))
 			var pending := Account.friend_requests.any(func(r: Dictionary) -> bool: return str(r.username).nocasecmp_to(name_value)==0)
 			if Account.is_friend(name_value) or result.get("friend",false): card.add_child(UIStyle.label("Already friends",16,UIStyle.ACCENT))
-			elif pending: card.add_child(UIStyle.label("Request pending - see Requests",16,UIStyle.TEXT_DIM))
+			elif pending: card.add_child(UIStyle.label("Request pending, see Requests",16,UIStyle.TEXT_DIM))
 			else: _action(card,"Send friend request",_friend_action.bind("add",name_value),not _busy.has(name_value),"",true)
 		return
 	var friends := filtered_friends()
@@ -279,13 +279,13 @@ func _party() -> void:
 		_empty("Adventure together","Accept a party invitation or invite a friend. The first invitation creates your party.")
 		return
 	members.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return bool(a.get("leader",false)) and not bool(b.get("leader",false)))
-	_body.add_child(UIStyle.label("PARTY MEMBERS  /  %d OF %d" % [members.size(),SocialServer.MAX_PARTY],16,UIStyle.ACCENT))
+	_body.add_child(UIStyle.label("PARTY MEMBERS   %d / %d" % [members.size(),SocialServer.MAX_PARTY],16,UIStyle.ACCENT))
 	for member: Dictionary in members:
 		var name_value := str(member.name)
 		var you := name_value.nocasecmp_to(social.my_name)==0
-		var suffix := "  /  LEADER" if member.get("leader",false) else "  /  YOU" if you else ""
+		var suffix := "  (leader)" if member.get("leader",false) else "  (you)" if you else ""
 		var class_id := str(member.get("class_id",""))
-		var info := "%s  /  Level %d  /  %s" % [PlayerClasses.display_name(class_id) if not class_id.is_empty() else "Exile",int(member.get("level",1)),"Fallen" if member.get("dead",false) else str(member.get("place",""))]
+		var info := "Level %d %s, %s" % [int(member.get("level",1)),PlayerClasses.display_name(class_id) if not class_id.is_empty() else "Exile","fallen" if member.get("dead",false) else str(member.get("place",""))]
 		var card := _card(name_value+suffix,info,not member.get("dead",false))
 		if not you:
 			var actions := _actions(card)
@@ -310,7 +310,7 @@ func _invite_fellowship_row() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
 	_body.add_child(row)
-	var note := UIStyle.label("[%s]  /  %d here, not in the party" % [FellowshipClient.name(),waiting.size()],16,UIStyle.FELLOWSHIP)
+	var note := UIStyle.label("%d of [%s] here, not in the party" % [waiting.size(),FellowshipClient.name()],16,UIStyle.FELLOWSHIP)
 	note.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	note.clip_text=true
 	row.add_child(note)
@@ -414,7 +414,7 @@ func _friend_status(friend: Dictionary) -> String:
 	if not friend.get("online",false): return "Offline"
 	var location := "This server" if _on_this_server(friend) else str(friend.get("server","Online"))
 	var class_id := str(friend.get("class",""))
-	return location+("  /  %s %d" % [PlayerClasses.display_name(class_id),int(friend.get("level",1))] if not class_id.is_empty() else "")
+	return location+(", level %d %s" % [int(friend.get("level",1)),PlayerClasses.display_name(class_id)] if not class_id.is_empty() else "")
 
 func _problem(message: String) -> void:
 	_problem_version+=1

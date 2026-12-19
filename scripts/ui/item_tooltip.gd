@@ -45,8 +45,13 @@ func show_item(item: Item) -> void:
 	_reset_text_size()
 	var lines := PackedStringArray()
 	lines.append("[font_size=24][b]%s[/b][/font_size]" % TextMarkup.color(item.item_name, UIStyle.grade_color(item)))
-	lines.append(TextMarkup.color(item.grade_name(), UIStyle.grade_color(item) if item.is_special() else UIStyle.TEXT_DIM)
-		+ TextMarkup.color("  -  " + item.kind, UIStyle.TEXT_DIM))
+	# The kind under the name; the grade only where it says more than the kind.
+	if item.slot in ["material", "essence", "consumable", "pet"] or item.kind.to_lower().contains(item.grade_name().to_lower()):
+		var tint := Essences.family_color(item.id) if item.slot == "essence" else UIStyle.TEXT_DIM
+		lines.append(TextMarkup.color(item.kind, tint))
+	else:
+		lines.append(TextMarkup.color(item.grade_name(), UIStyle.grade_color(item) if item.is_special() else UIStyle.TEXT_DIM)
+			+ "   " + TextMarkup.color(item.kind, UIStyle.TEXT_DIM))
 	var numbers := PackedStringArray()
 	if item.is_weapon():
 		numbers.append(TextMarkup.key_value("Damage", "%d–%d" % [item.damage_min, item.damage_max], UIStyle.DAMAGE))
@@ -91,13 +96,9 @@ func show_item(item: Item) -> void:
 	if use.has("backpack"):
 		numbers.append(TextMarkup.key_value("Capacity", "+2 backpack rows", UIStyle.GOOD))
 	if item.slot == "essence":
-		var infused := PackedStringArray()
-		for stat: String in Essences.stats(item.id):
-			infused.append("%+d %s" % [int(Essences.stats(item.id)[stat]), PlayerStats.STAT_NAMES.get(stat, stat.capitalize())])
-		numbers.append(TextMarkup.key_value("Infuses", "  ".join(infused), UIStyle.ARTIFACT_COLOR))
-		numbers.append(TextMarkup.color("Soulforge grade %d" % Essences.grade(item.id), UIStyle.TEXT_DIM))
-	var used_in := Materials.used_in(item.id)
-	if used_in != "": numbers.append(TextMarkup.color(used_in, UIStyle.TEXT_DIM))
+		numbers.append_array(_essence_lines(item.id))
+	elif item.slot == "material" or item.id.begins_with("F_"):
+		numbers.append_array(_material_lines(item.id))
 	lines.append_array(numbers)
 	var abilities := PackedStringArray()
 	abilities.append_array(_effect_lines(item.primary_effects, "On hit"))
@@ -110,7 +111,7 @@ func show_item(item: Item) -> void:
 		if item.is_consumable() and (ability.begins_with("Restores ") or ability.begins_with("+") or "backpack rows" in ability):
 			continue
 		var short := ability.replace("Double-click or quickslot (F / G) to drink", "Use: double-click or quickslot").replace("Double-click to strap it on: ", "Use: ").replace(" for good, on this character", " permanently")
-		abilities.append("- " + TextMarkup.escape(short))
+		abilities.append(_ability_line(short))
 	if item.soulbound():
 		abilities.append("[b]%s[/b]" % TextMarkup.color("Soulbound", UIStyle.SOULBOUND))
 		if item.lent_to(int(Account.data.get("account", {}).get("id", 0))):
@@ -119,11 +120,11 @@ func show_item(item: Item) -> void:
 				if int(member.get("account_id", 0)) == item.soulbound_owner: owner = str(member.get("username", owner))
 			abilities.append(TextMarkup.color("Lent by " + TextMarkup.escape(owner), UIStyle.SOULBOUND))
 	if stats and item.slot in PlayerStats.GEAR_SLOTS and not item.usable_by(stats.class_id):
-		abilities.append(TextMarkup.color("Cannot equip - " + PlayerClasses.display_name(stats.class_id), UIStyle.BAD))
+		abilities.append(TextMarkup.color("Your %s can't equip it" % PlayerClasses.display_name(stats.class_id), UIStyle.BAD))
 	if not abilities.is_empty():
 		lines.append("")
 		lines.append_array(abilities)
-	if item.lore != "" and numbers.size() + abilities.size() <= 12:
+	if item.lore != "" and item.slot != "essence" and numbers.size() + abilities.size() <= 12:
 		var lore := item.lore.replace("\n", " ")
 		if lore.length() > 110:
 			lore = lore.left(107).rsplit(" ", true, 1)[0] + "…"
@@ -134,6 +135,75 @@ func show_item(item: Item) -> void:
 	_gear_signature = _equipment_signature()
 	reset_size()
 	show()
+
+
+## "Use: drink it" as a bold label and its text; a plain line keeps its dash.
+static func _ability_line(text: String) -> String:
+	var cut := text.find(": ")
+	if cut > 0 and cut <= 22 and not text.left(cut).contains("."):
+		return "[b]%s[/b]  %s" % [TextMarkup.escape(text.left(cut)), TextMarkup.escape(text.substr(cut + 2))]
+	return "- " + TextMarkup.escape(text)
+
+
+const HIGHLIGHT := Color("ffd166")
+const PLACES := {swamp = "swamps", woods = "woods", caves = "caves", frozen = "frozen lands", shore = "shores",
+		desert = "deserts", dark = "dark places"}
+
+
+## Words in the highlight colour, joined with commas.
+static func _listed(words: PackedStringArray, tint := HIGHLIGHT) -> String:
+	var out := PackedStringArray()
+	for w: String in words: out.append(TextMarkup.color(w, tint))
+	return ", ".join(out)
+
+
+## An essence: what it gives, the Soulforge it needs, where it drops, its use.
+static func _essence_lines(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var gains := PackedStringArray()
+	for stat: String in Essences.stats(id):
+		gains.append("[b]%s[/b]" % UIStyle.stat_text(stat, int(Essences.stats(id)[stat])))
+	out.append("[b]Infuses[/b]  " + ", ".join(gains))
+	out.append("[b]Soulforge[/b]  %s" % TextMarkup.color("level %d or higher" % Essences.grade(id), HIGHLIGHT))
+	if id.begins_with("EB_"):
+		var boss: Variant = Essences.bosses().get(id.trim_prefix("EB_"))
+		if boss: out.append("[b]Drops from[/b]  " + TextMarkup.color(str(boss.enemy_name), Color("ff6b5e")))
+	else:
+		var family := id.trim_prefix("E_")
+		out.append("[b]Drops from[/b]  %s enemies" % TextMarkup.color(family.capitalize(), Essences.family_color(id)))
+	out.append("[b]Use[/b]  Bind it into a %s, %s, %s or %s item at your fellowship's %s." % [
+		TextMarkup.color("weapon", HIGHLIGHT), TextMarkup.color("armor", HIGHLIGHT), TextMarkup.color("spell", HIGHLIGHT),
+		TextMarkup.color("bonus", HIGHLIGHT), TextMarkup.color("Soulforge", Color("7dffa8"))])
+	return out
+
+
+## A material or pet food: where it comes from and what it is for.
+static func _material_lines(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var made := PackedStringArray()
+	var used := PackedStringArray()
+	var house := false
+	var catalog := FellowshipCatalog.data()
+	for recipe: Dictionary in catalog.get("recipes", {}).values():
+		var facility := str(FellowshipCatalog.FACILITY_NAMES.get(str(recipe.get("facility", "")), str(recipe.get("facility", "")).capitalize()))
+		if recipe.get("output", {}).has(id) and not facility in made: made.append(facility)
+		if recipe.get("inputs", {}).has(id) and not facility in used: used.append(facility)
+	for tier: Dictionary in catalog.get("tiers", []):
+		if tier.get("cost", {}).get("items", {}).has(id): house = true
+	for construction: Dictionary in catalog.get("constructions", {}).values():
+		for level: Dictionary in construction.get("levels", []):
+			if level.get("cost", {}).get("items", {}).has(id): house = true
+	if house: used.append("House upgrades")
+	var found := PackedStringArray()
+	for place: String in Materials.POOLS:
+		if (Materials.POOLS[place] as Dictionary).has(id): found.append(str(PLACES.get(place, place)))
+	if not made.is_empty(): out.append("[b]Made at[/b]  " + _listed(made))
+	if not found.is_empty(): out.append("[b]Found in[/b]  " + _listed(found, Color("7ee08a")))
+	elif made.is_empty() and id == "M_hide": out.append("[b]Found on[/b]  " + TextMarkup.color("beasts", Color("7ee08a")))
+	if id.begins_with("F_"): out.append("[b]Use[/b]  Feed it to a pet in your fellowship's %s." % TextMarkup.color("Pet Yard", HIGHLIGHT))
+	elif not used.is_empty(): out.append("[b]Used for[/b]  " + _listed(used))
+	elif id.begins_with("M_"): out.append("[b]Used for[/b]  " + TextMarkup.color("nothing yet", UIStyle.TEXT_DIM))
+	return out
 
 
 func _process(_delta: float) -> void:

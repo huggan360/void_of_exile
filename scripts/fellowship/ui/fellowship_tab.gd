@@ -28,8 +28,7 @@ static func build(panel: SocialPanel) -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	top.add_child(TierPips.new(tier))
-	column.add_child(UIStyle.label("%s  /  Tier %d  /  %d member%s" % [FellowshipCatalog.tier(tier).get("name", "House"), tier,
-			(view.get("members", []) as Array).size(), "" if (view.get("members", []) as Array).size() == 1 else "s"], 16, UIStyle.TEXT_DIM))
+	column.add_child(UIStyle.label(str(FellowshipCatalog.tier(tier).get("name", "House")), 16, UIStyle.TEXT_DIM))
 	var treasury := HBoxContainer.new()
 	treasury.add_theme_constant_override("separation", 10)
 	column.add_child(treasury)
@@ -59,15 +58,15 @@ static func build(panel: SocialPanel) -> void:
 		if ra != rb: return ra > rb
 		if bool(a.get("online", false)) != bool(b.get("online", false)): return bool(a.get("online", false))
 		return str(a.get("username", "")).naturalnocasecmp_to(str(b.get("username", ""))) < 0)
-	panel._body.add_child(UIStyle.label("MEMBERS  /  %d OF %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], 16, UIStyle.FELLOWSHIP))
+	panel._body.add_child(UIStyle.label("MEMBERS   %d / %d" % [members.size(), int(FellowshipCatalog.rules().get("max_members", 20))], 16, UIStyle.FELLOWSHIP))
 	var my_rank := FellowshipCatalog.rank_value(FellowshipClient.my_rank())
 	var mine := int(FellowshipClient.me.get("account_id", 0))
 	for m: Dictionary in members:
 		var who := str(m.get("username", "?"))
 		var rank := str(m.get("rank", "member"))
 		var you := int(m.get("account_id", 0)) == mine
-		var info := "%s  /  Gave %s Dots worth" % ["Online" if m.get("online", false) else "Offline", Dots.format(int(m.get("contributed", 0)))]
-		var card := panel._card("%s  /  %s%s" % [who, RANK_TITLE.get(rank, rank.to_upper()), "  /  YOU" if you else ""], info, bool(m.get("online", false)))
+		var info := "%s, %s" % [rank.capitalize(), "online" if m.get("online", false) else "offline"]
+		var card := panel._card(who + ("  (you)" if you else ""), info, bool(m.get("online", false)))
 		if you: continue
 		var actions := panel._actions(card)
 		var lower := FellowshipCatalog.rank_value(rank) < my_rank
@@ -79,7 +78,7 @@ static func build(panel: SocialPanel) -> void:
 			panel._action(actions, "Make leader", panel._confirm.bind("Pass leadership?", "Make %s the leader of [%s]? You become an officer." % [who, FellowshipClient.name()],
 					FellowshipClient.send.bind("transfer", {username = who})), panel._connected())
 		if FellowshipClient.can("kick") and lower:
-			panel._action(actions, "Remove", panel._confirm.bind("Remove member?", "Remove %s from the fellowship? What they gave stays with the fellowship." % who,
+			panel._action(actions, "Remove", panel._confirm.bind("Remove member?", "Remove %s from the fellowship?" % who,
 					FellowshipClient.send.bind("kick", {username = who})), panel._connected(), "", false, true)
 	var footer := panel._actions(panel._body)
 	panel._action(footer, "Travel home", func() -> void:
@@ -92,7 +91,7 @@ static func build(panel: SocialPanel) -> void:
 				FellowshipClient.send.bind("disband")), panel._connected(), "", false, true)
 	else:
 		panel._action(footer, "Leave", panel._confirm.bind("Leave the fellowship?",
-				"Leave [%s]? What you gave stays with the fellowship. Your crafts in progress are sent to your Chambers." % FellowshipClient.name(),
+				"Leave [%s]? Your crafts in progress are sent to your Chambers." % FellowshipClient.name(),
 				FellowshipClient.send.bind("leave")), panel._connected() and (FellowshipClient.my_rank() != "leader" or alone),
 				"Make someone else leader first.", false, true)
 

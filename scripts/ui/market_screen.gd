@@ -87,13 +87,15 @@ func _ready() -> void:
 	MarketClient.send("mine", {})
 
 
-func _rail_tip() -> String:
-	return "Listings are shared by every server. Soulbound and infused things can't be sold."
+func _help(id: String) -> Array:
+	var lines: Array = [str(cat(id).get("blurb", ""))]
+	lines.append("Listings are shared by [b]every server[/b]. Soulbound and infused things can't be sold.")
+	return lines
 
 
 func _refresh_top() -> void:
 	_title.text = "THE MARKET"
-	_subtitle.text = "Buy and sell with every player"
+	_subtitle.text = ""
 	DotsCounter.set_amount(_mine, Account.dots())
 
 
@@ -206,7 +208,7 @@ func _listing_row(l: Dictionary, me: int, color: Color) -> Control:
 	info.add_theme_constant_override("separation", 10)
 	column.add_child(info)
 	info.add_child(_tag(str(l.get("category", "other")).to_upper(), color))
-	info.add_child(UIStyle.label(HouseScreen._ago(float(l.get("created", 0.0))), 15, UIStyle.TEXT_DIM))
+	info.add_child(UIStyle.label(FellowshipUI.ago(float(l.get("created", 0.0))), 15, UIStyle.TEXT_DIM))
 	var price := VBoxContainer.new()
 	price.add_theme_constant_override("separation", 0)
 	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -410,7 +412,7 @@ func _listings() -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
 		_content.add_child(line)
-		var when := UIStyle.label(HouseScreen._ago(float(l.get("closed", 0.0))), 15, UIStyle.TEXT_DIM)
+		var when := UIStyle.label(FellowshipUI.ago(float(l.get("closed", 0.0))), 15, UIStyle.TEXT_DIM)
 		when.custom_minimum_size.x = 110
 		line.add_child(when)
 		line.add_child(UIStyle.label("%s %s x%d for" % ["Sold" if sold else "Bought", item.item_name if item else "?", int(l.get("item", {}).get("count", 1))], 17, UIStyle.TEXT))

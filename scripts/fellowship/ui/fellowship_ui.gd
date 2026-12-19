@@ -38,6 +38,16 @@ static func project_title(key: String, project: Dictionary) -> String:
 	return "Project"
 
 
+## "just now", "5 min ago", "3 h ago", "2 days ago".
+static func ago(t: float) -> String:
+	if t <= 0.0: return ""
+	var s := maxf(0.0, FellowshipClient.now() - t)
+	if s < 60: return "just now"
+	if s < 3600: return "%d min ago" % int(s / 60)
+	if s < 86400: return "%d h ago" % int(s / 3600)
+	return "1 day ago" if s < 172800 else "%d days ago" % int(s / 86400)
+
+
 static func roman(n: int) -> String:
 	return ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][clampi(n, 0, 8)]
 
@@ -45,8 +55,8 @@ static func roman(n: int) -> String:
 ## A short status line for a project and its colour.
 static func project_status(project: Dictionary) -> Array:
 	match FellowshipClient.project_state(project):
-		"funding": return ["Gathering %d%%" % roundi(FellowshipClient.paid_fraction(project) * 100.0), UIStyle.ACCENT]
-		"waiting": return ["Paid, waiting for a free builder", UIStyle.TEXT_DIM]
+		"funding": return ["Not fully paid", UIStyle.BAD]
+		"waiting": return ["Waiting for a free builder", UIStyle.TEXT_DIM]
 		"building": return ["%s left" % FellowshipCatalog.duration_text(FellowshipClient.time_left(project)), BUILD_COLOR]
 		"ready": return ["Ready to claim", READY_COLOR]
 	return ["", UIStyle.TEXT_DIM]

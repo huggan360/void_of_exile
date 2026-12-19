@@ -29,7 +29,10 @@ var _status := UIStyle.label("", 17, UIStyle.TEXT_DIM)
 var _status_time := 0.0
 var _title := UIStyle.heading("", 40, UIStyle.TEXT)
 var _subtitle := UIStyle.label("", 18, UIStyle.TEXT_DIM)
+var _subtitle_row := HBoxContainer.new()
 var _money_row := HBoxContainer.new()
+var _help_button: HelpButton
+var _help_card: PanelContainer
 var _dirty := true
 var _keep_scroll := 0
 var _locked_player: Node
@@ -69,8 +72,9 @@ func _is_wide(_id: String) -> bool: return false
 func _should_close() -> bool: return false
 ## Title, subtitle and money in the top bar.
 func _refresh_top() -> void: pass
-## A short line at the foot of the rail.
-func _rail_tip() -> String: return ""
+## How page `id` works, as a few short lines (bold words with [b]...[/b]).
+## Shown by the "?" in the bottom right corner; none, no button.
+func _help(_id: String) -> Array: return []
 
 
 # --- The shell ----------------------------------------------------------------------------------
@@ -90,7 +94,7 @@ func _ready() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]: margin.add_theme_constant_override("margin_" + side, 40)
 	margin.add_theme_constant_override("margin_top", 26)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_bottom", 84)  # room for the "?"
 	add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
@@ -102,6 +106,7 @@ func _ready() -> void:
 	column.add_child(body)
 	_rail.custom_minimum_size.x = 230
 	_rail.add_theme_constant_override("separation", 8)
+	_rail.visible = cats.size() > 1  # one page needs no rail
 	body.add_child(_rail)
 	for c: Dictionary in cats:
 		var b := RailButton.new(c)
@@ -109,13 +114,6 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: show_page(c.id))
 		_rail.add_child(b)
 		_rail_buttons[c.id] = b
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_rail.add_child(gap)
-	var tip := UIStyle.label(_rail_tip(), 15, UIStyle.TEXT_DIM)
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.custom_minimum_size.x = 220
-	_rail.add_child(tip)
 	var main := VBoxContainer.new()
 	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 10)
@@ -130,8 +128,6 @@ func _ready() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(titles)
 	titles.add_child(_header_title)
-	_header_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	titles.add_child(_header_blurb)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	main.add_child(_scroll)
@@ -144,6 +140,17 @@ func _ready() -> void:
 	main.add_child(_wide)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	main.add_child(_status)
+	_help_button = HelpButton.new()
+	_help_button.anchor_left = 1.0
+	_help_button.anchor_top = 1.0
+	_help_button.anchor_right = 1.0
+	_help_button.anchor_bottom = 1.0
+	_help_button.offset_left = -96
+	_help_button.offset_top = -74
+	_help_button.offset_right = -40
+	_help_button.offset_bottom = -18
+	_help_button.pressed.connect(_toggle_help)
+	add_child(_help_button)
 	var player := get_tree().get_first_node_in_group("local_player")
 	if player and "input_locked" in player and not player.input_locked:
 		player.input_locked = true
@@ -182,7 +189,9 @@ func _top_bar() -> Control:
 	names.add_theme_constant_override("separation", -4)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.add_child(_title)
-	names.add_child(_subtitle)
+	_subtitle_row.add_theme_constant_override("separation", 14)
+	_subtitle_row.add_child(_subtitle)
+	names.add_child(_subtitle_row)
 	bar.add_child(names)
 	_money_row.add_theme_constant_override("separation", 18)
 	bar.add_child(_money_row)
@@ -219,7 +228,15 @@ func _input(event: InputEvent) -> void:
 		for child in get_children():
 			if child is UIModal: return
 		get_viewport().set_input_as_handled()
+		if is_instance_valid(_help_card):
+			_close_help()
+			return
 		_close()
+	elif event is InputEventMouseButton and event.pressed and is_instance_valid(_help_card):
+		# A click anywhere else puts the help away.
+		var at: Vector2 = (event as InputEventMouseButton).position
+		if not _help_card.get_global_rect().has_point(at) and not _help_button.get_global_rect().has_point(at):
+			_close_help()
 
 
 func _process(delta: float) -> void:
@@ -269,7 +286,12 @@ func _rebuild() -> void:
 	_header_bar.color = c.color
 	_header_title.text = str(c.name).to_upper()
 	_header_title.add_theme_color_override("font_color", c.color)
-	_header_blurb.text = str(c.blurb)
+	_header_title.get_parent().get_parent().visible = false  # the rail shows the page
+	_subtitle.visible = _subtitle.text != ""
+	_help_button.visible = not _help(page).is_empty()
+	_help_button.color = c.color
+	_help_button.queue_redraw()
+	if is_instance_valid(_help_card): _close_help()
 	for id: String in _rail_buttons:
 		var b: RailButton = _rail_buttons[id]
 		b.selected = id == page
@@ -279,6 +301,69 @@ func _rebuild() -> void:
 	_wide.visible = wide
 	_render(page)
 	_restore.call_deferred(keep)
+
+
+# --- The "?" help ------------------------------------------------------------------------------
+
+func _toggle_help() -> void:
+	if is_instance_valid(_help_card):
+		_close_help()
+		return
+	GameAudio.play("ui.click", Vector3.INF, {cooldown = 0.05})
+	var c := cat(page)
+	_help_card = PanelContainer.new()
+	var box := UIStyle.flat(Color(UIStyle.BG_LIGHT, 0.98), Color.TRANSPARENT, 10, 22)
+	box.border_width_top = 4
+	box.border_color = c.color
+	box.shadow_color = Color(0, 0, 0, 0.4)
+	box.shadow_size = 16
+	_help_card.add_theme_stylebox_override("panel", box)
+	_help_card.set_meta("ui_glass", true)
+	_help_card.z_index = 110
+	_help_card.anchor_left = 1.0
+	_help_card.anchor_top = 1.0
+	_help_card.anchor_right = 1.0
+	_help_card.anchor_bottom = 1.0
+	_help_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_help_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_help_card.offset_right = -40
+	_help_card.offset_bottom = -86
+	_help_card.custom_minimum_size.x = 440
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	_help_card.add_child(column)
+	column.add_child(UIStyle.heading("HOW IT WORKS", 26, c.color))
+	for line: Variant in _help(page):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		column.add_child(row)
+		var mark := ColorRect.new()
+		mark.color = c.color
+		mark.custom_minimum_size = Vector2(10, 3)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_top", 11)
+		pad.add_child(mark)
+		row.add_child(pad)
+		var text := RichTextLabel.new()
+		text.bbcode_enabled = true
+		text.fit_content = true
+		text.scroll_active = false
+		text.custom_minimum_size.x = 380
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_theme_font_override("normal_font", UIStyle.font())
+		text.add_theme_font_override("bold_font", UIStyle.bold())
+		for key: String in ["normal_font_size", "bold_font_size"]: text.add_theme_font_size_override(key, 17)
+		text.add_theme_color_override("default_color", UIStyle.TEXT)
+		text.text = TextMarkup.to_bbcode(str(line))
+		row.add_child(text)
+	add_child(_help_card)
+	UIStyle.reveal(_help_card)
+
+
+func _close_help() -> void:
+	if is_instance_valid(_help_card): _help_card.queue_free()
+	_help_card = null
 
 
 func _restore(v: int) -> void:
@@ -390,6 +475,8 @@ func _button(caption: String, action: Callable, skin := "stone", enabled := true
 func _modal(title: String, width: float) -> UIModal:
 	var d := UIModal.new(title, width)
 	d.z_index = 120
+	if title != "" and d.body.get_child_count() > 0:
+		(d.body.get_child(0) as Label).add_theme_color_override("font_color", accent())
 	(d.get_child(0) as ColorRect).color = Color(0.02, 0.03, 0.03, 0.8)
 	var card := UIStyle.flat(Color(UIStyle.BG_LIGHT, 0.97), Color.TRANSPARENT, 10, 28)
 	card.shadow_color = Color(0, 0, 0, 0.35)
@@ -444,6 +531,28 @@ class Emblem:
 		var c := size * 0.5
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -26), c + Vector2(26, 0), c + Vector2(0, 26), c + Vector2(-26, 0)]), Color(color, 0.16))
 		GameScreen.draw_icon(self, icon, c, 18.0, color)
+
+
+## The round "?" in the bottom right corner.
+class HelpButton:
+	extends Button
+	var color := UIStyle.FELLOWSHIP
+	func _init() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		tooltip_text = "How it works"
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 2.0
+		var hover := is_hovered()
+		draw_circle(c, r, color if hover else Color(UIStyle.CONTROL_SURFACE))
+		draw_arc(c, r, 0, TAU, 40, color, 2.5, true)
+		var font := UIStyle.heading_font()
+		var w := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+		draw_string(font, c + Vector2(-w * 0.5, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIStyle.BG if hover else color)
 
 
 ## One category on the rail: its icon in its colour, a full fill when chosen.

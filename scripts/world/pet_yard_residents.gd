@@ -156,7 +156,7 @@ func _follow_target() -> void:
 	if not is_instance_valid(follower): return
 	_following.global_position = follower.global_position + Vector3.UP * 0.4
 	_following.title = str(pet.name)
-	_following.description = "%s - Level %d" % [str(pet.rarity).capitalize(), int(pet.level)]
+	_following.description = "Level %d %s" % [int(pet.level), str(pet.rarity).capitalize()]
 	_following.enabled = true
 
 

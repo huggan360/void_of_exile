@@ -133,7 +133,7 @@ func _process(delta: float) -> void:
 		var label: Label3D = pet.label
 		label.visible = is_instance_valid(actor) and actor.global_position.distance_squared_to(pet.root.global_position) < 100.0
 		if label.visible:
-			label.text = "%s - Lv %d%s" % [pet.record.get("name", "Pet"), int(pet.record.get("level", 1)),
+			label.text = "%s\nLv %d%s" % [pet.record.get("name", "Pet"), int(pet.record.get("level", 1)),
 				"\nTraining" if pet.record.get("training", false) else ""]
 
 
@@ -226,7 +226,7 @@ class YardPetTarget:
 		options = [{text = "Pet"}]
 		_foods.clear()
 		if not pet.get("owner_online", false):
-			action_text = "Pet - owner offline"
+			action_text = "Pet (owner offline)"
 			options[0].text = action_text
 			return
 		if not player is Player or int(FellowshipClient.view.get("id", 0)) != yard.fellowship_id or int(pet.get("level", 1)) >= PetDefs.MAX_LEVEL: return

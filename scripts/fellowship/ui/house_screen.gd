@@ -1,25 +1,27 @@
 class_name HouseScreen
 extends GameScreen
 ## The fellowship house's management screen (the House Bench), full screen.
-## A rail of simple categories, each with its own colour: Home (what is ready,
-## what is being built), Shop (buy things; they appear in the house with a
-## green marker), Upgrades (the house tier and every construction's level),
-## Planner (each floor from above; drag things between spots), Research,
-## Treasury (shared Dots, members, recent activity) and Style (colours).
-## Every card says what it costs, how long it takes and why it is locked.
-## Rebuilds wait for the next frame, never inside a button's own signal.
+## A rail of simple categories, each with its own colour: Home (the house,
+## the treasury, what is ready and what is at work), Shop (buy things; they
+## appear in the house with a green marker), Upgrades (the house tier and
+## every construction's level), Planner (each floor from above; drag things
+## between spots), Research and Style (colours). Everything is bought whole:
+## all the Dots and every material at once, never started early. The "?" in
+## the corner explains each page. Rebuilds wait for the next frame, never
+## inside a button's own signal.
 
 const CATS := [
-	{id = "home", name = "Home", color = UIStyle.FELLOWSHIP, blurb = "Your house at a glance: what is ready and what is being built."},
-	{id = "shop", name = "Shop", color = Color("ffb35c"), blurb = "Buy workshops, storage and decorations. New things appear in the house with a green marker."},
-	{id = "upgrades", name = "Upgrades", color = Color("6cc8ff"), blurb = "Grow the house and level up what stands in it."},
-	{id = "planner", name = "Planner", color = Color("5fe3c0"), blurb = "Every floor from above. Drag a piece onto another spot to move it. In the house, hold the interact key on a piece to carry it."},
-	{id = "research", name = "Research", color = Color("b48cff"), blurb = "Studies that make the whole house better. They need an Arcane Research Desk."},
-	{id = "treasury", name = "Treasury", color = Color("f2cf63"), blurb = "The fellowship's shared Dots, its members and what happened lately."},
-	{id = "style", name = "Style", color = Color("ff8fc8"), blurb = "Colours for the house. Bought once from the treasury, kept for good."},
+	{id = "home", name = "Home", color = UIStyle.FELLOWSHIP},
+	{id = "shop", name = "Shop", color = Color("ffb35c")},
+	{id = "upgrades", name = "Upgrades", color = Color("6cc8ff")},
+	{id = "planner", name = "Planner", color = Color("5fe3c0")},
+	{id = "research", name = "Research", color = Color("b48cff")},
+	{id = "style", name = "Style", color = Color("ff8fc8")},
 ]
 const SHOP_FILTERS := [["all", "Everything"], ["work", "Workshops"], ["storage", "Storage"], ["decor", "Decor"], ["outdoor", "Outdoor"]]
-const SIZE_NAMES := {S = "Small", M = "Medium", L = "Large", XL = "Great", bench = "Bench", yard = "Yard", spot = "", vault = "Vault", wall = "Wall"}
+const THUMBS := "res://props/fellowship/thumbs/"
+const CARD_W := 300.0
+const CARD_H := 470.0
 
 
 ## Where a construction goes: its own place, or any spot indoors or outdoors.
@@ -30,14 +32,13 @@ static func _where(def: Dictionary) -> String:
 		"wall": return "ROUND THE PLOT"
 		"yard": return "OWN YARD"
 	return "OUTDOORS" if str(def.get("area", "inside")) == "yard" else "INDOORS"
-const THUMBS := "res://props/fellowship/thumbs/"
 
 var house: FellowshipHouse
 var shop_filter := "all"
 var style_part := "wall"
 var _treasury := DotsCounter.amount(0, 22)
 var _mine := DotsCounter.amount(0, 22)
-var _log: Array = []
+var _pips := FellowshipTab.TierPips.new(1)
 var _planner: HousePlanner
 var _planner_floor := "ground"
 var _planner_pick := ""
@@ -82,6 +83,7 @@ static func slot_name(slot_id: String) -> String:
 	if slot_id == "bench": return "The House Bench"
 	if slot_id == "vault": return "The vault room"
 	if slot_id == "pet_yard": return "The Pet Yard"
+	if slot_id == "wall": return "Round the plot"
 	var n := slot_id.substr(1)
 	match slot_id[0]:
 		"i": return "Ground floor, spot %s" % n
@@ -104,6 +106,18 @@ static func perks(level: Dictionary) -> String:
 	var text := ", ".join(out)
 	return text.left(1).to_upper() + text.substr(1)
 
+
+## A demo stack where projects need only Dots (account config).
+static func free_materials() -> bool:
+	return bool(FellowshipClient.view.get("free_materials", false))
+
+
+## A cost as it is charged: without materials on a free-materials stack.
+static func charged(cost: Dictionary) -> Dictionary:
+	if not free_materials(): return cost
+	return {dots = int(cost.get("dots", 0)), items = {}}
+
+
 func _init() -> void:
 	cats = CATS
 	page = "home"
@@ -116,13 +130,39 @@ func _ready() -> void:
 	add_money("TREASURY", _treasury)
 	add_money("YOUR DOTS", _mine)
 	super._ready()
-	FellowshipClient.events.changed.connect(_on_changed)
+	_subtitle_row.add_child(_pips)
+	FellowshipClient.events.changed.connect(refresh)
 	FellowshipClient.events.failed.connect(_on_failed)
 	FellowshipClient.events.fx.connect(_on_fx)
 
 
-func _rail_tip() -> String:
-	return "Hold %s on anything in the house to pick it up and move it." % AppSettings.binding_text("interact")
+func _help(id: String) -> Array:
+	var key := AppSettings.binding_text("interact")
+	match id:
+		"home": return [
+			"Your fellowship's house. [b]Ready[/b] is what is finished, [b]At work[/b] what is being built or crafted.",
+			"Put Dots in the [b]treasury[/b]: officers and the leader buy for the house with them.",
+			"Hold [b]%s[/b] on anything in the house to pick it up and carry it." % key]
+		"shop": return [
+			"Everything is [b]bought whole[/b]: all the Dots and every material at once.",
+			"Dots come from the [b]treasury[/b] or your own. Materials come from your bags.",
+			"New things stand in a free spot with a [b]green marker[/b]. Move them in the Planner.",
+			"Officers and the leader buy."]
+		"upgrades": return [
+			"A higher [b]house tier[/b] gives more spots, more chests and higher workshop levels.",
+			"Upgrades are [b]bought whole[/b], then built over the time shown.",
+			"A workshop can't go above the level the house tier allows."]
+		"planner": return [
+			"Every floor seen from above. [b]Drag[/b] a piece onto another spot to move it. If something stands there, they swap.",
+			"Click a piece to see it, name a chest or take it down.",
+			"In the house, hold [b]%s[/b] on a piece to carry it yourself." % key]
+		"research": return [
+			"Studies at the [b]Arcane Research Desk[/b] make the whole house better.",
+			"One study at a time, bought whole. Higher studies need a better desk."]
+		"style": return [
+			"Colours are bought once from the [b]treasury[/b] and kept for good.",
+			"Switching between colours you own is free."]
+	return []
 
 
 func _should_close() -> bool:
@@ -133,15 +173,12 @@ func _is_wide(id: String) -> bool:
 	return id == "planner"
 
 
-func show_page(which: String) -> void:
-	if which == "treasury": FellowshipClient.send("log", {limit = 30})
-	super.show_page(which)
-
-
 func _refresh_top() -> void:
 	var tier := FellowshipClient.tier()
 	_title.text = "[%s]" % FellowshipClient.name()
-	_subtitle.text = "%s   -   tier %d of %d" % [FellowshipCatalog.tier(tier).get("name", ""), tier, FellowshipCatalog.max_tier()]
+	_subtitle.text = str(FellowshipCatalog.tier(tier).get("name", ""))
+	_pips.tier = tier
+	_pips.queue_redraw()
 	DotsCounter.set_amount(_treasury, int(FellowshipClient.view.get("treasury", 0)))
 	DotsCounter.set_amount(_mine, Account.dots())
 
@@ -153,15 +190,7 @@ func _render(id: String) -> void:
 		"upgrades": _upgrades()
 		"planner": _planner_page()
 		"research": _research()
-		"treasury": _treasury_page()
 		"style": _style()
-
-
-func _on_changed() -> void:
-	if FellowshipClient.last_op == "log":
-		var log: Variant = FellowshipClient.last_result.get("log")
-		if log is Array: _log = log
-	_dirty = true
 
 
 func _on_failed(_op: String, text: String) -> void:
@@ -179,11 +208,13 @@ func _on_fx(ev: Array) -> void:
 			if kind == "build":
 				var c := str(FellowshipClient.data().get("slots", {}).get(slot_id, {}).get("c", ""))
 				var title := str(FellowshipCatalog.construction(c).get("name", "It"))
-				say("%s %s. Look for the green marker: %s." % [title, "is in place" if done else "is on its way", slot_name(slot_id).to_lower()], UIStyle.ACCENT)
+				say("%s %s. Look for the green marker: %s." % [title, "is in place" if done else "is being built", slot_name(slot_id).to_lower()], UIStyle.ACCENT)
 			elif kind == "tier":
 				say("The house upgrade has begun.", UIStyle.FELLOWSHIP)
+			elif kind == "research":
+				say("The study has begun.", UIStyle.FELLOWSHIP)
 			else:
-				say("Started.", UIStyle.FELLOWSHIP)
+				say("The upgrade has begun.", UIStyle.FELLOWSHIP)
 			GameAudio.play("fellowship.build_start", Vector3.INF, {cooldown = 0.3})
 		"claim":
 			GameAudio.play("fellowship.claim", Vector3.INF, {cooldown = 0.3})
@@ -193,17 +224,224 @@ func _on_fx(ev: Array) -> void:
 				FellowshipCelebration.play(get_tree().root, FellowshipUI.project_title(str(last.get("slot", "")), last).to_upper(), "[%s] built it together." % FellowshipClient.name())
 
 
-## A line under the page that fades after a while.
 func _badge(id: String) -> int:
 	match id:
 		"home":
 			var n := 0
 			for e: Array in FellowshipClient.projects():
 				if FellowshipClient.project_state(e[1]) == "ready": n += 1
-			for j: Dictionary in FellowshipClient.data().get("jobs", []):
-				if int(j.get("account", 0)) == int(FellowshipClient.me.get("account_id", -1)) and float(j.get("ends", 0.0)) <= FellowshipClient.now(): n += 1
+			for j: Dictionary in _my_jobs():
+				if float(j.get("ends", 0.0)) <= FellowshipClient.now(): n += 1
 			return n
 	return 0
+
+
+func _my_jobs() -> Array:
+	var mine := int(FellowshipClient.me.get("account_id", -1))
+	return (FellowshipClient.data().get("jobs", []) as Array).filter(func(j: Dictionary) -> bool: return int(j.get("account", 0)) == mine)
+
+
+# --- Paying ------------------------------------------------------------------------------------
+
+## Who can pay `dots`: "treasury" (when your rank may spend it), "mine", or "".
+func _payer(dots: int) -> String:
+	if dots <= 0: return "mine"
+	if FellowshipClient.can("bank_withdraw") and int(FellowshipClient.view.get("treasury", 0)) >= dots: return "treasury"
+	if Account.dots() >= dots: return "mine"
+	return ""
+
+
+## Why `cost` can't be paid in full right now ("" when it can).
+func _cost_problem(cost: Dictionary) -> String:
+	cost = charged(cost)
+	if _payer(int(cost.get("dots", 0))) == "": return "Not enough Dots"
+	var carried := FellowshipUI.carried(stats)
+	for id: String in cost.get("items", {}):
+		if int(carried.get(id, 0)) < int(cost.items[id]): return "Missing materials"
+	return ""
+
+
+## A cost as chips: what you carry against what it needs, the Dots red
+## when nobody can pay them.
+func _cost_chips(cost: Dictionary, font := 16) -> HFlowContainer:
+	cost = charged(cost)
+	var chips := FellowshipUI.cost_chips(cost, FellowshipUI.carried(stats), font)
+	if int(cost.get("dots", 0)) > 0 and _payer(int(cost.dots)) == "" and chips.get_child_count() > 0:
+		(chips.get_child(0) as Control).modulate = Color(1.0, 0.55, 0.55)
+	return chips
+
+
+## "Ready at once" or "Builds in 5m".
+static func build_time(seconds: float) -> String:
+	return "Ready at once" if seconds <= 0.0 else "Builds in " + FellowshipCatalog.duration_text(seconds)
+
+
+func _build_seconds(seconds: float) -> float:
+	return seconds * (1.0 - FellowshipCatalog.research_effect(FellowshipClient.data(), "build_speed"))
+
+
+## The sheet before paying: picture, what it is, the full cost, who pays,
+## and a button that only works when everything is there.
+func _pay_sheet(title: String, text: String, picture: Texture2D, cost: Dictionary, time_line: String, verb: String, go: Callable) -> void:
+	cost = charged(cost)
+	var sheet := _modal(title.to_upper(), 640)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	sheet.body.add_child(row)
+	if picture:
+		var pic := Thumb.new(picture, accent())
+		pic.custom_minimum_size = Vector2(150, 130)
+		row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 8)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	var l := UIStyle.label(text, 18, UIStyle.TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 400
+	words.add_child(l)
+	if time_line != "": words.add_child(UIStyle.label(time_line, 16, FellowshipUI.BUILD_COLOR))
+	sheet.body.add_child(UIStyle.label("COST", 14, UIStyle.TEXT_DIM))
+	sheet.body.add_child(_cost_chips(cost, 18))
+	var dots := int(cost.get("dots", 0))
+	var from_treasury := [_payer(dots) == "treasury"]
+	var problem := UIStyle.label("", 16, UIStyle.BAD)
+	problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	problem.custom_minimum_size.x = 580
+	var ok := UIModal.button(verb, func() -> void: pass, 200)
+	UIStyle.button_styles(ok, "fellowship")
+	var refresh_state := func() -> void:
+		var have := int(FellowshipClient.view.get("treasury", 0)) if from_treasury[0] else Account.dots()
+		var why := ""
+		if dots > have: why = "The treasury doesn't have enough Dots." if from_treasury[0] else "You don't have enough Dots."
+		var carried := FellowshipUI.carried(stats)
+		var missing: Array[String] = []
+		for id: String in cost.get("items", {}):
+			var short := int(cost.items[id]) - int(carried.get(id, 0))
+			if short > 0: missing.append("%d %s" % [short, _item_name(id)])
+		if not missing.is_empty(): why = (why + " " if why != "" else "") + "You still need %s in your bags." % ", ".join(missing)
+		problem.text = why
+		problem.visible = why != ""
+		ok.disabled = why != "" or not Net.is_client()
+	if dots > 0:
+		sheet.body.add_child(UIStyle.label("PAY WITH", 14, UIStyle.TEXT_DIM))
+		var pay := HBoxContainer.new()
+		pay.add_theme_constant_override("separation", 8)
+		sheet.body.add_child(pay)
+		var bank_b := _chip("Treasury   %s" % Dots.format(int(FellowshipClient.view.get("treasury", 0))), from_treasury[0], accent())
+		var mine_b := _chip("My Dots   %s" % Dots.format(Account.dots()), not from_treasury[0], accent())
+		bank_b.disabled = not FellowshipClient.can("bank_withdraw")
+		if bank_b.disabled: bank_b.tooltip_text = "Only officers and the leader spend the treasury."
+		bank_b.pressed.connect(func() -> void:
+			from_treasury[0] = true
+			bank_b.set_pressed_no_signal(true)
+			mine_b.set_pressed_no_signal(false)
+			refresh_state.call())
+		mine_b.pressed.connect(func() -> void:
+			from_treasury[0] = false
+			mine_b.set_pressed_no_signal(true)
+			bank_b.set_pressed_no_signal(false)
+			refresh_state.call())
+		pay.add_child(bank_b)
+		pay.add_child(mine_b)
+	sheet.body.add_child(problem)
+	refresh_state.call()
+	ok.pressed.connect(func() -> void:
+		if ok.disabled: return
+		sheet.close()
+		go.call(from_treasury[0])
+		GameAudio.play("ui.purchase", Vector3.INF, {cooldown = 0.3}))
+	sheet.buttons([UIModal.button("Cancel", sheet.close), ok])
+	add_child(sheet)
+
+
+func _buy(kind: String, target: Variant, slot_id := "") -> void:
+	var d := FellowshipClient.data()
+	if kind == "build": slot_id = FellowshipCatalog.free_slot(d, str(target))
+	var cost := FellowshipCatalog.project_cost(d, kind, target, slot_id)
+	var title := ""
+	var text := ""
+	var picture: Texture2D
+	var seconds := 0.0
+	var verb := "Buy"
+	match kind:
+		"build":
+			var def := FellowshipCatalog.construction(str(target))
+			title = str(def.get("name", target))
+			text = "It goes to %s. Move it any time in the Planner." % slot_name(slot_id).to_lower()
+			picture = thumb(str(target))
+			seconds = _build_seconds(float(FellowshipCatalog.level(str(target), 1).get("time", 0)))
+		"upgrade":
+			var here: Dictionary = d.get("slots", {}).get(slot_id, {})
+			var c := str(here.get("c", ""))
+			var next := FellowshipCatalog.level(c, int(here.get("lvl", 0)) + 1)
+			title = "%s to level %d" % [FellowshipCatalog.construction(c).get("name", c), int(here.get("lvl", 0)) + 1]
+			text = perks(next) if perks(next) != "" else "Finer and faster."
+			picture = thumb(c, int(here.get("lvl", 0)) + 1)
+			seconds = _build_seconds(float(next.get("time", 0)))
+			verb = "Upgrade"
+		"tier":
+			var t := FellowshipCatalog.tier(int(target))
+			title = "Upgrade the house"
+			text = "To tier %d, the %s." % [int(target), t.get("name", "")]
+			picture = house_picture(int(target))
+			seconds = _build_seconds(float(t.get("time", 0)))
+			verb = "Upgrade"
+		"research":
+			var r: Dictionary = FellowshipCatalog.research_defs().get(str(target), {})
+			var have := int(d.get("research", {}).get(str(target), 0))
+			title = "%s %s" % [r.get("name", target), FellowshipUI.roman(have + 1)]
+			text = str(r.get("blurb", ""))
+			var levels: Array = r.get("levels", [])
+			seconds = float(levels[have].get("time", 0)) if have < levels.size() else 0.0
+			verb = "Study"
+	var time_line := build_time(seconds) if kind != "research" else "Takes " + FellowshipCatalog.duration_text(seconds)
+	_pay_sheet(title, text, picture, cost, time_line, verb, func(from_treasury: bool) -> void:
+		_send("buy", {kind = kind, target = target, slot = slot_id, from_treasury = from_treasury}))
+
+
+## An old project that was started before buying whole: pay what is left.
+func _pay_rest(key: String, project: Dictionary) -> void:
+	var left := _still_needed(project)
+	_pay_sheet("Finish paying", FellowshipUI.project_title(key, project), null, left, "", "Pay", func(from_treasury: bool) -> void:
+		_send("fund", {project = key, dots = int(left.get("dots", 0)), items = left.get("items", {}), from_treasury = from_treasury}))
+
+
+static func _still_needed(project: Dictionary) -> Dictionary:
+	var needs: Dictionary = project.get("needs", {})
+	var paid: Dictionary = project.get("paid", {})
+	var items := {}
+	for id: String in needs.get("items", {}):
+		var left := int(needs.items[id]) - int(paid.get("items", {}).get(id, 0))
+		if left > 0: items[id] = left
+	return {dots = maxi(0, int(needs.get("dots", 0)) - int(paid.get("dots", 0))), items = items}
+
+
+static func _item_name(id: String) -> String:
+	var item := Items.make(id) if Items.exists(id) else null
+	return item.item_name if item else id
+
+
+func _send(op: String, args: Dictionary) -> void:
+	if not Net.is_client():
+		say("The house only works online.", UIStyle.BAD)
+		return
+	FellowshipClient.send(op, args)
+
+
+## A project's bar with Claim (or, for an old unpaid one, Pay / Cancel).
+func _project_row(key: String, project: Dictionary, title := "") -> ProjectRow:
+	var row := ProjectRow.new(key, project)
+	if title != "": row._title.text = title
+	match FellowshipClient.project_state(project):
+		"funding":
+			row.actions.add_child(_button("Pay the rest", func() -> void: _pay_rest(key, project), "primary", FellowshipClient.can("build"), "Only officers and the leader buy."))
+			row.actions.add_child(_button("Cancel", func() -> void: _confirm("Cancel this?", "What was paid goes back: Dots to the treasury, materials to a chest.",
+					func() -> void: _send("cancel", {project = key})), "red", FellowshipClient.can("build"), "Only officers and the leader cancel."))
+		"ready":
+			row.actions.add_child(_button("Claim", func() -> void: _send("claim", {project = key}), "primary"))
+	return row
 
 
 # --- Home -------------------------------------------------------------------------------------
@@ -211,57 +449,77 @@ func _badge(id: String) -> int:
 func _home() -> void:
 	var d := FellowshipClient.data()
 	var tier := FellowshipClient.tier()
-	# The house itself.
+	# The house.
 	var hero := _card(cat("home").color)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
+	row.add_theme_constant_override("separation", 28)
 	hero.add_child(row)
 	var pic := TextureRect.new()
 	pic.texture = house_picture(tier)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(300, 220)
+	pic.custom_minimum_size = Vector2(300, 210)
 	row.add_child(pic)
 	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 10)
+	info.add_theme_constant_override("separation", 14)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(info)
-	info.add_child(UIStyle.heading(str(FellowshipCatalog.tier(tier).get("name", "")).to_upper(), 36, UIStyle.TEXT))
-	info.add_child(FellowshipTab.TierPips.new(tier))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 16)
+	info.add_child(name_row)
+	name_row.add_child(UIStyle.heading(str(FellowshipCatalog.tier(tier).get("name", "")).to_upper(), 36, UIStyle.TEXT))
+	name_row.add_child(FellowshipTab.TierPips.new(tier))
 	var facts := HFlowContainer.new()
 	facts.add_theme_constant_override("h_separation", 10)
 	facts.add_theme_constant_override("v_separation", 10)
 	info.add_child(facts)
-	var open := FellowshipCatalog.slots_at(tier)
+	var open := FellowshipCatalog.slots_at(tier).filter(func(s: String) -> bool: return FellowshipCatalog.is_spot(s))
 	var used := 0
-	open = open.filter(func(s: String) -> bool: return FellowshipCatalog.is_spot(s))
 	for s: String in open:
 		if d.get("slots", {}).has(s): used += 1
-	var online := 0
-	var members: Array = FellowshipClient.view.get("members", [])
-	for m: Dictionary in members:
-		if m.get("online", false): online += 1
-	facts.add_child(_fact("SPOTS IN USE", "%d / %d" % [used, open.size()]))
-	facts.add_child(_fact("FACILITY LEVELS", "up to %d" % int(FellowshipCatalog.tier(tier).get("max_level", 1))))
+	facts.add_child(_fact("SPOTS USED", "%d / %d" % [used, open.size()]))
 	facts.add_child(_fact("CHESTS", "%d / %d" % [FellowshipClient.count_built("chest") + FellowshipClient.count_built("potion_cabinet") + FellowshipClient.count_built("vault"), int(FellowshipCatalog.tier(tier).get("chests", 2))]))
-	facts.add_child(_fact("MEMBERS ONLINE", "%d / %d" % [online, members.size()]))
+	facts.add_child(_fact("WORKSHOPS UP TO", "Level %d" % int(FellowshipCatalog.tier(tier).get("max_level", 1))))
 	var tp: Variant = d.get("tier_project")
 	if tp is Dictionary:
-		info.add_child(_project_card("tier", tp, false))
+		info.add_child(_project_row("tier", tp, "Upgrading to tier %d" % int(tp.get("to_level", 0))))
 	elif tier < FellowshipCatalog.max_tier():
 		var go := _button("See the next tier", func() -> void: show_page("upgrades"), "primary")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		info.add_child(go)
-	# Ready to claim.
+	# The treasury.
+	var bank := _card(Color("f2cf63"))
+	var bank_row := HBoxContainer.new()
+	bank_row.add_theme_constant_override("separation", 20)
+	bank.add_child(bank_row)
+	var amount := VBoxContainer.new()
+	amount.add_theme_constant_override("separation", 0)
+	amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bank_row.add_child(amount)
+	amount.add_child(UIStyle.label("TREASURY", 14, Color("f2cf63")))
+	amount.add_child(DotsCounter.amount(int(FellowshipClient.view.get("treasury", 0)), 38))
+	var put := _button("Put Dots in", func() -> void: DotsAmountDialog.ask(self, "Put Dots in", "From your own Dots into the fellowship's treasury.",
+			Account.dots(), func(n: int) -> void:
+				_send("deposit", {dots = n})
+				GameAudio.play("fellowship.coins", Vector3.INF, {cooldown = 0.2})), "primary")
+	put.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bank_row.add_child(put)
+	var take := _button("Take Dots out", func() -> void: DotsAmountDialog.ask(self, "Take Dots out", "From the treasury into your own Dots.",
+			int(FellowshipClient.view.get("treasury", 0)), func(n: int) -> void: _send("withdraw", {dots = n})), "stone",
+			FellowshipClient.can("bank_withdraw"), "Only officers and the leader take Dots out.")
+	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bank_row.add_child(take)
+	# Ready, then at work.
 	var ready: Array = []
 	var running: Array = []
 	for e: Array in FellowshipClient.projects():
 		if str(e[0]) == "tier": continue
 		if FellowshipClient.project_state(e[1]) == "ready": ready.append(e)
 		else: running.append(e)
-	var mine := int(FellowshipClient.me.get("account_id", -1))
-	var my_jobs: Array = (d.get("jobs", []) as Array).filter(func(j: Dictionary) -> bool: return int(j.get("account", 0)) == mine)
+	var my_jobs := _my_jobs()
 	var jobs_ready := my_jobs.filter(func(j: Dictionary) -> bool: return float(j.get("ends", 0.0)) <= FellowshipClient.now())
+	var jobs_running := my_jobs.filter(func(j: Dictionary) -> bool: return float(j.get("ends", 0.0)) > FellowshipClient.now())
 	if not ready.is_empty() or not jobs_ready.is_empty():
 		_content.add_child(_section("READY", FellowshipUI.READY_COLOR))
 		var flow := _flow()
@@ -270,19 +528,17 @@ func _home() -> void:
 		for j: Dictionary in jobs_ready:
 			var r: Dictionary = FellowshipCatalog.recipes().get(str(j.get("recipe", "")), {})
 			flow.add_child(_ready_tile(FacilityPanel._output_name(r), str(j.get("slot", "")), func() -> void: _send("collect", {job = int(j.get("id", 0))}), "Collect"))
-	# Working now.
-	var jobs_running := my_jobs.filter(func(j: Dictionary) -> bool: return float(j.get("ends", 0.0)) > FellowshipClient.now())
 	if not running.is_empty() or not jobs_running.is_empty():
-		_content.add_child(_section("WORKING NOW", FellowshipUI.BUILD_COLOR))
+		_content.add_child(_section("AT WORK", FellowshipUI.BUILD_COLOR))
 		for e: Array in running:
-			_content.add_child(_project_card(str(e[0]), e[1], true))
+			_content.add_child(_project_row(str(e[0]), e[1]))
 		for j: Dictionary in jobs_running:
 			var r: Dictionary = FellowshipCatalog.recipes().get(str(j.get("recipe", "")), {})
 			var rowj := ProjectRow.new("", {started = float(j.get("started", 0.0)), ends = float(j.get("ends", 0.0)), needs = {}, paid = {}})
-			rowj._title.text = "%s   -   %s" % [FacilityPanel._output_name(r), slot_name(str(j.get("slot", "")))]
+			rowj._title.text = FacilityPanel._output_name(r)
 			_content.add_child(rowj)
 	if ready.is_empty() and running.is_empty() and my_jobs.is_empty():
-		_content.add_child(_section("NOTHING IS BEING BUILT", UIStyle.TEXT_DIM))
+		_content.add_child(_section("WHAT NEXT", UIStyle.TEXT_DIM))
 		var hint := _flow()
 		hint.add_child(_hint_tile("Shop", "Buy a workshop, a chest or something nice for the rooms.", func() -> void: show_page("shop")))
 		hint.add_child(_hint_tile("Upgrades", "Grow the house for more rooms and better workshops.", func() -> void: show_page("upgrades")))
@@ -291,7 +547,7 @@ func _home() -> void:
 
 func _fact(title: String, value: String) -> Control:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UIStyle.flat(Color(1, 1, 1, 0.05), Color.TRANSPARENT, 6, 10))
+	box.add_theme_stylebox_override("panel", UIStyle.flat(Color(1, 1, 1, 0.05), Color.TRANSPARENT, 6, 12))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", -2)
 	box.add_child(column)
@@ -302,19 +558,24 @@ func _fact(title: String, value: String) -> Control:
 
 func _ready_tile(title: String, slot_id: String, action: Callable, verb: String) -> Control:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UIStyle.flat(Color(FellowshipUI.READY_COLOR, 0.12), Color.TRANSPARENT, 8, 14))
-	box.custom_minimum_size.x = 300
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	box.add_child(column)
-	var l := UIStyle.label(title, 20, UIStyle.TEXT)
+	box.add_theme_stylebox_override("panel", UIStyle.flat(Color(FellowshipUI.READY_COLOR, 0.12), Color.TRANSPARENT, 8, 16))
+	box.custom_minimum_size.x = 320
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	var l := UIStyle.label(title, 19, UIStyle.TEXT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(l)
+	words.add_child(l)
 	if slot_id != "" and slot_id != "tier" and slot_id != "research":
-		column.add_child(UIStyle.label(slot_name(slot_id), 15, UIStyle.TEXT_DIM))
+		words.add_child(UIStyle.label(slot_name(slot_id), 15, UIStyle.TEXT_DIM))
 	var b := _button(verb, action, "primary")
-	b.size_flags_horizontal = Control.SIZE_SHRINK_END
-	column.add_child(b)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
 	return box
 
 
@@ -337,32 +598,6 @@ func _hint_tile(title: String, text: String, action: Callable) -> Control:
 	return b
 
 
-## A project with its bar, and Contribute / Claim / Cancel as fits.
-func _project_card(key: String, project: Dictionary, with_title: bool) -> ProjectRow:
-	var row := ProjectRow.new(key, project)
-	if not with_title: row._title.text = "Upgrading to tier %d" % int(project.get("to_level", 0)) if key == "tier" else row._title.text
-	var state := FellowshipClient.project_state(project)
-	if state == "funding":
-		row.actions.add_child(_button("Chip in", func() -> void: FundDialog.open(self, key, stats), "primary", FellowshipClient.can("fund")))
-		row.actions.add_child(_button("Cancel", func() -> void: _confirm("Cancel this?", "What was paid goes back: Dots to the treasury, materials to a chest.",
-				func() -> void: _send("cancel", {project = key})), "red", FellowshipClient.can("build"), "Only officers and the leader cancel."))
-		var needs := FellowshipUI.cost_chips(_still_needed(project), FellowshipUI.carried(stats), 15)
-		(row.get_child(0) as VBoxContainer).add_child(needs)
-	elif state == "ready":
-		row.actions.add_child(_button("Claim", func() -> void: _send("claim", {project = key}), "primary"))
-	return row
-
-
-static func _still_needed(project: Dictionary) -> Dictionary:
-	var needs: Dictionary = project.get("needs", {})
-	var paid: Dictionary = project.get("paid", {})
-	var items := {}
-	for id: String in needs.get("items", {}):
-		var left := int(needs.items[id]) - int(paid.get("items", {}).get(id, 0))
-		if left > 0: items[id] = left
-	return {dots = maxi(0, int(needs.get("dots", 0)) - int(paid.get("dots", 0))), items = items}
-
-
 # --- Shop -------------------------------------------------------------------------------------
 
 func _shop() -> void:
@@ -381,13 +616,11 @@ func _shop() -> void:
 		var ta := int(FellowshipCatalog.construction(a).get("tier", 1))
 		var tb := int(FellowshipCatalog.construction(b).get("tier", 1))
 		return ta < tb if ta != tb else int(FellowshipCatalog.level(a, 1).get("cost", {}).get("dots", 0)) < int(FellowshipCatalog.level(b, 1).get("cost", {}).get("dots", 0)))
-	var shown := 0
 	for id: String in ids:
 		var def := FellowshipCatalog.construction(id)
 		if def.get("fixed", false) or not _in_filter(def): continue
 		flow.add_child(_shop_card(id, def))
-		shown += 1
-	if shown == 0: _content.add_child(_line("Nothing here."))
+	if flow.get_child_count() == 0: _content.add_child(_line("Nothing here."))
 
 
 func _in_filter(def: Dictionary) -> bool:
@@ -401,27 +634,25 @@ func _in_filter(def: Dictionary) -> bool:
 	return true
 
 
-## Why construction `id` can't be bought now ("" when it can).
+## Why construction `id` can't be bought at all now ("" when it can).
 func _shop_block(id: String, def: Dictionary) -> String:
 	var tier := FellowshipClient.tier()
 	if int(def.get("tier", 1)) > tier: return "Needs house tier %d" % int(def.get("tier", 1))
 	if FellowshipClient.count_built(id) >= FellowshipCatalog.max_count(id, tier):
-		return "Your house has all it can hold (%d)" % FellowshipCatalog.max_count(id, tier)
+		return "Your house has all it can hold"
 	if FellowshipCatalog.free_slot(FellowshipClient.data(), id) == "":
 		return "No free spot %s" % ("in the yard" if str(def.get("area", "inside")) == "yard" else "indoors")
-	if not FellowshipClient.can("build"): return "Only officers and the leader buy"
+	if not FellowshipClient.can("build"): return "Officers and the leader buy"
 	return ""
 
 
+## A card of fixed size so the grid lines up: picture, name and place, what
+## it is, then the cost and the button at the foot.
 func _shop_card(id: String, def: Dictionary) -> Control:
 	var color: Color = cat("shop").color
 	var block := _shop_block(id, def)
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UIStyle.framed(14))
-	box.custom_minimum_size = Vector2(300, 0)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	box.add_child(column)
+	var level := FellowshipCatalog.level(id, 1)
+	var column := _fixed_card(Vector2(CARD_W, CARD_H))
 	var pic := Thumb.new(thumb(id), color)
 	pic.custom_minimum_size = Vector2(0, 150)
 	pic.dim = int(def.get("tier", 1)) > FellowshipClient.tier()
@@ -436,31 +667,54 @@ func _shop_card(id: String, def: Dictionary) -> Control:
 	top.add_child(_tag(_where(def), color))
 	var blurb := UIStyle.label(str(def.get("blurb", _default_blurb(def))), 15, UIStyle.TEXT_DIM)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.custom_minimum_size = Vector2(270, 40)
+	blurb.max_lines_visible = 3
 	column.add_child(blurb)
-	var level := FellowshipCatalog.level(id, 1)
 	var p := perks(level)
 	if p != "": column.add_child(UIStyle.label(p, 15, color))
-	column.add_child(FellowshipUI.cost_chips(level.get("cost", {}), FellowshipUI.carried(stats), 15))
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	column.add_child(foot)
-	var t := float(level.get("time", 0))
-	var when := UIStyle.label("Ready at once" if t <= 0.0 else "Takes " + FellowshipCatalog.duration_text(t * (1.0 - FellowshipCatalog.research_effect(FellowshipClient.data(), "build_speed"))), 15, FellowshipUI.BUILD_COLOR)
-	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(when)
 	var have := FellowshipClient.count_built(id)
-	if have > 0: foot.add_child(UIStyle.label("Have %d" % have, 15, UIStyle.TEXT_DIM))
+	if have > 0: column.add_child(UIStyle.label("You have %d" % have, 15, UIStyle.TEXT_DIM))
+	_spacer(column)
+	column.add_child(_cost_chips(level.get("cost", {}), 16))
+	_foot(column, build_time(_build_seconds(float(level.get("time", 0)))), block, "Buy", func() -> void: _buy("build", id), level.get("cost", {}))
+	if block.begins_with("Needs"): column.get_parent().modulate.a = 0.7
+	return column.get_parent()
+
+
+## A framed card of a fixed size; returns its column.
+func _fixed_card(min_size: Vector2) -> VBoxContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UIStyle.framed(16))
+	box.custom_minimum_size = min_size
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	box.add_child(column)
+	return column
+
+
+func _spacer(column: Control) -> void:
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(gap)
+
+
+## A card's foot: how long it takes, and the button, or why not.
+func _foot(column: Control, time_text: String, block: String, verb: String, action: Callable, cost: Dictionary) -> void:
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	column.add_child(foot)
+	var problem := _cost_problem(cost) if block == "" else ""
+	var left := UIStyle.label(problem if problem != "" else time_text, 15, UIStyle.BAD if problem != "" else FellowshipUI.BUILD_COLOR)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(left)
 	if block != "":
-		var why := UIStyle.label(block, 15, UIStyle.BAD if not block.begins_with("Needs") else UIStyle.TEXT_DIM)
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(why)
-		box.modulate.a = 0.7
-	else:
-		var b := _button("Buy", func() -> void: _buy("build", id), "primary")
-		column.add_child(b)
-	return box
+		left.text = block
+		left.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
+		left.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+	var b := _button(verb, action, "primary", problem == "", problem)
+	b.custom_minimum_size.x = 120
+	foot.add_child(b)
 
 
 const BLURBS := {armchair = "A deep chair by the fire for reading and resting.", dining_table = "A long table for fellowship dinners.",
@@ -478,132 +732,16 @@ static func _default_blurb(def: Dictionary) -> String:
 	return ""
 
 
-# --- Buying (a construction, an upgrade, the next tier, a study) -------------------------------
-
-func _buy(kind: String, target: Variant, slot_id := "") -> void:
-	var d := FellowshipClient.data()
-	if kind == "build": slot_id = FellowshipCatalog.free_slot(d, str(target))
-	var cost := FellowshipCatalog.project_cost(d, kind, target, slot_id)
-	var carried := FellowshipUI.carried(stats)
-	var title := ""
-	var where := ""
-	var picture: Texture2D
-	var seconds := 0.0
-	match kind:
-		"build":
-			var def := FellowshipCatalog.construction(str(target))
-			title = "Buy %s" % def.get("name", target)
-			where = "It goes to %s. You can move it any time: hold %s on it in the house, or drag it in the Planner." % [slot_name(slot_id).to_lower(), AppSettings.binding_text("interact")]
-			picture = thumb(str(target))
-			seconds = float(FellowshipCatalog.level(str(target), 1).get("time", 0))
-		"upgrade":
-			var here: Dictionary = d.get("slots", {}).get(slot_id, {})
-			var c := str(here.get("c", ""))
-			var next := FellowshipCatalog.level(c, int(here.get("lvl", 0)) + 1)
-			title = "Upgrade %s" % FellowshipCatalog.construction(c).get("name", c)
-			where = "Level %d. %s" % [int(here.get("lvl", 0)) + 1, perks(next)]
-			picture = thumb(c, int(here.get("lvl", 0)) + 1)
-			seconds = float(next.get("time", 0))
-		"tier":
-			var t := FellowshipCatalog.tier(int(target))
-			title = "Upgrade the house"
-			where = "To tier %d, the %s." % [int(target), t.get("name", "")]
-			picture = house_picture(int(target))
-			seconds = float(t.get("time", 0))
-		"research":
-			var r: Dictionary = FellowshipCatalog.research_defs().get(str(target), {})
-			var have := int(d.get("research", {}).get(str(target), 0))
-			title = "Study %s %s" % [r.get("name", target), FellowshipUI.roman(have + 1)]
-			where = str(r.get("blurb", ""))
-			seconds = float((r.get("levels", []) as Array)[have].get("time", 0)) if have < (r.get("levels", []) as Array).size() else 0.0
-	if kind != "research": seconds *= 1.0 - FellowshipCatalog.research_effect(d, "build_speed")
-	var sheet := _modal(title.to_upper(), 640)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	sheet.body.add_child(row)
-	if picture:
-		var pic := TextureRect.new()
-		pic.texture = picture
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(140, 120)
-		row.add_child(pic)
-	var text := UIStyle.label(where, 17, UIStyle.TEXT)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size.x = 420
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(text)
-	sheet.body.add_child(UIStyle.label("COST", 14, UIStyle.TEXT_DIM))
-	sheet.body.add_child(FellowshipUI.cost_chips(cost, carried, 17))
-	sheet.body.add_child(UIStyle.label("Ready at once" if seconds <= 0.0 else "Takes %s once it is paid for." % FellowshipCatalog.duration_text(seconds), 16, FellowshipUI.BUILD_COLOR))
-	# Who pays the Dots.
-	var dots := int(cost.get("dots", 0))
-	var from_treasury := [false]
-	var pay := HBoxContainer.new()
-	pay.add_theme_constant_override("separation", 8)
-	var mine_b := _chip("My Dots  (%s)" % Dots.format(Account.dots()), true, UIStyle.ACCENT)
-	var bank_b := _chip("Treasury  (%s)" % Dots.format(int(FellowshipClient.view.get("treasury", 0))), false, UIStyle.ACCENT)
-	bank_b.disabled = not FellowshipClient.can("bank_withdraw")
-	if bank_b.disabled: bank_b.tooltip_text = "Only officers and the leader spend the treasury."
-	mine_b.pressed.connect(func() -> void:
-		from_treasury[0] = false
-		mine_b.set_pressed_no_signal(true)
-		bank_b.set_pressed_no_signal(false))
-	bank_b.pressed.connect(func() -> void:
-		from_treasury[0] = true
-		bank_b.set_pressed_no_signal(true)
-		mine_b.set_pressed_no_signal(false))
-	if dots > 0:
-		sheet.body.add_child(UIStyle.label("PAY THE DOTS FROM", 14, UIStyle.TEXT_DIM))
-		pay.add_child(mine_b)
-		pay.add_child(bank_b)
-		sheet.body.add_child(pay)
-	# What is missing.
-	var missing: Array[String] = []
-	var items := {}
-	for id: String in cost.get("items", {}):
-		var need := int(cost.items[id])
-		var has := int(carried.get(id, 0))
-		if has > 0: items[id] = mini(need, has)
-		if has < need: missing.append("%d %s" % [need - has, _item_name(id)])
-	if not missing.is_empty():
-		var warn := UIStyle.label("You are missing %s. You can start it now and anyone in the fellowship can add the rest from Home." % ", ".join(missing), 16, UIStyle.BAD)
-		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		warn.custom_minimum_size.x = 580
-		sheet.body.add_child(warn)
-	var go := UIModal.button("Buy" if missing.is_empty() else "Start it", func() -> void:
-		var budget := int(FellowshipClient.view.get("treasury", 0)) if from_treasury[0] else Account.dots()
-		sheet.close()
-		_send("buy", {kind = kind, target = target, slot = slot_id, dots = mini(dots, budget), items = items, from_treasury = from_treasury[0]})
-		GameAudio.play("ui.purchase", Vector3.INF, {cooldown = 0.3}), 200)
-	UIStyle.button_styles(go, "fellowship")
-	sheet.buttons([UIModal.button("Cancel", sheet.close), go])
-	add_child(sheet)
-
-
-static func _item_name(id: String) -> String:
-	var item := Items.make(id) if Items.exists(id) else null
-	return item.item_name if item else id
-
-
-func _send(op: String, args: Dictionary) -> void:
-	if not Net.is_client():
-		say("The house only works online.", UIStyle.BAD)
-		return
-	FellowshipClient.send(op, args)
-
-
 # --- Upgrades ---------------------------------------------------------------------------------
 
 func _upgrades() -> void:
 	var color: Color = cat("upgrades").color
 	var tier := FellowshipClient.tier()
 	var d := FellowshipClient.data()
-	# The house tier first.
 	_content.add_child(_section("THE HOUSE", color))
 	var card := _card(color)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 26)
 	card.add_child(row)
 	if tier < FellowshipCatalog.max_tier():
 		var next := FellowshipCatalog.tier(tier + 1)
@@ -615,8 +753,8 @@ func _upgrades() -> void:
 			pic.texture = house_picture(n)
 			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			pic.custom_minimum_size = Vector2(170 if n == tier else 230, 170)
-			pic.modulate = Color(1, 1, 1, 0.55) if n == tier else Color.WHITE
+			pic.custom_minimum_size = Vector2(160 if n == tier else 230, 170)
+			pic.modulate = Color(1, 1, 1, 0.5) if n == tier else Color.WHITE
 			pics.add_child(pic)
 			if n == tier:
 				var arrow := UIStyle.heading(">", 40, color)
@@ -626,21 +764,25 @@ func _upgrades() -> void:
 		info.add_theme_constant_override("separation", 8)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
-		info.add_child(UIStyle.heading("TIER %d: %s" % [tier + 1, str(next.get("name", "")).to_upper()], 30, UIStyle.TEXT))
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 12)
+		info.add_child(head)
+		head.add_child(UIStyle.heading(str(next.get("name", "")).to_upper(), 30, UIStyle.TEXT))
+		head.add_child(_tag("TIER %d" % (tier + 1), color))
 		for line: String in _unlocks(tier + 1):
 			info.add_child(UIStyle.label("+   " + line, 17, UIStyle.TEXT))
 		var tp: Variant = d.get("tier_project")
 		if tp is Dictionary:
-			info.add_child(_project_card("tier", tp, false))
+			info.add_child(_project_row("tier", tp, "Upgrading to tier %d" % (tier + 1)))
 		else:
-			info.add_child(FellowshipUI.cost_chips(next.get("cost", {}), FellowshipUI.carried(stats), 16))
-			info.add_child(UIStyle.label("Takes %s" % FellowshipCatalog.duration_text(float(next.get("time", 0)) * (1.0 - FellowshipCatalog.research_effect(d, "build_speed"))), 15, FellowshipUI.BUILD_COLOR))
-			var b := _button("Upgrade the house", func() -> void: _buy("tier", tier + 1), "primary", FellowshipClient.can("build"), "Only officers and the leader start upgrades.")
-			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			info.add_child(b)
+			info.add_child(_cost_chips(next.get("cost", {}), 17))
+			var block := "" if FellowshipClient.can("build") else "Officers and the leader upgrade"
+			var foot := VBoxContainer.new()
+			info.add_child(foot)
+			_foot(foot, build_time(_build_seconds(float(next.get("time", 0)))), block, "Upgrade the house", func() -> void: _buy("tier", tier + 1), next.get("cost", {}))
 	else:
 		row.add_child(UIStyle.heading("THE GRAND WIZARD ESTATE IS AS GRAND AS HOUSES GET.", 26, UIStyle.TEXT))
-	# Every construction.
+	# Every construction that can grow.
 	var slots: Dictionary = d.get("slots", {})
 	var keys: Array = slots.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool: return FellowshipCatalog.slot_tier(a) < FellowshipCatalog.slot_tier(b) if FellowshipCatalog.slot_tier(a) != FellowshipCatalog.slot_tier(b) else a < b)
@@ -659,47 +801,48 @@ func _upgrade_card(slot_id: String, here: Dictionary, color: Color) -> Control:
 	var lvl := int(here.get("lvl", 0))
 	var def := FellowshipCatalog.construction(c)
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UIStyle.framed(14))
-	box.custom_minimum_size = Vector2(440, 0)
+	box.add_theme_stylebox_override("panel", UIStyle.framed(16))
+	box.custom_minimum_size = Vector2(460, 210)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
 	var pic := Thumb.new(thumb(c, maxi(lvl, 1)), color)
-	pic.custom_minimum_size = Vector2(110, 110)
+	pic.custom_minimum_size = Vector2(120, 120)
 	pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(pic)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 8)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(column)
-	column.add_child(UIStyle.heading(str(def.get("name", c)).to_upper(), 24, UIStyle.TEXT))
-	column.add_child(UIStyle.label("%s   -   %s" % ["Level %d of %d" % [lvl, FellowshipCatalog.max_level(c)] if lvl > 0 else "Being built", slot_name(slot_id)], 15, UIStyle.TEXT_DIM))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	column.add_child(top)
+	var title := UIStyle.heading(str(def.get("name", c)).to_upper(), 24, UIStyle.TEXT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	top.add_child(title)
+	if lvl > 0: top.add_child(_tag("LEVEL %d / %d" % [lvl, FellowshipCatalog.max_level(c)], color))
 	var project: Variant = here.get("project")
 	if project is Dictionary:
-		column.add_child(_project_card(slot_id, project, false))
+		_spacer(column)
+		column.add_child(_project_row(slot_id, project, "Building" if lvl == 0 else "To level %d" % (lvl + 1)))
 		return box
 	if lvl >= FellowshipCatalog.max_level(c):
 		column.add_child(UIStyle.label("Fully upgraded.", 16, color))
 		return box
 	var next := FellowshipCatalog.level(c, lvl + 1)
 	var cap := int(FellowshipCatalog.tier(FellowshipClient.tier()).get("max_level", 1))
-	var why := ""
-	if int(next.get("tier", 1)) > FellowshipClient.tier(): why = "Needs house tier %d" % int(next.get("tier", 1))
-	elif lvl + 1 > cap: why = "Upgrade the house first (this tier allows level %d)" % cap
+	var block := ""
+	if int(next.get("tier", 1)) > FellowshipClient.tier(): block = "Needs house tier %d" % int(next.get("tier", 1))
+	elif lvl + 1 > cap: block = "Needs a bigger house"
+	elif not FellowshipClient.can("build"): block = "Officers and the leader upgrade"
 	var p := perks(next)
-	column.add_child(UIStyle.label("Level %d: %s" % [lvl + 1, p if p != "" else "finer and faster"], 16, color))
-	column.add_child(FellowshipUI.cost_chips(next.get("cost", {}), FellowshipUI.carried(stats), 15))
-	if why != "":
-		column.add_child(UIStyle.label(why, 15, UIStyle.TEXT_DIM))
-	else:
-		var foot := HBoxContainer.new()
-		foot.add_theme_constant_override("separation", 10)
-		column.add_child(foot)
-		var t := UIStyle.label(FellowshipCatalog.duration_text(float(next.get("time", 0)) * (1.0 - FellowshipCatalog.research_effect(FellowshipClient.data(), "build_speed"))), 15, FellowshipUI.BUILD_COLOR)
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		foot.add_child(t)
-		foot.add_child(_button("Upgrade", func() -> void: _buy("upgrade", c, slot_id), "primary", FellowshipClient.can("build"), "Only officers and the leader start upgrades."))
+	var gain := UIStyle.label("Next: %s" % (p if p != "" else "finer and faster"), 16, color)
+	gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(gain)
+	_spacer(column)
+	column.add_child(_cost_chips(next.get("cost", {}), 15))
+	_foot(column, build_time(_build_seconds(float(next.get("time", 0)))), block, "Upgrade", func() -> void: _buy("upgrade", c, slot_id), next.get("cost", {}))
 	return box
 
 
@@ -710,12 +853,14 @@ func _unlocks(n: int) -> Array[String]:
 	var inside := 0
 	var yard := 0
 	for s: String in t.get("slots", []):
+		if not FellowshipCatalog.is_spot(s): continue
 		if str(FellowshipCatalog.slot(s).get("area", "")) == "yard": yard += 1
 		else: inside += 1
 	if n == 3: out.append("A second floor")
 	if inside > 0: out.append("%d more spot%s inside" % [inside, "" if inside == 1 else "s"])
 	if yard > 0: out.append("%d more spot%s in the yard" % [yard, "" if yard == 1 else "s"])
-	out.append("Workshops up to level %d, up to %d chests" % [int(t.get("max_level", 1)), int(t.get("chests", 2))])
+	out.append("Workshops up to level %d" % int(t.get("max_level", 1)))
+	out.append("Up to %d chests" % int(t.get("chests", 2)))
 	var fresh: Array[String] = []
 	for id: String in FellowshipCatalog.constructions():
 		if int(FellowshipCatalog.construction(id).get("tier", 1)) == n: fresh.append(str(FellowshipCatalog.construction(id).get("name", id)))
@@ -777,14 +922,14 @@ func _planner_page() -> void:
 		GameAudio.play("ui.confirm", Vector3.INF, {cooldown = 0.1}))
 	row.add_child(_planner)
 	var side := PanelContainer.new()
-	side.add_theme_stylebox_override("panel", UIStyle.framed(16))
+	side.add_theme_stylebox_override("panel", UIStyle.framed(18))
 	side.custom_minimum_size.x = 340
 	row.add_child(side)
 	var side_scroll := ScrollContainer.new()
 	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	side.add_child(side_scroll)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 12)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_scroll.add_child(column)
 	_planner_side(column, color)
@@ -793,19 +938,16 @@ func _planner_page() -> void:
 func _planner_side(column: VBoxContainer, color: Color) -> void:
 	if _planner_pick == "":
 		column.add_child(UIStyle.heading("PICK A SPOT", 26, color))
-		for line: String in ["Click a piece or an empty spot to see it here.", "Drag a piece onto another spot to move it there. If something stands there, they swap.",
-				"In the house: hold %s on a piece to carry it yourself." % AppSettings.binding_text("interact")]:
-			column.add_child(_line(line))
+		column.add_child(_line("Click a piece or an empty spot. Drag a piece to move it."))
 		return
 	var d := FellowshipClient.data()
 	var here: Dictionary = d.get("slots", {}).get(_planner_pick, {})
 	var s := FellowshipCatalog.slot(_planner_pick)
 	column.add_child(UIStyle.label(slot_name(_planner_pick).to_upper(), 14, UIStyle.TEXT_DIM))
-	column.add_child(_tag("YARD SPOT" if str(s.get("area", "inside")) == "yard" else "INDOOR SPOT", color))
 	var c := str(here.get("c", ""))
 	if c == "":
 		column.add_child(UIStyle.heading("EMPTY", 30, UIStyle.TEXT))
-		column.add_child(_line("Things that fit here are in the Shop."))
+		column.add_child(_line("Anything for %s fits here." % ("the yard" if str(s.get("area", "")) == "yard" else "indoors")))
 		column.add_child(_button("Open the Shop", func() -> void:
 			shop_filter = "outdoor" if str(s.get("area", "")) == "yard" else "all"
 			show_page("shop"), "primary"))
@@ -813,14 +955,21 @@ func _planner_side(column: VBoxContainer, color: Color) -> void:
 	var def := FellowshipCatalog.construction(c)
 	var lvl := int(here.get("lvl", 0))
 	var pic := Thumb.new(thumb(c, maxi(1, lvl)), color)
-	pic.custom_minimum_size = Vector2(0, 130)
+	pic.custom_minimum_size = Vector2(0, 140)
 	column.add_child(pic)
-	column.add_child(UIStyle.heading(str(def.get("name", c)).to_upper(), 28, UIStyle.TEXT))
-	column.add_child(UIStyle.label("Level %d of %d" % [lvl, FellowshipCatalog.max_level(c)] if lvl > 0 else "Being built", 16, color))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	column.add_child(head)
+	var title := UIStyle.heading(str(def.get("name", c)).to_upper(), 26, UIStyle.TEXT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(title)
+	if lvl > 0 and FellowshipCatalog.max_level(c) > 1: head.add_child(_tag("LEVEL %d" % lvl, color))
+	if lvl == 0: column.add_child(UIStyle.label("Being built", 16, FellowshipUI.BUILD_COLOR))
 	if def.has("blurb"): column.add_child(_line(str(def.blurb)))
 	var p := perks(FellowshipCatalog.level(c, lvl))
 	if str(def.get("kind", "")) == "storage" and lvl > 0: _chest_settings(column, color)
-	elif p != "": column.add_child(_line(p))
+	elif p != "": column.add_child(UIStyle.label(p, 16, color))
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 8)
 	actions.add_theme_constant_override("v_separation", 8)
@@ -829,13 +978,11 @@ func _planner_side(column: VBoxContainer, color: Color) -> void:
 		actions.add_child(_button("Upgrade", func() -> void: show_page("upgrades"), "primary"))
 	if not def.get("fixed", false):
 		var slot_id := _planner_pick
-		actions.add_child(_button("Remove", func() -> void: _confirm("Remove %s?" % def.get("name", c),
-				"It is taken down for good. Nothing is refunded. Storage must be empty first.",
+		actions.add_child(_button("Take down", func() -> void: _confirm("Take down %s?" % def.get("name", c),
+				"It is gone for good and nothing is refunded. A chest must be empty first.",
 				func() -> void:
 					_planner_pick = ""
-					_send("remove", {slot = slot_id})), "red", FellowshipClient.can("build"), "Only officers and the leader remove things."))
-	else:
-		column.add_child(_line("The House Bench stays where it is."))
+					_send("remove", {slot = slot_id})), "red", FellowshipClient.can("build"), "Only officers and the leader take things down."))
 
 
 ## A chest's name and who may open it (the account service's chest_settings).
@@ -845,7 +992,7 @@ func _chest_settings(column: VBoxContainer, color: Color) -> void:
 	for c: Dictionary in FellowshipClient.view.get("chests", []):
 		if str(c.get("slot", "")) == slot_id: chest = c
 	if chest.is_empty(): return
-	column.add_child(UIStyle.label("Holds %d of %d" % [int(chest.get("used", 0)), int(chest.get("capacity", 0))], 15, UIStyle.TEXT_DIM))
+	column.add_child(UIStyle.label("%d of %d places used" % [int(chest.get("used", 0)), int(chest.get("capacity", 0))], 15, UIStyle.TEXT_DIM))
 	var allowed := FellowshipClient.can("chest_settings")
 	var name := LineEdit.new()
 	name.placeholder_text = "Give it a name"
@@ -899,19 +1046,23 @@ func _research() -> void:
 	var running: Variant = d.get("research_project")
 	if running is Dictionary:
 		_content.add_child(_section("STUDYING NOW", color))
-		_content.add_child(_project_card("research", running, true))
-	_content.add_child(_section("STUDIES   -   DESK LEVEL %d" % desk, color))
+		_content.add_child(_project_row("research", running))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	_content.add_child(head)
+	head.add_child(_section("STUDIES", color))
+	head.add_child(_tag("DESK LEVEL %d" % desk, color))
 	var flow := _flow()
 	for id: String in FellowshipCatalog.research_defs():
 		var r: Dictionary = FellowshipCatalog.research_defs()[id]
 		var have := int(d.get("research", {}).get(id, 0))
 		var levels: Array = r.get("levels", [])
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UIStyle.framed(14))
-		box.custom_minimum_size = Vector2(440, 0)
+		box.add_theme_stylebox_override("panel", UIStyle.framed(16))
+		box.custom_minimum_size = Vector2(460, 200)
 		flow.add_child(box)
 		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 6)
+		column.add_theme_constant_override("separation", 8)
 		box.add_child(column)
 		var top := HBoxContainer.new()
 		column.add_child(top)
@@ -924,119 +1075,14 @@ func _research() -> void:
 			column.add_child(UIStyle.label("Fully studied.", 16, color))
 			continue
 		var next: Dictionary = levels[have]
-		column.add_child(FellowshipUI.cost_chips(next.get("cost", {}), FellowshipUI.carried(stats), 15))
-		var why := ""
-		if int(r.get("desk", 1)) > desk: why = "Needs a level %d desk" % int(r.get("desk", 1))
-		elif int(next.get("tier", 1)) > FellowshipClient.tier(): why = "Needs house tier %d" % int(next.get("tier", 1))
-		elif running is Dictionary: why = "The desk is busy with another study"
-		var foot := HBoxContainer.new()
-		column.add_child(foot)
-		var time := UIStyle.label(FellowshipCatalog.duration_text(float(next.get("time", 0))), 15, FellowshipUI.BUILD_COLOR)
-		time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		foot.add_child(time)
-		if why != "": foot.add_child(UIStyle.label(why, 15, UIStyle.TEXT_DIM))
-		else: foot.add_child(_button("Study", func() -> void: _buy("research", id), "primary", FellowshipClient.can("build"), "Only officers and the leader start studies."))
-
-
-# --- Treasury ---------------------------------------------------------------------------------
-
-func _treasury_page() -> void:
-	var color: Color = cat("treasury").color
-	var card := _card(color)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	card.add_child(row)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
-	left.add_child(UIStyle.label("IN THE TREASURY", 14, UIStyle.TEXT_DIM))
-	left.add_child(DotsCounter.amount(int(FellowshipClient.view.get("treasury", 0)), 44))
-	left.add_child(_line("Anyone can put Dots in. Officers and the leader spend them on the house."))
-	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
-	row.add_child(buttons)
-	buttons.add_child(_button("Put Dots in", func() -> void: DotsAmountDialog.ask(self, "Put Dots in", "From your own Dots into the fellowship's treasury.",
-			Account.dots(), func(n: int) -> void:
-				_send("deposit", {dots = n})
-				GameAudio.play("fellowship.coins", Vector3.INF, {cooldown = 0.2})), "primary"))
-	buttons.add_child(_button("Take Dots out", func() -> void: DotsAmountDialog.ask(self, "Take Dots out", "From the treasury into your own Dots.",
-			int(FellowshipClient.view.get("treasury", 0)), func(n: int) -> void: _send("withdraw", {dots = n})), "stone",
-			FellowshipClient.can("bank_withdraw"), "Only officers and the leader take Dots out."))
-	# Members.
-	_content.add_child(_section("MEMBERS", color))
-	var members := _flow()
-	for m: Dictionary in FellowshipClient.view.get("members", []):
-		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UIStyle.framed(12))
-		box.custom_minimum_size.x = 260
-		members.add_child(box)
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 2)
-		box.add_child(column)
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 8)
-		column.add_child(top)
-		var dot := ColorRect.new()
-		dot.custom_minimum_size = Vector2(10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.color = UIStyle.FELLOWSHIP if m.get("online", false) else Color(UIStyle.TEXT_DIM, 0.4)
-		top.add_child(dot)
-		top.add_child(UIStyle.label(str(m.get("username", "?")), 20, UIStyle.TEXT))
-		column.add_child(UIStyle.label(str(m.get("rank", "member")).capitalize(), 15, color))
-		column.add_child(UIStyle.label("Gave %s" % Dots.format(int(m.get("contributed", 0))), 15, UIStyle.TEXT_DIM))
-	# Recent activity.
-	_content.add_child(_section("LATELY", color))
-	if _log.is_empty():
-		_content.add_child(_line("Nothing yet."))
-	for e: Dictionary in _log.slice(0, 20):
-		var line := _log_text(e)
-		if line == "": continue
-		var row2 := HBoxContainer.new()
-		row2.add_theme_constant_override("separation", 12)
-		_content.add_child(row2)
-		var when := UIStyle.label(_ago(float(e.get("at", e.get("created", 0.0)))), 15, UIStyle.TEXT_DIM)
-		when.custom_minimum_size.x = 110
-		row2.add_child(when)
-		var l := UIStyle.label(line, 16, UIStyle.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row2.add_child(l)
-
-
-func _log_text(e: Dictionary) -> String:
-	var who := FellowshipClient.username_of(int(e.get("account_id", e.get("account", 0))))
-	var detail: Dictionary = e.get("detail", {}) if e.get("detail") is Dictionary else {}
-	var what := ""
-	match str(e.get("kind", "")):
-		"create": what = "founded the fellowship"
-		"join": what = "joined"
-		"deposit": what = "put in %s Dots" % Dots.format(int(detail.get("dots", 0)))
-		"withdraw": what = "took out %s Dots" % Dots.format(int(detail.get("dots", 0)))
-		"buy", "start":
-			var kind := str(detail.get("kind", ""))
-			if kind == "tier": what = "started the house upgrade"
-			elif kind == "build": what = "bought a %s" % FellowshipCatalog.construction(str(detail.get("target", ""))).get("name", "construction")
-			elif kind == "upgrade": what = "started an upgrade"
-			elif kind == "research": what = "started a study"
-		"fund": what = "chipped in"
-		"claim": what = "claimed a finished project"
-		"move": what = "moved things around"
-		"remove": what = "took something down"
-		"cosmetic": what = "changed the house's colours"
-		"craft": what = "started crafting"
-		"store": what = "used a chest"
-		"kick": what = "removed %s" % str(detail.get("username", "someone"))
-		"leave": what = "left"
-	return "" if what == "" else "%s %s." % [who, what]
-
-
-static func _ago(t: float) -> String:
-	if t <= 0.0: return ""
-	var s := maxf(0.0, FellowshipClient.now() - t)
-	if s < 60: return "just now"
-	if s < 3600: return "%d min ago" % int(s / 60)
-	if s < 86400: return "%d h ago" % int(s / 3600)
-	return "1 day ago" if s < 172800 else "%d days ago" % int(s / 86400)
+		_spacer(column)
+		column.add_child(_cost_chips(next.get("cost", {}), 15))
+		var block := ""
+		if int(r.get("desk", 1)) > desk: block = "Needs a level %d desk" % int(r.get("desk", 1))
+		elif int(next.get("tier", 1)) > FellowshipClient.tier(): block = "Needs house tier %d" % int(next.get("tier", 1))
+		elif running is Dictionary: block = "The desk is busy"
+		elif not FellowshipClient.can("build"): block = "Officers and the leader study"
+		_foot(column, "Takes " + FellowshipCatalog.duration_text(float(next.get("time", 0))), block, "Study", func() -> void: _buy("research", id), next.get("cost", {}))
 
 
 # --- Style ------------------------------------------------------------------------------------
@@ -1059,7 +1105,7 @@ func _style() -> void:
 			_dirty = true)
 		parts.add_child(b)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 12)
+	right.add_theme_constant_override("separation", 14)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(right)
 	right.add_child(UIStyle.heading(str(FellowshipCatalog.PART_NAMES.get(style_part, style_part)).to_upper(), 30, UIStyle.TEXT))
@@ -1117,7 +1163,6 @@ class Swatch:
 		flat = true
 		disabled = not open
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		tooltip_text = str(def.get("name", "")) + ("" if open else "  (house tier %d)" % int(def.get("tier", 1)))
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 	func _draw() -> void:

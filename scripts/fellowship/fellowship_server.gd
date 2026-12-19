@@ -231,21 +231,24 @@ func _fund(p: Dictionary, a: Dictionary) -> void:
 	if not r.ok: give_items(stats, taken)
 
 
-## {kind, target, slot, dots, items, from_treasury}: start a project and pay
-## for it at once (the House screen's Buy). Items are capped to the cost.
+## {kind, target, slot, from_treasury}: start a project and pay all of it at
+## once (the House screen's Buy).
 func _buy(p: Dictionary, a: Dictionary) -> void:
 	var stats := GameServer.character(p.player_id)
 	if stats == null: return
 	var fdata: Dictionary = view_of(p).get("data", {})
 	var cost := FellowshipCatalog.project_cost(fdata, str(a.get("kind", "")), a.get("target"), str(a.get("slot", "")))
-	var needs: Dictionary = cost.get("items", {})
-	var wanted: Dictionary = a.get("items", {}) if a.get("items", {}) is Dictionary else {}
+	# Bought whole: every material comes from the bags at once (none in a demo
+	# stack with free materials), the Dots in full from the payer or the treasury.
+	var needs: Dictionary = {} if view_of(p).get("free_materials", false) else cost.get("items", {})
 	var items := {}
-	for id: String in wanted:
-		var n := mini(mini(int(wanted[id]), int(needs.get(id, 0))), count_of(stats, id))
-		if n > 0: items[id] = n
+	for id: String in needs:
+		if count_of(stats, id) < int(needs[id]):
+			_fail(p, "buy", "You need every material in your bags to buy it.")
+			return
+		items[id] = int(needs[id])
 	var args := {kind = str(a.get("kind", "")), target = a.get("target"), slot = str(a.get("slot", "")),
-			dots = maxi(0, int(a.get("dots", 0))), from_treasury = bool(a.get("from_treasury", false)), items = {}}
+			dots = int(cost.get("dots", 0)), from_treasury = bool(a.get("from_treasury", false)), items = {}}
 	if args.kind == "tier": args.target = int(a.get("target", 0))
 	if items.is_empty():
 		var r0 := await _call(p, "buy", args)

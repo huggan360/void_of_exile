@@ -38,15 +38,12 @@ func _init() -> void:
 	_was_member = FellowshipClient.member()
 	var red := UIStyle.FELLOWSHIP
 	if _was_member:
-		cats = [
-			{id = "mine", name = "Fellowship", color = red, icon = "home", blurb = "Your fellowship: its level, score, house and members."},
-			{id = "about", name = "Guide", color = Color("f2cf63"), icon = "research", blurb = "What a fellowship gives its members."},
-		]
+		cats = [{id = "mine", name = "Fellowship", color = red, icon = "home"}]
 	else:
 		cats = [
-			{id = "found", name = "Found", color = red, icon = "home", blurb = "Name your fellowship and register it. Even one adventurer can found one."},
-			{id = "invites", name = "Invitations", color = Color("6cc8ff"), icon = "listings", blurb = "Fellowships that asked you to join."},
-			{id = "about", name = "Guide", color = Color("f2cf63"), icon = "research", blurb = "What a fellowship gives its members."},
+			{id = "found", name = "Found", color = red, icon = "home"},
+			{id = "invites", name = "Invitations", color = Color("6cc8ff"), icon = "listings"},
+			{id = "about", name = "Guide", color = Color("f2cf63"), icon = "research"},
 		]
 
 
@@ -67,11 +64,23 @@ func _ready() -> void:
 
 func _refresh_top() -> void:
 	_title.text = "THE FELLOWSHIP REGISTRAR"
-	_subtitle.text = ("Sworn to [%s]" % FellowshipClient.name()) if FellowshipClient.member() else "Fellowship Hall, beside the Grand Tavern"
+	_subtitle.text = ""
 
 
-func _rail_tip() -> String:
-	return "Your fellowship is also in the character menu (%s), on its Fellowship tab." % AppSettings.binding_text("character")
+func _help(id: String) -> Array:
+	var key := AppSettings.binding_text("character")
+	match id:
+		"mine": return [
+			"Your fellowship shares a [b]house[/b] in Fellowship Valley. Travel there from any waygate, or with Travel home.",
+			"The [b]level[/b] grows with everything the fellowship builds and studies.",
+			"Officers and the leader invite, promote and remove members with [b]Manage[/b] on a member.",
+			"Your fellowship is also in the character menu (%s), on its Fellowship tab." % key]
+		"found": return [
+			"Pick a name and pay once. A fellowship of [b]one[/b] is fine, invite friends later.",
+			"Your first cottage in Fellowship Valley comes with it.",
+			"The name hangs under yours wherever you go, and fellows' names show in [b]red[/b]."]
+		"invites": return ["Fellowships that asked you to join. You can only be in one at a time."]
+	return []
 
 
 func _badge(id: String) -> int:

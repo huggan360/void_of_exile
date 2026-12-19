@@ -408,7 +408,7 @@ class EditUI:
 			b.add_theme_stylebox_override("normal", UIStyle.flat(color if color.a > 0.05 else Color(1, 1, 1, 0.1), Color.TRANSPARENT, 6, 0))
 			b.add_theme_stylebox_override("hover", UIStyle.flat(color.lightened(0.15) if color.a > 0.05 else Color(1, 1, 1, 0.2), Color.TRANSPARENT, 6, 0))
 			b.add_theme_stylebox_override("disabled", UIStyle.flat(Color(color, 0.3), Color.TRANSPARENT, 6, 0))
-			b.tooltip_text = "%s  /  %s" % [c.get("name", ""), "owned" if have else ("tier %d" % int(c.tier) if not unlocked else "%s Dots" % Dots.format(int(c.get("cost", 0))))]
+			b.tooltip_text = "%s, %s" % [c.get("name", ""), "owned" if have else ("tier %d" % int(c.tier) if not unlocked else "%s Dots" % Dots.format(int(c.get("cost", 0))))]
 			b.pressed.connect(func() -> void: _try_on(c, have))
 			swatches.add_child(b)
 		var chosen: Variant = _try.get(_part)

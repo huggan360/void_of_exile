@@ -43,7 +43,7 @@ func _ready() -> void:
 
 func refresh(record: Dictionary) -> void:
 	pet.level = record.level
-	target.description = "%s - Level %d" % [str(pet.rarity).capitalize(), int(pet.level)]
+	target.description = "Level %d %s" % [int(pet.level), str(pet.rarity).capitalize()]
 
 
 func pop_out() -> void:

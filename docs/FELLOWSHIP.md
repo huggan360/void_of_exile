@@ -365,3 +365,33 @@ files. Headless checks: `tools/fellowship/check_pet_care.tscn`.
   leaping from a north cliff. Look: `--valley-look=<dir>` (`ValleyLook`, a `--test` server).
 * **Demo stacks**: account config `"fellowship_free_materials": true` (Play Fellowship sets it):
   projects need only Dots.
+
+## 13. Clear menus and buying whole (2026-12-19)
+
+* **Bought whole**: a construction, an upgrade, the next house tier and a study are paid in full at once
+  (account op `buy`: the Dots in full from the buyer or the treasury, every material from the buyer's
+  bags; otherwise refused and nothing is paid). Nothing is started early and funded over time. The
+  game server checks the bags first ("You need every material in your bags to buy it."). `start` and
+  `fund` stay in the service for old unpaid projects (the House screen shows them with Pay the rest and
+  Cancel) and for tests. The view carries `free_materials` so a demo stack shows and charges Dots only.
+* **Help, not blurbs**: GameScreens have no blurb under page titles, no page title (the rail shows the
+  page) and no rail tips. Each screen's `_help(page)` gives a few short lines behind a round **?** in
+  the bottom right corner (bold words with `[b]`). A screen with one page hides its rail.
+* **No joined status lines**: no "A  -  B" or "A  /  B" strings in the fellowship menus, the party and
+  friends lists or pet labels. Facts are tags, chips and separate labels.
+* **No contribution logs**: members' "Gave", the fellowship's "Given" and the treasury's activity log
+  are gone from the UI (the service still counts contributions for account XP and score).
+* **House screen**: Home (the house, the treasury with Put in / Take out, Ready, At work), Shop,
+  Upgrades, Planner, Research, Style. Cards have fixed sizes so rows line up; each foot shows the build
+  time and the button, or in red what is missing. The pay sheet shows the full cost, Treasury or My
+  Dots, and stays locked until everything is there.
+* **Fellowship tab / Registrar**: banner with the level badge, name, your rank tag, the house and its
+  pips, points to the next level; tiles Score, Members (online), Treasury, Buildings, Research; member
+  cards with class, a level chip and an online dot; rank actions behind **Manage**. The Registrar for
+  members is that one page.
+* **Crafting** (`FacilityPanel`): one page, At work (every place, free or busy, Collect) over the
+  recipes; each recipe says what it makes and does (potion effects from `BrewedPotions`).
+* **Soulforge**: a GameScreen like the others (gear left, altar middle, essences right).
+* **Item texts**: essences and materials use bold labels and coloured words like weapons: Infuses,
+  Soulforge level, Drops from, Use; Made at, Found in, Used for. Ability lines "Label: text" show the
+  label in bold. Look: `house_screen_preview.tscn -- --tooltips=E_fungal,M_wood,P_swift`.

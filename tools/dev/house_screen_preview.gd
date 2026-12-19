@@ -3,7 +3,7 @@ extends Node
 ## godot --path . res://tools/dev/house_screen_preview.tscn -- --shots=<dir> [--pages=home,shop,...]
 func _ready() -> void:
 	var out := "user://house_shots"
-	var pages := ["home", "shop", "upgrades", "planner", "research", "treasury", "style"]
+	var pages := ["home", "shop", "upgrades", "planner", "research", "style"]
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="): out = a.substr(8)
 		if a.begins_with("--pages="): pages = Array(a.substr(8).split(","))
@@ -57,6 +57,21 @@ func _ready() -> void:
 			await get_tree().create_timer(0.6).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/registrar_2.png" % out)
+			get_tree().quit()
+			return
+		if a.begins_with("--tooltips="):
+			var x := 40.0
+			for id: String in a.substr(11).split(","):
+				var tip := ItemTooltip.new()
+				tip.stats = PlayerStats.new()
+				add_child(tip)
+				tip.show_item(Items.make(id))
+				tip.set_process(false)
+				tip.position = Vector2(x, 40)
+				x += 460.0
+			for i in 10: await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/tooltips.png" % out)
 			get_tree().quit()
 			return
 		if a == "--soulforge":
