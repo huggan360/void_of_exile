@@ -4,6 +4,105 @@ extends RefCounted
 
 const BUILD_COLOR := Color("8fd4ff")  # timers running
 const READY_COLOR := Color("ffd84a")  # ready to claim
+## Tier and level colours for dividers and locks: 1 to 5.
+const TIER_COLORS := [Color("d6dde0"), Color("7ee08a"), Color("6cc8ff"), Color("c08cff"), Color("ffc85a")]
+
+
+static func tier_color(n: int) -> Color:
+	return TIER_COLORS[clampi(n, 1, TIER_COLORS.size()) - 1]
+
+
+# --- Paying for house things ----------------------------------------------------------------
+
+static func treasury() -> int:
+	return int(FellowshipClient.view.get("treasury", 0))
+
+
+## House things are paid from the treasury, the rest from your own Dots.
+static func can_afford(dots: int) -> bool:
+	return dots <= 0 or treasury() + Account.dots() >= dots
+
+
+## Pays `dots` for something for the house: from the treasury when it has
+## enough ("treasury"); otherwise a small sheet in the middle of the screen
+## offers the rest from your own Dots ("split"). `go` gets the payment args.
+static func pay_for(host: Control, dots: int, go: Callable) -> void:
+	var bank := treasury()
+	if dots <= bank:
+		go.call({pay = "treasury"})
+		return
+	var rest := dots - bank
+	var d := UIModal.new("NOT ENOUGH IN THE TREASURY", 560)
+	d.z_index = 130
+	var title := d.body.get_child(0) as Label
+	if title: title.add_theme_color_override("font_color", UIStyle.FELLOWSHIP)
+	var note := UIStyle.label("The fellowship treasury does not have enough Dots. Would you like to pay the remaining amount from your own account?", 18)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 500
+	d.body.add_child(note)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	d.body.add_child(row)
+	row.add_child(UIStyle.label("From your Dots", 18, UIStyle.TEXT_DIM))
+	var amount := DotsCounter.amount(rest, 30)
+	row.add_child(amount)
+	var short := rest > Account.dots()
+	if short:
+		(amount.get_node("Amount") as Label).add_theme_color_override("font_color", UIStyle.BAD)
+		var l := UIStyle.label("You have only %s Dots." % Dots.format(Account.dots()), 16, UIStyle.BAD)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		d.body.add_child(l)
+	var ok := UIModal.button("Pay from my Dots", func() -> void: pass, 220)
+	ok.pressed.connect(func() -> void:
+		if ok.disabled: return
+		ok.disabled = true
+		d.close()
+		go.call({pay = "split", max_own = rest}))
+	UIStyle.button_styles(ok, "fellowship")
+	ok.disabled = short
+	d.buttons([UIModal.button("Cancel", d.close), ok])
+	host.add_child(d)
+
+
+## A Dots amount in red when the treasury and you together can't pay it.
+static func dots_chip(dots: int, font := 16) -> HBoxContainer:
+	var chip := DotsCounter.amount(dots, font)
+	if not can_afford(dots):
+		(chip.get_node("Amount") as Label).add_theme_color_override("font_color", UIStyle.BAD)
+	return chip
+
+
+## A grey button that can't be pressed: a padlock and what unlocks it ("Tier 3").
+static func lock_button(text: String) -> Control:
+	var b := LockButton.new()
+	b.text = text
+	return b
+
+
+class LockButton:
+	extends Control
+	var text := ""
+	func _init() -> void:
+		custom_minimum_size = Vector2(130, 42)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tooltip_text = "Locked"
+	func _draw() -> void:
+		var box := UIStyle.flat(Color(0.32, 0.33, 0.34, 0.55), Color.TRANSPARENT, UIStyle.BUTTON_RADIUS, 0)
+		box.skew = Vector2(-0.18, 0)
+		draw_style_box(box, Rect2(Vector2.ZERO, size))
+		var font := UIStyle.bold()
+		var fs := 16
+		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var total := 14.0 + 8.0 + tw
+		var x := (size.x - total) * 0.5
+		var cy := size.y * 0.5
+		var ink := Color(0.78, 0.8, 0.82, 0.85)
+		# The padlock: a shackle over a body.
+		draw_arc(Vector2(x + 7, cy - 2), 4.2, PI, TAU, 10, ink, 2.0, true)
+		draw_rect(Rect2(x, cy - 2, 14, 10), ink)
+		draw_string(font, Vector2(x + 22, cy + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
 ## A text field stops the player walking while it has focus.
@@ -79,7 +178,7 @@ static func cost_chips(cost: Dictionary, have: Dictionary = {}, font := 16) -> H
 	row.add_theme_constant_override("v_separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if int(cost.get("dots", 0)) > 0:
-		row.add_child(DotsCounter.amount(int(cost.dots), font))
+		row.add_child(dots_chip(int(cost.dots), font))
 	var items: Dictionary = cost.get("items", {})
 	for id: String in items:
 		row.add_child(item_chip(id, int(items[id]), int(have.get(id, 0 if not have.is_empty() else -1)), font))

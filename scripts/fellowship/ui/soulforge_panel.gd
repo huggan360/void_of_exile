@@ -23,7 +23,6 @@ var _altar := Altar.new()
 var _tooltip := ItemTooltip.new()
 var _place := {}
 var _essence := ""
-var _waiting := 0.0
 
 
 static func open(host: Node, p_stats: PlayerStats, level: int, anchor: Node3D) -> SoulforgePanel:
@@ -104,10 +103,9 @@ func _ready() -> void:
 	split.add_child(_picker("YOUR ESSENCES", "Carried", _essence_grid))
 	_tooltip.stats = stats
 	add_child(_tooltip)
-	stats.changed.connect(refresh)
+	FellowshipClient.events.changed.connect(refresh)
 	FellowshipClient.events.failed.connect(func(op: String, text: String) -> void:
 		if op != "infuse": return
-		_waiting = 0.0
 		_forge_status.text = text
 		_forge_status.add_theme_color_override("font_color", UIStyle.BAD))
 	FellowshipClient.events.fx.connect(_on_fx)
@@ -146,7 +144,6 @@ func _picker(title: String, note: String, grid: GridContainer) -> Control:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	_waiting = maxf(0.0, _waiting - delta)
 	_altar.charge = move_toward(_altar.charge, 1.0 if _gear_slot.item and _essence_slot.item else 0.0, delta * 2.0)
 
 
@@ -189,6 +186,11 @@ func _rebuild() -> void:
 	_refresh_preview(gear)
 
 
+func _signature() -> String:
+	return JSON.stringify([stats.to_data(), _place, _essence, forge_level, Account.dots(), FellowshipUI.treasury(),
+			FellowshipClient.data().get("research", {}), _request.busy(), Net.is_client()])
+
+
 func _choice(item: Item, selected: bool, pick: Callable, locked := false) -> ItemSlot:
 	var slot := ItemSlot.new()
 	slot.set_item(item)
@@ -197,6 +199,7 @@ func _choice(item: Item, selected: bool, pick: Callable, locked := false) -> Ite
 	slot.unhovered.connect(_tooltip.hide)
 	slot.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if _request.busy(): return
 			GameAudio.play("ui.click", Vector3.INF, {cooldown = 0.05})
 			pick.call())
 	if locked: slot.tooltip_text = "Needs a level %d Soulforge." % Essences.grade(item.id)
@@ -228,30 +231,36 @@ func _refresh_preview(gear: Item) -> void:
 		var have := FellowshipServer.count_of(stats, _essence)
 		_cost.add_child(FellowshipUI.item_chip(_essence, need, have, 18))
 		var dots := Essences.infuse_cost(_essence)
-		if dots > 0: _cost.add_child(DotsCounter.amount(dots, 20))
+		if dots > 0: _cost.add_child(FellowshipUI.dots_chip(dots, 20))
 		if reason != "": lines.append("[center][color=#ff9b9b]%s[/color][/center]" % reason)
 		elif Essences.grade(_essence) > forge_level:
 			lines.append("[center][color=#ff9b9b]This essence needs a level %d Soulforge.[/color][/center]" % Essences.grade(_essence))
 			ok = false
-		ok = ok and reason == "" and have >= need and Account.dots() >= dots
+		if not FellowshipUI.can_afford(dots): lines.append("[center][color=#ff9b9b]Not enough Dots.[/color][/center]")
+		ok = ok and reason == "" and have >= need and FellowshipUI.can_afford(dots)
 	_preview.text = "\n".join(lines)
-	_infuse_button.disabled = not ok or _waiting > 0.0 or not Net.is_client()
-	_infuse_button.text = "Infusing..." if _waiting > 0.0 else ("Infuse again" if gear and gear.infusion != "" else "Infuse")
+	_infuse_button.disabled = not ok or _request.busy() or not Net.is_client()
+	_infuse_button.text = "Infusing..." if _request.busy() else ("Infuse again" if gear and gear.infusion != "" else "Infuse")
 
 
 func _infuse() -> void:
 	if _infuse_button.disabled: return
-	_waiting = 2.0
+	var place := _place.duplicate()
+	var essence := _essence
+	FellowshipUI.pay_for(self, Essences.infuse_cost(essence), func(payment: Dictionary) -> void:
+		_start_infuse(place, essence, payment))
+
+
+func _start_infuse(place: Dictionary, essence: String, payment: Dictionary) -> void:
+	if not _send_op("infuse", {place = place, essence = essence}.merged(payment)): return
 	_forge_status.text = ""
 	_altar.flare = 1.0
 	GameAudio.play("forge", Vector3.INF, {cooldown = 0.5, volume_db = -10})
-	FellowshipClient.send("infuse", {place = _place, essence = _essence})
 	refresh()
 
 
 func _on_fx(ev: Array) -> void:
 	if ev.is_empty() or str(ev[0]) != "infused": return
-	_waiting = 0.0
 	_altar.flare = 1.6
 	GameAudio.play("fellowship.infuse", Vector3.INF, {cooldown = 0.5})
 	var item := Items.make(str(ev[1])) if ev.size() > 1 and Items.exists(str(ev[1])) else null

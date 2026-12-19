@@ -216,7 +216,7 @@ func _fund(p: Dictionary, a: Dictionary) -> void:
 		if n > 0: items[id] = n
 	if items.is_empty():
 		await _call(p, "fund", {project = str(a.get("project", "")), dots = maxi(0, int(a.get("dots", 0))),
-				items = {}, from_treasury = bool(a.get("from_treasury", false))})
+				items = {}, from_treasury = bool(a.get("from_treasury", false)), pay = _pay(a), max_own = a.get("max_own")})
 		return
 	# Never more than the project still needs: ask the cached view.
 	items = _cap_to_needs(p, str(a.get("project", "")), items)
@@ -228,7 +228,7 @@ func _fund(p: Dictionary, a: Dictionary) -> void:
 		return
 	var taken := take_items(stats, items)
 	var r := await _call(p, "fund", {project = str(a.get("project", "")), dots = maxi(0, int(a.get("dots", 0))),
-			items = taken, from_treasury = bool(a.get("from_treasury", false))}, stats.to_data())
+			items = taken, from_treasury = bool(a.get("from_treasury", false)), pay = _pay(a), max_own = a.get("max_own")}, stats.to_data())
 	if not r.ok: give_items(stats, taken)
 
 
@@ -249,7 +249,7 @@ func _buy(p: Dictionary, a: Dictionary) -> void:
 			return
 		items[id] = int(needs[id])
 	var args := {kind = str(a.get("kind", "")), target = a.get("target"), slot = str(a.get("slot", "")),
-			dots = int(cost.get("dots", 0)), from_treasury = bool(a.get("from_treasury", false)), items = {}}
+			dots = int(cost.get("dots", 0)), from_treasury = bool(a.get("from_treasury", false)), pay = _pay(a), max_own = a.get("max_own"), items = {}}
 	if args.kind == "tier": args.target = int(a.get("target", 0))
 	if items.is_empty():
 		var r0 := await _call(p, "buy", args)
@@ -282,7 +282,7 @@ func _pet_addon(p: Dictionary, a: Dictionary) -> void:
 			_fail(p, "pet_addon", "You need every material in your bags to buy it.")
 			return
 		items[item_id] = int(needs[item_id])
-	var args := {id = id, from_treasury = bool(a.get("from_treasury", false))}
+	var args := {id = id, from_treasury = bool(a.get("from_treasury", false)), pay = _pay(a), max_own = a.get("max_own")}
 	if items.is_empty():
 		var r0 := await _call(p, "pet_addon", args)
 		if r0.ok: server.social.send(p.player_id, ["fellowship_fx", "pet_addon", id])
@@ -294,6 +294,14 @@ func _pet_addon(p: Dictionary, a: Dictionary) -> void:
 	var r := await _call(p, "pet_addon", args, stats.to_data())
 	if not r.ok: give_items(stats, taken)
 	else: server.social.send(p.player_id, ["fellowship_fx", "pet_addon", id])
+
+
+## How a house thing is paid: "treasury", "split" (the treasury first, the
+## rest from the player) or "own"; old clients send only from_treasury.
+func _pay(a: Dictionary) -> String:
+	var pay := str(a.get("pay", ""))
+	if pay in ["treasury", "split", "own"]: return pay
+	return "treasury" if bool(a.get("from_treasury", false)) else "own"
 
 
 func _buy_fx(p: Dictionary, args: Dictionary, r: Dictionary) -> void:
@@ -340,7 +348,7 @@ func _craft(p: Dictionary, a: Dictionary) -> void:
 		_fail(p, "craft", "Your character couldn't be saved just now. Try again.")
 		return
 	var taken := take_items(stats, inputs)
-	var r := await _call(p, "craft", {slot = str(a.get("slot", "")), recipe = str(a.get("recipe", ""))}, stats.to_data())
+	var r := await _call(p, "craft", {slot = str(a.get("slot", "")), recipe = str(a.get("recipe", "")), pay = _pay(a), max_own = a.get("max_own")}, stats.to_data())
 	if r.ok:
 		server.social.send(p.player_id, ["fellowship_fx", "craft", str(a.get("recipe", ""))])
 	else:
@@ -408,16 +416,20 @@ func _infuse(p: Dictionary, a: Dictionary) -> void:
 	if count_of(stats, essence) < needed:
 		_fail(p, "infuse", "You need %d %s." % [needed, _name(essence)])
 		return
-	var cost := Essences.infuse_cost(essence)
-	if cost > 0 and not server.economy.spend(p, cost, "soulforge"):
-		_fail(p, "infuse", "Not enough Dots (%s)." % Dots.format(cost))
+	if not await _synced(p):
+		_fail(p, "infuse", "Your character couldn't be saved just now. Try again.")
 		return
 	take_items(stats, {essence: needed})
 	item = stats.item_at(place)
+	var previous := item.infusion
 	item.infusion = essence
 	stats.changed.emit()
-	p.dirty = true
-	server.save_record(p)
+	var r := await _call(p, "infuse", {place = place, essence = essence, grade = grade,
+			pay = _pay(a), max_own = a.get("max_own")}, stats.to_data())
+	if not r.ok:
+		item.infusion = previous
+		give_items(stats, {essence: needed})
+		return
 	server.social.send(p.player_id, ["fellowship_fx", "infused", item.id, essence])
 	server.social.system(p.player_id, "The Soulforge flares: [b]%s[/b] is infused with %s." % [item.item_name, _name(essence)])
 

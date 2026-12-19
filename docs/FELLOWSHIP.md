@@ -173,7 +173,17 @@ game servers' last heartbeats, contributed), treasury, data, permissions, `now` 
 * Infusing: gear item (weapon, armor, spell, bonus) + essences (`count` of them: lesser 6, boss 1)
   + Dots, at a Soulforge whose level is at least the essence's grade (lesser 1-2, boss 1-5 by
   `Loot.BOSS_GRADES`). Re-infusing replaces the old one. Instant, done by the game server, which
-  spends the Dots (`EconomyServer.spend`) and saves the character.
+  validates the gear and boss essence grade. The account service consumes the
+  essences, pays the Dots and saves the infused item in one transaction.
+* House purchases, crafting, Pet Yard add-ons, cosmetics and infusions use the
+  treasury first. If it falls short, a confirmation shows the remaining Dots
+  from your account. The personal charge cannot exceed that confirmed amount;
+  a changed treasury balance requires a new confirmation. Spending on a house
+  action follows that action's permission, while withdrawing Dots still needs
+  the treasury withdrawal permission. Older clients retain their payment mode.
+* House, fellowship and workshop screens only rebuild when their visible data
+  changes. Actions stay disabled until their matching reply or error arrives;
+  background state syncs do not unlock a pending action.
 
 ## 7. Materials and potions
 

@@ -43,6 +43,8 @@ var _pips := FellowshipTab.TierPips.new(1)
 var _planner: HousePlanner
 var _planner_floor := "ground"
 var _planner_pick := ""
+var _tick := 0.0
+var _last_ready := ""
 
 
 static func open(host: Node, p_stats: PlayerStats, anchor: Node3D, p_house: FellowshipHouse = null) -> HouseScreen:
@@ -175,6 +177,25 @@ func _should_close() -> bool:
 	return not FellowshipClient.member()
 
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	_tick -= delta
+	if _tick > 0.0: return
+	_tick = 0.5
+	var ready := _ready_signature()
+	if ready != _last_ready:
+		_last_ready = ready
+		refresh()
+
+
+func _ready_signature() -> String:
+	var states: Array = []
+	for e: Array in FellowshipClient.projects(): states.append([e[0], FellowshipClient.project_state(e[1])])
+	for j: Dictionary in _my_jobs(): states.append([j.get("id"), float(j.get("ends", 0.0)) <= FellowshipClient.now()])
+	if is_instance_valid(house): states.append(house.wire.get("pets", []))
+	return JSON.stringify(states)
+
+
 func _is_wide(id: String) -> bool:
 	return id == "planner"
 
@@ -260,18 +281,11 @@ func _my_jobs() -> Array:
 
 # --- Paying ------------------------------------------------------------------------------------
 
-## Who can pay `dots`: "treasury" (when your rank may spend it), "mine", or "".
-func _payer(dots: int) -> String:
-	if dots <= 0: return "mine"
-	if FellowshipClient.can("bank_withdraw") and int(FellowshipClient.view.get("treasury", 0)) >= dots: return "treasury"
-	if Account.dots() >= dots: return "mine"
-	return ""
-
-
-## Why `cost` can't be paid in full right now ("" when it can).
+## Why `cost` can't be paid in full right now ("" when it can). Dots come
+## from the treasury first, then your own.
 func _cost_problem(cost: Dictionary) -> String:
 	cost = charged(cost)
-	if _payer(int(cost.get("dots", 0))) == "": return "Not enough Dots"
+	if not FellowshipUI.can_afford(int(cost.get("dots", 0))): return "Not enough Dots"
 	var carried := FellowshipUI.carried(stats)
 	for id: String in cost.get("items", {}):
 		if int(carried.get(id, 0)) < int(cost.items[id]): return "Missing materials"
@@ -279,13 +293,9 @@ func _cost_problem(cost: Dictionary) -> String:
 
 
 ## A cost as chips: what you carry against what it needs, the Dots red
-## when nobody can pay them.
+## when the treasury and you together can't pay them.
 func _cost_chips(cost: Dictionary, font := 16) -> HFlowContainer:
-	cost = charged(cost)
-	var chips := FellowshipUI.cost_chips(cost, FellowshipUI.carried(stats), font)
-	if int(cost.get("dots", 0)) > 0 and _payer(int(cost.dots)) == "" and chips.get_child_count() > 0:
-		(chips.get_child(0) as Control).modulate = Color(1.0, 0.55, 0.55)
-	return chips
+	return FellowshipUI.cost_chips(charged(cost), FellowshipUI.carried(stats), font)
 
 
 ## "Ready at once" or "Builds in 5m".
@@ -322,52 +332,49 @@ func _pay_sheet(title: String, text: String, picture: Texture2D, cost: Dictionar
 	sheet.body.add_child(UIStyle.label("COST", 14, UIStyle.TEXT_DIM))
 	sheet.body.add_child(_cost_chips(cost, 18))
 	var dots := int(cost.get("dots", 0))
-	var from_treasury := [_payer(dots) == "treasury"]
+	var bank := FellowshipUI.treasury()
+	var payment := {pay = "treasury"} if dots <= bank else {pay = "split", max_own = dots - bank}
 	var problem := UIStyle.label("", 16, UIStyle.BAD)
 	problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	problem.custom_minimum_size.x = 580
 	var ok := UIModal.button(verb, func() -> void: pass, 200)
 	UIStyle.button_styles(ok, "fellowship")
-	var refresh_state := func() -> void:
-		var have := int(FellowshipClient.view.get("treasury", 0)) if from_treasury[0] else Account.dots()
-		var why := ""
-		if dots > have: why = "The treasury doesn't have enough Dots." if from_treasury[0] else "You don't have enough Dots."
-		var carried := FellowshipUI.carried(stats)
-		var missing: Array[String] = []
-		for id: String in cost.get("items", {}):
-			var short := int(cost.items[id]) - int(carried.get(id, 0))
-			if short > 0: missing.append("%d %s" % [short, _item_name(id)])
-		if not missing.is_empty(): why = (why + " " if why != "" else "") + "You still need %s in your bags." % ", ".join(missing)
-		problem.text = why
-		problem.visible = why != ""
-		ok.disabled = why != "" or not Net.is_client()
 	if dots > 0:
-		sheet.body.add_child(UIStyle.label("PAY WITH", 14, UIStyle.TEXT_DIM))
-		var pay := HBoxContainer.new()
-		pay.add_theme_constant_override("separation", 8)
-		sheet.body.add_child(pay)
-		var bank_b := _chip("Treasury   %s" % Dots.format(int(FellowshipClient.view.get("treasury", 0))), from_treasury[0], accent())
-		var mine_b := _chip("My Dots   %s" % Dots.format(Account.dots()), not from_treasury[0], accent())
-		bank_b.disabled = not FellowshipClient.can("bank_withdraw")
-		if bank_b.disabled: bank_b.tooltip_text = "Only officers and the leader spend the treasury."
-		bank_b.pressed.connect(func() -> void:
-			from_treasury[0] = true
-			bank_b.set_pressed_no_signal(true)
-			mine_b.set_pressed_no_signal(false)
-			refresh_state.call())
-		mine_b.pressed.connect(func() -> void:
-			from_treasury[0] = false
-			mine_b.set_pressed_no_signal(true)
-			bank_b.set_pressed_no_signal(false)
-			refresh_state.call())
-		pay.add_child(bank_b)
-		pay.add_child(mine_b)
+		if payment.pay == "treasury":
+			sheet.body.add_child(UIStyle.label("Paid from the fellowship treasury.", 16, UIStyle.TEXT_DIM))
+		else:
+			# The treasury falls short: the rest from your own Dots, said plainly.
+			var note := PanelContainer.new()
+			note.add_theme_stylebox_override("panel", UIStyle.flat(Color(UIStyle.FELLOWSHIP, 0.14), Color.TRANSPARENT, 8, 14))
+			var column := VBoxContainer.new()
+			column.add_theme_constant_override("separation", 8)
+			note.add_child(column)
+			column.add_child(UIStyle.heading("NOT ENOUGH IN THE TREASURY", 22, UIStyle.FELLOWSHIP))
+			var row2 := HBoxContainer.new()
+			row2.add_theme_constant_override("separation", 10)
+			column.add_child(row2)
+			row2.add_child(UIStyle.label("The treasury pays %s. The remaining" % Dots.format(bank), 17, UIStyle.TEXT))
+			row2.add_child(DotsCounter.amount(dots - bank, 22))
+			row2.add_child(UIStyle.label("comes from your own Dots.", 17, UIStyle.TEXT))
+			sheet.body.add_child(note)
+	var carried := FellowshipUI.carried(stats)
+	var missing: Array[String] = []
+	for id: String in cost.get("items", {}):
+		var short := int(cost.items[id]) - int(carried.get(id, 0))
+		if short > 0: missing.append("%d %s" % [short, _item_name(id)])
+	var why := ""
+	if not FellowshipUI.can_afford(dots): why = "Not enough Dots: the treasury and you together have %s." % Dots.format(bank + Account.dots())
+	if not missing.is_empty(): why = (why + " " if why != "" else "") + "You still need %s in your bags." % ", ".join(missing)
+	problem.text = why
+	problem.visible = why != ""
+	ok.disabled = why != "" or not Net.is_client()
+	if payment.pay == "split" and why == "": ok.text = "Pay with my Dots too"
 	sheet.body.add_child(problem)
-	refresh_state.call()
 	ok.pressed.connect(func() -> void:
 		if ok.disabled: return
+		ok.disabled = true
 		sheet.close()
-		go.call(from_treasury[0])
+		go.call(payment)
 		GameAudio.play("ui.purchase", Vector3.INF, {cooldown = 0.3}))
 	sheet.buttons([UIModal.button("Cancel", sheet.close), ok])
 	add_child(sheet)
@@ -414,15 +421,15 @@ func _buy(kind: String, target: Variant, slot_id := "") -> void:
 			seconds = float(levels[have].get("time", 0)) if have < levels.size() else 0.0
 			verb = "Study"
 	var time_line := build_time(seconds) if kind != "research" else "Takes " + FellowshipCatalog.duration_text(seconds)
-	_pay_sheet(title, text, picture, cost, time_line, verb, func(from_treasury: bool) -> void:
-		_send("buy", {kind = kind, target = target, slot = slot_id, from_treasury = from_treasury}))
+	_pay_sheet(title, text, picture, cost, time_line, verb, func(payment: Dictionary) -> void:
+		_send("buy", {kind = kind, target = target, slot = slot_id}.merged(payment)))
 
 
 ## An old project that was started before buying whole: pay what is left.
 func _pay_rest(key: String, project: Dictionary) -> void:
 	var left := _still_needed(project)
-	_pay_sheet("Finish paying", FellowshipUI.project_title(key, project), null, left, "", "Pay", func(from_treasury: bool) -> void:
-		_send("fund", {project = key, dots = int(left.get("dots", 0)), items = left.get("items", {}), from_treasury = from_treasury}))
+	_pay_sheet("Finish paying", FellowshipUI.project_title(key, project), null, left, "", "Pay", func(payment: Dictionary) -> void:
+		_send("fund", {project = key, dots = int(left.get("dots", 0)), items = left.get("items", {})}.merged(payment)))
 
 
 static func _still_needed(project: Dictionary) -> Dictionary:
@@ -441,10 +448,16 @@ static func _item_name(id: String) -> String:
 
 
 func _send(op: String, args: Dictionary) -> void:
-	if not Net.is_client():
-		say("The house only works online.", UIStyle.BAD)
-		return
-	FellowshipClient.send(op, args)
+	_send_op(op, args)
+
+
+## Rebuilt only when this changes: the fellowship, your Dots and bags, the
+## page's own choices, and what has become ready since.
+func _signature() -> String:
+	return JSON.stringify([FellowshipClient.view.get("id"), FellowshipClient.name(), FellowshipClient.data(),
+			FellowshipClient.view.get("treasury", 0), FellowshipClient.view.get("permissions", {}), FellowshipClient.my_rank(),
+			FellowshipClient.view.get("chests", []), free_materials(), Net.is_client(), Account.dots(), FellowshipUI.carried(stats), page, shop_filter, style_part,
+			_planner_floor, _planner_pick, _ready_signature()])
 
 
 ## A project's bar with Claim (or, for an old unpaid one, Pay / Cancel).
@@ -627,17 +640,26 @@ func _shop() -> void:
 			shop_filter = f[0]
 			_dirty = true)
 		chips.add_child(b)
-	var flow := _flow()
 	var ids: Array = FellowshipCatalog.constructions().keys()
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var ta := int(FellowshipCatalog.construction(a).get("tier", 1))
 		var tb := int(FellowshipCatalog.construction(b).get("tier", 1))
 		return ta < tb if ta != tb else int(FellowshipCatalog.level(a, 1).get("cost", {}).get("dots", 0)) < int(FellowshipCatalog.level(b, 1).get("cost", {}).get("dots", 0)))
+	# Grouped by the house tier each needs, a divider in the tier's colour over each.
+	var flow: HFlowContainer = null
+	var shown_tier := 0
+	var shown := 0
 	for id: String in ids:
 		var def := FellowshipCatalog.construction(id)
 		if def.get("fixed", false) or str(def.get("kind", "")) == "pet_yard" or not _in_filter(def): continue
+		var t := int(def.get("tier", 1))
+		if t != shown_tier:
+			shown_tier = t
+			_content.add_child(_tier_divider(t, "TIER", "Your house" if t == FellowshipClient.tier() else "Upgrade the house first" if t > FellowshipClient.tier() else ""))
+			flow = _flow()
 		flow.add_child(_shop_card(id, def))
-	if flow.get_child_count() == 0: _content.add_child(_line("Nothing here."))
+		shown += 1
+	if shown == 0: _content.add_child(_line("Nothing here."))
 
 
 func _in_filter(def: Dictionary) -> bool:
@@ -724,6 +746,12 @@ func _foot(column: Control, time_text: String, block: String, verb: String, acti
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(left)
+	var lock := _lock_text(block)
+	if lock != "":
+		# Locked by a tier or level: the time stays, the button turns grey with a padlock.
+		foot.add_child(FellowshipUI.lock_button(lock))
+		(foot.get_child(-1) as Control).tooltip_text = block
+		return
 	if block != "":
 		left.text = block
 		left.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
@@ -732,6 +760,18 @@ func _foot(column: Control, time_text: String, block: String, verb: String, acti
 	var b := _button(verb, action, "primary", problem == "", problem)
 	b.custom_minimum_size.x = 120
 	foot.add_child(b)
+
+
+## A lock's short label for a tier or level block ("Tier 3", "Desk lvl 2"), else "".
+static func _lock_text(block: String) -> String:
+	var n := block.right(1)
+	if not n.is_valid_int(): n = ""
+	for word: String in block.split(" "):
+		if word.is_valid_int(): n = word
+	if block.begins_with("Needs house tier"): return "Tier " + n
+	if block.ends_with("Pet Yard") and block.begins_with("Needs a level"): return "Yard lvl " + n
+	if block.ends_with("desk") and block.begins_with("Needs a level"): return "Desk lvl " + n
+	return ""
 
 
 const BLURBS := {armchair = "A deep chair by the fire for reading and resting.", dining_table = "A long table for fellowship dinners.",
@@ -852,7 +892,10 @@ func _upgrade_card(slot_id: String, here: Dictionary, color: Color) -> Control:
 	var cap := int(FellowshipCatalog.tier(FellowshipClient.tier()).get("max_level", 1))
 	var block := ""
 	if int(next.get("tier", 1)) > FellowshipClient.tier(): block = "Needs house tier %d" % int(next.get("tier", 1))
-	elif lvl + 1 > cap: block = "Needs a bigger house"
+	elif lvl + 1 > cap:
+		var need := FellowshipClient.tier()
+		while need < FellowshipCatalog.max_tier() and int(FellowshipCatalog.tier(need).get("max_level", 1)) < lvl + 1: need += 1
+		block = "Needs house tier %d" % need
 	elif not FellowshipClient.can("build"): block = "Officers and the leader upgrade"
 	var p := perks(next)
 	var gain := UIStyle.label("Next: %s" % (p if p != "" else "finer and faster"), 16, color)
@@ -1065,14 +1108,17 @@ func _research() -> void:
 	if running is Dictionary:
 		_content.add_child(_section("STUDYING NOW", color))
 		_content.add_child(_project_row("research", running))
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	_content.add_child(head)
-	head.add_child(_section("STUDIES", color))
-	head.add_child(_tag("DESK LEVEL %d" % desk, color))
-	var flow := _flow()
-	for id: String in FellowshipCatalog.research_defs():
+	var ids: Array = FellowshipCatalog.research_defs().keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(FellowshipCatalog.research_defs()[a].get("desk", 1)) < int(FellowshipCatalog.research_defs()[b].get("desk", 1)))
+	var flow: HFlowContainer = null
+	var shown_desk := 0
+	for id: String in ids:
 		var r: Dictionary = FellowshipCatalog.research_defs()[id]
+		var need_desk := int(r.get("desk", 1))
+		if need_desk != shown_desk:
+			shown_desk = need_desk
+			_content.add_child(_tier_divider(need_desk, "TIER", "Your desk" if need_desk == desk else "Upgrade the desk first" if need_desk > desk else ""))
+			flow = _flow()
 		var have := int(d.get("research", {}).get(id, 0))
 		var levels: Array = r.get("levels", [])
 		var box := PanelContainer.new()
@@ -1159,9 +1205,17 @@ func _pets() -> void:
 	_content.add_child(_section("ADD-ONS", color))
 	var owned: Array = d.get("pet_addons", [])
 	var yard_lvl := int(d.get("slots", {}).get(yard_slot, {}).get("lvl", 0)) if yard_slot != "" else 0
-	var flow2 := _flow()
-	for id: String in FellowshipCatalog.data().get("pet_addons", {}):
+	var addon_ids: Array = FellowshipCatalog.data().get("pet_addons", {}).keys()
+	addon_ids.sort_custom(func(a: String, b: String) -> bool: return int(FellowshipCatalog.data().pet_addons[a].get("yard_level", 1)) < int(FellowshipCatalog.data().pet_addons[b].get("yard_level", 1)))
+	var flow2: HFlowContainer = null
+	var shown_level := 0
+	for id: String in addon_ids:
 		var def: Dictionary = FellowshipCatalog.data().pet_addons[id]
+		var need := int(def.get("yard_level", 1))
+		if need != shown_level:
+			shown_level = need
+			_content.add_child(_tier_divider(need, "YARD LEVEL", "Your yard" if need == yard_lvl else "Upgrade the yard first" if need > yard_lvl else ""))
+			flow2 = _flow()
 		var column := _fixed_card(Vector2(CARD_W, 420))
 		flow2.add_child(column.get_parent())
 		var pic := Thumb.new(thumb(id), color)
@@ -1194,7 +1248,7 @@ func _pets() -> void:
 
 func _buy_addon(id: String, def: Dictionary) -> void:
 	_pay_sheet(str(def.get("name", id)), "It goes straight into the Pet Yard. " + str(def.get("blurb", "")), thumb(id), def.get("cost", {}), "Ready at once", "Buy",
-			func(from_treasury: bool) -> void: _send("pet_addon", {id = id, from_treasury = from_treasury}))
+			func(payment: Dictionary) -> void: _send("pet_addon", {id = id}.merged(payment)))
 
 
 # --- Style ------------------------------------------------------------------------------------
@@ -1253,9 +1307,9 @@ func _pick_cosmetic(part: String, c: Dictionary, have: bool) -> void:
 		_send("cosmetic", {part = part, id = str(c.id)})
 		GameAudio.play("fellowship.cosmetic", Vector3.INF, {cooldown = 0.2})
 		return
-	_confirm("Buy %s?" % c.get("name", ""), "%s Dots from the treasury. It stays the fellowship's for good." % Dots.format(int(c.get("cost", 0))),
-			func() -> void:
-				_send("cosmetic", {part = part, id = str(c.id)})
+	_pay_sheet("Buy %s?" % c.get("name", ""), "It stays the fellowship's for good.", null,
+			{dots = int(c.get("cost", 0))}, "Ready at once", "Buy", func(payment: Dictionary) -> void:
+				_send("cosmetic", {part = part, id = str(c.id)}.merged(payment))
 				GameAudio.play("fellowship.cosmetic", Vector3.INF, {cooldown = 0.2}))
 
 
@@ -1273,12 +1327,23 @@ class Swatch:
 		custom_minimum_size = Vector2(170, 116)
 		focus_mode = Control.FOCUS_NONE
 		flat = true
-		disabled = not open
+		disabled = not open or (not owned and not FellowshipUI.can_afford(int(def.get("cost", 0))))
+		if not open:
+			var lock := FellowshipUI.lock_button("Tier %d" % int(def.get("tier", 1)))
+			lock.custom_minimum_size = Vector2(146, 28)
+			lock.position = Vector2(12, 86)
+			lock.size = lock.custom_minimum_size
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(lock)
+		elif not owned and not current:
+			var price := FellowshipUI.dots_chip(int(def.get("cost", 0)), 14)
+			price.position = Vector2(12, 90)
+			add_child(price)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 	func _draw() -> void:
-		var hover := is_hovered() and open
+		var hover := is_hovered() and not disabled
 		draw_style_box(UIStyle.flat(Color(1, 1, 1, 0.1 if hover else 0.05), Color.TRANSPARENT, 8, 0), Rect2(Vector2.ZERO, size))
 		var color := Color.html(str(def.get("color", "#ffffff")))
 		var sw := Rect2(12, 12, size.x - 24, 50)
@@ -1286,8 +1351,8 @@ class Swatch:
 			draw_style_box(UIStyle.flat(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 6, 0), sw)
 			draw_line(sw.position, sw.end, Color(1, 1, 1, 0.3), 2.0)
 		else:
-			draw_style_box(UIStyle.flat(color if open else Color(color, 0.35), Color.TRANSPARENT, 6, 0), sw)
+			draw_style_box(UIStyle.flat(color if not disabled else Color(color, 0.35), Color.TRANSPARENT, 6, 0), sw)
 		if current: draw_rect(sw.grow(4), UIStyle.FELLOWSHIP, false, 3.0)
-		draw_string(UIStyle.font(), Vector2(12, 84), str(def.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 16, UIStyle.TEXT if open else UIStyle.TEXT_DIM)
-		var note := "In use" if current else "Owned" if owned else ("House tier %d" % int(def.get("tier", 1)) if not open else Dots.format(int(def.get("cost", 0))) + " Dots")
-		draw_string(UIStyle.font(), Vector2(12, 104), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 14, UIStyle.FELLOWSHIP if current else UIStyle.TEXT_DIM)
+		draw_string(UIStyle.font(), Vector2(12, 84), str(def.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 16, UIStyle.TEXT if not disabled else UIStyle.TEXT_DIM)
+		if open and (current or owned):
+			draw_string(UIStyle.font(), Vector2(12, 104), "In use" if current else "Owned", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 14, UIStyle.FELLOWSHIP if current else UIStyle.TEXT_DIM)

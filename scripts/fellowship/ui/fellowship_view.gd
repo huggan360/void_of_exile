@@ -18,11 +18,15 @@ var _avatars := {}  # "account:class" -> CharacterAvatar, kept across rebuilds
 var _invite_field: LineEdit
 var _status := UIStyle.label("", 16, UIStyle.TEXT_DIM)
 var _managing := ""  # the member whose rank actions are open
+var _last_signature := ""
+var _request := FellowshipRequest.new()
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 22)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(_request)
+	_request.finished.connect(refresh)
 	FellowshipClient.events.changed.connect(refresh)
 	FellowshipClient.events.failed.connect(func(_op: String, text: String) -> void: _say(text, UIStyle.BAD))
 	visibility_changed.connect(refresh)
@@ -35,15 +39,41 @@ func refresh() -> void:
 func _process(_delta: float) -> void:
 	if _dirty and is_visible_in_tree():
 		_dirty = false
-		_rebuild()
+		var sig := _signature()
+		if sig != _last_signature:
+			_last_signature = sig
+			_rebuild()
+			_request.hold_buttons(self)
+
+
+func _signature() -> String:
+	var view := FellowshipClient.view
+	var members: Array = []
+	for member: Dictionary in view.get("members", []):
+		# Online members' last_seen moves on every save, but their label is
+		# still just "Online". Compare only what the cards actually show.
+		members.append([member.get("account_id"), member.get("username"), member.get("rank"),
+				member.get("class"), member.get("level"), member.get("online"),
+				FellowshipUI.ago(float(member.get("last_seen", 0))) if not member.get("online", false) else ""])
+	return JSON.stringify([view.get("id"), view.get("name"), view.get("treasury"), members,
+			view.get("permissions"), FellowshipClient.me, FellowshipClient.tier(), FellowshipCatalog.score(view),
+			view.get("data", {}).get("slots", {}), view.get("data", {}).get("research", {}),
+			FellowshipClient.invites, FellowshipClient.fellows_here(), _managing, registrar_hint, invites_only, Net.is_client()])
 
 
 func _rebuild() -> void:
 	var keep_text := _invite_field.text if is_instance_valid(_invite_field) else ""
+	var editing := is_instance_valid(_invite_field) and _invite_field.has_focus()
+	var caret := _invite_field.caret_column if editing else 0
+	_invite_field = null
+	var scroll: Node = get_parent()
+	while scroll and not scroll is ScrollContainer: scroll = scroll.get_parent()
+	var keep_scroll := (scroll as ScrollContainer).scroll_vertical if scroll else 0
+	custom_minimum_size.y = size.y
 	for a: Node in _avatars.values():
 		if a.get_parent(): a.get_parent().remove_child(a)
 	for c in get_children():
-		if c == _status: continue
+		if c == _status or c == _request: continue
 		remove_child(c)
 		c.queue_free()
 	if _status.get_parent() == self: remove_child(_status)
@@ -52,6 +82,19 @@ func _rebuild() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	if is_instance_valid(_invite_field): _invite_field.text = keep_text
+	if editing and is_instance_valid(_invite_field):
+		_invite_field.grab_focus()
+		_invite_field.caret_column = caret
+	_restore_scroll.call_deferred(scroll, keep_scroll)
+
+
+func _restore_scroll(scroll: Node, position: int) -> void:
+	custom_minimum_size.y = 0.0
+	if is_instance_valid(scroll): (scroll as ScrollContainer).scroll_vertical = position
+
+
+func _send(op: String, args := {}) -> void:
+	if _request.send(op, args): _request.hold_buttons(self)
 
 
 func _say(text: String, color := UIStyle.TEXT_DIM) -> void:
@@ -167,11 +210,11 @@ func _member_view() -> void:
 	if FellowshipClient.my_rank() == "leader" and alone:
 		foot.add_child(_danger("Disband", _confirm.bind("Disband the fellowship?",
 				"[%s] and its house will be gone for good. Chest contents go to your mail and the treasury back to you." % FellowshipClient.name(),
-				FellowshipClient.send.bind("disband"))))
+				_send.bind("disband"))))
 	else:
 		var leave := _danger("Leave the fellowship", _confirm.bind("Leave the fellowship?",
 				"Leave [%s]? Your crafts in progress are sent to your Chambers." % FellowshipClient.name(),
-				FellowshipClient.send.bind("leave")))
+				_send.bind("leave")))
 		leave.disabled = not Net.is_client() or (FellowshipClient.my_rank() == "leader" and not alone)
 		if leave.disabled: leave.tooltip_text = "Make someone else leader first." if Net.is_client() else "Join a server first."
 		foot.add_child(leave)
@@ -239,15 +282,15 @@ func _member_card(m: Dictionary, used: Dictionary) -> Control:
 	actions.add_theme_constant_override("v_separation", 6)
 	var lower := FellowshipCatalog.rank_value(rank) < FellowshipCatalog.rank_value(FellowshipClient.my_rank())
 	if FellowshipClient.can("ranks") and rank == "member":
-		actions.add_child(_small("Make officer", FellowshipClient.send.bind("set_rank", {username = who, rank = "officer"})))
+		actions.add_child(_small("Make officer", _send.bind("set_rank", {username = who, rank = "officer"})))
 	if FellowshipClient.can("ranks") and rank == "officer":
-		actions.add_child(_small("Make member", FellowshipClient.send.bind("set_rank", {username = who, rank = "member"})))
+		actions.add_child(_small("Make member", _send.bind("set_rank", {username = who, rank = "member"})))
 	if FellowshipClient.my_rank() == "leader":
 		actions.add_child(_small("Make leader", _confirm.bind("Pass leadership?", "Make %s the leader of [%s]? You become an officer." % [who, FellowshipClient.name()],
-				FellowshipClient.send.bind("transfer", {username = who}))))
+				_send.bind("transfer", {username = who}))))
 	if FellowshipClient.can("kick") and lower:
 		actions.add_child(_small("Remove", _confirm.bind("Remove member?", "Remove %s from the fellowship?" % who,
-				FellowshipClient.send.bind("kick", {username = who}))))
+				_send.bind("kick", {username = who}))))
 	if actions.get_child_count() == 0:
 		actions.free()
 		return panel
@@ -352,8 +395,8 @@ func _invitations(heading: bool) -> void:
 		buttons.add_theme_constant_override("separation", 8)
 		c.add_child(buttons)
 		var id := int(invite.get("fellowship_id", 0))
-		buttons.add_child(_button("Join", FellowshipClient.send.bind("respond", {fellowship_id = id, accept = true}), true, Net.is_client(), "Join a server first."))
-		buttons.add_child(_button("Decline", FellowshipClient.send.bind("respond", {fellowship_id = id, accept = false}), false, Net.is_client()))
+		buttons.add_child(_button("Join", _send.bind("respond", {fellowship_id = id, accept = true}), true, Net.is_client(), "Join a server first."))
+		buttons.add_child(_button("Decline", _send.bind("respond", {fellowship_id = id, accept = false}), false, Net.is_client()))
 		flow.add_child(panel)
 
 
@@ -362,8 +405,8 @@ func _invitations(heading: bool) -> void:
 func _invite_member() -> void:
 	if not is_instance_valid(_invite_field): return
 	var who := _invite_field.text.strip_edges()
-	if who.is_empty() or not Net.is_client(): return
-	FellowshipClient.send("invite", {username = who})
+	if who.is_empty() or not Net.is_client() or _request.busy(): return
+	_send("invite", {username = who})
 	_say("Invitation sent to %s." % who, UIStyle.FELLOWSHIP)
 	_invite_field.clear()
 

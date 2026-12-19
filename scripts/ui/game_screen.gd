@@ -35,6 +35,9 @@ var _help_button: HelpButton
 var _help_card: PanelContainer
 var _dirty := true
 var _keep_scroll := 0
+var _request: FellowshipRequest
+var _force := true
+var _last_signature := ""
 var _locked_player: Node
 static var _hud_hidden := 0
 
@@ -72,6 +75,9 @@ func _is_wide(_id: String) -> bool: return false
 func _should_close() -> bool: return false
 ## Title, subtitle and money in the top bar.
 func _refresh_top() -> void: pass
+## What the page shows, as text; the page is only rebuilt when it changes
+## (so an answer that changes nothing visible doesn't flash it). "" = always.
+func _signature() -> String: return ""
 ## How page `id` works, as a few short lines (bold words with [b]...[/b]).
 ## Shown by the "?" in the bottom right corner; none, no button.
 func _help(_id: String) -> Array: return []
@@ -86,6 +92,13 @@ func _ready() -> void:
 	# Menus free the mouse in first person and over the shoulder (Hud sets
 	# player.ui_blocked while one of the group is open).
 	add_to_group("cursor_ui")
+	if fellowship:
+		_request = FellowshipRequest.new()
+		add_child(_request)
+		_request.finished.connect(refresh)
+		Account.changed.connect(refresh)
+		Account.dots_changed.connect(func(_total: int, _gained: int, _source: String) -> void: refresh())
+		if stats: stats.changed.connect(refresh)
 	var back := Backdrop.new()
 	back.glow = accent()
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -249,7 +262,14 @@ func _process(delta: float) -> void:
 		if _status_time <= 0.0: _status.text = ""
 	if _dirty:
 		_dirty = false
-		_rebuild()
+		var sig := _signature()
+		if _force or sig == "" or sig != _last_signature:
+			_force = false
+			_last_signature = sig
+			_rebuild()
+			if _request:
+				_request.hold_buttons(_content)
+				_request.hold_buttons(_wide)
 
 
 ## A line under the page that fades after a while.
@@ -263,6 +283,7 @@ func show_page(which: String) -> void:
 	page = which
 	_keep_scroll = 0
 	_scroll.scroll_vertical = 0
+	_force = true
 	_dirty = true
 
 
@@ -270,9 +291,24 @@ func refresh() -> void:
 	_dirty = true
 
 
+## Sends a fellowship request and greys the page's buttons until the answer
+## (no button looks usable while the old page still shows).
+func _send_op(op: String, args: Dictionary) -> bool:
+	if not Net.is_client():
+		say("This only works online.", UIStyle.BAD)
+		return false
+	if not _request or not _request.send(op, args): return false
+	_request.hold_buttons(_content)
+	_request.hold_buttons(_wide)
+	return true
+
+
 func _rebuild() -> void:
 	var keep := _scroll.scroll_vertical if _keep_scroll < 0 else _keep_scroll
 	_keep_scroll = -1
+	# Hold the page's height while it is rebuilt, so the scroll doesn't jump
+	# to the top and back for a frame.
+	_content.custom_minimum_size.y = _content.size.y if keep > 0 else 0.0
 	for c in _content.get_children():
 		_content.remove_child(c)
 		c.queue_free()
@@ -367,7 +403,9 @@ func _close_help() -> void:
 
 
 func _restore(v: int) -> void:
-	if is_inside_tree(): _scroll.scroll_vertical = v
+	if not is_inside_tree(): return
+	_scroll.scroll_vertical = v
+	_content.custom_minimum_size.y = 0.0
 
 
 # --- Small builders ---------------------------------------------------------------------------
@@ -381,6 +419,26 @@ func _section(text: String, color: Color) -> Control:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(bar)
 	row.add_child(UIStyle.heading(text, 22, color))
+	return row
+
+
+## A divider between tiers or levels: "TIER 2" in the tier's colour and a
+## thin line in it across the page; `note` (e.g. "Your house") after it.
+func _tier_divider(n: int, word := "TIER", note := "") -> Control:
+	var color := FellowshipUI.tier_color(n)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UIStyle.heading("%s %d" % [word, n], 24, color))
+	if note != "":
+		var l := UIStyle.label(note, 15, UIStyle.TEXT_DIM)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(l)
+	var line := ColorRect.new()
+	line.color = Color(color, 0.45)
+	line.custom_minimum_size.y = 2
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(line)
 	return row
 
 

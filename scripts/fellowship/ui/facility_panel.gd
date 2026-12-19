@@ -13,7 +13,7 @@ const ICONS := {refinery = "upgrades", cooking = "home", alchemy = "research", g
 
 var slot_id := ""
 var _tooltip := ItemTooltip.new()
-var _signature := ""
+var _last_jobs := ""
 var _tick := 0.0
 
 
@@ -58,7 +58,6 @@ func _ready() -> void:
 	_tooltip.stats = stats
 	add_child(_tooltip)
 	FellowshipClient.events.changed.connect(refresh)
-	if stats: stats.changed.connect(refresh)
 	FellowshipClient.events.failed.connect(func(_op: String, text: String) -> void: say(text, UIStyle.BAD))
 	FellowshipClient.events.fx.connect(func(ev: Array) -> void:
 		if ev.size() >= 2 and str(ev[0]) in ["craft", "collect"]:
@@ -78,8 +77,8 @@ func _process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 1.0
 		var sig := _jobs_signature()
-		if sig != _signature:
-			_signature = sig
+		if sig != _last_jobs:
+			_last_jobs = sig
 			refresh()
 
 
@@ -88,6 +87,11 @@ func _jobs_signature() -> String:
 	for j: Dictionary in FellowshipClient.jobs_in(slot_id):
 		parts.append("%s:%s" % [j.get("id", 0), float(j.get("ends", 0.0)) <= FellowshipClient.now()])
 	return ",".join(parts)
+
+
+func _signature() -> String:
+	return JSON.stringify([FellowshipClient.data().get("slots", {}).get(slot_id, {}), FellowshipClient.jobs_in(slot_id), FellowshipClient.view.get("treasury", 0),
+			Account.dots(), FellowshipUI.carried(stats), FellowshipClient.data().get("research", {}), FellowshipClient.my_rank(), FellowshipClient.view.get("permissions", {}), _jobs_signature(), Net.is_client()])
 
 
 func _help(_id: String) -> Array:
@@ -131,20 +135,27 @@ func _craft() -> void:
 	var here: Dictionary = FellowshipClient.data().get("slots", {}).get(slot_id, {})
 	var lvl := int(here.get("lvl", 0))
 	var full := FellowshipClient.jobs_in(slot_id).size() >= int(_level().get("queue", 1))
-	_content.add_child(_section("RECIPES", color))
 	var carried := FellowshipUI.carried(stats)
-	var flow := _flow()
-	for rid: String in FellowshipCatalog.recipes_for(facility):
+	var rids := FellowshipCatalog.recipes_for(facility)
+	rids.sort_custom(func(a: String, b: String) -> bool: return int(FellowshipCatalog.recipes()[a].get("level", 1)) < int(FellowshipCatalog.recipes()[b].get("level", 1)))
+	# Grouped by the workshop level each needs, a divider in the tier's colour over each.
+	var flow: HFlowContainer = null
+	var shown := 0
+	for rid: String in rids:
 		var r: Dictionary = FellowshipCatalog.recipes()[rid]
-		var why := ""
-		if int(r.get("level", 1)) > lvl: why = "Needs level %d" % int(r.get("level", 1))
-		elif not FellowshipCatalog.recipe_unlocked(FellowshipClient.data(), rid): why = "Learn it with Research"
-		var short := false
+		var need := int(r.get("level", 1))
+		if need != shown:
+			shown = need
+			_content.add_child(_tier_divider(need, "TIER", "Your %s" % str(_facility().get("name", "workshop")) if need == lvl else "Upgrade it first" if need > lvl else ""))
+			flow = _flow()
+		var lock := ""
+		if need > lvl: lock = "Lvl %d" % need
+		elif not FellowshipCatalog.recipe_unlocked(FellowshipClient.data(), rid): lock = "Research"
+		var missing := false
 		for item_id: String in r.get("inputs", {}):
-			if int(carried.get(item_id, 0)) < int(r.inputs[item_id]): short = true
-		if Account.dots() < int(r.get("dots", 0)): short = true
-		flow.add_child(_recipe_card(rid, r, carried, why, short, full, color))
-	if flow.get_child_count() == 0: flow.add_child(_line("No recipes here."))
+			if int(carried.get(item_id, 0)) < int(r.inputs[item_id]): missing = true
+		flow.add_child(_recipe_card(rid, r, carried, lock, missing, full, color))
+	if shown == 0: _content.add_child(_line("No recipes here."))
 
 
 ## What a made thing is for, in a few words.
@@ -155,11 +166,11 @@ static func _what_it_does(id: String) -> String:
 	return used.replace("Used in: ", "For ") if used != "" else ""
 
 
-func _recipe_card(rid: String, r: Dictionary, carried: Dictionary, why: String, short: bool, full: bool, color: Color) -> Control:
+func _recipe_card(rid: String, r: Dictionary, carried: Dictionary, lock: String, missing: bool, full: bool, color: Color) -> Control:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UIStyle.framed(16))
 	box.custom_minimum_size = Vector2(400, 250)
-	if why != "": box.modulate.a = 0.6
+	if lock != "": box.modulate.a = 0.7
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	box.add_child(column)
@@ -200,17 +211,23 @@ func _recipe_card(rid: String, r: Dictionary, carried: Dictionary, why: String, 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 10)
 	column.add_child(foot)
-	var reason := why if why != "" else "Every place is busy" if full else "Missing ingredients" if short else "Your rank can't craft here" if not FellowshipClient.can("craft") else ""
+	# Dots come from the treasury first, then your own: only both together short is "Not enough Dots".
+	var dots := int(r.get("dots", 0))
+	var reason := "" if lock != "" else "Every place is busy" if full else "Not enough Dots" if not FellowshipUI.can_afford(dots) \
+			else "Missing ingredients" if missing else "Your rank can't craft here" if not FellowshipClient.can("craft") else ""
 	var left := UIStyle.label(reason if reason != "" else "Takes " + FellowshipCatalog.duration_text(float(r.get("time", 0)) * _speed()), 15,
-			UIStyle.TEXT_DIM if why != "" else UIStyle.BAD if reason != "" else FellowshipUI.BUILD_COLOR)
+			UIStyle.BAD if reason != "" else FellowshipUI.BUILD_COLOR)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(left)
-	if why != "": return box
+	if lock != "":
+		foot.add_child(FellowshipUI.lock_button(lock))
+		return box
 	var verb := str(VERBS.get(str(r.get("facility", "")), "Craft"))
 	var b := _button(verb, func() -> void:
-		GameAudio.play("ui.confirm", Vector3.INF, {cooldown = 0.2})
-		FellowshipClient.send("craft", {slot = slot_id, recipe = rid}), "primary", reason == "" and Net.is_client(), reason)
+		FellowshipUI.pay_for(self, dots, func(payment: Dictionary) -> void:
+			GameAudio.play("ui.confirm", Vector3.INF, {cooldown = 0.2})
+			_send_op("craft", {slot = slot_id, recipe = rid}.merged(payment))), "primary", reason == "" and Net.is_client(), reason)
 	b.custom_minimum_size.x = 120
 	foot.add_child(b)
 	return box
@@ -247,5 +264,5 @@ func _work() -> void:
 		row.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		row._title.text = _output_name(r) if mine else "%s for %s" % [_output_name(r), FellowshipClient.username_of(int(j.get("account", 0)))]
 		if mine and FellowshipClient.project_state(project) == "ready":
-			row.actions.add_child(_button("Collect", func() -> void: FellowshipClient.send("collect", {job = int(j.get("id", 0))}), "primary", Net.is_client()))
+			row.actions.add_child(_button("Collect", func() -> void: _send_op("collect", {job = int(j.get("id", 0))}), "primary", Net.is_client()))
 		box.add_child(row)
