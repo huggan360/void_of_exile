@@ -1,15 +1,26 @@
 {
-  "version": "26.6-beta",
-  "title": "The Hollow Heart",
-  "date": "2026-11-27",
+  "version": "26.7-beta",
+  "title": "Alive World",
+  "date": "2026-12-20",
   "notes": [
-    "Endgame: close the realm, march through the Ashwood to Morgrave, then the Reliquary and the Hollow Heart",
-    "The Surface is now 3072 m with an outer ring of five new biomes and their creatures",
-    "Biome lords in every realm; stronghold lords drop fortress keys, outer lords open five new dungeons",
-    "Travel beacons, map teleport to players, and gentler roads, stairs and bridges",
-    "New Regeneration stat with its own elixir",
-    "Repainted Legendary and Divine items, new Legendary and Divine projectiles, remade dungeon gates",
-    "Deep Dark is now a black haunted swamp; Doom cleaned up; fewer trees in Frozen and Woods",
-    "Servers handle crowds better. Surfaces start over on the new map"
+    "Added Fellowships: player groups with their own red names, a Fellowship tab in the character menu, a shared treasury and invites to your party. Found or join one at the Registrar in the Tavern",
+    "Added Fellowship Valley: an island where your fellowship builds timber houses room by room, places furniture, paints pictures and opens a door you can walk through",
+    "Added fellowship storage chests (shared, with who may open them set in the Planner), mail delivery between members and fellowship celebrations",
+    "Added the Pet Yard to fellowship houses: pet, feed treats and feasts, and train your pets on a timer that keeps running while you are offline. The Pet Store now sells Pet Treats and Pet Feasts",
+    "Added the Soulforge and materials: gather materials at valley spots and craft with the remade crafting screen, paying from your own wallet or the fellowship treasury",
+    "Added the player market: list and buy items through the Market screen. The Broker and the Market Clerk keep it in the Tavern",
+    "Added the 4096 m Surface: the Mother Mount with stone stairways up every shelf, the Rootwell cave inside it, and Treetop, a small settlement on the Mother Tree's summit with a market and a travel beacon",
+    "Added raids: five raid places in the Surface biomes, marked on the map. Sneak past sight cones (crouch with Z), open small chests of several rarities, and unlock the big hoards with a Hoard Key. Opening a hoard wakes the wards, and its items are revealed one at a time",
+    "Added the Hoard Key, bought or traded from the Keymaster or dropped by bosses. One key opens any hoard",
+    "Added new traders: the Hunter with bounties that change every hour, the Butcher, the Distiller, the Keymaster, Old Hesk, the Delver and the Warden, plus trader stalls in towns and in the Rootwell",
+    "Added acted story films: your party appears in the cutscenes, walking, gesturing and talking, and every Hidden Power tale now opens with one. Films replace the old teleports between story steps",
+    "Added story item slots: story items sit in their own yellow card on the Tab screen instead of your inventory",
+    "Added the Ferryman and a new dungeon, The Forgotten, with a black divine item set",
+    "Added new hero characters with back mantles and capes, a calmer run, and bodies that bend at the joints",
+    "Added skinned boss bodies that bend as they move, redrawn realm bosses and longer boss introductions",
+    "Added the travel map: the realm gate opens a painted map with place cards to pick where you go",
+    "Added Report a Player (in the chat player card and the Esc menu) and developer alerts shown in the game",
+    "Changed: clickable world prompts, depth of field, a close shoulder camera indoors, smoother walking and camera, and faster terrain streaming on weak GPUs",
+    "Changed: about twice as many wild enemies on the Surface. Surfaces start over on the new map"
   ]
 }
