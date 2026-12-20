@@ -1044,6 +1044,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 				elif str(args[0]) == "boss" and Dungeons.is_dungeon(p.realm):
 					dungeons.grants[p.player_id] = p.realm
 					social.send_to(p.player_id, p.realm, realms[p.realm].world.layout.boss + Vector3(0, 0, 8))
+		"raid_test":  # --test only: tools for the scripted --raid-test client (main.gd)
+			if config.test_mode and not args.is_empty(): _raid_test(p, args)
 		"status_hit":
 			if args.size()==1: _status_hit(p,int(args[0]))
 		"hurt":  # [seq, amount, armor_piercing, shielded, by]: an enemy hit them on their screen
@@ -1420,6 +1422,42 @@ func _use_gate_key(peer_id: int, p: Dictionary, center: Variant) -> void:
 		var fort_name := str(realm.world.gates.entries[center].fort.display_name)
 		social.announce(p.realm, "%s turned a key. The gates of %s grind open." % [p.name, fort_name])
 		_gate_film(p, realm, realm.world.gates.entries[center].root as Node3D, fort_name)
+
+
+## --test only (main.gd --raid-test): stand by a raid door, a ward, a chest or a trader,
+## get items, or watch an arrival film that ends a few metres away.
+func _raid_test(p: Dictionary, args: Array) -> void:
+	var realm: RealmInstance = realms.get(p.realm)
+	if realm == null: return
+	match str(args[0]):
+		"door": social.warp(p.player_id, p.realm, RaidSites.door(str(args[1])) + Vector3(0, 0.5, 0))
+		"pos": if args.size() == 2 and args[1] is Vector3: social.warp(p.player_id, p.realm, args[1])
+		"room":  # empty the backpack (the test character's is full)
+			var stats := GameServer.character(p.player_id)
+			for i in stats.backpack.size(): stats.backpack[i] = null
+			stats.changed.emit()
+			_send_character(p.peer_id)
+		"give":
+			var item := Items.make(str(args[1]))
+			if item:
+				item.count = int(args[2])
+				var given := GameServer.character(p.player_id).give([item])
+				print("[raid_test] gave %s x%d: %d" % [item.id, item.count, given])
+				_send_character(p.peer_id)
+		"ward", "chest":
+			var world := realm.world as RaidWorld
+			if world == null: return
+			var spot: Dictionary = world.ward(int(args[1])) if str(args[0]) == "ward" else world.chest(int(args[1]))
+			if not spot.is_empty(): social.warp(p.player_id, p.realm, (spot.pos as Vector3) + Vector3(1.2, 0, 0))
+		"npc":
+			for spot: Dictionary in NpcPlaces.summit() + NpcPlaces.rootwell():
+				if str(spot.kind) == str(args[1]):
+					social.warp(p.player_id, p.realm, (spot.pos as Vector3) + Vector3(0, 0.3, 0) - Basis(Vector3.UP, float(spot.yaw)).z * 1.5)
+					return
+		"film":
+			var at: Vector3 = (p.pos as Vector3) + Vector3(6, 0, 0)
+			if realm.world is IslandWorld: at.y = realm.world.ground_height(at.x, at.z)
+			campaigns.film_party([p.player_id], Cutscenes.arrival(at, at + Vector3(0, 0, -6)), p.realm, at)
 
 
 ## The party walks in through the gate just unlocked (Cutscenes.stronghold_entry): everyone

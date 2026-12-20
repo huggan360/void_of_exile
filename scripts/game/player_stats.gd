@@ -152,6 +152,9 @@ var gear := Items.starting_gear()
 var backpack: Array = []
 ## Strapped on a Backpack: the extra rows last until the character dies.
 var has_backpack := false
+## Story items live apart from the backpack, in story slots (only while there are any):
+## one Item per slot, never in the backpack or quickslots. Place {kind = "story", key = i}.
+var story: Array = []
 ## Temporary source-server review inventory. Ordinary characters keep normal capacity.
 var test_backpack_size := 0
 ## Consumables ready to use with F and G.
@@ -312,12 +315,17 @@ func item_at(place: Dictionary) -> Item:
 		"bag":
 			var b := _bag(place)
 			return b.items[place.key] if not b.is_empty() else null
+		"story":
+			return story[place.key] if place.key is int and place.key >= 0 and place.key < story.size() else null
 	return backpack[place.key]
 
 
 ## Where this character carries an item with this id (backpack first,
 ## then the quickslots), or {} when it doesn't.
 func find_item(id: String) -> Dictionary:
+	for i in story.size():
+		if story[i] != null and (story[i] as Item).id == id:
+			return {kind = "story", key = i}
 	for i in backpack.size():
 		if backpack[i] != null and (backpack[i] as Item).id == id:
 			return {kind = "pack", key = i}
@@ -335,6 +343,13 @@ func _put(place: Dictionary, item: Item) -> void:
 			quick[place.key] = item
 		"bag":
 			_bag(place).items[place.key] = item
+		"story":
+			if item == null:
+				if place.key < story.size(): story.remove_at(place.key)  # the slot goes with it
+			elif place.key >= story.size():
+				story.append(item)  # a free slot past the last
+			else:
+				story[place.key] = item
 		_:
 			backpack[place.key] = item
 
@@ -343,7 +358,10 @@ func _put(place: Dictionary, item: Item) -> void:
 ## quickslots only consumables, and soulbound items never go in bags.
 func fits(item: Item, place: Dictionary) -> bool:
 	if item == null:
-		return true
+		return place.kind != "story"
+	# Story items only ever sit in the story slots, and nothing else does.
+	if place.kind == "story": return item.is_story()
+	if item.is_story() and place.kind != "bag": return false
 	match place.kind:
 		"gear":
 			return place.key in GEAR_SLOTS and item.slot == place.key and item.usable_by(class_id)
@@ -427,6 +445,15 @@ func give(items: Array) -> int:
 ## everything else goes in the first free backpack slot.
 func _add(item: Item) -> bool:
 	if item == null or item.count <= 0: return false
+	if item.is_story():
+		for other in story:
+			if _stacks(item, other):
+				var take := mini(item.count, other.stack_max - other.count)
+				other.count += take
+				item.count -= take
+				if item.count <= 0: return true
+		story.append(item)
+		return true
 	if item.stack_max > 1:
 		for other in quick + backpack:
 			if _stacks(item, other):
@@ -465,6 +492,15 @@ func loot(place: Dictionary) -> bool:
 	_put(place, null)
 	changed.emit()
 	return true
+
+
+## Every place holding something: the story slots, the backpack and the quickslots.
+func carried_places() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(story.size() - 1, -1, -1): out.append({kind = "story", key = i})  # last first: taking one shifts the rest
+	for i in backpack.size(): out.append({kind = "pack", key = i})
+	for i in quick.size(): out.append({kind = "quick", key = i})
+	return out
 
 
 ## Takes an item out of the inventory (to drop it on the ground).
@@ -646,6 +682,7 @@ func to_data() -> Dictionary:
 		combat_age = [maxf(0.0, Net.now()-last_hurt), maxf(0.0, Net.now()-last_attack)], class_id = class_id, home = home, travel = travel.duplicate(true), level = level, xp = xp, hp = hp, mp = mp,
 		base = base.duplicate(), base_hp = base_hp, base_mp = base_mp, has_backpack = has_backpack, test_backpack_size = test_backpack_size,
 		gear = gear_data, backpack = backpack.map(_item_data), quick = quick.map(_item_data),
+		story = story.filter(func(i: Variant) -> bool: return i != null).map(_item_data),
 	}
 
 
@@ -696,6 +733,16 @@ func _load_data(data: Dictionary) -> void:
 	var saved_quick: Array = data.get("quick", [])
 	for i in mini(saved_quick.size(), QUICKSLOTS):
 		quick[i] = _item_from(saved_quick[i])
+	story.clear()
+	for entry: Variant in data.get("story", []):
+		var item := _item_from(entry)
+		if item and item.is_story(): story.append(item)
+	# Story items saved in the backpack before the story slots existed move over.
+	for list: Array in [backpack, quick]:
+		for i in list.size():
+			if list[i] != null and (list[i] as Item).is_story():
+				_add(list[i])
+				list[i] = null
 	set_identity(data.get("legacy_perks", []), data.get("blessing", {}))
 	modifiers.replace_temporary(data.get("modifier_sources", []))
 	var ages: Array = data.get("combat_age", [0.0, 0.0])
@@ -713,6 +760,9 @@ func _load_data(data: Dictionary) -> void:
 ## Include keys only at explicit campaign boundaries; ordinary realm keys remain valid.
 func purge_story_items(include_keys := false) -> Array[Item]:
 	var removed: Array[Item] = []
+	for item: Item in story:
+		if item: removed.append(item)
+	story.clear()
 	for inventory: Array in [backpack, quick]:
 		for i in inventory.size():
 			var item: Item = inventory[i]
@@ -737,6 +787,7 @@ func reset() -> void:
 	last_hurt = Net.now()
 	last_attack = Net.now()
 	test_backpack_size = 0
+	story.clear()
 	buffs.clear()
 	travel = {}
 	var def := PlayerClasses.get_def(class_id)

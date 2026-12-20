@@ -67,7 +67,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if item == null or stats == null:
 		return
-	if item.is_story():  # read it
+	if item.is_story() and place.get("kind", "") != "bag":  # read it (from a chest, double-click takes it into the story slots)
 		StoryReader.open(item)
 		accept_event()
 		return

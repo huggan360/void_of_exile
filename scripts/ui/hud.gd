@@ -75,6 +75,7 @@ var forge: ForgePanel
 ## A shopkeeper's wares, on the right while you talk to them.
 var shop: ShopPanel
 var trade: TradePanel
+var _story: StoryPanel
 var fleet: FleetPanel
 var dossier: CharacterMenu
 var blessing_panel: BlessingPanel
@@ -317,6 +318,10 @@ func _ready() -> void:
 	_inventory.item_unhovered.connect(_tooltip.hide)
 	_inventory.hide()
 	_stack.add_child(_inventory)
+	_story = StoryPanel.new(stats)
+	_story.item_hovered.connect(_tooltip.show_item)
+	_story.item_unhovered.connect(_tooltip.hide)
+	_stack.add_child(_story)
 	_bag_panel = BagPanel.new(stats)
 	_bag_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bag_panel.item_hovered.connect(_tooltip.show_item)
@@ -695,6 +700,12 @@ func _profile_process(_delta: float) -> void:
 		_inventory.visible = open
 		if not open:
 			_tooltip.hide()
+	# Story slots: with the backpack from Tab or at a chest, never at the smith, a shop or a trader.
+	_story.bag = bag
+	var story_open := open and not forge.visible and not shop.visible and not trade.visible and _story.wanted() > 0
+	if story_open != _story.visible:
+		_story.visible = story_open
+		if story_open: _story.refresh()
 	var prompt_blocked := dossier.visible or blessing_panel.visible or account_bar.is_open() or (open or dragging) and not forge.visible and not shop.visible and not trade.visible
 	interaction_prompt.menu = _seat_menu() if not prompt_blocked and not interaction.suppressed and not player.frozen and not player.input_locked else []
 	interaction.menu_shown = not interaction_prompt.menu.is_empty()

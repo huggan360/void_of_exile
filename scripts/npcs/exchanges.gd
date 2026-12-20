@@ -11,19 +11,19 @@ extends RefCounted
 ## boss essences turn with the hour too.
 
 const NPCS := {
-	hunter = {name = "Hunter Vael", title = "Bounties, new every hour", model = "npc_traveler", color = "c8a070",
+	hunter = {name = "Hunter", title = "Bounties, new every hour", model = "npc_traveler", color = "c8a070",
 		hello = ["Six bounties on the board. They change on the hour.", "Bring me what's asked, take what's offered.",
 			"Good hunting pays. Very good hunting pays very well."]},
-	butcher = {name = "Butcher Grete", title = "Essences by the stack", model = "npc_baker", color = "e88a7a",
+	butcher = {name = "Butcher", title = "Essences by the stack", model = "npc_baker", color = "e88a7a",
 		hello = ["Everything that falls leaves something behind. I sell it by the stack.", "Hides and bones? I'll take them.",
 			"Fresh essence, cut to order."]},
-	distiller = {name = "The Distiller", title = "Lesser essences into boss essence", model = "npc_gardener", color = "b8a0ff",
+	distiller = {name = "Distiller", title = "Lesser essences into boss essence", model = "npc_gardener", color = "b8a0ff",
 		hello = ["Twelve of the lesser kind make one of the great.", "Same family in, same family out.",
 			"The still never sleeps down here."]},
-	keymaster = {name = "Keymaster Odila", title = "Hoard Keys", model = "npc_registrar", color = "ffc84a",
+	keymaster = {name = "Keymaster", title = "Hoard Keys", model = "npc_registrar", color = "ffc84a",
 		hello = ["One key fits every hoard. It isn't cheap. It is worth it.", "Keys for Dots, or for the right essences.",
 			"Mind the wards before you turn it."]},
-	delver = {name = "Old Hesk", title = "Raid materials traded", model = "npc_villager", color = "9ad8c8",
+	delver = {name = "Delver", title = "Raid materials traded", model = "npc_villager", color = "9ad8c8",
 		hello = ["I've been in all five. Came out of four of them twice.", "Silk for wood, steel for bone. Three for one.",
 			"Snuff the candles first. Trust me."]},
 }

@@ -3,12 +3,12 @@ extends RefCounted
 ## people who walk, turn, gesture and talk, and cameras framed on them. Party films
 ## (CampaignServer.film_party) end with everyone standing where the next part begins.
 const FILMS := {
-	# The Lily Thief: after Warden Ilse's welcome she shows the party round the deep and
+	# The Lily Thief: after Warden's welcome she shows the party round the deep and
 	# hands out the keys; it ends at the southern mouth, where the burrow opens (spawn).
 	rootwell_warden = {
 		title = "The Deep", world = "surface", look = {warmth = 0.2, vignette = 0.55},
 		cast = [
-			{id = "ilse", model = "npc_registrar", name = "Warden Ilse", pos = Vector3(0, 46, 6.5), keep_height = true, stands_in = true},
+			{id = "ilse", model = "npc_registrar", name = "Warden", pos = Vector3(0, 46, 6.5), keep_height = true, stands_in = true},
 			{party = true, pos = Vector3(0, 46, 6.5), turn = 180.0, at = Vector3(0, 0, 7.5), keep_height = true},
 		],
 		shots = [
@@ -20,7 +20,7 @@ const FILMS := {
 				lines = [{at = 0.3, who = "ilse", text = "Down here we keep our own trades. Listen, because I only say it once."}]},
 			{frame = {kind = "over", on = "lead", with = "ilse", side = -1.0}, duration = 4.6, cut = true,
 				beats = [{at = 0.2, who = "ilse", do = "gesture", name = "sweep", time = 2.6}],
-				lines = [{at = 0.3, who = "ilse", text = "[npc]Odila[/npc] sells keys to the old places' hoards. The [npc]Distiller[/npc] turns little essences into great ones."}]},
+				lines = [{at = 0.3, who = "ilse", text = "The [npc]Keymaster[/npc] sells keys to the old places' hoards. The [npc]Distiller[/npc] turns little essences into great ones."}]},
 			{frame = {kind = "close", on = "lead", side = 1.0}, duration = 2.8, cut = true,
 				beats = [{at = 0.2, who = "lead", do = "gesture", name = "think", time = 2.0}],
 				lines = [{at = 0.2, who = "lead", text = "A key for every hoard in the realm?"}]},

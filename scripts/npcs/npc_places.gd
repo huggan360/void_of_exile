@@ -4,7 +4,7 @@ extends RefCounted
 ## server (TradeServer checks you are beside one) and on clients (NpcPlaces.build).
 ##   The Mother Tree's summit: a ring of stalls on the side away from the temple, and the
 ##     Mother Tree beacon beside them, so the summit is a place you go to, not only climb.
-##   The Rootwell (the deep): the Keymaster, the Distiller and Old Hesk round the hub.
+##   The Rootwell (the deep): the Keymaster, the Distiller and Delver round the hub.
 ##   Towns: the Butcher and the Hunter keep market stalls (VillageFeature.MARKET_SHOPS).
 ## `kind` is an Exchanges id or a Shops id (ShopKeeper opens the right panel).
 

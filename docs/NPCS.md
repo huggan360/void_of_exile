@@ -9,11 +9,11 @@ what you get on the right, and a Trade button. What you can make right now is li
 
 | Who | Where | Trades |
 | --- | --- | --- |
-| Hunter Vael | the capital's market, the summit | Six bounties that change every hour (UTC). Combinations of hides, bones, essences, boss essences, pet feasts and raid materials for Dots, boss essences, a G6/G7 weapon, Hoard Keys, a pet egg, a legendary (8 of one boss essence) and now and then a divine piece. |
-| Butcher Grete | every town's market, the summit | 8 lesser essences of any family for 180 Dots; 4 hides and 2 bones for 6 beast essence. |
-| The Distiller | the Rootwell | 12 lesser essences for 1 boss essence of the same family (which boss turns with the hour). |
-| Keymaster Odila | the Rootwell | A Hoard Key for 2,400 Dots, three for 6,400, one for 4 of the hour's boss essence, or for 24 lesser essence, 2 ancient fragments and 300 Dots. |
-| Old Hesk | the Rootwell | Raid materials three for one into the next place's (silk to wood to steel to bone dust to shards), or two of any for 140 Dots. |
+| Hunter | the capital's market, the summit | Six bounties that change every hour (UTC). Combinations of hides, bones, essences, boss essences, pet feasts and raid materials for Dots, boss essences, a G6/G7 weapon, Hoard Keys, a pet egg, a legendary (8 of one boss essence) and now and then a divine piece. |
+| Butcher | every town's market, the summit | 8 lesser essences of any family for 180 Dots; 4 hides and 2 bones for 6 beast essence. |
+| Distiller | the Rootwell | 12 lesser essences for 1 boss essence of the same family (which boss turns with the hour). |
+| Keymaster | the Rootwell | A Hoard Key for 2,400 Dots, three for 6,400, one for 4 of the hour's boss essence, or for 24 lesser essence, 2 ancient fragments and 300 Dots. |
+| Delver | the Rootwell | Raid materials three for one into the next place's (silk to wood to steel to bone dust to shards), or two of any for 140 Dots. |
 
 The Hunter's board is rolled from the hour by both the game server and the client (the
 account service's clock on clients), so every server shows the same six. A trade sent in the
@@ -28,7 +28,7 @@ room. Dots go through `EconomyServer.spend` and `award`.
   Hunter, the Butcher, the Pet Store, the Wizard, the Alchemist, Curios of the Void and the Silver
   Spire. **The Mother Tree beacon** stands beside them (`IslandWorld.beacon_spots` appends it to the
   baked ones), so you can travel there from the map like to any beacon.
-- **The Rootwell** (the deep): the Keymaster, the Distiller and Old Hesk stand round the hub,
+- **The Rootwell** (the deep): the Keymaster, the Distiller and Delver stand round the hub,
   between its arms, inside the ring of furniture.
 - **Towns**: the capital's market adds the Hunter and the Butcher; every town adds the Butcher
   (`VillageFeature.MARKET_SHOPS`; a stall is left out where the plaza has no room).

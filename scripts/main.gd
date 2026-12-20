@@ -1971,6 +1971,12 @@ func _debug_online() -> void:
 	if _args.has("xsocial-test"):
 		await _xsocial_test(str(_args["xsocial-test"]))
 		return
+	if _args.has("raid-test"):
+		await _raid_test()
+		return
+	if _args.has("placement-shots"):
+		await _placement_shots(str(_args["placement-shots"]))
+		return
 	if _args.has("dungeon-test"):
 		await travel("realm_1")
 		while _traveling or player.frozen: await get_tree().process_frame
@@ -2165,3 +2171,205 @@ func _readable_world_label(node: Node) -> void:
 		node.no_depth_test = true
 		if node.font == null: node.font = UIStyle.bold()
 		WorldLabels.register(node)
+
+
+## --raid-test (with a --test server): a raid run, a trade and a party film, end to end.
+func _raid_test() -> void:
+	var client := Net.client
+	var fail := func(code: int, why: String) -> void:
+		print("[raid] FAIL ", why)
+		get_tree().quit(code)
+	var settle := func(seconds: float) -> void:
+		await get_tree().create_timer(seconds).timeout
+		while _traveling or player.frozen: await get_tree().process_frame
+	await travel("realm_1")
+	await settle.call(1.0)
+	client.send_action("raid_test", ["door", "manor"])
+	await settle.call(4.0)
+	var entrance: RaidEntrance = null
+	for node in world.find_children("*", "RaidEntrance", true, false): entrance = node
+	if entrance == null or entrance.target == null:
+		fail.call(3, "no Manor entrance near its door (player at %s)" % player.global_position)
+		return
+	print("[raid] entrance built at ", entrance.global_position)
+	entrance.target.activate(player)
+	await settle.call(2.0)
+	await settle.call(2.0)
+	if not world is RaidWorld:
+		fail.call(4, "did not arrive in the raid (in %s)" % world.realm_id)
+		return
+	var raid := world as RaidWorld
+	print("[raid] inside ", raid.realm_id, " chests=", raid.chests.size(), " wards=", raid.wards.size(), " lit=", raid.lit_count())
+	var ward_index := int(raid.wards[0].index)
+	client.send_action("raid_test", ["ward", ward_index])
+	await settle.call(1.5)
+	var ward_prop: RaidWard = raid._ward_props.get(ward_index)
+	ward_prop.target.activate(player)
+	await settle.call(1.5)
+	print("[raid] ward put out: ", not raid.lit.has(ward_index), " lit now ", raid.lit_count())
+	if raid.lit.has(ward_index):
+		fail.call(5, "the ward still burns")
+		return
+	client.send_action("raid_test", ["room"])
+	client.send_action("raid_test", ["give", "hoard_key", 1])
+	var hoard := int(raid.chests[0].index)
+	client.send_action("raid_test", ["chest", hoard])
+	await settle.call(1.5)
+	var chest_prop: LootBag = raid._chest_props.get(hoard)
+	var chest_target := chest_prop.get_child(chest_prop.get_child_count() - 1) as RaidChestTarget
+	print("[raid] at hoard: player ", player.global_position, " chest ", chest_prop.global_position, " keys ", Exchanges.count(player.stats, "hoard_key"),
+		" target ", chest_target != null, " available ", chest_target.available(player) if chest_target else false)
+	chest_target.activate(player)
+	await settle.call(2.0)
+	var reveal := get_tree().get_first_node_in_group("chest_reveal")
+	var bags := GameServer.bags_in(raid.realm_id, player.player_id)
+	print("[raid] hoard opened: ", raid.opened.has(hoard), " reveal=", reveal != null, " bags=", bags.size(), " woke=", raid.woken,
+		" items=", (bags[0].items as Array).filter(func(i: Variant) -> bool: return i != null).size() if not bags.is_empty() else 0)
+	if not raid.opened.has(hoard) or bags.is_empty():
+		fail.call(6, "the hoard did not open")
+		return
+	# Out through the hole, back to the door.
+	var exit: DungeonPortal = null
+	for child in raid.get_children():
+		if child is DungeonPortal: exit = child
+	_place_player(exit.global_position)
+	await settle.call(1.0)
+	exit.target.activate(player)
+	await settle.call(2.0)
+	await settle.call(1.0)
+	print("[raid] back in ", world.realm_id, " at ", player.global_position)
+	# A trade at the summit: the Butcher takes hides and bones for beast essence.
+	client.send_action("raid_test", ["give", "M_hide", 4])
+	client.send_action("raid_test", ["give", "M_bone", 2])
+	client.send_action("raid_test", ["npc", "butcher"])
+	await settle.call(2.0)
+	var before := Exchanges.count(player.stats, "E_beast")
+	client.send_action("trade", ["butcher", "hides", Exchanges.hour_now()])
+	await settle.call(1.5)
+	print("[raid] traded: beast essence ", before, " -> ", Exchanges.count(player.stats, "E_beast"))
+	if Exchanges.count(player.stats, "E_beast") <= before:
+		fail.call(7, "the trade did not happen")
+		return
+	# A party film, then standing where it ended.
+	var start := player.global_position
+	client.send_action("raid_test", ["film"])
+	var waited := 0.0
+	while not campaign.cinematic.is_playing() and waited < 5.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	print("[raid] film playing: ", campaign.cinematic.is_playing())
+	while campaign.cinematic.is_playing() and waited < 40.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	await settle.call(2.5)
+	print("[raid] after the film moved ", start.distance_to(player.global_position), " m")
+	if start.distance_to(player.global_position) < 3.0:
+		fail.call(8, "the film did not place the player")
+		return
+	print("[raid] ALL OK")
+	await _quit()
+
+
+## --placement-shots=<dir> (with a --test server, on a display): a still of every trader and
+## shopkeeper (the Tavern, the summit, the Rootwell, the capital's market), every raid
+## entrance and the inside of each raid place, to check how they stand.
+func _placement_shots(dir: String) -> void:
+	var client := Net.client
+	DirAccess.make_dir_recursive_absolute(dir)
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	add_child(cam)
+	var shoot := func(file: String, eye: Vector3, at: Vector3, wait := 1.5) -> void:
+		hud.visible = false
+		cam.global_position = eye
+		cam.look_at(at, Vector3.UP)
+		cam.make_current()
+		await get_tree().create_timer(wait).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join(file + ".png"))
+		print("[place] ", file)
+	var settle := func(seconds: float) -> void:
+		await get_tree().create_timer(seconds).timeout
+		while _traveling or player.frozen: await get_tree().process_frame
+	var front := func(node: Node3D, dist: float, up: float) -> Array:
+		var f := -node.global_basis.z.normalized()
+		var at := node.global_position + Vector3.UP * 1.2
+		return [at + f * dist + Vector3.UP * up + f.cross(Vector3.UP).normalized() * dist * 0.3, at]
+	await settle.call(2.0)
+	# The Tavern.
+	var n := 0
+	for keeper: Node in world.find_children("*", "ShopKeeper", true, false):
+		var v: Array = front.call(keeper, 5.5, 1.4)
+		await shoot.call("tavern_%02d_%s" % [n, (keeper as ShopKeeper).shop_id], v[0], v[1], 2.0)
+		n += 1
+	for npc: Node in world.find_children("*", "TownNPC", true, false):
+		if npc.name in ["FellowshipRegistrar"] or str(npc.get("title")).contains("Market"):
+			var v: Array = front.call(npc, 5.0, 1.4)
+			await shoot.call("tavern_%02d_%s" % [n, npc.name], v[0], v[1], 1.5)
+			n += 1
+	# The Surface.
+	await travel("realm_1")
+	await settle.call(2.0)
+	var spots: Array = NpcPlaces.summit() + NpcPlaces.rootwell()
+	for spot: Dictionary in spots:
+		var f := -Basis(Vector3.UP, float(spot.yaw)).z
+		client.send_action("raid_test", ["pos", (spot.pos as Vector3) + f * 4.0 + Vector3.UP * 0.4])
+		await settle.call(5.0)
+		var at: Vector3 = (spot.pos as Vector3) + Vector3.UP * 1.3
+		await shoot.call(("summit_" if spot.has("stall") else "rootwell_") + str(spot.kind), at + f * 6.0 + Vector3.UP * 1.6 + f.cross(Vector3.UP) * 2.0, at, 3.0)
+	client.send_action("raid_test", ["pos", Vector3(30, 206, 60)])
+	await settle.call(5.0)
+	await shoot.call("summit_overview", Vector3(80, 225, 70), Vector3(35, 204, 5), 4.0)
+	var beacon := NpcPlaces.beacon()
+	await shoot.call("summit_beacon", (beacon.pos as Vector3) + Vector3(8, 4, 10), (beacon.pos as Vector3) + Vector3.UP * 3, 2.0)
+	# The capital's market and one town's.
+	var shown := 0
+	for village: VillageFeature in (world as IslandWorld).generator.villages:
+		if not village.kind in ["capital", "town"] or shown >= 4: continue
+		for market: Dictionary in village.markets:
+			if not str(market.shop) in ["hunter", "butcher"]: continue
+			var f := -Basis(Vector3.UP, float(market.yaw)).z
+			client.send_action("raid_test", ["pos", (market.pos as Vector3) + f * 5.0 + Vector3.UP * 0.5])
+			await settle.call(6.0)
+			var at: Vector3 = (market.pos as Vector3) + Vector3.UP * 1.2
+			at.y = (world as IslandWorld).ground_height(at.x, at.z) + 1.2
+			await shoot.call("town_%s_%s" % [village.display_name.to_lower(), market.shop], at + f * 6.5 + Vector3.UP * 2.0 + f.cross(Vector3.UP) * 2.5, at, 3.0)
+			shown += 1
+	# The raid entrances and inside each place.
+	for id: String in RaidSites.ORDER:
+		client.send_action("raid_test", ["door", id])
+		await settle.call(6.0)
+		var c := RaidSites.position(id)
+		var yaw := RaidSites.facing(id)
+		var f := Vector3(sin(yaw), 0, cos(yaw))
+		var side := f.cross(Vector3.UP)
+		await shoot.call("raid_%s_front" % id, c + f * 24.0 + side * 6.0 + Vector3.UP * 7.0, c + Vector3.UP * 4.0, 4.0)
+		await shoot.call("raid_%s_side" % id, c + f * 9.0 + side * 15.0 + Vector3.UP * 3.0, c + Vector3.UP * 3.0, 1.5)
+		var entrance: RaidEntrance = null
+		for node in world.find_children("*", "RaidEntrance", true, false):
+			if (node as RaidEntrance).site_id == id: entrance = node
+		if entrance == null or entrance.target == null: continue
+		entrance.target.activate(player)
+		await settle.call(3.0)
+		await settle.call(2.0)
+		if not world is RaidWorld: continue
+		var raid := world as RaidWorld
+		await shoot.call("inside_%s_spawn" % id, raid.layout.spawn + Vector3(0, 9, 7), raid.layout.spawn + Vector3(0, 1, -10), 4.0)
+		var hoard: Vector3 = raid.chests[0].pos
+		client.send_action("raid_test", ["chest", int(raid.chests[0].index)])
+		await settle.call(3.0)
+		await shoot.call("inside_%s_hoard" % id, hoard + Vector3(4, 5, 4), hoard + Vector3.UP * 0.6, 3.0)
+		var ward: Vector3 = raid.wards[0].pos
+		client.send_action("raid_test", ["ward", int(raid.wards[0].index)])
+		await settle.call(3.0)
+		await shoot.call("inside_%s_ward" % id, ward + Vector3(3, 2.5, 3), ward + Vector3.UP * 1.2, 2.5)
+		await shoot.call("inside_%s_above" % id, Vector3(0, 70, 30), Vector3(0, 0, 0), 3.0)
+		var exit: DungeonPortal = null
+		for child in raid.get_children():
+			if child is DungeonPortal: exit = child
+		_place_player(exit.global_position)
+		await settle.call(1.0)
+		exit.target.activate(player)
+		await settle.call(3.0)
+	print("[place] done")
+	await _quit()

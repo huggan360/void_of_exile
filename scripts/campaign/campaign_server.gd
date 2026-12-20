@@ -341,7 +341,7 @@ func _migrate_run(run: Dictionary) -> void:
 			run.step = Campaigns.step_index(run.id, str(renamed.moved.get(id, id)))
 			if run.has("pending_talk"): run.pending_talk.step = run.step
 	if run.id == "lily_thief":
-		# Revision 2 added the trail, revision 3 the Rootwell's warden and Hunter Vael's side quest.
+		# Revision 2 added the trail, revision 3 the Rootwell's warden and the Hunter's side quest.
 		var old := ["gerald", "gate", "bloom", "bloom_chest", "lily", "ask", "maribel", "thief", "cave", "necklace", "vote", "forge", "lie", "give", "farewell"]
 		if int(run.get("revision", 1)) == 2:
 			old = ["gerald", "gate", "trail", "bloom", "bloom_chest", "lily", "ask", "maribel", "thief", "cave", "necklace", "vote", "forge", "lie", "give", "farewell"]
@@ -997,10 +997,10 @@ func on_death(player_id: int) -> void:
 	if p.is_empty() or stats == null or p.realm == "":
 		return
 	var dropped := []
-	for i in stats.backpack.size():
-		var item: Item = stats.backpack[i]
-		if item and (item.is_story() or (item.is_key() and not run.is_empty())):
-			dropped.append(stats.take({kind = "pack", key = i}))
+	for place: Dictionary in stats.carried_places():
+		var item := stats.item_at(place)
+		if item and place.kind != "quick" and (item.is_story() or (item.is_key() and not run.is_empty())):
+			dropped.append(stats.take(place))
 	if not dropped.is_empty():
 		GameServer.spawn_bag(p.realm, dropped, p.pos, GameServer.PUBLIC, "story")
 
@@ -1022,10 +1022,10 @@ func hand_over_story_items(party: Dictionary, leaving: int) -> void:
 	# Map pieces travel with every teller, so only things the receiver lacks move.
 	var has := GameServer.character(receiver)
 	var items: Array[Item] = []
-	for i in stats.backpack.size():
-		var item: Item = stats.backpack[i]
-		if item and (item.is_story() or item.is_key()) and (has == null or has.find_item(item.id).is_empty()):
-			items.append(stats.take({kind = "pack", key = i}))
+	for place: Dictionary in stats.carried_places():
+		var item := stats.item_at(place)
+		if item and place.kind != "quick" and (item.is_story() or item.is_key()) and (has == null or has.find_item(item.id).is_empty()):
+			items.append(stats.take(place))
 	_give_story(party, receiver, items, "from %s" % server.social.record(leaving).get("name", "?"))
 
 
@@ -1612,7 +1612,7 @@ func _keep_player_items(party: Dictionary, p: Dictionary) -> void:
 	if not run.has("item_pending"): run.item_pending = {}
 	run.item_pending[str(p.account_id)] = pending
 	var items := []
-	for item in stats.backpack:
+	for item in stats.story + stats.backpack:
 		if item and (item.is_story() or item.is_key()): items.append({id = item.id, count = item.count})
 	items.append_array(pending)
 	run.items[str(p.account_id)] = items
