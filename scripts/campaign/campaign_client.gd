@@ -16,6 +16,7 @@ var _spawned: Array[Node] = []
 var _pending_fog := {}  # realm id -> [cells], until that world loads
 var _starting := false  # holding up the map before a film
 var _films: Array = []  # films waiting until the party is where they are shot (Cutscenes.plays_in)
+var _film_token := 0  # the playing party film's token (film_done)
 var _dialog: SceneDialog
 var _scene_speaker: TownNPC
 var _route_badges := {}
@@ -33,10 +34,17 @@ func _ready() -> void:
 	astral_launch.campaign = self
 	add_child(astral_launch)
 	cinematic.finished.connect(func() -> void:
+		# A party film places everyone at its spot once it ends (CampaignServer.film_party).
+		if _film_token != 0 and Net.is_client(): social.campaign(["film_done", _film_token])
+		_film_token = 0
 		if is_instance_valid(main.hud) and not main._traveling:
 			main.hud.visible = true)
 	social.party_changed.connect(refresh)
-	social.intro.connect(func(film: Variant) -> void: _films.append(Cutscenes.film(film)))
+	social.intro.connect(func(film: Variant) -> void:
+		var made := Cutscenes.film(film)
+		# A party film plays at once, before anything still waiting.
+		if made.has("film_token"): _films.push_front(made)
+		else: _films.append(made))
 	social.campaign_done.connect(_results)
 	social.pack_done.connect(_pack_card)
 	social.fog.connect(_on_fog)
@@ -680,6 +688,7 @@ func _process(_delta: float) -> void:
 
 ## Plays a film (Cutscenes) here and now: its set is built in this world.
 func play_film(film: Dictionary) -> void:
+	_film_token = int(film.get("film_token", 0))
 	var film_set := FilmSet.new()
 	main.add_child(film_set)
 	cinematic.play(main.player, film_set.prepare(film, _world, main.player), film_set)

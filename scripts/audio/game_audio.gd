@@ -900,6 +900,14 @@ func player_died() -> void:
 
 
 ## A film's `music` plays once from its first shot; "" hands back to the world's.
+## How long an event's (first) recording lasts, in seconds (0 when unknown).
+func length_of(event: String) -> float:
+	var paths: Array = events.get(canonical(event), {}).get("paths", [])
+	if paths.is_empty(): return 0.0
+	var stream := _stream(str(paths[0]), false)
+	return stream.get_length() if stream else 0.0
+
+
 func film_music(event: String) -> void:
 	_film_music = event
 	_tick = 0.0

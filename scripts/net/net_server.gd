@@ -1417,8 +1417,28 @@ func _use_gate_key(peer_id: int, p: Dictionary, center: Variant) -> void:
 		return
 	if realm.world.gates.try_open(center, GameServer.character(p.player_id), p.pos):
 		_send_character(peer_id)
-		social.announce(p.realm, "%s turned a key. The gates of %s grind open." % [p.name,
-				realm.world.gates.entries[center].fort.display_name])
+		var fort_name := str(realm.world.gates.entries[center].fort.display_name)
+		social.announce(p.realm, "%s turned a key. The gates of %s grind open." % [p.name, fort_name])
+		_gate_film(p, realm, realm.world.gates.entries[center].root as Node3D, fort_name)
+
+
+## The party walks in through the gate just unlocked (Cutscenes.stronghold_entry): everyone
+## of the party near the gate watches it together and stands in the yard afterwards.
+func _gate_film(p: Dictionary, realm: RealmInstance, root: Node3D, fort_name: String) -> void:
+	if root == null or not realm.world is IslandWorld: return
+	var local := root.to_local(p.pos)
+	var front := local.z < 0.0
+	var world := realm.world as IslandWorld
+	var outside := root.to_global(Vector3(0.5, 0, -44.0 if front else 45.0))
+	var inside := root.to_global(Vector3(0.5, 0, -22.0 if front else 23.0))
+	outside.y = world.ground_height(outside.x, outside.z)
+	inside.y = world.ground_height(inside.x, inside.z)
+	var members: Array = []
+	var party := social.party_for(p.player_id)
+	for pid: int in (party.members if not party.is_empty() else [p.player_id]):
+		var o := social.record(pid)
+		if not o.is_empty() and o.realm == p.realm and not o.dead and (o.pos as Vector3).distance_to(p.pos) < 60.0: members.append(pid)
+	campaigns.film_party(members, Cutscenes.stronghold_entry(outside, inside, fort_name), p.realm, inside)
 
 
 func hazard_event(boss: Node, ev: Array) -> void:

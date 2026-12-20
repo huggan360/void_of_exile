@@ -65,6 +65,11 @@ const NPCS := {
 		greeting="Welcome to Starfall Launchworks. The Starling runs on aether, copper, and a very unreasonable amount of hope."},
 	gerald = {name = "Gerald the Gardener", world = "hall", pos = Vector3(3, 10, 36)},
 	wren = {name = "Old Wren", world = "campaign", campaign = "lily_thief", at = {village = "Willowmere", offset = Vector3(-7, 0, 9)}},
+	# The Lily Thief, revision 3 (the NPC update): the hunter's side quest and the Rootwell's warden.
+	vael = {name = "Hunter Vael", world = "campaign", campaign = "lily_thief", at = {village = "Willowmere", offset = Vector3(-7, 0, 9)},
+		model = "npc_traveler", greeting = "Keep your voice down. Foxes listen."},
+	ilse = {name = "Warden Ilse", world = "campaign", campaign = "lily_thief", from = "warden", pos = Vector3(0, 46, 6.5),
+		model = "npc_registrar", greeting = "Welcome to the deep. Mind the edges."},
 	maribel = {name = "Maribel the Weaver", world = "campaign", campaign = "lily_thief", from = "maribel",
 		at = {village = "Willowmere", offset = Vector3(6, 0, -9)}, model = "npc_baker"},
 	ottar = {name = "Ottar the Forgehand", world = "campaign", campaign = "lily_thief", from = "forge",
@@ -330,7 +335,7 @@ const LIST := {
 		],
 	},
 	lily_thief = {
-		id = "lily_thief", revision = 2, pack = "hidden_power", title = "The Lily Thief", level = 1,
+		id = "lily_thief", revision = 3, pack = "hidden_power", title = "The Lily Thief", level = 1,
 		blurb = "Every night something creeps through Gerald's garden, and every morning another bed of moon-lilies is gone. Find out what has teeth enough to eat them.",
 		intro = "lily_intro", xp = 600,
 		stars = [
@@ -338,7 +343,7 @@ const LIST := {
 			{id = "time", text = "Finish within 35 minutes", seconds = 2100},
 			{id = "time", text = "Finish within 20 minutes", seconds = 1200},
 			{id = "no_deaths", text = "Nobody in the party falls"},
-			{id = "side", text = "Help Old Wren"},
+			{id = "side", text = "Help Hunter Vael"},
 		],
 		steps = [
 			{id = "gerald", kind = "talk", npc = "gerald", world = "hall", text = "Talk to Gerald in the Tavern garden",
@@ -366,6 +371,10 @@ const LIST := {
 				enemies = ["goblin_master", "goblin_thief", "goblin"], pack = "story_goblin", gather = true, at = {glade = "Maplewick"},
 				formation = {members = [{enemy = "goblin", min = 4, max = 4}, {enemy = "goblin_thief", min = 1, max = 1}],
 					leader = {enemy = "goblin_master", min_members = 0}, respawn_time = -1.0, activate_radius = 40.0}},
+			{id = "warden", kind = "talk", npc = "ilse", world = "campaign", shared = true, reward = "hoard_key",
+				cutscene = "rootwell_warden", spawn = {rootwell = 0},
+				text = "Follow the goblins' trail into the Rootwell and find its warden",
+				say = "So you're the ones chasing goblins through my Rootwell.|They went down the southern mouth, into the [enemy]Goblin King[/enemy]'s burrow. Before you follow them: this is [place]the deep[/place], and we keep our own trades down here.|[npc]Keymaster Odila[/npc] sells keys for the old places' hoards. The [npc]Distiller[/npc] makes great essences out of little ones. [npc]Old Hesk[/npc] trades whatever comes out of the raids.|Here. One key each. Every hoard in the realm takes one."},
 			{id = "cave", kind = "dungeon", world = "campaign", dungeon = "goblins_cave", at = {rootwell = 0},
 				text = "Follow the foothill road to the southern Rootwell mouth and enter the Goblin King's burrow"},
 			{id = "necklace", kind = "chest", world = "dungeon", text = "Take the necklace from the story chest", at = "death",
@@ -389,11 +398,13 @@ const LIST := {
 				say = "Your torn map... my grandmother wore that crown mark until the day she died.|She said a [b]secret force[/b] lives beneath the [place]Mother Mount[/place], and that we must never speak of it.|I've said too much already. Take these for your trouble... and forget my name!"},
 		],
 		side = [
-			{id = "wren", kind = "talk", npc = "wren", world = "campaign", text = "Talk to Old Wren in Willowmere",
-				say = "Never mind lilies, I've lost my good bell!|The [enemy]hoppers[/enemy] knocked it off my gate and rolled it somewhere by the well. Would you look?"},
-			{id = "bell", kind = "collect", world = "campaign", text = "Find Old Wren's bell", verb = "Pick up",
-				objects = [{id = "wren_bell", name = "Old Wren's bell", at = {village = "Willowmere", offset = Vector3(-15, 0, 18)},
-					found = "%s found Old Wren's bell."}]},
+			{id = "vael", kind = "talk", npc = "vael", world = "campaign", text = "Talk to Hunter Vael by Willowmere",
+				say = "Lost my horn. My [b]lucky[/b] horn. A fox ran off with it into the woods past Willowmere.|Bring it back and I'll show you my bounty board. I pay well for the right things."},
+			{id = "horn", kind = "collect", world = "campaign", text = "Find Hunter Vael's horn in the woods past Willowmere", verb = "Pick up",
+				objects = [{id = "vael_horn", name = "Hunter Vael's horn", at = {glade = "Willowmere", along = 0.3},
+					found = "%s found Hunter Vael's horn."}]},
+			{id = "vael_back", kind = "talk", npc = "vael", world = "campaign", text = "Bring the horn back to Hunter Vael", xp = 150,
+				say = "That's her! Still smells of fox.|Find me in [place]Hearthwick[/place]'s market, or up by the [place]Mother Tree[/place]. Six bounties on the board, and new ones every hour."},
 		],
 	},
 	frozen_whisper = {
@@ -407,6 +418,7 @@ const LIST := {
 			{id = "no_deaths", text = "Nobody in the party falls"},
 			{id = "no_wipes", text = "Win the stronghold on the first try"},
 		],
+		# Optional side quest: the raids come into the tale (docs/RAIDS.md); the Hoard Key came from Warden Ilse.
 		steps = [
 			{id = "gate", kind = "enter", world = "campaign", text = "Step through the realm gate north of the Grand Tavern and follow the northern highway to Snowbell and the Fosen beacon"},
 			{id = "ask", kind = "ask_around", world = "campaign", village = "Snowbell", chance = 0.15, flee = true, reveal = "tobias",
@@ -430,7 +442,10 @@ const LIST := {
 				text = "Bring the map pieces back to Halvard's cabin",
 				say = "Two pieces now. The lines match, see? The next edge runs south, under the [place]desert sands[/place].|You've done well. Take these. The rest of the map is out there, waiting."},
 		],
-		side = [],
+		side = [
+			{id = "manor", kind = "raid", site = "manor", world = "campaign", reward = "hoard_key", xp = 400,
+				text = "Optional: unlock a hoard in the Forsaken Manor, in the Woods (put out its sentry candles first)"},
+		],
 	},
 	sunken_court = {
 		id = "sunken_court", revision = 2, pack = "hidden_power", requires = "frozen_whisper", title = "The Sunken Court", level = 12, intro = "sunken_court_intro",

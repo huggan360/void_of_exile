@@ -44,6 +44,17 @@ var _text: RichTextLabel
 var _hint: Label
 var _card_index := -1
 var _writing: Tween
+## A spoken line (a shot's `lines`): the speaker's name over their words, voiced.
+var _line_box: VBoxContainer
+var _line_name: Label
+var _line_text: RichTextLabel
+var _line_index := -1
+var _line_writing: Tween
+var _voice := DialogueVoice.new()
+## fit_music: the score's length and when it started (msec), so the last shot ends with it.
+var _music_length := 0.0
+var _music_start := 0
+var _stretch := 1.0
 var _look_layer := CanvasLayer.new()
 var _look := ShaderMaterial.new()
 
@@ -95,6 +106,35 @@ func _ready() -> void:
 	_text.add_theme_font_size_override("italics_font_size",24)
 	_text.add_theme_color_override("default_color",UIStyle.TEXT)
 	_card.add_child(_text)
+	_line_box = VBoxContainer.new()
+	_line_box.alignment = BoxContainer.ALIGNMENT_END
+	_line_box.add_theme_constant_override("separation", 2)
+	_line_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_line_box)
+	_line_box.anchor_left = .18
+	_line_box.anchor_right = .82
+	_line_box.anchor_top = 1.0
+	_line_box.anchor_bottom = 1.0
+	_line_box.offset_top = -190
+	_line_box.offset_bottom = -84
+	_line_name = UIStyle.heading("", 22, UIStyle.ACCENT)
+	_line_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line_box.add_child(_line_name)
+	_line_text = RichTextLabel.new()
+	_line_text.bbcode_enabled = true
+	_line_text.fit_content = true
+	_line_text.scroll_active = false
+	_line_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_line_text.add_theme_font_override("normal_font", UIStyle.font())
+	_line_text.add_theme_font_override("bold_font", UIStyle.bold())
+	_line_text.add_theme_font_override("italics_font", UIStyle.italic())
+	for key in ["normal_font_size", "bold_font_size", "italics_font_size"]: _line_text.add_theme_font_size_override(key, 26)
+	_line_text.add_theme_color_override("default_color", UIStyle.TEXT)
+	_line_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_line_text.add_theme_constant_override("outline_size", 6)
+	_line_box.add_child(_line_text)
+	_line_box.modulate.a = 0.0
+	add_child(_voice)
 	_black = ColorRect.new()
 	_black.color = Color.BLACK
 	root.add_child(_black)
@@ -175,6 +215,11 @@ func play(player: Player, film: Dictionary, film_set: FilmSet = null) -> void:
 	_hide_ui(get_tree().root)
 	show()
 	if film.has("music"): GameAudio.film_music(str(film.music))
+	_music_length = 0.0
+	_stretch = 1.0
+	if film.get("fit_music", false) and film.has("music"):
+		_music_length = GameAudio.length_of(str(film.music))
+		_music_start = Time.get_ticks_msec()
 	if _shots.is_empty() and _titles.is_empty():
 		_restore()
 		return
@@ -304,12 +349,14 @@ func _play_intertitle(_delta: float) -> void:
 
 func _play_shot(delta: float) -> void:
 	var shot: Dictionary = _shots[_shot]
-	var duration := _length(shot)
+	var duration := _length(shot) * _stretch
 	var progress := clampf(_time/duration,0,1)
 	_fade_in = maxf(0.0, _fade_in-delta)
 	_black.modulate.a = _fade_in/FADE_IN
 	_move_camera(shot, progress)
 	_update_card(shot)
+	_update_line(shot)
+	if _set: _set.tick(_shot, shot, _time)
 	if shot.has("grade_to"):
 		_apply_look(_shot_look(shot).merged(shot.grade_to, true), smoothstep(0.0, 1.0, progress), _shot_look(shot))
 	if _time>=duration:
@@ -326,6 +373,7 @@ func _shot_look(shot: Dictionary) -> Dictionary:
 
 func _start_shot_effects() -> void:
 	var shot: Dictionary = _shots[_shot]
+	_fit_to_music()
 	_apply_look(_shot_look(shot))
 	if shot.has("sound"): GameAudio.play(str(shot.sound), Vector3.INF, {bus = "SFX", priority = 3})
 
@@ -353,14 +401,23 @@ func _next_shot() -> void:
 		_set_phase("shot")
 
 func _move_camera(shot: Dictionary, progress: float) -> void:
-	if not shot.has("from"): return
+	if not shot.has("from") and not (shot.has("frame") and _set): return
 	var blend := smoothstep(0,1,progress)
-	var start: Vector3 = shot.from
-	var end: Vector3 = shot.get("to",start)
-	var at := start.lerp(end,blend)
-	var look_start: Vector3 = shot.get("look_from",start+Vector3.FORWARD)
-	var look_end: Vector3 = shot.get("look_to",look_start)
-	var target := look_start.lerp(look_end,blend)
+	var at: Vector3
+	var target: Vector3
+	if shot.has("frame") and _set:
+		# Framed on the actors (FilmSet.framed): the lens follows them live.
+		var framed: Array = _set.framed(shot, progress)
+		at = framed[0]
+		target = framed[1]
+		shot.focus = target
+	else:
+		var start: Vector3 = shot.from
+		var end: Vector3 = shot.get("to",start)
+		at = start.lerp(end,blend)
+		var look_start: Vector3 = shot.get("look_from",start+Vector3.FORWARD)
+		var look_end: Vector3 = shot.get("look_to",look_start)
+		target = look_start.lerp(look_end,blend)
 	if _set:
 		at = _set.clamp_camera(at)
 		at = _clear_view(shot.get("focus", target), at, progress)
@@ -405,9 +462,11 @@ func _apply_look(look: Dictionary, weight := 1.0, from := {}) -> void:
 static func _write_time(text: String) -> float:
 	return clampf(text.length()*.036,.5,2.2)
 
-## A shot's length: its duration, stretched so every caption can be read.
+## A shot's length: its duration, stretched so every caption and line can be read.
 static func _length(shot: Dictionary) -> float:
 	var length := maxf(.01, float(shot.get("duration", 6.0)))
+	for line: Dictionary in shot.get("lines", []):
+		length = maxf(length, float(line.get("at", 0.0))+_write_time(str(line.get("text", "")))+minf(float(line.get("hold", 2.2)), 2.2)+.4)
 	for card: Dictionary in shot.get("cards", []):
 		length = maxf(length, float(card.get("at", 0.0))+_write_time(str(card.get("text", "")))+minf(float(card.get("hold", 3.5)), 2.6)+.4)
 	return length
@@ -440,6 +499,48 @@ func _update_card(shot: Dictionary) -> void:
 	if active>=0:
 		_card.modulate.a = minf(clampf(age/.5,0,1),clampf((reveal+hold+.8-age)/.8,0,1))
 
+## The line being spoken: name and words, written out while the speaker's voice plays.
+func _update_line(shot: Dictionary) -> void:
+	var lines: Array = shot.get("lines", [])
+	var active := -1
+	var age := 0.0
+	for i in lines.size():
+		var since := _time - float(lines[i].get("at", 0.0))
+		var stay := _write_time(str(lines[i].get("text", ""))) + float(lines[i].get("hold", 2.2))
+		if since >= 0.0 and since < stay + 0.3:
+			active = i
+			age = since
+	if active != _line_index:
+		if _line_writing: _line_writing.kill()
+		_voice.stop()
+		_line_index = active
+		if active >= 0:
+			var line: Dictionary = lines[active]
+			var who := str(line.get("who", ""))
+			_line_name.text = (_set.speaker_name(who) if _set else who).to_upper()
+			_line_name.add_theme_color_override("font_color", UIStyle.ACCENT if who.begins_with("p") or who in ["lead", "party"] else UIStyle.GOLD)
+			_line_text.text = "[center]%s[/center]" % TextMarkup.to_bbcode(str(line.get("text", "")))
+			_line_text.visible_ratio = 0.0
+			_line_writing = create_tween()
+			_line_writing.tween_property(_line_text, "visible_ratio", 1.0, _write_time(str(line.get("text", ""))))
+			_voice.start(_line_text, who, str(line.get("mood", "")))
+	_line_box.modulate.a = move_toward(_line_box.modulate.a, 1.0 if active >= 0 else 0.0, get_process_delta_time() * 6.0)
+
+
+## fit_music: shots stretch or shrink so the last one ends as the score does
+## (streaming waits and fades are paid back by the shots after them).
+func _fit_to_music() -> void:
+	if _music_length <= 0.0: return
+	var left := _music_length - (Time.get_ticks_msec() - _music_start) / 1000.0 - 0.7
+	var planned := 0.0
+	var overhead := 0.0
+	for i in range(_shot, _shots.size()):
+		var shot: Dictionary = _shots[i]
+		planned += _length(shot) if not _is_intertitle(shot) else float(shot.get("duration", 5.0))
+		if i > _shot and not shot.get("cut", false): overhead += FADE_OUT + FADE_IN
+	_stretch = clampf((left - overhead) / maxf(1.0, planned), 0.55, 1.6)
+
+
 func _clear_card() -> void:
 	if _writing: _writing.kill()
 	_writing = null
@@ -463,6 +564,9 @@ func _restore() -> void:
 	if not _playing: return
 	_playing = false
 	_clear_card()
+	_voice.stop()
+	_line_index = -1
+	_line_box.modulate.a = 0.0
 	_title_box.modulate.a = 0
 	_look_layer.hide()
 	if is_instance_valid(_viewer): _viewer.queue_free()

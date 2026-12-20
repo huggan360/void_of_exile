@@ -159,7 +159,12 @@ func _on_event(ev: Array) -> void:
 		"goto": goto.emit(str(ev[1]), ev[2] if ev[2] is Vector3 else Vector3.INF)
 		"fog": fog.emit(str(ev[1]), ev[2])
 		"camp_list": campaigns_listed.emit(ev[1])
-		"camp_intro": intro.emit(ev[1])
+		"camp_intro":  # [film id or film, {party_members, film_token...}]: a party film
+			if ev.size() > 2 and ev[2] is Dictionary:
+				var film := Cutscenes.film(ev[1])
+				film.merge(ev[2], true)
+				intro.emit(film)
+			else: intro.emit(ev[1])
 		"camp_done": campaign_done.emit(ev[1])
 		"dots":
 			if int(ev[2])>0 and str(ev[3])=="forge": GameAudio.play("forge_dismantle")

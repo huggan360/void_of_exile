@@ -159,6 +159,8 @@ func _unsealed(center: Vector2i) -> void:
 		var at: Vector3 = entry.root.to_global(gate.body.position)
 		Boss.flash_light(self,at,Color(1.0,0.85,0.55),2.0,10.0,1.4)
 		CameraShake.shake_at(at,0.35,30.0)
+	# Online, the party watches itself walk in instead (Cutscenes.stronghold_entry).
+	if Net.is_client(): return
 	if not is_instance_valid(player) or player.frozen or not near_lock(center,player.global_position) and \
 			Vector2(player.global_position.x-center.x,player.global_position.z-center.y).length()>45.0:
 		return

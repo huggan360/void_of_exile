@@ -31,6 +31,7 @@ var _saving := {}  # one in-flight book save per account
 var _dirty := {}  # account id -> true
 var _save_timer := SAVE_INTERVAL
 var _gather_timer := 1.0
+var _film_spawns := {}  # player id -> {token, realm, pos}: where a party film leaves them
 var _actors := {}  # realm id -> {npc id: authoritative actor}
 var _scenes := {}  # party id -> the shared conversation or vote playing (never saved)
 
@@ -150,6 +151,8 @@ func _objective_location(party: Dictionary, run: Dictionary, step: Dictionary) -
 		return {world = bag.realm, pos = bag.pos} if not bag.is_empty() else _site_objective(_chest_site(party, run, step))
 	if step.kind == "kill" and step.has("pack") and server.realms.has(where):
 		return {world = where, pos = Campaigns.encounter_position(step.at, server.realms[where].world)}
+	if step.kind == "raid":  # the raid place's door (RaidSites)
+		return {world = where, pos = RaidSites.door(str(step.site))}
 	if step.kind == "encore":
 		if server.realms.has(str(run.get("encore", ""))):
 			var inside: RealmInstance = server.realms[str(run.encore)]
@@ -166,6 +169,22 @@ func _objective_location(party: Dictionary, run: Dictionary, step: Dictionary) -
 		var realm: RealmInstance = server.realms.get(where)
 		if realm and realm.world is DungeonWorld: return {world = where, pos = realm.world.layout.boss}
 	return {world = where}
+
+
+## A hoard was unlocked in a raid place (RaidServer): a `raid` step at that place is done,
+## in the main tale or its side quest.
+func raid_hoard(p: Dictionary, site: String) -> void:
+	var party := server.social.party_for(p.player_id)
+	if party.is_empty(): return
+	var run := _run_of(party)
+	if run.is_empty() or str(run.get("status", "")) != "active": return
+	var step := _step(run)
+	if str(step.get("kind", "")) == "raid" and str(step.get("site", "")) == site:
+		_advance(party, p, false)
+		return
+	if not bool(run.get("side_done", false)):
+		var side := Campaigns.step_def(str(run.id), int(run.get("side_step", 0)), true)
+		if str(side.get("kind", "")) == "raid" and str(side.get("site", "")) == site: _advance(party, p, true)
 
 
 func _site_objective(site: Dictionary) -> Dictionary:
@@ -322,10 +341,14 @@ func _migrate_run(run: Dictionary) -> void:
 			run.step = Campaigns.step_index(run.id, str(renamed.moved.get(id, id)))
 			if run.has("pending_talk"): run.pending_talk.step = run.step
 	if run.id == "lily_thief":
+		# Revision 2 added the trail, revision 3 the Rootwell's warden and Hunter Vael's side quest.
 		var old := ["gerald", "gate", "bloom", "bloom_chest", "lily", "ask", "maribel", "thief", "cave", "necklace", "vote", "forge", "lie", "give", "farewell"]
+		if int(run.get("revision", 1)) == 2:
+			old = ["gerald", "gate", "trail", "bloom", "bloom_chest", "lily", "ask", "maribel", "thief", "cave", "necklace", "vote", "forge", "lie", "give", "farewell"]
 		var index := int(run.get("step", 0))
 		if index >= 0 and index < old.size(): run.step = Campaigns.step_index(run.id, old[index])
 		if run.has("pending_talk"): run.pending_talk.step = run.step
+		if not bool(run.get("side_done", false)): run.side_step = 0
 	if _step(run).get("kind", "") == "kill" and _step(run).has("pack"): run.count = 0
 	run.attempt = str(run.get("attempt", "legacy")) + "_r%d" % revision
 	run.revision = revision
@@ -335,6 +358,9 @@ func _migrate_run(run: Dictionary) -> void:
 
 func on_action(p: Dictionary, args: Array) -> void:
 	var party := server.social.party_for(p.player_id)
+	if args.size() == 2 and str(args[0]) == "film_done":
+		film_done(p, int(args[1]))
+		return
 	match str(args[0]) if not args.is_empty() else "":
 		"list":
 			var runs := {}
@@ -424,12 +450,12 @@ func start(p: Dictionary, id: String, restart := false) -> void:
 	flush()
 	server.social.broadcast(party)
 	var in_tavern: bool = _step(run).get("world", "") == "hall"
+	if fresh and Cutscenes.has(Cutscenes.intro_of(id)): film_party(party.members, Cutscenes.intro_of(id), "")
 	for pid: int in party.members:
 		server.social.system(pid, ("%s began [b]%s[/b]." if fresh else "%s resumed [b]%s[/b].") % [p.name, def.title])
 		# Only a story that starts in the Tavern brings the party to its private one.
 		# A tale's opening film: each client holds it until the party is where it is shot.
-		if fresh and Cutscenes.has(Cutscenes.intro_of(id)):
-			server.social.send(pid, ["camp_intro", Cutscenes.intro_of(id)])
+		# (The whole party is cast in it: film_party, below.)
 		if in_tavern:
 			server.social.send_to(pid, party.campaign.tavern)
 		elif _step(run).get("world", "") == SpaceWorld.REALM:
@@ -1253,7 +1279,13 @@ func _advance(party: Dictionary, p: Dictionary, side := false) -> void:
 				server.dungeons.despawn(str(run.get(field, "")))
 				run.erase(field)
 		run.step = Campaigns.step_index(run.id, step.next) if step.has("next") else int(run.step) + 1
-		if step.has("cutscene"):
+		if step.has("cutscene") and step.has("spawn"):
+			# The tale goes on somewhere else: the film ends with everyone there.
+			var realm_id := str(party.campaign.realm)
+			var world := _world_of(realm_id)
+			var spot := Campaigns.resolve(step.spawn, world) if world else Vector3.INF
+			film_party(party.members, str(step.cutscene), realm_id, spot)
+		elif step.has("cutscene"):
 			_to_party(party, ["camp_intro", str(step.cutscene)])
 		if step.get("final", false) or run.step >= def.steps.size() or run.step < 0:
 			_finish(party)
@@ -1283,6 +1315,8 @@ func _reward(party: Dictionary, step: Dictionary) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.randomize()
 			item = Items.from_pool({tier = int(reward.substr(1))}, rng)
+		elif reward != "" and Items.exists(reward):  # any item by id ("hoard_key")
+			item = Items.make(reward)
 		if item:
 			GameServer.spawn_bag(p.realm, [item], p.pos, pid, item.bag_type())
 
@@ -1296,7 +1330,7 @@ func _start_scene(party: Dictionary, p: Dictionary, step: Dictionary, at: Vector
 	_scenes[party.id] = {kind = "talk", driver = p.player_id, page = 0, pages = TextMarkup.pages(str(step.get("say", ""))),
 		side = side, shared = true, advance = step.get("advance", true), world = p.realm,
 		title = npc.get("name", step.get("speaker", "")), focus = at if at != Vector3.INF else p.pos}
-	if step.get("shared", false): _pull_party(party, p.realm, p.pos, p.player_id)
+	if step.get("shared", false): _pull_party(party, p.realm, p.pos, p.player_id, at)
 	_scene_event(party, ["camp_scene", _scenes[party.id]])
 
 
@@ -1320,7 +1354,7 @@ func _scene_event(party: Dictionary, event: Array) -> void:
 
 func _start_vote(party: Dictionary, carrier: Dictionary, step: Dictionary) -> void:
 	_scenes[party.id] = {kind = "vote", driver = carrier.player_id, title = carrier.name, focus_player = carrier.player_id,
-		pages = [str(step.thought)], options = step.options, votes = {}, until = Net.now() + VOTE_TIME}
+		pages = [str(step.thought)], options = step.options, votes = {}, until = Net.now() + VOTE_TIME + Cutscenes.ARRIVAL_SECONDS}
 	_pull_party(party, carrier.realm, carrier.pos, carrier.player_id)
 	_to_party(party, ["camp_scene", _scenes[party.id]])
 
@@ -1346,20 +1380,50 @@ func _count_votes(party: Dictionary) -> void:
 	server.social.broadcast(party)
 
 
-## Members not already close come to `pos` (only the portal flash).
-func _pull_party(party: Dictionary, realm_id: String, pos: Vector3, except: int) -> void:
+## The party arrives together: a short film of everyone walking in (Cutscenes.arrival),
+## then each stands at `pos` (no other teleports in the tales: the user, 2026-12-19).
+## `except` is whoever started it; they watch too.
+func _pull_party(party: Dictionary, realm_id: String, pos: Vector3, _except: int, toward := Vector3.INF) -> void:
+	var members: Array = []
 	for pid: int in party.members:
 		var o := server.social.record(pid)
-		if pid == except or o.is_empty() or o.dead:
+		if o.is_empty() or o.dead: continue
+		var on_surface: RealmInstance = server.realms.get(str(o.realm))
+		if on_surface == null or not on_surface.world is IslandWorld:
+			server.social.system(pid, "Your party has gathered. Join them in the realm when you can.")
 			continue
-		if o.realm != realm_id or (o.pos as Vector3).distance_to(pos) > 12.0:
-			var a := TAU * pid / 7.0
-			var arrival := pos + Vector3(cos(a), 0, sin(a)) * 2.5
-			var world := _world_of(realm_id)
+		members.append(pid)
+	if members.is_empty(): return
+	film_party(members, Cutscenes.arrival(pos, toward if toward.is_finite() else pos + Vector3(0, 0, -6)), realm_id, pos)
+
+
+## A film the whole party watches at once (scripts/cinematic/README.md "Acting"): every
+## member is cast as themselves; when a member's film ends they stand at `at` in `realm_id`,
+## the cutscene's despawn and spawn. `at` INF: nobody moves.
+func film_party(members: Array, film: Variant, realm_id: String, at := Vector3.INF) -> void:
+	var looks: Array = []
+	for pid: int in members:
+		looks.append(FilmSet.member_look(str(server.social.record(pid).get("name", "?")), GameServer.character(pid)))
+	var token := randi() % 1000000000 + 1
+	var world := _world_of(realm_id)
+	for i in members.size():
+		var pid: int = members[i]
+		if at.is_finite():
+			var spot := at + Vector3((i % 2 * 2 - 1) * ceili(i / 2.0) * 1.3, 0, ceili(i / 2.0) * 1.4)
 			if world:
-				arrival = Campaigns.open_spot(arrival, world, 0.6, 2.0)
-				if not arrival.is_finite(): continue
-			server.social.warp(pid, realm_id, arrival)
+				var open := Campaigns.open_spot(spot, world, 0.6, 2.0)
+				if open.is_finite(): spot = open
+			_film_spawns[pid] = {token = token, realm = realm_id, pos = spot}
+		server.social.send(pid, ["camp_intro", film, {party_members = looks, film_token = token}])
+
+
+## A member's party film ended: they stand where it left them.
+func film_done(p: Dictionary, token: int) -> void:
+	var entry: Dictionary = _film_spawns.get(p.player_id, {})
+	if entry.is_empty() or int(entry.token) != token: return
+	_film_spawns.erase(p.player_id)
+	if p.dead or p.switching: return
+	server.social.warp(p.player_id, str(entry.realm), entry.pos)
 
 
 ## Before a fight: once the first member nears it, the rest are brought in.
@@ -1376,7 +1440,7 @@ func _gather(party: Dictionary) -> void:
 		var o := server.social.record(pid)
 		if not o.is_empty() and o.realm == party.campaign.realm and (o.pos as Vector3).distance_to(at) < float(step.get("gather_range", GATHER_RANGE)):
 			run.gathered = step.id
-			_pull_party(party, o.realm, o.pos, pid)
+			_pull_party(party, o.realm, o.pos, pid, at)
 			return
 
 

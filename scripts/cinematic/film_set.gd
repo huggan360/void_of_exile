@@ -12,6 +12,11 @@ var _cast: CutsceneActors
 var _last_ready := Vector3.INF
 var _by_shot: Array = []  # {nodes, shots, start}: actors only in some shots
 var _crowns := {}  # shot index -> [[Vector2 centre, radius, bottom, top], ...]: tree crowns (no colliders)
+## The acting cast (`cast`, README "Acting"): id -> FilmActor; "party" is every party actor.
+var actors := {}
+var _frames := {}  # actor id -> the frame its marks are measured in
+var _fired := {}  # "shot:beat" -> true
+var _hidden: Array = []  # story NPCs a cast actor stands in for
 
 ## A resolved copy of `film`: every shot has from/to/look_from/look_to (and
 ## focus) in world space, or is a black title card.
@@ -28,6 +33,8 @@ func prepare(film: Dictionary, p_world: GameWorld, p_player: Player) -> Dictiona
 	add_child(_cast)
 	for actor: Dictionary in out.get("actors", []):
 		_add_actor(actor)
+	for spec: Dictionary in out.get("cast", []):
+		_add_cast(spec, out)
 	return out
 
 # --- Places -----------------------------------------------------------------
@@ -342,3 +349,199 @@ func clamp_camera(pos: Vector3) -> Vector3:
 			var least := center.distance_to(ground)+1.8
 			if center.distance_to(pos)<least: return center+(pos-center).normalized()*least
 	return pos
+
+
+# --- Acting (README "Acting") -------------------------------------------------
+
+## The frame an actor's marks are measured in: its place (or the stage), turned.
+func _actor_frame(spec: Dictionary) -> Transform3D:
+	if spec.has("stage"):
+		return Transform3D(Basis(Vector3.UP, deg_to_rad(float(spec.get("turn", 0.0)))), (stage.global_position if stage else Vector3.ZERO) + (spec.stage as Vector3))
+	if spec.has("place"):
+		return surface_frame(spec.place, float(spec.get("turn", 0.0)))
+	if spec.has("pos"):
+		return Transform3D(Basis(Vector3.UP, deg_to_rad(float(spec.get("turn", 0.0)))), spec.pos as Vector3)
+	return Transform3D(Basis.IDENTITY, player.global_position if is_instance_valid(player) else Vector3.ZERO)
+
+
+func _ground_at(x: float, z: float, fallback: float) -> float:
+	if world is IslandWorld and not stage: return world.ground_height(x, z)
+	return fallback
+
+
+func _add_cast(spec: Dictionary, film: Dictionary) -> void:
+	var frame := _actor_frame(spec)
+	if spec.get("party", false):
+		# Every party member as themselves, in a loose file behind the first.
+		var members: Array = film.get("party_members", [])
+		if members.is_empty() and is_instance_valid(player):
+			members = [FilmSet.member_look("You", player.stats)]
+		var spacing := float(spec.get("spacing", 1.6))
+		var list: Array = []
+		for i in members.size():
+			var m: Dictionary = members[i]
+			var offset := Vector3((i % 2 * 2 - 1) * ceili(i / 2.0) * spacing * 0.8, 0, ceili(i / 2.0) * spacing * 0.9) if i > 0 else Vector3.ZERO
+			var actor := FilmActor.make_hero("p%d" % (i + 1), str(m.get("class_id", "archer")), str(m.get("weapon", "")), str(m.get("armor", "")))
+			actor.display_name = str(m.get("name", "Hero"))
+			actor.set_meta("formation", offset)
+			_place_actor(actor, frame, (spec.get("at", Vector3.ZERO) as Vector3) + offset, float(spec.get("yaw", 0.0)), spec)
+			list.append(actor)
+		actors["party"] = list
+		if not list.is_empty(): actors["lead"] = list[0]
+		return
+	var id := str(spec.get("id", "actor%d" % actors.size()))
+	var made: FilmActor = FilmActor.make_hero(id, str(spec.hero), str(spec.get("weapon", "")), str(spec.get("armor", ""))) if spec.has("hero") \
+		else FilmActor.make_creature(id, str(spec.get("model", "npc_villager")))
+	made.display_name = str(spec.get("name", ""))
+	_place_actor(made, frame, spec.get("at", Vector3.ZERO), float(spec.get("yaw", 0.0)), spec)
+	# Standing in for a story NPC who is there in the world: hide them while the film plays.
+	if spec.get("stands_in", false) and is_instance_valid(world):
+		for npc: Node in world.find_children("*", "TownNPC", true, false):
+			if npc is Node3D and (npc as Node3D).visible and (npc as Node3D).global_position.distance_to(made.global_position) < 3.0:
+				(npc as Node3D).hide()
+				_hidden.append(npc)
+	if spec.has("scale"): made.scale = Vector3.ONE * float(spec.scale)
+	actors[id] = made
+
+
+func _place_actor(actor: FilmActor, frame: Transform3D, at: Vector3, yaw_deg: float, spec: Dictionary) -> void:
+	_cast.add_child(actor)
+	var pos := frame * at
+	# keep_height: underground or on a deck (the Rootwell), where the Surface's ground is far above.
+	var follow: bool = world is IslandWorld and not stage and not spec.get("keep_height", false)
+	if follow: pos.y = _ground_at(pos.x, pos.z, pos.y)
+	actor.global_position = pos
+	actor.rotation.y = frame.basis.get_euler().y + deg_to_rad(yaw_deg)
+	if follow: actor.ground = func(x: float, z: float) -> float: return world.ground_height(x, z)
+	_frames[actor.actor_id] = frame
+	if spec.has("shots"): _only_in(spec.shots, [actor])
+
+
+## How a party member appears in a film: {name, class_id, weapon, armor} (CampaignServer sends these).
+static func member_look(member_name: String, stats: PlayerStats) -> Dictionary:
+	if stats == null: return {name = member_name, class_id = "archer", weapon = "", armor = ""}
+	var weapon: Item = stats.gear.get("weapon")
+	var armor: Item = stats.gear.get("armor")
+	return {name = member_name, class_id = stats.class_id, weapon = weapon.id if weapon else "", armor = armor.id if armor else ""}
+
+
+func actor(id: String) -> FilmActor:
+	var a: Variant = actors.get(id)
+	if a is Array: return (a as Array)[0] if not (a as Array).is_empty() else null
+	return a as FilmActor
+
+
+## Whoever a beat or a shot names: one actor, or every party actor for "party".
+func _who(id: String) -> Array:
+	var a: Variant = actors.get(id)
+	if a is Array: return a
+	return [a] if a is FilmActor else []
+
+
+## Runs the shot's beats due by `time` (seconds into the shot), once each.
+func tick(index: int, shot: Dictionary, time: float) -> void:
+	var beats: Array = shot.get("beats", [])
+	for b in beats.size():
+		var beat: Dictionary = beats[b]
+		var key := "%d:%d" % [index, b]
+		if _fired.has(key) or time < float(beat.get("at", 0.0)): continue
+		_fired[key] = true
+		for a: FilmActor in _who(str(beat.get("who", ""))):
+			var order: Dictionary = beat.duplicate()
+			var frame: Transform3D = _frames.get(a.actor_id, Transform3D.IDENTITY)
+			if order.has("to") and order.to is Vector3:
+				order.to = frame * ((order.to as Vector3) + (a.get_meta("formation", Vector3.ZERO) as Vector3))
+			if order.has("point") and order.point is Vector3: order.point = frame * (order.point as Vector3)
+			if order.has("toward"): order.toward = actor(str(order.toward)) if str(order.toward) != "camera" else null
+			if str(order.get("do", "")) == "face" and order.get("toward") == null and not order.has("to"): continue
+			a.do(order)
+	# A spoken line makes its speaker talk while it is written out.
+	for line: Dictionary in shot.get("lines", []):
+		var key := "%d:line:%s" % [index, str(line.get("at", 0.0))]
+		if _fired.has(key) or time < float(line.get("at", 0.0)): continue
+		_fired[key] = true
+		for a: FilmActor in _who(str(line.get("who", ""))).slice(0, 1):
+			a.do({do = "talk", time = clampf(str(line.get("text", "")).length() * 0.045, 1.2, 4.0)})
+
+
+func speaker_name(id: String) -> String:
+	var a := actor(id)
+	return a.display_name if a else id.capitalize()
+
+
+## A camera framed on the actors (`frame` on a shot): [eye, look target].
+##   wide   the whole group from in front, a little above
+##   close  one face, slightly off its axis (side 1 / -1)
+##   two    two people side on, between them
+##   over   over `on`'s shoulder toward `with`
+##   low    an action angle from the ground, looking up
+##   track  beside and behind someone walking
+##   orbit  slowly round the group
+##   push   from far to close on someone
+func framed(shot: Dictionary, progress: float) -> Array:
+	var spec: Dictionary = shot.frame
+	var kind := str(spec.get("kind", "wide"))
+	var on := _who(str(spec.get("on", "lead")))
+	if on.is_empty(): on = _who("party")
+	if on.is_empty(): return [shot.get("from", Vector3.ZERO), shot.get("look_from", Vector3.FORWARD)]
+	var a: FilmActor = on[0]
+	var b: FilmActor = actor(str(spec.get("with", ""))) if spec.has("with") else null
+	var side := float(spec.get("side", 1.0))
+	var dist := float(spec.get("dist", 0.0))
+	var lift := float(spec.get("height", 0.0))
+	var center := Vector3.ZERO
+	for x: FilmActor in on: center += x.global_position
+	center /= on.size()
+	match kind:
+		"close":
+			var f := a.facing()
+			var right := f.cross(Vector3.UP).normalized()
+			var eye := a.head_position() + f * (dist if dist > 0.0 else 1.7) + right * side * 0.55 + Vector3.UP * (lift - 0.05)
+			return [eye, a.head_position() + Vector3.DOWN * 0.05]
+		"two":
+			var other: FilmActor = b if b else (on[1] if on.size() > 1 else a)
+			var mid := (a.head_position() + other.head_position()) * 0.5
+			var across := (other.global_position - a.global_position)
+			across.y = 0.0
+			var normal := Vector3(-across.z, 0, across.x).normalized() * side if across.length() > 0.1 else a.facing()
+			var reach := maxf(3.2, across.length() * 1.25 + 1.6) if dist <= 0.0 else dist
+			return [mid + normal * reach + Vector3.UP * (0.2 + lift), mid + Vector3.DOWN * 0.1]
+		"over":
+			var target: FilmActor = b if b else a
+			var dir := (target.global_position - a.global_position)
+			dir.y = 0.0
+			dir = dir.normalized() if dir.length() > 0.1 else a.facing()
+			var right := dir.cross(Vector3.UP).normalized()
+			var eye := a.head_position() - dir * (dist if dist > 0.0 else 1.5) + right * side * 0.65 + Vector3.UP * (0.3 + lift)
+			return [eye, target.head_position()]
+		"low":
+			var f := a.facing()
+			var right := f.cross(Vector3.UP).normalized()
+			var eye := a.global_position + f * (dist if dist > 0.0 else 3.2) + right * side * 1.2 + Vector3.UP * (0.35 + lift)
+			return [eye, a.head_position() + Vector3.UP * 0.3]
+		"track":
+			var f := a.facing()
+			var right := f.cross(Vector3.UP).normalized()
+			var eye := a.global_position - f * (dist if dist > 0.0 else 4.0) + right * side * 2.4 + Vector3.UP * (1.9 + lift)
+			return [eye, a.head_position() + f * 3.0]
+		"orbit":
+			var start := deg_to_rad(float(spec.get("from_angle", 0.0)))
+			var angle := start + deg_to_rad(float(spec.get("turn", 50.0))) * progress * side
+			var r := dist if dist > 0.0 else 7.5
+			return [center + Vector3(sin(angle), 0, cos(angle)) * r + Vector3.UP * (2.6 + lift), center + Vector3.UP * 1.2]
+		"push":
+			var f := a.facing()
+			var far := dist if dist > 0.0 else 9.0
+			var r := lerpf(far, 2.2, smoothstep(0.0, 1.0, progress))
+			return [a.head_position() + f * r + Vector3.UP * (0.6 + lift) * r / far, a.head_position()]
+	# wide: the group from in front of the lead.
+	var f := a.facing()
+	var right := f.cross(Vector3.UP).normalized()
+	var r := dist if dist > 0.0 else 6.5 + on.size() * 0.8
+	return [center + f * r + right * side * r * 0.35 + Vector3.UP * (2.2 + lift), center + Vector3.UP * 1.1]
+
+
+func _exit_tree() -> void:
+	for npc in _hidden:
+		if is_instance_valid(npc): (npc as Node3D).show()
+	_hidden.clear()

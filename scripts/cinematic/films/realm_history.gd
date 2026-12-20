@@ -5,13 +5,14 @@ extends RefCounted
 ## it reaches today. Format: scripts/cinematic/README.md.
 ## Shot indexes (for actors' `shots`): 0 card, 1-3 the kingdom, 4 the King,
 ## 5 card, 6 Morgrave, 7 the curse spreads, 8 card, 9-10 today.
-## Cut to the length of its score (music.intro, 124 s) plus a breath.
+## Exactly as long as its score (music.intro, 124 s): `fit_music` stretches or shrinks
+## each shot so the last one ends with the music, whatever streaming took.
 const OLD := {mono = 1.0, old = 1.0, grain = 0.6, vignette = 0.7, warmth = 0.25, contrast = 1.12}
 const TODAY := {mono = 0.0, old = 0.0, grain = 0.3, vignette = 0.45, warmth = 0.15, contrast = 1.05}
 
 const FILMS := {
 	realm_history = {
-		title = "What the Realm Remembers", world = "surface", music = "music.intro",
+		title = "What the Realm Remembers", world = "surface", music = "music.intro", fit_music = true,
 		loading = {title = "What the Realm Remembers", subtitle = "As the old reels tell it"},
 		stage = "res://scenes/castle/hollow_castle.tscn", stage_offset = Vector3(0, -600, 0),
 		stage_lights = [Vector3(0, 8, -70), Vector3(0, 8, -46), Vector3(0, 9, -20)],

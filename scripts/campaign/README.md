@@ -42,9 +42,15 @@ Stars: `complete`, `time` (seconds), `no_deaths`, `no_wipes`, `side`.
 | set_home | sign the steward's book in `village` | village |
 | dungeon | a story dungeon portal (never expires until its boss falls) at `at` ("death" = where the last kill fell); whole party enters. With `encore` the first boss opens the follow-up portal and the step ends when the encore's boss falls (both portals stay until then); with `encore_side = true` the first boss ends the step and the encore is an optional side quest (its portal stays open until that side is done) | dungeon, encore, at |
 | encore (side only) | done when the boss of the step's optional encore falls (`dungeon` = the encore's id); pairs with `encore_side` on the main dungeon step | dungeon |
+| raid | done when the party unlocks a hoard in the raid place `site` (RaidSites id, docs/RAIDS.md) | site |
 | vote | when the carrier of `item` returns, the party watches them and votes; `branches` maps the winning option to a step id (tie = first) | item, thought, options, branches |
 
-Rewards: `reward` "dexterity" or "t<N>" (a grade-N item each).
+Rewards: `reward` "dexterity", "t<N>" (a grade-N item each) or any item id ("hoard_key").
+
+Moving the party (2026-12-20): no step teleports anyone by itself. `gather`, shared
+conversations and votes play a short film of the party arriving together, then stand them
+there (`CampaignServer.film_party`, scripts/cinematic/README.md "Acting"). A step's `cutscene`
+with `spawn` (an anchor) ends with everyone standing there.
 
 Optional on any step: `world` ("hall" = the party's Tavern, "campaign", "dungeon"), `next` (step id
 to continue with), `gather` (+`gather_range`: the first member near pulls the party in with the portal

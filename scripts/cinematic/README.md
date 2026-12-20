@@ -77,3 +77,53 @@ can swap who sits on a throne). `pose` is a boss pose ("sit").
 `shadow = {size, light, toward}` with `march`, `seconds`, `delay`: something
 enormous that never comes into frame. Only its shadow does, thrown by a cold
 light behind it, and it starts walking when its first shot begins.
+
+## Acting (2026-12-20)
+
+Films can be acted scenes rather than captions over places: people who walk to marks,
+turn, look at each other, gesture in big toy-figure poses (bending at the waist, twisting,
+whole-arm swings) and talk, with cameras framed on them. `scene_films.gd` and the opening
+of The Lily Thief are written this way; `Cutscenes.arrival` and `Cutscenes.stronghold_entry`
+are made on the server for one place and sent whole.
+
+**`cast`** (FilmActor, `scripts/cinematic/film_actor.gd`):
+
+| key | what |
+|---|---|
+| `id`, `name` | who they are in beats and lines; the name shown over their lines |
+| `model` / `hero` | a creature or NPC model, or a player class (`hero = "wizard"`, with `weapon`, `armor`) |
+| `party = true` | every party member as themselves (class and gear from `party_members`, which the server adds), ids `p1`..`p4`, `lead` = p1, `party` = all of them, in a loose file (`spacing`) |
+| `place` / `pos` / `stage`, `turn`, `at`, `yaw` | where they stand: the frame their marks are measured in, the offset in it and their turn. Local -Z is "forward" |
+| `keep_height` | no ground following (decks, the Rootwell under the mountain) |
+| `stands_in` | hides the story NPC standing there while the film plays |
+| `shots` | only in these shots |
+
+**`beats`** on a shot, at seconds into it: `{at, who, do, ...}` with `do` = `walk` (`to`, a mark
+in the actor's frame; `run`, `speed`), `face` (`to` or `toward` someone), `look` (`toward` or
+`point`; `look` alone looks ahead again), `gesture` (`name`, `time`): wave, point, shrug, bow,
+nod, shake, look_around, crouch, hands_up, cheer, think, give, fist, beckon, aim, startle,
+rub_chin, sweep), `talk`, `hop`, `hide`, `show`. `who = "party"` gives every party actor the
+beat (marks keep their place in the file).
+
+**`lines`** on a shot: `{at, who, text, mood}`. The speaker's name over the words at the bottom,
+written out with their gibberish voice (DialogueVoice, `mood` or guessed from the words); the
+speaker talks with their hands meanwhile. A shot stretches until its lines can be read.
+
+**`frame`** on a shot, instead of from/to: the lens follows the actors live. `{kind, on, with,
+side (1 / -1), dist, height}` with `kind` = `wide` (the group), `close` (a face), `two` (two people
+side on), `over` (over `on`'s shoulder toward `with`), `low` (an action angle from the ground),
+`track` (beside and behind someone walking), `orbit` (`turn` degrees round the group over the
+shot, from `from_angle`), `push` (from far to close).
+
+**`fit_music`** (with `music`): every shot stretches or shrinks so the last one ends exactly
+when the score does, whatever streaming took (What the Realm Remembers = its 124 s).
+
+**Party films.** `CampaignServer.film_party(members, film, realm, at)` sends one film to the
+whole party at once with everyone's look; when a member's film ends (`film_done`) they stand at
+`at` (a small fan round it). This is the only way the tales move people now: arriving together
+before a fight, a shared conversation or a vote (`Cutscenes.arrival`, which replaced the old
+pulls), a step's `cutscene` with `spawn` (an anchor where the tale goes on), and unlocking a
+fortress gate (`Cutscenes.stronghold_entry`: the party walks in under the gate and looks round
+the yard). Tale openings are party films too, so the whole party is cast in them.
+
+Checks: `godot --headless --path . res://tools/cinematic/check_acting.tscn`.
