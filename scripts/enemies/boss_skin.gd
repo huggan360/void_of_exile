@@ -1,5 +1,5 @@
 extends Skeleton3D
-## Fitted in the part's own voxel frame. Solid and luminous surfaces share the
+## Shared by bosses and world enemies. Fitted in the part's own voxel frame. Solid and luminous surfaces share the
 ## same bind transforms, including when a phase replaces either surface.
 const COUNT := 5
 const FLOW := ["cloth", "cape", "tentacle"]
@@ -35,8 +35,31 @@ func fit(data: Dictionary, part: String, kind: String, creature: String, side: f
 	_start = size*0.5-_axis*_length*0.5
 	if not data.has("skinned"): data.skinned = {}
 	_cache = data.skinned
+	_build_chain("Drape" if _cloth else "Spine")
+
+
+## Use the authored joint as the root, including off-centre insect legs.
+## A shared creature may have different weight maps in its boss form.
+func fit_world(data: Dictionary, part: String, kind: String, axis: Vector3, span: Vector3, side: float) -> void:
+	_axis = axis
+	_side = side
+	_cloth = kind in FLOW
+	if kind=="body" or _cloth:
+		_length = maxf(1.0,absf(axis.dot(span)))
+		_start = span*0.5-axis*_length*0.5
+	else:
+		_start = -position/scale
+		_length = maxf(1.0,maxf(axis.dot(span-_start),axis.dot(-_start)))
+	if not data.has("world_weights"): data.world_weights = {}
+	var key := [part,kind,axis]
+	if not data.world_weights.has(key): data.world_weights[key] = {}
+	_cache = data.world_weights[key]
+	_build_chain(kind.capitalize())
+
+
+func _build_chain(prefix: String) -> void:
 	for i in COUNT:
-		add_bone(("Drape" if _cloth else "Spine")+str(i))
+		add_bone(prefix+str(i))
 		if i>0: set_bone_parent(i,i-1)
 		var step := _axis*_length/(COUNT-1)
 		set_bone_rest(i,Transform3D(Basis.IDENTITY,_start if i==0 else step))
@@ -51,12 +74,12 @@ func _fraction(p: Vector3) -> float:
 	return clampf((p-_start).dot(_axis)/_length,0.0,1.0)
 
 
-## Only weight a particular form once. Never modify a shared unskinned mesh:
-## some of the Lords also appear as ordinary creatures.
+## Only weight a particular form once. Temporary shedding overlays share
+## the binding but must not be cached or kept on the garment surface list.
 func bind_surface(mi: MeshInstance3D, source: Mesh, shared := true) -> void:
 	if not mi in _surfaces:
-		_surfaces.append(mi)
-		mi.skeleton = NodePath("..")
+		if shared: _surfaces.append(mi)
+		mi.skeleton = mi.get_path_to(self)
 		mi.skin = _bind
 		mi.extra_cull_margin = _length*scale.x*0.35
 	if source == null:
@@ -113,7 +136,7 @@ func deformation(p: Vector3) -> Transform3D:
 	return Transform3D(basis_at_point,(a*p).lerp(b*p,f-i)-basis_at_point*p)
 
 
-func drive(delta: float, clock: float, bend: float, twist: float, expansion: float, movement: float, glow: float) -> void:
+func drive(delta: float, clock: float, bend: float, twist: float, expansion: float, movement: float, glow: float, lean := 0.0) -> void:
 	_trail = lerpf(_trail,twist,1.0-exp(-5.0*delta))
 	var lag := _trail-twist
 	var absolute := Transform3D.IDENTITY
@@ -131,6 +154,7 @@ func drive(delta: float, clock: float, bend: float, twist: float, expansion: flo
 			var influence: float = INFLUENCE[i]
 			rot.x = bend*influence
 			rot.y = twist*influence
+			rot.z = lean*influence
 			widen = (0.012*sin(clock*1.65)+0.04*expansion)*sin(t*PI)
 			if _gown and i<=2:
 				rot.y += lag*0.45
@@ -145,8 +169,30 @@ func drive(delta: float, clock: float, bend: float, twist: float, expansion: flo
 		set_bone_pose(i,pose)
 		absolute = absolute*pose
 		_offsets[i] = absolute*_inverse[i]
-	for node: Node3D in _sockets:
-		node.transform = transform*deformation(_sockets[node])*transform.affine_inverse()
+	_update_sockets()
 	if (_cloth or _gown) and absf(_last_glow-glow)>0.005:
 		for mi in _surfaces: mi.set_instance_shader_parameter("garment_glow",glow)
 		_last_glow = glow
+
+
+## Root correction is relative to the gameplay pivot. Bend the middle of
+## the chain and let the last ring carry equipment or a paw as a rigid tip.
+func flex(root: Basis, bend: Vector3, tip := Vector3.ZERO, extension := 1.0) -> void:
+	var absolute := Transform3D.IDENTITY
+	for i in COUNT:
+		var pose := get_bone_rest(i)
+		if i==0: pose.basis = root
+		elif i==4: pose.basis = Basis.from_euler(tip)
+		else: pose.basis = Basis.from_euler(bend*(0.6 if i==2 else 0.2))
+		if i>0: pose.origin *= extension
+		set_bone_pose(i,pose)
+		absolute = absolute*pose
+		_offsets[i] = absolute*_inverse[i]
+	_update_sockets()
+
+
+func _update_sockets() -> void:
+	if _sockets.is_empty(): return
+	var inverse := transform.affine_inverse()
+	for node: Node3D in _sockets:
+		node.transform = transform*deformation(_sockets[node])*inverse

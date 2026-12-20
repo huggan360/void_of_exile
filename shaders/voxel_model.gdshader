@@ -64,6 +64,7 @@ instance uniform float actor = 0.0;
 instance uniform vec4 tint = vec4(1.0);
 // 0..1: ink-black with white highlights (The Forgotten's creatures, the Ferryman).
 instance uniform float ink = 0.0;
+instance uniform float impact_light = 0.0;
 
 // Interleaved gradient noise: a fine, even per-pixel dither.
 float dither(vec2 p) {
@@ -109,5 +110,6 @@ void fragment() {
 	}
 	ALBEDO = (glow_strength > 0.0 ? color * 0.4 : color) * section_rim;
 	EMISSION = color * (glow_strength + glow_boost + garment_glow * step(0.5, COLOR.a));
+	EMISSION += vec3(1.0,0.65,0.38) * (0.12 + color * 0.35) * impact_light;
 	ROUGHNESS = glow_strength > 0.0 ? 0.4 : 0.85;
 }

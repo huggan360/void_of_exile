@@ -1,8 +1,8 @@
 class_name CreatureModel
 extends Node3D
 ## A voxel creature put together from creatures/<name>/ (body and limb .vox
-## parts plus rig.json with the pivots). Gives every creature a waddling
-## walk, an attack pose, a hit squash, and its own voxels for death bursts.
+## parts plus rig.json with the pivots). World enemies layer their fitted
+## skeletons on the combat pivots. Death bursts sample the deformed surfaces.
 ## It can also lose voxels off its outer shell as it takes damage.
 ##
 ## Each limb moves by its role (see tools/make_creatures.py): legs swing with
@@ -46,6 +46,9 @@ static var _glitch_palette: VoxelColorPalette
 static var _glitch_material: ShaderMaterial
 
 const BossSkin = preload("res://scripts/enemies/boss_skin.gd")
+const WorldMotion = preload("res://scripts/enemies/world_motion.gd")
+var world_enemy := false
+var _world: WorldMotion
 var boss_rig := false
 var boss_phase := -1
 var _spine: BossSkin
@@ -58,6 +61,7 @@ var _moves: Array[Dictionary] = []  # {node, role, phase, axis, amount, yaw, thr
 var _chain: Array[Dictionary] = []  # tail_chain segments, root first: {node, t, yaw, pitch, yaw_v, pitch_v}
 var _chain_heading := NAN
 var _hand_limb: Node3D
+var _hand_chain: Array[Node3D] = []
 var _waddle := 1.0
 var _time := 0.0
 var _windup := 0.0
@@ -75,7 +79,6 @@ var _voxel_size := 0.1125
 var _hand := Vector3.ZERO
 var _phase := randf() * TAU
 var _attack := 0.0
-var _squash := 0.0
 var _last_voxel_hit := -1000
 var _hurt_arrays := {}
 var _tyrant_animation := false
@@ -117,7 +120,9 @@ func _ready() -> void:
 	_pose_style = rig.get("animation_style","")
 	_rig = Node3D.new()
 	add_child(_rig)
+	if world_enemy and not Net.is_server(): _world = WorldMotion.new(rig,creature)
 	_add_part(_rig, data, "body")
+	var flexible_parents := {}
 	for limb in rig.limbs:
 		var spec: Dictionary = rig.limbs[limb]
 		var pivot := Node3D.new()
@@ -126,12 +131,23 @@ func _ready() -> void:
 		var move := _move_for(limb,spec,pivot)
 		if _spine and parent==_rig and move.role!="leg" and not limb.begins_with("cub_"):
 			parent = _spine.socket(pivot.position)
+		elif flexible_parents.has(parent):
+			parent = flexible_parents[parent].socket(pivot.position)
 		parent.add_child(pivot)
 		var role: String = "tentacle" if limb.begins_with("tentacle_") else move.role
-		_add_part(pivot,data,spec.part,role,signf(pivot.position.x))
+		if _world: role = _world.part_role(role,limb,spec)
+		move.skin = _add_part(pivot,data,spec.part,role,signf(pivot.position.x))
+		if _world and move.skin: flexible_parents[pivot] = move.skin
 		_limbs[limb] = pivot
 		_moves.append(move)
 	_hand_limb = _limbs.get(rig.get("hand_limb", ""))
+	# Trace the authored joints only. Rendering sockets must never move a
+	# projectile's origin relative to the dedicated server.
+	if world_enemy and _hand_limb:
+		var key: String = rig.hand_limb
+		while _limbs.has(key):
+			_hand_chain.append(_limbs[key])
+			key = rig.limbs[key].get("parent_limb","")
 	var segments := _moves.filter(func(m: Dictionary) -> bool: return m.role == "tail_chain")
 	segments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.segment < b.segment)
 	for m in segments:
@@ -163,7 +179,6 @@ func animate(move_ratio: float, delta: float) -> void:
 	_time += delta
 	_windup = maxf(0.0, _windup - delta)
 	_strike = maxf(0.0, _strike - delta)
-	_squash = maxf(0.0, _squash - delta * 5.0)
 	_flap = maxf(0.0, _flap - delta)
 	if _tyrant_animation: _animate_tyrant(delta,w)
 	elif _scarab_animation: _animate_scarab(delta,w)
@@ -177,7 +192,8 @@ func animate(move_ratio: float, delta: float) -> void:
 	elif _pose_style in ["cantor", "vizier", "warden", "death_knight", "xeno_queen"]: _animate_dungeon_boss(delta,w)
 	elif boss_rig: _animate_wild_boss(delta,w)
 	else: _animate_basic(stride,raise,w,delta)
-	if _spine: _animate_skin(delta,w)
+	if _world: _world.animate(self,delta,w)
+	elif _spine: _animate_skin(delta,w)
 	if not _chain.is_empty(): _animate_tail_chain(delta, w)
 
 
@@ -299,12 +315,11 @@ func _animate_basic(stride: float, raise: float, w: float, delta: float) -> void
 				node.rotation.z = -m.phase * _wing_lift()
 			"sway":
 				node.rotation.y = sin(_time * 1.3) * TAIL_SWAY
-	var bob := absf(sin(_phase)) * BOUNCE * w * _waddle
+	var bob := 0.0 if world_enemy else absf(sin(_phase)) * BOUNCE * w * _waddle
 	_rig.position.y = bob + _hover + sin(_time * 2.2) * _bob
 	if _spin != 0.0:
 		_rig.rotation.y += _spin * delta
-	_rig.scale = Vector3(1.0 + _squash * 0.25, 1.0 - _squash * 0.3, 1.0 + _squash * 0.25)
-	_rig.rotation.z = sin(_phase) * deg_to_rad(6.0) * w * _waddle
+	if not world_enemy: _rig.rotation.z = sin(_phase) * deg_to_rad(6.0) * w * _waddle
 
 
 ## Floating coils stay compact; the neck leads a delayed head sway and bite.
@@ -1044,16 +1059,15 @@ func strike() -> void:
 	_windup = 0.0
 
 
-## A quick squash when hit.
-func flinch() -> void:
-	if recorder.is_valid(): recorder.call(&"flinch", [])
-	_squash = 1.0
+## Replicate the impact direction. Recoil is visual and has no vertical impulse.
+func flinch(direction := Vector3.ZERO) -> void:
+	if recorder.is_valid(): recorder.call(&"flinch", [direction])
+	if _world: _world.hit(global_basis.orthonormalized().inverse()*direction)
 
 
 ## Boss hurt feedback: reuse the existing white/color glitch and flying voxels,
 ## without scaling the figure or permanently eroding its high-resolution mesh.
 func hit_voxels(at := Vector3.INF, direction := Vector3.ZERO) -> void:
-	_squash = 0.0
 	if is_instance_valid(_rig): _rig.scale = Vector3.ONE
 	var now := Time.get_ticks_msec()
 	if now-_last_voxel_hit<90: return
@@ -1128,6 +1142,10 @@ func hit_voxels(at := Vector3.INF, direction := Vector3.ZERO) -> void:
 
 ## Where projectiles leave from (the throwing hand or the stinger), in world space.
 func hand_position() -> Vector3:
+	if not _hand_chain.is_empty():
+		var p := _hand
+		for joint in _hand_chain: p = joint.transform*p
+		return _rig.to_global(p)
 	if _hand_limb:
 		return _hand_limb.global_transform * _hand
 	return global_transform * _hand
@@ -1232,6 +1250,8 @@ func _glitch(mi: MeshInstance3D, buf: VoxelBuffer, removed: Array) -> void:
 	overlay.material_override = _glitch_shader()
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(overlay)
+	var holder := mi.get_parent()
+	if holder is BossSkin: holder.bind_surface(overlay,overlay.mesh,false)
 	var tw := overlay.create_tween()
 	tw.tween_method(func(f: float) -> void: overlay.set_instance_shader_parameter("fade", f), 1.0, 0.0, GLITCH_TIME)
 	tw.tween_callback(overlay.queue_free)
@@ -1368,15 +1388,17 @@ func voxel_size() -> float:
 
 ## A part: its solid mesh and its glowing mesh, in a holder placed at the
 ## part's frame (variants of a part share its frame).
-func _add_part(parent: Node3D, data: Dictionary, part: String, kind := "body", side := 0.0) -> void:
+func _add_part(parent: Node3D, data: Dictionary, part: String, kind := "body", side := 0.0) -> BossSkin:
 	var skin := boss_rig and not Net.is_server() and (kind=="body" or kind in BossSkin.FLOW)
+	if _world: skin = _world.flexible(kind)
 	var holder: Node3D = BossSkin.new() if skin else Node3D.new()
 	holder.position = _vec(data.rig.parts[part].frame_min) * _voxel_size
 	holder.scale = Vector3.ONE * _voxel_size
 	holder.set_meta("base_part", part)
 	parent.add_child(holder)
 	if holder is BossSkin:
-		holder.fit(data,part,kind,creature,side)
+		if _world: _world.fit(holder,data,part,kind,side)
+		else: holder.fit(data,part,kind,creature,side)
 		_skins.append(holder)
 		if kind=="body": _spine = holder
 	_holders[holder] = part
@@ -1391,6 +1413,7 @@ func _add_part(parent: Node3D, data: Dictionary, part: String, kind := "body", s
 		holder.add_child(mi)
 		if holder is BossSkin: holder.bind_surface(mi,mi.mesh)
 		_parts.append(mi)
+	return holder as BossSkin
 
 
 ## Large pixel-art bosses keep clean 8-voxel color blocks and restrained glow.

@@ -165,6 +165,7 @@ func _ready() -> void:
 	floor_snap_length = STEP_HEIGHT + 0.05
 	model = CreatureModel.new(def.model)
 	model.boss_rig = def is BossDef
+	model.world_enemy = not model.boss_rig
 	model.scale = Vector3.ONE * def.model_scale
 	if director != null and director.world is SpaceWorld and not Net.is_server():
 		# On a planet the body keeps the realm's +Y (combat), but the model
@@ -828,8 +829,8 @@ func take_hit(_hit_position: Vector3, direction: Vector3, damage := 10, source: 
 	if hp > 0:
 		GameAudio.emit_from("enemy_hurt", self, {source_id = get_instance_id(), cooldown = 0.12, max_distance = 40.0})
 	FloatingText.spawn(director, global_position + Vector3.UP * (height() + 0.3), "-%d" % dealt, FloatingText.ENEMY_DAMAGE)
-	model.flinch()
-	velocity += direction * 2.0  # a small knock
+	model.flinch(direction)
+	velocity += direction.slide(up_direction) * 2.0  # keep the knock along the ground
 	pack.alert((source as Node3D).global_position if source is Node3D else Vector3.INF)
 	if hp <= 0:
 		_die()
