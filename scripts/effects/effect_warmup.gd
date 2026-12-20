@@ -224,7 +224,7 @@ static func _gear(stage: Node3D, items: Array) -> void:
 
 
 static func _binbun_scenes() -> Array:
-	var out := []
+	var out := ["BattleFX/effects/slash/vfx_fire_slash.tscn"]
 	for dir: String in BINBUN_DIRS:
 		for file in ResourceLoader.list_directory(BinbunFX.ROOT + dir):
 			if file.ends_with(".tscn"): out.append(dir + "/" + file)

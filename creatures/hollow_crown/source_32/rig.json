@@ -1,6 +1,18 @@
 {
   "voxel_size": 0.32,
   "parts": {
+    "arm_l": {
+      "frame_min": [
+        -6,
+        -10,
+        -5
+      ],
+      "frame_size": [
+        8,
+        12,
+        7
+      ]
+    },
     "arm_r": {
       "frame_min": [
         0,
@@ -15,60 +27,60 @@
     },
     "body": {
       "frame_min": [
-        -7,
+        -9,
         1,
         -5
       ],
       "frame_size": [
-        14,
+        20,
         30,
-        8
-      ],
-      "glow": true
-    },
-    "body_unbound": {
-      "frame_min": [
-        -7,
-        1,
-        -5
-      ],
-      "frame_size": [
-        14,
-        30,
-        8
+        9
       ],
       "glow": true
     },
     "body_fractured": {
       "frame_min": [
-        -7,
+        -9,
         1,
         -5
       ],
       "frame_size": [
-        14,
+        20,
         30,
-        8
+        9
       ],
       "glow": true
     },
-    "arm_l": {
+    "body_unbound": {
       "frame_min": [
-        -6,
-        -10,
+        -9,
+        1,
         -5
       ],
       "frame_size": [
-        8,
-        12,
-        7
+        20,
+        30,
+        9
+      ],
+      "glow": true
+    },
+    "halo": {
+      "frame_min": [
+        -9,
+        -9,
+        0
+      ],
+      "frame_size": [
+        19,
+        19,
+        2
       ]
     },
     "halo_fractured": {
       "frame_min": [
         -9,
-        12,
-        4
+        -9,
+        0
       ],
       "frame_size": [
         19,
@@ -80,8 +92,8 @@
     "halo_unbound": {
       "frame_min": [
         -9,
-        12,
-        4
+        -9,
+        0
       ],
       "frame_size": [
         19,
@@ -89,18 +101,6 @@
         2
       ],
       "glow": true
-    },
-    "halo": {
-      "frame_min": [
-        -9,
-        12,
-        4
-      ],
-      "frame_size": [
-        19,
-        19,
-        2
-      ]
     }
   },
   "limbs": {
@@ -132,12 +132,13 @@
       "part": "halo",
       "pivot": [
         0.0,
-        0.0,
-        0.0
+        21.0,
+        4.0
       ],
       "role": "",
       "phase": 1,
-      "yaw": 0
+      "yaw": 0,
+      "axis": "z"
     }
   },
   "variants": {
@@ -161,5 +162,6 @@
   "flap_rate": 1.4,
   "pixel_art": true,
   "material_jitter": 0.0,
-  "glow_strength": 1.1
+  "glow_strength": 1.1,
+  "animation_style": "wraith"
 }

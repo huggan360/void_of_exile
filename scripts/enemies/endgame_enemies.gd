@@ -142,7 +142,7 @@ static func _boss(spec: Array) -> BossDef:
 	b.defense = spec[3]
 	b.body_height = spec[4]
 	b.hit_radius = spec[5]
-	b.model_scale = 1.0
+	b.model_scale = 1.06 if b.id in ["veyl","ysolde"] else 1.12
 	b.xp = int(b.hp / 8)
 	b.intro_time = 6.0
 	b.bar_radius = 48.0

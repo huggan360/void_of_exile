@@ -45,6 +45,12 @@ static var _cache := {}
 static var _glitch_palette: VoxelColorPalette
 static var _glitch_material: ShaderMaterial
 
+const BossSkin = preload("res://scripts/enemies/boss_skin.gd")
+var boss_rig := false
+var boss_phase := -1
+var _spine: BossSkin
+var _skins: Array[BossSkin] = []
+var _motion := Vector3.ZERO
 var creature := ""
 var _rig: Node3D
 var _limbs := {}  # "arm_l" -> pivot Node3D
@@ -117,10 +123,14 @@ func _ready() -> void:
 		var pivot := Node3D.new()
 		pivot.position = _vec(spec.pivot) * _voxel_size
 		var parent: Node3D = _limbs.get(spec.get("parent_limb",""),_rig)
+		var move := _move_for(limb,spec,pivot)
+		if _spine and parent==_rig and move.role!="leg" and not limb.begins_with("cub_"):
+			parent = _spine.socket(pivot.position)
 		parent.add_child(pivot)
-		_add_part(pivot, data, spec.part)
+		var role: String = "tentacle" if limb.begins_with("tentacle_") else move.role
+		_add_part(pivot,data,spec.part,role,signf(pivot.position.x))
 		_limbs[limb] = pivot
-		_moves.append(_move_for(limb, spec, pivot))
+		_moves.append(move)
 	_hand_limb = _limbs.get(rig.get("hand_limb", ""))
 	var segments := _moves.filter(func(m: Dictionary) -> bool: return m.role == "tail_chain")
 	segments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.segment < b.segment)
@@ -153,6 +163,121 @@ func animate(move_ratio: float, delta: float) -> void:
 	_time += delta
 	_windup = maxf(0.0, _windup - delta)
 	_strike = maxf(0.0, _strike - delta)
+	_squash = maxf(0.0, _squash - delta * 5.0)
+	_flap = maxf(0.0, _flap - delta)
+	if _tyrant_animation: _animate_tyrant(delta,w)
+	elif _scarab_animation: _animate_scarab(delta,w)
+	elif _pose_style=="goblin_king": _animate_goblin_king(delta,w)
+	elif _pose_style=="dragon": _animate_dragon(delta,w)
+	elif _pose_style=="wraith": _animate_wraith(delta)
+	elif _pose_style=="prism": _animate_prism(delta)
+	elif _pose_style=="serpent":
+		_animate_basic(stride,raise,w,delta)
+		_animate_serpent(w)
+	elif _pose_style in ["cantor", "vizier", "warden", "death_knight", "xeno_queen"]: _animate_dungeon_boss(delta,w)
+	elif boss_rig: _animate_wild_boss(delta,w)
+	else: _animate_basic(stride,raise,w,delta)
+	if _spine: _animate_skin(delta,w)
+	if not _chain.is_empty(): _animate_tail_chain(delta, w)
+
+
+## Rigs without an authored stance still respond to replicated pose cues.
+func _animate_wild_boss(delta: float, w: float) -> void:
+	var state := _pose_state(delta)
+	var pose: String = state[0]
+	var t: float = state[1]
+	var lift := 0.0
+	var crouch := 0.0
+	var bite := 0.0
+	match pose:
+		"awaken":
+			lift = _reveal(t)
+			crouch = 1.0-smoothstep(0.08,0.38,t)
+		"charge_windup", "windup":
+			crouch = smoothstep(0.0,0.6,t)
+		"slam_windup": lift = smoothstep(0.0,0.7,t)
+		"slam_release", "charge":
+			bite = 1.0-smoothstep(0.4,1.0,t)
+			crouch = 0.55*sin(t*PI)
+		"channel", "storm", "summon", "cast", "roar", "bloom":
+			lift = smoothstep(0.0,0.28,t)*(1.0-smoothstep(0.66,1.0,t))
+		"kneel", "defeated", "death", "stun": crouch = 1.0
+	var targets := {}
+	for m in _moves:
+		var node: Node3D = m.node
+		var rot := Vector3(0,m.yaw,0)
+		var gait: float = sin(_phase)*m.phase*w
+		match m.role:
+			"leg": rot.x = gait*0.42+crouch*m.phase*0.35
+			"head": rot.x = lift*0.32-crouch*0.34-bite*0.22
+			"jaw": rot.x = -lift*0.65-bite*0.43
+			"arm":
+				rot.x = 2.15*lift+0.85*bite-gait*0.21
+				if creature=="mad_farmer" and node==_limbs.arm_r:
+					rot.x = 0.37*_strike/STRIKE_TIME if _strike>0.0 else (0.0 if _windup>0.0 else -0.24)
+			"tail": rot.y += 0.17*sin(_time*1.6)+0.42*crouch
+			"sway":
+				if creature=="azure_medusa":
+					rot.z = signf(node.position.x)*(0.5*lift+0.09*sin(_time*2.0+m.phase))
+				elif node==_limbs.get("head"): rot.x = lift*0.4-bite*0.5
+		targets[node] = rot
+	_settle(delta,bite>0.0 or _strike>0.0,Vector3.ZERO,crouch,0.32,targets)
+
+
+## Bend through the chest on anticipation, reverse the turn at impact.
+## This is visual only. The authoritative attack clock and collider stay put.
+func _animate_skin(delta: float, w: float) -> void:
+	var t := 1.0-_boss_pose_left/_boss_pose_duration
+	var pose := _boss_pose_name if _boss_pose_left>0.0 else "idle"
+	var bend := -0.07*w
+	var twist := sin(_phase)*0.065*w
+	var power := 0.0
+	var impact := false
+	match pose:
+		"awaken", "rise":
+			power = _reveal(t)
+			bend = -0.37*(1.0-smoothstep(0.08,0.4,t))+0.21*power
+			twist = -0.22*(1.0-smoothstep(0.16,0.53,t))
+		"cast", "throw", "pound", "breath", "ray", "sweep", "implode":
+			var snap := smoothstep(0.49,0.7,t)
+			power = smoothstep(0.0,0.46,t)*(1.0-smoothstep(0.7,1.0,t))
+			twist = (0.32-0.64*snap)*power
+			bend = (0.15-0.41*snap)*power
+			impact = true
+		"channel", "storm", "summon", "bloom", "roar", "spin", "expose":
+			power = smoothstep(0.0,0.2,t)*(1.0-smoothstep(0.8,1.0,t))
+			bend = 0.15*power
+			twist = 0.24*sin(t*TAU)*power
+		"slam_windup", "cleave_windup", "windup", "charge_windup":
+			power = smoothstep(0.0,0.75,t)
+			twist = (0.42 if pose=="cleave_windup" else 0.16)*power
+			bend = (-0.22 if pose=="charge_windup" else 0.18)*power
+		"slam_release", "cleave_release", "release", "charge", "dive":
+			impact = true
+			power = 1.0-smoothstep(0.22,1.0,t)
+			bend = -0.29*power
+			twist = (-0.46 if pose=="cleave_release" else -0.14)*power
+		"kneel", "defeated", "death", "stagger", "stun", "vanish", "charge_recover":
+			bend = -0.32
+		"idle":
+			if _windup>0.0:
+				power = smoothstep(0.0,0.7,1.0-_windup/_windup_total)
+				twist = power*0.2
+				bend = -power*0.12
+			elif _strike>0.0:
+				impact = true
+				bend = 0.22*_strike/STRIKE_TIME
+			elif _attack>0.0: twist = -0.2*sin(PI*_attack/ATTACK_TIME)
+	var blend := 1.0-exp(-delta*(22.0 if impact else 8.0))
+	_motion = _motion.lerp(Vector3(bend,twist,power),blend)
+	var glow := 0.0
+	if boss_phase>=1:
+		glow = minf(0.65,boss_phase*0.3)+0.09*sin(_time*2.6)+0.55*_motion.z
+	for skin in _skins:
+		skin.drive(delta,_time,_motion.x,_motion.y,_motion.z,w,glow)
+
+
+func _animate_basic(stride: float, raise: float, w: float, delta: float) -> void:
 	for m in _moves:
 		var node: Node3D = m.node
 		match m.role:
@@ -174,23 +299,12 @@ func animate(move_ratio: float, delta: float) -> void:
 				node.rotation.z = -m.phase * _wing_lift()
 			"sway":
 				node.rotation.y = sin(_time * 1.3) * TAIL_SWAY
-	_squash = maxf(0.0, _squash - delta * 5.0)
-	_flap = maxf(0.0, _flap - delta)
 	var bob := absf(sin(_phase)) * BOUNCE * w * _waddle
 	_rig.position.y = bob + _hover + sin(_time * 2.2) * _bob
 	if _spin != 0.0:
 		_rig.rotation.y += _spin * delta
 	_rig.scale = Vector3(1.0 + _squash * 0.25, 1.0 - _squash * 0.3, 1.0 + _squash * 0.25)
 	_rig.rotation.z = sin(_phase) * deg_to_rad(6.0) * w * _waddle
-	if _tyrant_animation: _animate_tyrant(delta,w)
-	elif _scarab_animation: _animate_scarab(delta,w)
-	elif _pose_style=="goblin_king": _animate_goblin_king(delta,w)
-	elif _pose_style=="dragon": _animate_dragon(delta,w)
-	elif _pose_style=="wraith": _animate_wraith(delta)
-	elif _pose_style=="prism": _animate_prism(delta)
-	elif _pose_style=="serpent": _animate_serpent(w)
-	elif _pose_style in ["cantor", "vizier", "warden", "death_knight", "xeno_queen"]: _animate_dungeon_boss(delta,w)
-	if not _chain.is_empty(): _animate_tail_chain(delta, w)
 
 
 ## Floating coils stay compact; the neck leads a delayed head sway and bite.
@@ -213,12 +327,37 @@ func _animate_serpent(moving: float) -> void:
 				node.rotation.x = -0.06 - coil * 0.32 - bite * 0.20 - (sin(_time * 2.4) + 1.0) * 0.025
 
 
-## Replicated attack poses for the heavy, planted Cinder Tyrant rig.
+## Position on the animated body in the rig's authored voxel coordinates.
+func body_point(cell: Vector3) -> Vector3:
+	if _spine:
+		var p := _spine.transform.affine_inverse()*(cell*_voxel_size)
+		return _spine.to_global(_spine.deformation(p)*p)
+	return _rig.to_global(cell*_voxel_size)
+
+
+func _surface_frame(mi: MeshInstance3D, p: Vector3) -> Transform3D:
+	var holder := mi.get_parent()
+	if holder is BossSkin: return holder.deformation(p)
+	return Transform3D.IDENTITY
+
+
+## Replicated attack poses for articulated bosses.
 func boss_pose(pose: String, duration: float) -> void:
 	if recorder.is_valid(): recorder.call(&"boss_pose",[pose,duration])
 	_boss_pose_name = pose
 	_boss_pose_duration = maxf(0.01,duration)
 	_boss_pose_left = _boss_pose_duration
+	if not BinbunFX.shows() or not get_parent() is Boss: return
+	var boss := get_parent() as Boss
+	var tint := boss.boss_def.burst_color
+	if pose=="awaken":
+		MagicEffects.sigil(boss,boss.global_position,tint,duration*0.78,boss.height()*0.62)
+		MagicEffects.rising(boss,boss.global_position,tint,duration*0.56,boss.height()*0.4)
+	elif pose in ["cast","summon","breath","channel"] and uses_articulated_intro():
+		var family: String = {"tyrant":"fire","warden":"fire","dragon":"storm","wraith":"dark","prism":"frost","scarab":"metal"}.get(_pose_style,"dark")
+		var at := boss.global_position+Vector3.UP*boss.height()*0.52
+		at -= global_basis.z.normalized()*boss.def.hit_radius
+		BattleFX.charge(boss,at,tint,family,boss.height()*0.13)
 
 
 ## A boss attack or rest pose is playing (not idle).
@@ -227,7 +366,13 @@ func boss_pose_active() -> bool:
 
 
 func uses_articulated_intro() -> bool:
-	return _pose_style in ["cantor", "vizier", "warden", "death_knight"]
+	return boss_rig or _pose_style in ["cantor", "vizier", "warden", "death_knight", "xeno_queen", "tyrant", "dragon", "scarab", "prism", "wraith"]
+
+
+# Unfold first, hold the silhouette, then release the stored energy in one beat.
+func _reveal(t: float) -> float:
+	return smoothstep(0.18,0.48,t)*(1.0-smoothstep(0.61,0.85,t))
+
 
 
 func _animate_tyrant(delta: float, moving: float) -> void:
@@ -248,15 +393,26 @@ func _animate_tyrant(delta: float, moving: float) -> void:
 	var sitting := 0.0
 	var sprint := _time*12.0
 	match pose:
+		"awaken":
+			kneeling = 1.0-smoothstep(0.07,0.4,progress)
+			var spread := _reveal(progress)
+			left_arm = Vector3(0.3+0.65*spread,0,-0.14-0.8*spread)
+			right_arm = Vector3(0.5+1.15*spread,0,0.12+0.8*spread)
+			wing_spread = 0.12-0.36*kneeling+0.62*spread
+			lean = -0.22*kneeling+0.08*spread
 		"sit":
 			sitting = 1.0
 			lean = -0.08
 			left_arm.x = 0.55
 			right_arm.x = 0.65
 		"cast":
-			right_arm = Vector3(0.9, -0.2, 0.18)
-			left_arm.x = 0.45
-			wing_spread = 0.22
+			var draw := smoothstep(0.0,0.48,progress)
+			var thrust := smoothstep(0.52,0.73,progress)
+			right_arm = Vector3(0.24-0.56*draw+1.84*thrust,0.38*draw-0.65*thrust,0.2)
+			left_arm.x = 0.12+0.6*draw-0.4*thrust
+			twist = -0.18*draw+0.32*thrust
+			lean = 0.08*draw-0.19*thrust
+			wing_spread = 0.12+0.27*draw-0.2*thrust
 		"summon":
 			left_arm = Vector3(1.2*gather,0.0,-0.6*gather)
 			right_arm = Vector3(1.2*gather,0.0,0.6*gather)
@@ -295,18 +451,18 @@ func _animate_tyrant(delta: float, moving: float) -> void:
 			lean = 0.2*release
 		"kneel", "defeated", "stagger", "death":
 			kneeling = 1.0
-			lean = 0.17
+			lean = -0.23
 			left_arm = Vector3(0.5,-0.1,-0.2)
 			right_arm = Vector3(0.85,0.1,0.08)
 			wing_spread = -0.12
 		"rise":
 			kneeling = 1.0-smoothstep(0.0,0.9,progress)
-			lean = 0.17*kneeling
+			lean = -0.23*kneeling
 			left_arm.x = 0.5*kneeling
 			right_arm.x = 0.85*kneeling
 			wing_spread = 0.12-0.24*kneeling
 	# No elastic scaling, hopping or idle wing flapping. Limbs settle with weight.
-	var blend := 1.0-exp(-delta*(18.0 if pose.ends_with("release") else 7.0))
+	var blend := 1.0-exp(-delta*(20.0 if pose.ends_with("release") or pose=="cast" else 7.0))
 	_rig.scale = Vector3.ONE
 	_tyrant_kneel = lerpf(_tyrant_kneel,kneeling,blend)
 	_rig.position.y = _hover-0.95*_tyrant_kneel-1.1*sitting+sin(_time*1.4)*0.008*(1.0-_tyrant_kneel)
@@ -351,6 +507,11 @@ func _animate_scarab(delta: float, moving: float) -> void:
 	var scuttle_rate := 7.0
 	var roll := 0.0
 	match pose:
+		"awaken":
+			sink = 0.8*(1.0-smoothstep(0.08,0.42,progress))
+			wings = 0.08+1.12*_reveal(progress)
+			rear = 0.21*_reveal(progress)-0.16*sink
+			splay = sink*0.5
 		"throw":
 			rear = 0.32*gather*release+0.1*(1.0-release)
 			wings = 0.9*gather*release+0.15
@@ -362,7 +523,7 @@ func _animate_scarab(delta: float, moving: float) -> void:
 			rear = 0.45*gather
 			wings = 1.25*gather
 			splay = 0.3*gather
-			roll = sin(_time*9.0)*0.02*gather
+			roll = 0.0
 		"ray":
 			rear = 0.2
 			wings = 1.05+sin(_time*6.0)*0.05
@@ -449,7 +610,6 @@ func _animate_dragon(delta: float, _moving: float) -> void:
 	var pose: String = st[0]
 	var progress: float = st[1]
 	var gather: float = st[2]
-	var release: float = st[3]
 	var lean := 0.1+sin(_time*1.3)*0.015
 	var twist := 0.0
 	var sink := 0.0  # legs are part of the body mesh: only collapses sink
@@ -457,8 +617,18 @@ func _animate_dragon(delta: float, _moving: float) -> void:
 	var forward := 0.15
 	var tail := sin(_time*1.1)*0.25
 	match pose:
+		"awaken":
+			var roar := _reveal(progress)
+			var curled := 1.0-smoothstep(0.1,0.38,progress)
+			lean = 0.10+0.16*curled-0.32*roar
+			raise = 0.2+0.65*curled-0.54*roar
+			forward = 0.15+0.5*curled-0.45*roar
+			tail *= 0.4
 		"breath":
-			lean = lerpf(-0.22*gather,0.28,smoothstep(0.55,0.75,progress))*(1.0 if progress<0.9 else release*4.0)
+			var seconds := progress*_boss_pose_duration
+			var exhale := smoothstep(0.48,0.71,seconds)
+			lean = lerpf(-0.17*smoothstep(0.0,0.42,seconds),0.18,exhale)
+			lean = lerpf(lean,0.1,smoothstep(0.84,1.0,progress))
 			raise = 0.6*gather
 			forward = -0.2*gather
 		"roar", "summon":
@@ -518,14 +688,11 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 	var knight := _pose_style == "death_knight"
 	var furnace := _pose_style == "warden"
 	# The endgame's bosses (cantor) strike rather than drift: they snap into a
-	# windup within a fifth of the pose, hold it trembling, and release hard.
+	# windup within a fifth of the pose, hold it steady, and release hard.
 	var snappy := _pose_style == "cantor"
-	var tremble := 0.0
 	if snappy:
 		gather = 1.0 - pow(1.0 - clampf(progress / 0.2, 0.0, 1.0), 3.0)
 		release = 1.0 - smoothstep(0.5, 1.0, progress)
-		if pose.ends_with("windup") or pose in ["cast", "summon", "channel"]:
-			tremble = sin(_time * 41.0) * 0.04 * gather
 	if knight and pose == "idle":
 		if _windup > 0.0: pose = "cleave_windup"
 		elif _strike > 0.0: pose = "cleave_release"
@@ -541,7 +708,7 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 	match pose:
 		"awaken":
 			var unfold := smoothstep(0.1,0.75,progress)
-			var cry := sin(smoothstep(0.2,0.95,progress)*PI)
+			var cry := _reveal(progress)
 			sink = (1.0-unfold)*(0.9 if knight else 0.65)
 			left = Vector3(0.15+cry*1.3,0.0,-0.12-cry*0.25)
 			right = Vector3(0.1+cry*0.4,0.0,0.08+cry*0.15)
@@ -566,9 +733,11 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 			flare = sin(progress*PI)*0.25
 			head_bow = 0.16*down
 		"cast":
-			left = Vector3(1.05*gather,-0.18,-0.3)
-			right = Vector3(0.4*gather,-0.12,0.18)
-			lean.x = -0.08*gather
+			var thrust := smoothstep(0.56,0.76,progress)
+			var settle := 1.0-smoothstep(0.86,1.0,progress)
+			left = Vector3(0.15+(0.55*gather+0.74*thrust)*settle,-0.18*settle,-0.3)
+			right = Vector3(0.1+0.42*gather-0.31*thrust,-0.12,0.18)
+			lean.x = (0.055*gather-0.13*thrust)*settle
 			jaw = 0.22*gather
 			flare = 0.2*gather
 		"summon":
@@ -643,6 +812,8 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 			"head":
 				rest = Vector3(head_bow,sin(_time*0.7)*0.035*(1.0-sink),0.0)
 			"jaw": rest.x = -jaw
+			"wing": rest.z = signf(node.position.x)*(0.32*flare-0.22*sink+0.04*sin(_time*1.6+m.phase))
+			"sway": rest.y += 0.16*sin(_time*1.1)+flare*0.4
 			"hood": rest = Vector3(-flare*0.1,sin(_time*0.65)*0.045,0.0)
 			"carapace": rest.x = -flare*0.15+sin(_time*1.4)*0.012
 			"leg":
@@ -670,9 +841,6 @@ func _animate_dungeon_boss(delta: float, moving: float) -> void:
 				rest = Vector3(sin(_time*1.3+m.phase)*0.045+drive*0.12+flare*0.2,0.0,-m.phase*0.04)
 				rest.x = lerpf(rest.x,1.15,sitting)
 		targets[node] = rest
-	if tremble != 0.0:
-		for node: Node3D in targets:
-			targets[node] += Vector3(tremble, 0.0, tremble * 0.5)
 	var rate := -1.0
 	if snappy: rate = 26.0 if pose != "idle" else 11.0
 	_settle(delta,pose.ends_with("release"),lean,sink,1.2 if knight else 0.8,targets,rate)
@@ -689,10 +857,17 @@ func _animate_wraith(delta: float) -> void:
 	var sink := 0.0
 	var halo := 0.6
 	match pose:
+		"awaken":
+			sink = 1.0-smoothstep(0.06,0.47,progress)
+			raise = 0.25+1.9*_reveal(progress)
+			spread = 0.15+0.85*_reveal(progress)
+			halo = 0.6+2.6*_reveal(progress)
+			lean = sink*0.2
 		"cast":
-			raise = 1.4*gather
-			spread = 0.1
-			lean = 0.08*gather
+			var push := smoothstep(0.48,0.69,progress)
+			raise = 0.25+0.65*gather+0.62*push
+			spread = 0.15+0.55*gather-0.6*push
+			lean = -0.04*gather+0.12*push
 			halo = 2.5
 		"summon":
 			raise = 2.6*gather
@@ -734,6 +909,10 @@ func _animate_wraith(delta: float) -> void:
 		var side := -1.0 if node.position.x<0.0 else 1.0
 		if m.role=="arm":
 			targets[node] = Vector3(raise,m.yaw,side*spread)
+		elif m.role=="wing":
+			targets[node] = Vector3(0,m.yaw,side*(0.32*spread-0.25*sink+0.04*sin(_time*1.6+m.phase)))
+		elif m.role=="head":
+			targets[node] = Vector3(-lean*0.65,m.yaw,0)
 		elif m.role=="":
 			# A ring behind the head (axis "z") turns like a wheel on its own centre.
 			if m.axis=="z": node.rotation = Vector3(0.0,m.yaw,_halo_angle)
@@ -753,6 +932,8 @@ func _animate_prism(delta: float) -> void:
 	var sink := 0.0
 	var wobble := 0.0
 	match pose:
+		"awaken":
+			open = 0.08+1.04*_reveal(progress)
 		"cast": open = 0.15+0.4*gather*release
 		"bloom": open = 0.95*gather
 		"storm": open = 0.6+sin(_time*12.0)*0.06
@@ -908,7 +1089,7 @@ func hit_voxels(at := Vector3.INF, direction := Vector3.ZERO) -> void:
 			var key := "%d/%s" % [mi.get_instance_id(),cell]
 			if seen.has(key): continue
 			seen[key] = true
-			var point: Vector3 = mi.global_transform*cell
+			var point: Vector3 = mi.global_transform*_surface_frame(mi,cell)*cell
 			candidates.append({node=mi,cell=cell,point=point,color=colors[index] if index<colors.size() else Color.WHITE,distance=point.distance_squared_to(impact)})
 	if candidates.is_empty(): return
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.distance<b.distance)
@@ -932,7 +1113,7 @@ func hit_voxels(at := Vector3.INF, direction := Vector3.ZERO) -> void:
 		multi.mesh = cube
 		multi.instance_count = patches[mi].size()
 		for i in multi.instance_count:
-			multi.set_instance_transform(i,Transform3D(Basis.IDENTITY,patches[mi][i]))
+			multi.set_instance_transform(i,_surface_frame(mi,patches[mi][i])*Transform3D(Basis.IDENTITY,patches[mi][i]))
 			multi.set_instance_color(i,Color.WHITE if randf()>GLITCH_COLOR_CHANCE else GLITCH_COLORS[randi()%GLITCH_COLORS.size()])
 		var overlay := MultiMeshInstance3D.new()
 		overlay.multimesh = multi
@@ -967,7 +1148,8 @@ func voxel_points(limit := 1500) -> Array:
 		var idx: PackedVector3Array = vox[0]
 		var cols: PackedColorArray = vox[1]
 		for i in idx.size():
-			positions.append(mi.global_transform * (idx[i] + Vector3(0.5, 0.5, 0.5)))
+			var center := idx[i] + Vector3.ONE*0.5
+			positions.append(mi.global_transform*_surface_frame(mi,center)*center)
 			colors.append(cols[i])
 	return [positions, colors]
 
@@ -994,10 +1176,13 @@ func shed_outer_voxels(share: float) -> Array:
 		outer.shuffle()
 		var removed := outer.slice(0, n)
 		for v: Vector3i in removed:
-			positions.append(mi.global_transform * (Vector3(v) + Vector3(0.5, 0.5, 0.5)))
+			var center := Vector3(v) + Vector3.ONE*0.5
+			positions.append(mi.global_transform*_surface_frame(mi,center)*center)
 			colors.append(palette.get_color(buf.get_voxel(v.x, v.y, v.z, VoxelBuffer.CHANNEL_COLOR)))
 			buf.set_voxel(0, v.x, v.y, v.z, VoxelBuffer.CHANNEL_COLOR)
 		mi.mesh = VoxModel.mesh_from_buffer(buf, palette)
+		var holder := mi.get_parent()
+		if holder is BossSkin: holder.bind_surface(mi,mi.mesh,false)
 		mi.set_instance_shader_parameter("glow_boost", _glow_boost)
 		_glitch(mi, buf, removed)
 	return [positions, colors]
@@ -1091,7 +1276,7 @@ func surface_points(count: int) -> Array:
 		var weight := clampi(per * verts.size() / 4000 + 1, 1, per * 3)
 		for i in mini(weight, verts.size()):
 			var k := randi() % verts.size()
-			positions.append(mi.global_transform * verts[k])
+			positions.append(mi.global_transform * _surface_frame(mi,verts[k]) * verts[k])
 			colors.append(cols[k] if k < cols.size() else Color.WHITE)
 	return [positions, colors]
 
@@ -1122,6 +1307,7 @@ func set_variant(variant: String) -> void:
 		for mi: MeshInstance3D in holder.get_children():
 			var glow: bool = mi.get_meta("glow", false)
 			mi.mesh = data.meshes[show_part][1 if glow else 0]
+			if holder is BossSkin: holder.bind_surface(mi,mi.mesh)
 			mi.visible = mi.mesh != null
 			mi.set_meta("part", show_part)
 			_live.erase(mi)
@@ -1182,12 +1368,17 @@ func voxel_size() -> float:
 
 ## A part: its solid mesh and its glowing mesh, in a holder placed at the
 ## part's frame (variants of a part share its frame).
-func _add_part(parent: Node3D, data: Dictionary, part: String) -> void:
-	var holder := Node3D.new()
+func _add_part(parent: Node3D, data: Dictionary, part: String, kind := "body", side := 0.0) -> void:
+	var skin := boss_rig and not Net.is_server() and (kind=="body" or kind in BossSkin.FLOW)
+	var holder: Node3D = BossSkin.new() if skin else Node3D.new()
 	holder.position = _vec(data.rig.parts[part].frame_min) * _voxel_size
 	holder.scale = Vector3.ONE * _voxel_size
 	holder.set_meta("base_part", part)
 	parent.add_child(holder)
+	if holder is BossSkin:
+		holder.fit(data,part,kind,creature,side)
+		_skins.append(holder)
+		if kind=="body": _spine = holder
 	_holders[holder] = part
 	for glow in [false, true]:
 		var mi := MeshInstance3D.new()
@@ -1198,6 +1389,7 @@ func _add_part(parent: Node3D, data: Dictionary, part: String) -> void:
 		mi.set_meta("part", part)
 		mi.set_meta("glow", glow)
 		holder.add_child(mi)
+		if holder is BossSkin: holder.bind_surface(mi,mi.mesh)
 		_parts.append(mi)
 
 
@@ -1274,6 +1466,9 @@ func _animate_goblin_king(delta: float, moving: float) -> void:
 	var lean := 0.0
 	var sink := 0.0
 	match pose:
+		"awaken":
+			sink = 0.55*(1.0-smoothstep(0.05,0.42,progress))
+			lift = -1.85*_reveal(progress)
 		"cast", "summon": lift = -1.5 * sin(progress * PI)
 		"throw":
 			lift = -2.2 * sin(progress * PI)
@@ -1291,4 +1486,4 @@ func _animate_goblin_king(delta: float, moving: float) -> void:
 		var node: Node3D = m.node
 		var swing: float = sin(_time * 6.0) * moving * 0.25 * m.phase
 		targets[node] = Vector3(lift + swing if m.role == "arm" else swing, 0, -0.12 * m.phase if m.role == "arm" else 0.0)
-	_settle(delta, pose == "pound", Vector3(lean, 0, sin(_time * 2.0) * 0.015), sink, 1.1, targets)
+	_settle(delta, pose == "pound", Vector3(lean, 0, 0), sink, 1.1, targets)

@@ -32,11 +32,16 @@ func _round(slug: bool) -> Dictionary:
 		projectile_glow = 0.4, authored_projectile = true})
 
 
+func _volley(direction: Vector3, count: int, step: float, attack: Dictionary) -> void:
+	model.strike()
+	fire_fan(shot_origin(0.9), direction, count, step, attack)
+
+
 func _blast() -> void:
 	model.play_attack(0.7)
 	pulse_glow(0.9, 0.7)
 	var direction := aim_dir()
-	after(0.7, func() -> void: fire_fan(shot_origin(0.9), direction, 9 if phase > 0 else 7, 7.0, _round(false)))
+	after(0.7, func() -> void: _volley(direction, 9 if phase > 0 else 7, 7.0, _round(false)))
 
 
 func _double() -> void:
@@ -44,10 +49,9 @@ func _double() -> void:
 	var direction := aim_dir()
 	model.play_attack(0.8)
 	pulse_glow(1.2, 0.8)
-	after(0.8, func() -> void: fire_fan(shot_origin(0.9), direction.rotated(Vector3.UP, -0.18), 9, 7.0, _round(false)))
+	after(0.8, func() -> void: _volley(direction.rotated(Vector3.UP, -0.18), 9, 7.0, _round(false)))
 	after(1.3, func() -> void:
-		model.play_attack(0.25)
-		fire_fan(shot_origin(0.9), direction.rotated(Vector3.UP, 0.18), 9, 7.0, _round(false)))
+		_volley(direction.rotated(Vector3.UP, 0.18), 9, 7.0, _round(false)))
 
 
 func _slug() -> void:
@@ -55,7 +59,7 @@ func _slug() -> void:
 	pulse_glow(1.6, 1.0)
 	var direction := aim_dir()
 	# The last phase uses a three-slug fan, still aimed before its windup.
-	after(1.0, func() -> void: fire_fan(shot_origin(0.9), direction, 3 if phase == 2 else 1, 18.0, _round(true)))
+	after(1.0, func() -> void: _volley(direction, 3 if phase == 2 else 1, 18.0, _round(true)))
 
 
 func _turnips() -> void:
@@ -65,7 +69,7 @@ func _turnips() -> void:
 	var bomb := Boss.shot("orb", Color("c8dc79"), Vector2i(45, 60), 5.0, 0.35, 22.0,
 		{voxel_model = "boss_projectiles/farmer_turnip", authored_projectile = true,
 		pixel_projectile = true, projectile_glow = 0.3})
-	after(1.1, func() -> void: fire_fan(shot_origin(0.9), direction, 5, 24.0, bomb))
+	after(1.1, func() -> void: _volley(direction, 5, 24.0, bomb))
 	# Clearly marked explosions deny camping while the slow turnips travel.
 	for player in players():
 		hazards.circle(player.global_position, 2.4, 1.8, Vector2i(50, 65), Color("c8dc79"))

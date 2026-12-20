@@ -164,6 +164,7 @@ func _ready() -> void:
 	collision_mask = Player.TERRAIN_LAYER | Player.OBSTACLE_LAYER
 	floor_snap_length = STEP_HEIGHT + 0.05
 	model = CreatureModel.new(def.model)
+	model.boss_rig = def is BossDef
 	model.scale = Vector3.ONE * def.model_scale
 	if director != null and director.world is SpaceWorld and not Net.is_server():
 		# On a planet the body keeps the realm's +Y (combat), but the model
@@ -226,6 +227,7 @@ func _process(delta: float) -> void:
 func _sync_status_badges() -> void:
 	_status_revision = buffs.revision
 	var active := buffs.active()
+	if self is Boss and (self.downed or state in [State.INTRO, State.DYING]): active = []
 	var live := {}
 	for i in active.size():
 		var effect: Dictionary = active[i]

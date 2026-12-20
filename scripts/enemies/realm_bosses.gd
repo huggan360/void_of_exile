@@ -170,7 +170,7 @@ static func _boss(id: String, name: String, model: String, shell: String, actor:
 
 static func _rimeheart() -> BossDef:
 	var b := _boss("rimeheart_prism", "Rimeheart Prism", "rimeheart_prism", "egg_rimeheart", "rimeheart_prism")
-	b.model_scale = 0.72
+	b.model_scale = 0.8
 	b.body_height = 7.0
 	b.hit_radius = 1.9
 	b.hp = 44000
@@ -193,7 +193,7 @@ static func _rimeheart() -> BossDef:
 
 static func _vharok() -> BossDef:
 	var b := _boss("vharok", "Vharok", "vharok_cinder_tyrant", "egg_vharok", "vharok")
-	b.model_scale = 0.68
+	b.model_scale = 0.78
 	b.body_height = 9.0
 	b.hit_radius = 1.8
 	b.hp = 48000
@@ -218,7 +218,7 @@ static func _vharok() -> BossDef:
 
 static func _scarab() -> BossDef:
 	var b := _boss("scarab_regent", "Aureate Scarab Regent", "aureate_scarab_regent", "egg_scarab", "scarab_regent")
-	b.model_scale = 0.68
+	b.model_scale = 0.78
 	b.body_height = 7.5
 	b.hit_radius = 2.4
 	b.hp = 42000
@@ -242,7 +242,7 @@ static func _scarab() -> BossDef:
 
 static func _hollow_crown() -> BossDef:
 	var b := _boss("hollow_crown", "The Hollow Crown", "hollow_crown", "egg_hollow_crown", "hollow_crown")
-	b.model_scale = 0.68
+	b.model_scale = 0.78
 	b.body_height = 8.0
 	b.hit_radius = 1.7
 	b.hp = 46000

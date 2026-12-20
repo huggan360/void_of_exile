@@ -1,6 +1,82 @@
 {
   "voxel_size": 0.045,
   "parts": {
+    "body": {
+      "frame_min": [
+        -48,
+        0,
+        -128
+      ],
+      "frame_size": [
+        104,
+        192,
+        200
+      ],
+      "glow": true
+    },
+    "body_enraged": {
+      "frame_min": [
+        -48,
+        0,
+        -128
+      ],
+      "frame_size": [
+        104,
+        192,
+        200
+      ],
+      "glow": true
+    },
+    "tail": {
+      "frame_min": [
+        0,
+        -40,
+        0
+      ],
+      "frame_size": [
+        48,
+        64,
+        72
+      ]
+    },
+    "tail_enraged": {
+      "frame_min": [
+        0,
+        -40,
+        0
+      ],
+      "frame_size": [
+        48,
+        64,
+        72
+      ],
+      "glow": true
+    },
+    "wing_l": {
+      "frame_min": [
+        -96,
+        -24,
+        -8
+      ],
+      "frame_size": [
+        112,
+        168,
+        24
+      ]
+    },
+    "wing_l_enraged": {
+      "frame_min": [
+        -96,
+        -24,
+        -8
+      ],
+      "frame_size": [
+        112,
+        168,
+        24
+      ],
+      "glow": true
+    },
     "wing_r": {
       "frame_min": [
         0,
@@ -25,82 +101,6 @@
         24
       ],
       "glow": true
-    },
-    "tail_enraged": {
-      "frame_min": [
-        0,
-        -40,
-        0
-      ],
-      "frame_size": [
-        48,
-        64,
-        72
-      ],
-      "glow": true
-    },
-    "tail": {
-      "frame_min": [
-        0,
-        -40,
-        0
-      ],
-      "frame_size": [
-        48,
-        64,
-        72
-      ]
-    },
-    "body_enraged": {
-      "frame_min": [
-        -48,
-        0,
-        -128
-      ],
-      "frame_size": [
-        104,
-        192,
-        200
-      ],
-      "glow": true
-    },
-    "body": {
-      "frame_min": [
-        -48,
-        0,
-        -128
-      ],
-      "frame_size": [
-        104,
-        192,
-        200
-      ],
-      "glow": true
-    },
-    "wing_l_enraged": {
-      "frame_min": [
-        -96,
-        -24,
-        -8
-      ],
-      "frame_size": [
-        112,
-        168,
-        24
-      ],
-      "glow": true
-    },
-    "wing_l": {
-      "frame_min": [
-        -96,
-        -24,
-        -8
-      ],
-      "frame_size": [
-        112,
-        168,
-        24
-      ]
     }
   },
   "limbs": {

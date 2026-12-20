@@ -59,7 +59,7 @@ func _run() -> void:
 func _test_loot() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
-	var sets := {blue_dragon = 5, rimeheart_prism = 11, vharok = 3, scarab_regent = 4, hollow_crown = 5}
+	var sets := {blue_dragon = 5, rimeheart_prism = 7, vharok = 3, scarab_regent = 4, hollow_crown = 5}
 	for id: String in sets:
 		var def := Enemies.get_def(id)
 		var ids := Items.divine_ids_for(id)
@@ -124,6 +124,7 @@ func _setup_world() -> void:
 	player.player_id = GameServer.join(false)
 	player.stats = GameServer.character(player.player_id)
 	world.add_child(player)
+	world.add_child(player.aim_marker)
 	player.set_physics_process(false)
 	player.set_process(false)
 	player.frozen = false
@@ -193,6 +194,71 @@ func _test_encounter(id: String) -> void:
 	boss.immune = false
 	boss.shielded = false
 	_hit(boss, 999999)
+	if id == "vharok":
+		expect(boss.downed and boss.hp==1,"Vharok kneels at one health")
+		player.global_position = boss.global_position+Vector3(0,0,9)
+		GameServer.report_position(player.player_id,REALM,player.global_position)
+		await _wait(0.8)
+		var view := BossIntroduction.new()
+		add_child(view)
+		player.camera.make_current()
+		view.update(player,world,0.1,true)
+		expect(view._marker.visible and not view.visible,"Downed marker before camera")
+		var partner := Player.new()
+		partner.player_id = GameServer.join(false)
+		partner.stats = GameServer.character(partner.player_id)
+		world.add_child(partner)
+		world.add_child(partner.aim_marker)
+		partner.frozen = false
+		partner.set_physics_process(false)
+		partner.set_process(false)
+		partner.global_position = player.global_position
+		GameServer.report_position(partner.player_id,REALM,partner.global_position)
+		director.players.append(partner)
+		expect(boss.finish_start<0,"Finisher waits for approach")
+		_hit(boss,999999)
+		expect(boss.hp==1 and boss.hazards.count()==0,"No repeat damage or hazards while down")
+		player.global_position = boss.global_position+Vector3(0,0,3)
+		GameServer.report_position(player.player_id,REALM,player.global_position)
+		await _wait(0.2)
+		partner.camera.make_current()
+		view.update(partner,world,0.1,true)
+		expect(not player.visible and not partner.visible and view._hero.visible,"Only the cinematic hero is visible")
+		expect(view.visible and partner.cinematic_locked and not view._marker.visible,"Partner gets the same cutscene")
+		expect(boss.net_boss_state(partner.player_id)[15][0]==boss.net_boss_state(player.player_id)[15][0],"Shared start clock")
+		expect(boss.net_boss_state(999999)[15][2]==-1,"Spectators excluded")
+		expect(player.player_id in boss.finish_players,"Approach starts the finish")
+		boss.finish_tap(player.player_id)
+		expect(boss.finish_hits==0,"Early tap ignored")
+		await _wait(1.2)
+		boss.finish_tap(-1)
+		boss.finish_tap(player.player_id)
+		boss.finish_tap(player.player_id)
+		expect(boss.finish_hits==1,"Server checks participant and tap rate")
+		view.update(partner,world,0.1,true)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		view._input(click)
+		expect(boss.finish_hits==2,"A second participant can strike in the same frame")
+		var late := RemotePlayer.new()
+		world.add_child(late)
+		expect(not late.visible,"A remote player entering mid-scene stays hidden")
+		var before := boss.finish_time()
+		for i in 5:
+			await _wait(0.11)
+			boss.finish_tap(player.player_id)
+			boss.finish_tap(partner.player_id)
+		expect(boss.finish_hits==Boss.CORE_HP and boss.finish_time()-before>1.3,"Breaking the core advances the dive")
+		await _wait(maxf(0,Boss.FINISH_DURATION-boss.finish_time())+0.2)
+		view.update(partner,world,0.1,true)
+		expect(not partner.cinematic_locked and partner.visible and player.visible and partner.camera.current,"Camera and hero restored")
+		expect(late.visible,"Remote player restored after the scene")
+		late.free()
+		view.free()
+		director.players.erase(partner)
+		GameServer.remove_player(partner.player_id)
+		partner.free()
 	expect(boss.state == Enemy.State.DYING, "%s: the last point starts its death" % id)
 	expect(boss.hazards.count() == 0 and boss.support("add").is_empty() and boss.support("objective").is_empty(),
 			"%s: hazards and summons are gone before the death sequence" % id)
@@ -252,7 +318,7 @@ func _check_phase(id: String, boss: Boss, index: int) -> void:
 		"vharok":
 			if index == 1:
 				var sentinels: Array = boss.support("objective")
-				expect(sentinels.size() == 2 and boss.immune, "Vharok: two Sentinels hold his shield")
+				expect(sentinels.size() == 4 and boss.immune, "Vharok: four Sentinels hold his shield")
 				var hp := boss.hp
 				_hit(boss, 50000)
 				expect(boss.hp == hp, "Vharok: immune while guarded")
@@ -263,7 +329,7 @@ func _check_phase(id: String, boss: Boss, index: int) -> void:
 				expect(boss.immune, "Vharok: killing mites doesn't touch the shield")
 				for s: Enemy in sentinels:
 					s.take_hit(s.global_position, Vector3.ZERO, 999999, player)
-				await _wait(0.3)
+				await _wait(3.4)
 				expect(not boss.immune and boss.support("add").is_empty(), "Vharok: shield breaks, mites dissolve")
 				await _wait(6.0)
 				expect(boss.state == Enemy.State.ACTIVE, "Vharok: charges without errors")

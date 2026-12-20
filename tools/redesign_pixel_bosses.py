@@ -68,9 +68,6 @@ def upscale(v):
     for b in range(8):
      p=list(origin);p[axis]+=side;p[others[0]]+=a;p[others[1]]+=b
      out[tuple(p)]=color
- # Sparse two-pixel glints inside selected coarse glow tiles, not noisy sculpting.
- for p,c in list(out.items()):
-  if c=='glow_eye' and p[0]%8 in (3,4) and p[1]%8 in (3,4):out[p]='glow_core'
  return out
 
 def write(path,v,pal,lo,size):
@@ -101,10 +98,10 @@ def save(name,title,theme,parts,limbs,variants,hand,unit=.04,hover=0):
  if name=='aureate_scarab_regent':rig['animation_style']='scarab'
  rig['animation_style']={'blue_dragon':'dragon','hollow_crown':'wraith','rimeheart_prism':'prism'}.get(name,rig.get('animation_style'))
  if rig['animation_style'] is None:del rig['animation_style']
- for base in {'body'}|{s['part'] for s in limbs.values()}:
+ for base in sorted({'body'}|{s['part'] for s in limbs.values()}):
   names={base}|{s.get(base,base) for s in variants.values()}
   allpoints={p:c for n in names for p,c in expanded[n].items()};lo,size=bounds(allpoints)
-  for n in names:
+  for n in sorted(names):
    v=expanded[n];solid={p:c for p,c in v.items() if not c.startswith('glow')};glow={p:c for p,c in v.items() if c.startswith('glow')}
    info=dict(frame_min=list(lo),frame_size=list(size))
    for suffix,data in [('',solid),('_glow',glow)]:
@@ -178,6 +175,10 @@ def dragon():
   box(body,(side*5-1,0,-8),(side*5+2,3,-4),'base')
   for x in [side*5-1,side*5,side*5+1]:
    body[x,0,-9]='bone';body[x,0,2]='bone'
+  # Layered cheek fins and a plated gorget descending into the breast.
+  for i in range(3):
+   line(body,(side*2,16-i,-10+i),(side*(5-i),17-i,-7+i),'light' if i==0 else 'shade')
+   line(body,(side,12-i,-7),(side*(3+i),13-i,-6),'belly' if i!=1 else 'shade')
   # Shoulder spikes slope backward along the body.
   line(body,(side*3,13,-2),(side*5,16,1),'shade')
  for y,z in [(11,-5),(13,-7),(15,-9)]:box(body,(-1,y,z-1),(1,y+1,z),'belly')
@@ -227,15 +228,45 @@ def demon():
   line(body,(side*6,21,0),(side*8,24,1),'accent',2)
   box(body,(side*2-1,25,-5),(side*2+1,26,-4),'dark')
   body[side*2,24,-5]='glow_eye'
+ # Basalt mantle, brass edges, ember vents and a split faceplate.
+ for side in (-1,1):
+  def at(x,y,z):return (x if side>0 else -1-x,y,z)
+  for x in range(10):
+   y=17+min(x,6)//2
+   for j in range(3):
+    body[at(x,y+j,-5)]='bone' if j==0 else 'accent' if j==2 else 'dark'
+   if x>=4:
+    for z in range(-4,4):
+     for j in range(3):body[at(x,y+j,z)]='dark' if j<2 else 'accent'
+   if 2<=x<=5:
+    for j in [0,2]:body[at(x,12+j+x//2,-4)]='shade' if j==0 else 'dark'
+  for x in (6,8):
+   line(body,at(x,22,0),at(x+2,26-(x-6),1),'bone')
+   body[at(x,21,-5)]='glow_core'
+  for x in range(3):
+   body[at(x,25,-5)]='accent'
+   body[at(x,24,-5)]='glow_eye' if x else 'dark'
+   body[at(x,23,-5)]='dark'
+  for y in range(22,28):body[at(0,y,-6)]='bone' if y>24 else 'accent'
+  for y in range(13,20):
+   x=3-abs(y-16)
+   body[at(x,y,-6)]='dark'
+   if x>0:body[at(x-1,y,-6)]='glow_core'
  parts={'body':body,'body_infernal':recolor(body,{'base':'light','glow_eye':'glow_core'}),'body_unbound':dict(body)}
  for y in range(13,20):
   for x in range(-2,3):
    if abs(x)+abs(y-16)<=4:parts['body_unbound'][x,y,-4]='glow_eye' if abs(x)+abs(y-16)<=1 else 'glow_core'
+ for x in range(-3,3):
+  for y in range(13,20):
+   r=abs(x+.5)+abs(y-16)
+   if r<3.5:parts['body_unbound'][x,y,-6]='glow_eye' if r<2 else 'glow_core'
  limbs={}
  for side,suffix in [(-1,'l'),(1,'r')]:
   arm={};line(arm,(side*6,20,0),(side*9,16,-1),'base',3);box(arm,(side*8-2,12,-4),(side*8+2,17,1),'dark')
   for dx in [-1,1]:line(arm,(side*8+dx,13,-4),(side*8+dx,10,-5),'bone')
   for k in [0,2]:line(arm,(side*(7+k),20,0),(side*(8+k),23,0),'accent')
+  for y in range(13,19):
+   box(arm,(side*8-3,y,-5),(side*8+3,y+1,1),'bone' if y==17 else 'accent' if y in (14,18) else 'dark')
   pivot=(side*6,20,0);name='arm_'+suffix;parts[name]=part(arm,pivot);limbs[name]=limb(name,pivot,'arm',-side,throws=False)
   # Braced split stance: bent knees, left foot forward, right foot behind.
   foot_z=-3 if side==-1 else 4
@@ -268,6 +299,10 @@ def demon():
 def frost():
  body={};diamond(body,(0,16,0),5,12,'base');box(body,(-2,15,-5),(2,18,-4),'dark');box(body,(-1,16,-6),(1,17,-5),'glow_eye')
  for y in [6,25]:box(body,(-1,y,-2),(1,y+1,2),'bone')
+ for side in (-1,1):
+  for i in range(4):
+   line(body,(side,10+i*3,-3),(side*(3+i),14+i*3,-2),'light' if i%2 else 'shade')
+   line(body,(side*(3+i),14+i*3,-2),(side*(4+i),17+i*3,-1),'bone')
  conduit={};diamond(conduit,(0,16,0),3,7,'base');box(conduit,(-2,15,-3),(2,18,-2),'glow_eye')
  for y in [8,24]:
   for x in range(-4,5):
@@ -298,6 +333,12 @@ def scarab():
  line(body,(0,25,-4),(0,30,-3),'base',2)
  for side in [-1,1]:line(body,(0,28,-3),(side*3,31,-3),'light')
  diamond(body,(0,15,-5),2,3,'glow_core')
+ for side in (-1,1):
+  for i in range(3):
+   line(body,(side*2,13+i*2,-5),(side*6,15+i*2,-4),'light')
+   line(body,(side*6,15+i*2,-4),(side*8,18+i*2,-2),'belly')
+  line(body,(side,25,-8),(side*5,27,-6),'light')
+  line(body,(side*5,27,-6),(side*7,29,-5),'bone')
  parts={'body':body,'body_sunwings':recolor(body,{'base':'light'}),'body_sunheart':recolor(body,{'base':'shade','glow_core':'glow_eye'})};limbs={}
  for side,suffix in [(-1,'l'),(1,'r')]:
   leg={};line(leg,(0,0,0),(side*4,-3,0),'shade',2);line(leg,(side*4,-3,0),(side*6,-8,-1),'base');parts['leg_'+suffix]=leg
@@ -321,6 +362,17 @@ def wraith():
  for x in [-3,0,3]:box(body,(x,28,-3),(x+1,31 if x==0 else 30,-1),'bone')
  box(body,(-2,21,-4),(2,22,-3),'shade');box(body,(0,21,-4),(1,22,-3),'bone')
  diamond(body,(0,15,-3),2,3,'glow_core')
+ # Stepped ermine collar and torn ribbons of the royal mantle.
+ for side in (-1,1):
+  for x in range(2,10):
+   y=17+x//2
+   line(body,(side*x,y,-3),(side*x,22,-3),'shade')
+   body[side*x,y,-4]='bone'
+   body[side*x,22,-3]='light'
+   if x%3==0:body[side*x,y+1,-4]='glow_eye'
+  for i in range(3):
+   line(body,(side*(4+i),18,1),(side*(7+i),3+i*3,2),'wing',2)
+   line(body,(side*(2+i),13,-3),(side*(3+i),6+i,-3),'accent' if i==1 else 'dark')
  parts={'body':body,'body_fractured':recolor(body,{'bone':'accent'}),'body_unbound':recolor(body,{'base':'shade','glow_eye':'glow_core'})};limbs={}
  for side,suffix in [(-1,'l'),(1,'r')]:
   arm={};line(arm,(side*5,20,0),(side*8,15,-2),'base',2);box(arm,(side*9-2,12,-4),(side*9+2,15,-1),'light')
@@ -332,8 +384,9 @@ def wraith():
   p=(round(math.cos(a)*9),21+round(math.sin(a)*9),4);q=(round(math.cos(b)*9),21+round(math.sin(b)*9),4)
   line(halo,p,q,'accent');line(fractured,(p[0],p[1],5),(q[0],q[1],5),'glow_core' if i%3==0 else 'accent')
   line(unbound,p,q,'glow_core' if i%2==0 else 'light')
- # The halo's pivot and spin axis are set afterwards by tools/remake_monsters.py (fix_hollow_crown_halo).
- parts.update(halo=halo,halo_fractured=fractured,halo_unbound=unbound);limbs['halo']=limb('halo',(0,0,0),'')
+ center=(0,21,4)
+ parts.update(halo=part(halo,center),halo_fractured=part(fractured,center),halo_unbound=part(unbound,center))
+ limbs['halo']=limb('halo',center,'',axis='z')
  save('hollow_crown','The Hollow Crown','void',parts,limbs,{'fractured_court':{'body':'body_fractured','halo':'halo_fractured'},'unbound':{'body':'body_unbound','halo':'halo_unbound'}},(0,17,-5),hover=.55)
 
 def shell(name,theme):

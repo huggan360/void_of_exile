@@ -11,7 +11,7 @@
       256,
       256
     ],
-    "voxels": 160703
+    "voxels": 176249
   },
   "sunwings": {
     "file": "model_sunwings.vox",
@@ -25,7 +25,7 @@
       256,
       256
     ],
-    "voxels": 147173
+    "voxels": 162719
   },
   "sunheart": {
     "file": "model_sunheart.vox",
@@ -39,6 +39,6 @@
       256,
       256
     ],
-    "voxels": 147173
+    "voxels": 162719
   }
 }

@@ -11,16 +11,18 @@ func check(ok: bool, message: String) -> void:
 	if not ok: failures += 1; push_error(message)
 func _ready() -> void: _run.call_deferred()
 func _run() -> void:
+	var cinematic_only := "--cinematic-only" in OS.get_cmdline_user_args()
 	var layout := RealmLayout.data()
 	var gen := IslandGenerator.new(WorldServer.MAP_SEED,layout)
-	check(IslandGenerator.RADIUS==640,"Realm expanded in every direction")
-	var expected := {"Hearthwick":Vector2i.ZERO,"Bramblebrook":Vector2i(88,-47),"Snowbell":Vector2i(198,7),"Sunveil":Vector2i(-170,115)}
-	for town in gen.villages: check(town.center==expected[town.display_name],"Authored town position preserved: "+town.display_name)
-	for fort in gen.strongholds:
-		check(Vector2(fort.center).length()>480,"Stronghold deep in expanded biome")
-		check(gen._base_column(fort.center.x,fort.center.y).y==fort.biome_id,"Stronghold matches its natural biome")
-		for other in gen.strongholds:
-			if other!=fort: check(Vector2(other.center-fort.center).length()>500,"Strongholds are well separated")
+	if not cinematic_only:
+		check(IslandGenerator.RADIUS==640,"Realm expanded in every direction")
+		var expected := {"Hearthwick":Vector2i.ZERO,"Bramblebrook":Vector2i(88,-47),"Snowbell":Vector2i(198,7),"Sunveil":Vector2i(-170,115)}
+		for town in gen.villages: check(town.center==expected[town.display_name],"Authored town position preserved: "+town.display_name)
+		for fort in gen.strongholds:
+			check(Vector2(fort.center).length()>480,"Stronghold deep in expanded biome")
+			check(gen._base_column(fort.center.x,fort.center.y).y==fort.biome_id,"Stronghold matches its natural biome")
+			for other in gen.strongholds:
+				if other!=fort: check(Vector2(other.center-fort.center).length()>500,"Strongholds are well separated")
 	var record := {id="cinematic_fixture",seed=WorldServer.MAP_SEED,destroyed=[],cleared_packs=[],pack_survivors={}}
 	var world := IslandWorld.new(record)
 	add_child(world)
@@ -67,11 +69,13 @@ func _run() -> void:
 		players[0].camera.make_current()
 		cinematic.update(players[0],world,.2,true)
 		check(cinematic.visible and players[0].cinematic_locked and cinematic._camera.current,"Local name reveal and cinematic camera start")
+		check(not players[1].visible,"Other player hidden")
 		var before := cinematic._camera.global_position
 		cinematic.update(players[0],world,2.0,true)
 		check(cinematic._camera.global_position.distance_to(before)>.1,"Camera moves slowly over the boss")
 		cinematic.cancel()
 		check(not players[0].cinematic_locked and players[0].camera.current,"Normal camera and independent controls restored")
+		check(players[1].visible,"Other player restored")
 		var entry: Dictionary = world.gates.entries[fort.center]
 		entry.close_at = 0
 		world.gates._process(.01)
@@ -136,11 +140,12 @@ func _run() -> void:
 	gui.free()
 	hidden_gui.free()
 	dungeon.queue_free()
-	# Preserve killed packs while relocating their fortresses.
-	var old := {layout_version=5,cleared_packs=["feature_97_-268","pack_0_0"],pack_survivors={"feature_97_-268_1":["cinder_oracle"]},destroyed=["tree_old"]}
-	WorldServer._migrate_expansion(old)
-	check("feature_172_-475" in old.cleared_packs and "pack_0_0" in old.cleared_packs,"Expansion preserves and translates finite deaths")
-	check(old.pack_survivors["feature_172_-475_1"]==["cinder_oracle"] and old.destroyed==["tree_old"],"Expansion preserves survivors and destroyed objects")
+	if not cinematic_only:
+		# Preserve killed packs while relocating their fortresses.
+		var old := {layout_version=5,cleared_packs=["feature_97_-268","pack_0_0"],pack_survivors={"feature_97_-268_1":["cinder_oracle"]},destroyed=["tree_old"]}
+		WorldServer._migrate_expansion(old)
+		check("feature_172_-475" in old.cleared_packs and "pack_0_0" in old.cleared_packs,"Expansion preserves and translates finite deaths")
+		check(old.pack_survivors["feature_172_-475_1"]==["cinder_oracle"] and old.destroyed==["tree_old"],"Expansion preserves survivors and destroyed objects")
 	cinematic.clear_world()
 	cinematic.free()
 	for player in players: GameServer.remove_player(player.player_id); player.free()

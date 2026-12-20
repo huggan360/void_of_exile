@@ -34,8 +34,26 @@ const CRACKS := [0.75, 0.5, 0.25]
 
 static var all: Array[Boss] = []
 
+# Only Vharok opts in. While downed, skip combat, phase timers and HP scaling.
+const FINISH_DURATION := 4.6
+const FINISH_OPEN := 1.05
+const CORE_HP := 12
+const FINISH_DIVE := 3.32
+const FINISH_IMPACT := 3.65
+const FINISH_RANGE := 3.7
+var downed := false
+var finish_players: Array = []
+var finish_start := -1.0
+var finish_hits := 0
+var _last_tap := {}
+var _down_time := 0.0
+var _finish_elapsed := 0.0
+
 var boss_def: BossDef
-var phase := -1
+var phase := -1:
+	set(value):
+		phase = value
+		if is_instance_valid(model): model.boss_phase = value
 var shielded := false:
 	set(value):
 		shielded = value
@@ -218,10 +236,7 @@ func _start_intro() -> void:
 	intro_players = GameServer.begin_boss_intro(encounter_id,director.realm_id,ids,intro_duration)
 	if gates and boss_def.lock_gates: gates.request(_gate_center,true)
 	CameraShake.shake_from(self, global_position, PHASE_SHAKE, boss_def.bar_radius)
-	model.flap()
-	var tw := create_tween()
-	tw.tween_method(model.set_glow, 0.0, 1.5, 0.4)
-	tw.tween_method(model.set_glow, 1.5, 0.0, 1.2)
+	if not model.uses_articulated_intro(): model.flap()
 
 
 func _physics_process(delta: float) -> void:
@@ -229,6 +244,9 @@ func _physics_process(delta: float) -> void:
 	buffs.tick()
 	if mirror:
 		mirror_update(delta)
+		return
+	if downed:
+		_update_finish(delta)
 		return
 	_target_timer -= delta
 	if target() == null and state != State.IDLE and state != State.DYING:
@@ -365,7 +383,7 @@ func _hatch() -> void:
 func _hatch_update(k: float) -> void:
 	if model.uses_articulated_intro():
 		model.scale = Vector3.ONE * def.model_scale
-		model.set_glow(maxf(0.0,1.2-k*1.6))
+		model.set_glow(0.8*smoothstep(0.15,0.49,k)*(1.0-smoothstep(0.53,0.72,k)))
 		return
 	var rise := clampf(k / 0.75, 0.0, 1.0)
 	var e := 1.0 - pow(1.0 - rise, 3.0)
@@ -927,7 +945,10 @@ func take_hit(_hit_position: Vector3, direction: Vector3, damage := 10, source: 
 	FloatingText.spawn(director, global_position + Vector3.UP * (height() + 0.3), "-%d" % dealt, FloatingText.ENEMY_DAMAGE)
 	model.hit_voxels(_hit_position,direction)
 	if hp <= 1:
-		_start_dying()
+		if def.id == "vharok":
+			_enter_downed()
+		else:
+			_start_dying()
 		return
 	_on_hurt(dealt)
 	var share := float(hp) / max_hp
@@ -952,7 +973,7 @@ func _on_blocked() -> void:
 
 ## Heals (never past `cap` health, and never back into an earlier phase).
 func heal(amount: float, cap: int) -> void:
-	if state != State.ACTIVE:
+	if downed or state != State.ACTIVE:
 		return
 	hp = mini(cap, hp + int(round(amount)))
 
@@ -990,6 +1011,7 @@ func _check_abandon(delta: float) -> void:
 
 ## Abandoned: everything it owns goes away and a fresh shell comes back.
 func reset_attempt() -> void:
+	_clear_finish()
 	if Net.is_server():
 		Net.server.campaigns.boss_reset(self)
 	# Nobody is left fighting: the fortress seals again and needs a new key.
@@ -1051,16 +1073,7 @@ func _reset_hook() -> void:
 	pass
 
 
-## Down to its last point: every damage source it owns stops first, then it
-## stands still and starts to glow.
-func _start_dying() -> void:
-	GameAudio.emit_from(GameAudio.rumble_event(boss_def.death_time),self,{duration=boss_def.death_time,fixed_pitch=true,priority=3,max_distance=80,volume_db=-5})
-	GameAudio.emit_from("boss_die",self,{priority=3,max_distance=80,volume_db=-4,cooldown=2})
-	_release_encounter()
-	if Net.is_server():
-		Net.server.social.announce(director.realm_id, "%s has fallen!" % def.enemy_name)
-	state = State.DYING
-	_dying_left = boss_def.death_time
+func _stop_attacks() -> void:
 	set_attacks([])
 	_volleys.clear()
 	_sequence = []
@@ -1073,6 +1086,98 @@ func _start_dying() -> void:
 	velocity = Vector3.ZERO
 	scripted_move = Vector3.ZERO
 	spin_rate = 0.0
+
+
+func _enter_downed() -> void:
+	_stop_attacks()
+	downed = true
+	immune = true
+	model.position = Vector3.ZERO
+	model.boss_pose("defeated",86400.0)
+	status_text = "Approach to finish"
+
+
+func _clear_finish() -> void:
+	downed = false
+	finish_players = []
+	finish_start = -1.0
+	finish_hits = 0
+	_last_tap.clear()
+	_down_time = 0.0
+	_finish_elapsed = 0.0
+
+
+func finish_time() -> float:
+	if finish_start < 0.0: return -1.0
+	if mirror: return Net.client.server_time()-finish_start if is_instance_valid(Net.client) else -1.0
+	if Net.is_server(): return Net.now()-finish_start
+	return _finish_elapsed
+
+
+func _update_finish(delta: float) -> void:
+	model.animate(0.0,delta)
+	if finish_start >= 0.0:
+		_finish_elapsed += delta
+		var t := finish_time()
+		var flare := smoothstep(FINISH_IMPACT,FINISH_IMPACT+0.12,t)
+		var fade := 1.0-smoothstep(FINISH_IMPACT+0.18,FINISH_DURATION,t)
+		model.set_glow((finish_hits*0.06+2.2*flare)*fade)
+		if t >= FINISH_DURATION:
+			_clear_finish()
+			immune = false
+			_start_dying()
+		return
+	_check_abandon(delta)
+	if not downed: return
+	_down_time += delta
+	if _down_time < 0.55: return
+	var gates := _gates()
+	var ids := []
+	var close := false
+	for player: Node3D in players():
+		var id: int = player.player_id
+		if GameServer.player_realm(id)!=director.realm_id or GameServer.intro_locked(id): continue
+		var stats := GameServer.character(id)
+		if stats == null or stats.hp <= 0: continue
+		if gates and not gates.inside_arena(_gate_center,player.global_position): continue
+		if player.global_position.distance_to(encounter_center)>boss_def.bar_radius: continue
+		ids.append(id)
+		if player.global_position.distance_to(global_position)<=FINISH_RANGE: close = true
+	if not close: return
+	finish_players = GameServer.begin_boss_intro(encounter_id,director.realm_id,ids,FINISH_DURATION)
+	if finish_players.is_empty(): return
+	finish_start = Net.now()
+	status_text = "Final strike"
+
+
+# One point of shared core damage per accepted tap. The last HP and rewards
+# stay on the normal death path even if the whole party stops clicking.
+func finish_tap(id: int) -> void:
+	if mirror or not downed or id not in finish_players: return
+	var t := finish_time()
+	if t < FINISH_OPEN or t >= FINISH_DIVE or finish_hits >= CORE_HP or t-float(_last_tap.get(id,-1.0)) < 0.075: return
+	if GameServer.player_realm(id)!=director.realm_id or not GameServer.intro_locked(id): return
+	_last_tap[id] = t
+	finish_hits += 1
+	# Breaking the core brings the dive forward for everyone. Allow a short
+	# lead for the updated timestamp to reach each viewer before impact.
+	if finish_hits == CORE_HP:
+		var advance := maxf(0.0,FINISH_DIVE-0.18-t)
+		finish_start -= advance
+		_finish_elapsed += advance
+
+
+## Down to its last point: every damage source it owns stops first, then it
+## stands still and starts to glow.
+func _start_dying() -> void:
+	GameAudio.emit_from(GameAudio.rumble_event(boss_def.death_time),self,{duration=boss_def.death_time,fixed_pitch=true,priority=3,max_distance=80,volume_db=-5})
+	GameAudio.emit_from("boss_die",self,{priority=3,max_distance=80,volume_db=-4,cooldown=2})
+	_release_encounter()
+	if Net.is_server():
+		Net.server.social.announce(director.realm_id, "%s has fallen!" % def.enemy_name)
+	state = State.DYING
+	_dying_left = boss_def.death_time
+	_stop_attacks()
 	_light = OmniLight3D.new()
 	_light.light_color = boss_def.burst_color
 	_light.omni_range = height() * 3.0
@@ -1164,6 +1269,16 @@ func mirror_extra(s: Dictionary, delta: float) -> void:
 	if b.is_empty():
 		return
 	mirror_visuals(b.get("extra", []))
+	var finish: Array = b.get("finish",[])
+	if not finish.is_empty():
+		if not downed: model.boss_pose("defeated",86400.0)
+		downed = true
+		finish_start = finish[0]
+		finish_hits = finish[1]
+		finish_players = [finish[2]] if finish[2]>=0 else []
+	elif downed:
+		_clear_finish()
+		model.boss_pose("idle" if state==State.IDLE else "defeated",boss_def.death_time)
 	max_hp = b.max_hp
 	shell_hp = b.shell_hp
 	shell_max = b.shell_max
@@ -1193,7 +1308,8 @@ func net_boss_state(viewer_id := 0) -> Array:
 	var rays := {}
 	for h: Dictionary in hazards.rays():
 		rays[h.net_id] = h.axis.call()
-	return [net_id, max_hp, shell_hp, shell_max, phase, _intro_left, shielded, immune, status_text, pips, rays, net_visuals(), intro_players if viewer_id==0 else ([viewer_id] if viewer_id in intro_players else []), intro_serial, intro_duration]
+	return [net_id, max_hp, shell_hp, shell_max, phase, _intro_left, shielded, immune, status_text, pips, rays, net_visuals(), intro_players if viewer_id==0 else ([viewer_id] if viewer_id in intro_players else []), intro_serial, intro_duration,
+		[finish_start,finish_hits,viewer_id if viewer_id in finish_players else -1] if downed else []]
 
 
 ## A boss's own extra visuals for its mirrors (plain data; see mirror_visuals).

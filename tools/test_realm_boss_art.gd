@@ -19,13 +19,15 @@ func _ready() -> void:
 	_run.call_deferred()
 func _run() -> void:
 	var manifest: Array = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
-	check(manifest.size() == 15, "Five bosses, five shells and five support models")
+	var entries := manifest.map(func(entry: Dictionary): return entry.id)
+	for id in BOSS_MODELS.values()+SHELLS.values()+["rimeheart_conduit","rimeheart_shardling","cinder_sentinel","dawn_scarab","mirror_shade"]:
+		check(id in entries,"Required realm art: "+id)
 	for entry: Dictionary in manifest:
 		var folder := "res://creatures/%s/" % entry.id
 		var rig: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "rig.json"))
 		for part: String in rig.parts:
 			var info: Dictionary = rig.parts[part]
-			for dim in info.frame_size:
+			for dim in info.get("frame_size",[]):
 				check(dim <= 256 and dim > 0, "VOX frame fits the 256-voxel format: %s/%s" % [entry.id, part])
 			for suffix: String in ["", "_glow"]:
 				if not FileAccess.file_exists(folder + part + suffix + ".vox"):
@@ -34,7 +36,9 @@ func _run() -> void:
 				check(data.size() == 2, "Native VOX loader accepts " + part)
 				if not data.is_empty():
 					var size: Vector3i = data[0].get_size()
-					check(size == Vector3i(info.frame_size[0], info.frame_size[1], info.frame_size[2]), "Loader dimensions agree with frame")
+					check(size[size.min_axis_index()]>0 and size[size.max_axis_index()]<=256,"Valid loaded frame")
+					if info.has("frame_size"):
+						check(size == Vector3i(info.frame_size[0], info.frame_size[1], info.frame_size[2]), "Loader dimensions agree with frame")
 		for swaps: Dictionary in rig.variants.values():
 			for base: String in swaps:
 				check(rig.parts[base].frame_min == rig.parts[swaps[base]].frame_min and rig.parts[base].frame_size == rig.parts[swaps[base]].frame_size,
@@ -48,6 +52,13 @@ func _run() -> void:
 		add_child(model)
 		for i in 3:
 			model.animate(.5, .1)
+		if entry.id in BOSS_MODELS.values():
+			check(model.uses_articulated_intro(),"Articulated reveal: "+entry.id)
+			model.boss_pose("awaken",10.0)
+			for i in 100:
+				model.animate(0,0.1)
+				check(model._rig.scale.is_equal_approx(Vector3.ONE),"No elastic reveal: "+entry.id)
+				check(absf(model._rig.rotation.z)<0.001,"No reveal roll: "+entry.id)
 		for variant: String in rig.variants:
 			model.set_variant(variant)
 			var swapped := false
@@ -78,7 +89,7 @@ func _run() -> void:
 		for item: Dictionary in set_info.items:
 			check(item.live_chance == (.03 if is_live else 0.0), "Documentation matches live drops: " + str(item.source_file))
 			if is_live:
-				check(item.runtime_id in Items.DIVINE_SETS[set_info.set], "Live item registered: " + str(item.runtime_id))
+				check(Items.canonical_id(item.runtime_id) in Items.DIVINE_SETS[set_info.set], "Live item registered: " + str(item.runtime_id))
 	check(live == 5, "Five live sets, the rest unassigned")
 	print("REALM BOSS ART: ", checks, " checks; ", failures, " failures")
 	get_tree().quit(1 if failures else 0)

@@ -146,3 +146,25 @@ static func charge(parent: Node3D, pos: Vector3, color: Color, family: String, s
 	node.set("emission", 1.6)
 	node.call("play")
 	node.get_tree().create_timer(2.0).timeout.connect(node.queue_free)
+
+
+## The pack's slash lies in XZ, with its bright edge at +X. Centre the edge in
+## the camera plane so the blade reads across the core from either shoulder.
+static func fire_slash(parent: Node3D, at: Vector3, camera: Basis, angle: float, size: float) -> void:
+	if not BinbunFX.shows() or _alive >= MAX_TRANSIENTS: return
+	var node := BinbunFX.make("BattleFX/effects/slash/vfx_fire_slash.tscn")
+	if node == null: return
+	parent.add_child(node)
+	if not _reserve(node): return
+	_dress(node,Color("ff732b"))
+	var plane := camera*Basis(Vector3.BACK,angle)*Basis(Vector3.RIGHT,PI/2)
+	node.global_transform = Transform3D(plane.scaled(Vector3.ONE*size),at-plane.x*size*0.52+camera.z*0.24)
+	node.set("emission",1.7)
+	var animation := node.get_node("AnimationPlayer") as AnimationPlayer
+	animation.speed_scale = 6.0
+	node.set("emitting",true)
+	var tw := node.create_tween()
+	tw.tween_interval(0.13)
+	tw.tween_callback(func() -> void: node.set("emitting",false))
+	tw.tween_interval(0.22)
+	tw.tween_callback(node.queue_free)

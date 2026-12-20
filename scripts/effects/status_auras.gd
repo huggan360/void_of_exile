@@ -47,8 +47,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if effects == null: return
+	# Boss cinematics have their own lighting. Stacking both shield auras
+	# at boss scale otherwise hides the character and the exposed core.
+	var boss := get_parent() as Boss
+	var cinematic := boss != null and (boss.downed or boss.state in [Enemy.State.INTRO,Enemy.State.DYING])
 	var want: Array[String] = []
 	for e: Dictionary in effects.active():
+		if cinematic: break
 		var looks: Array = LOOKS.get(str(e.id), [])
 		if looks.is_empty(): continue
 		var bad: bool = str(e.id) in ALWAYS_BAD or ((e.amount is float or e.amount is int) and float(e.amount) < 0.0)

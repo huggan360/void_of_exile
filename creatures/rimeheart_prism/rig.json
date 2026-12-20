@@ -3,25 +3,12 @@
   "parts": {
     "body": {
       "frame_min": [
-        -40,
+        -56,
         32,
         -48
       ],
       "frame_size": [
-        88,
-        200,
-        96
-      ],
-      "glow": true
-    },
-    "body_tempest": {
-      "frame_min": [
-        -40,
-        32,
-        -48
-      ],
-      "frame_size": [
-        88,
+        120,
         200,
         96
       ],
@@ -29,39 +16,27 @@
     },
     "body_conduit": {
       "frame_min": [
-        -40,
+        -56,
         32,
         -48
       ],
       "frame_size": [
-        88,
+        120,
         200,
         96
       ],
       "glow": true
     },
-    "petal_tempest": {
+    "body_tempest": {
       "frame_min": [
-        -16,
         -56,
-        -16
+        32,
+        -48
       ],
       "frame_size": [
-        40,
-        128,
-        88
-      ]
-    },
-    "petal_conduit": {
-      "frame_min": [
-        -16,
-        -56,
-        -16
-      ],
-      "frame_size": [
-        40,
-        128,
-        88
+        120,
+        200,
+        96
       ],
       "glow": true
     },
@@ -77,6 +52,31 @@
         88
       ],
       "glow": true
+    },
+    "petal_conduit": {
+      "frame_min": [
+        -16,
+        -56,
+        -16
+      ],
+      "frame_size": [
+        40,
+        128,
+        88
+      ],
+      "glow": true
+    },
+    "petal_tempest": {
+      "frame_min": [
+        -16,
+        -56,
+        -16
+      ],
+      "frame_size": [
+        40,
+        128,
+        88
+      ]
     }
   },
   "limbs": {

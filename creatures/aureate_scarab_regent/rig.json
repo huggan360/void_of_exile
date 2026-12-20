@@ -3,25 +3,12 @@
   "parts": {
     "body": {
       "frame_min": [
-        -48,
+        -64,
         56,
         -88
       ],
       "frame_size": [
-        96,
-        200,
-        168
-      ],
-      "glow": true
-    },
-    "body_sunwings": {
-      "frame_min": [
-        -48,
-        56,
-        -88
-      ],
-      "frame_size": [
-        96,
+        136,
         200,
         168
       ],
@@ -29,16 +16,41 @@
     },
     "body_sunheart": {
       "frame_min": [
-        -48,
+        -64,
         56,
         -88
       ],
       "frame_size": [
-        96,
+        136,
         200,
         168
       ],
       "glow": true
+    },
+    "body_sunwings": {
+      "frame_min": [
+        -64,
+        56,
+        -88
+      ],
+      "frame_size": [
+        136,
+        200,
+        168
+      ],
+      "glow": true
+    },
+    "leg_l": {
+      "frame_min": [
+        -48,
+        -64,
+        -8
+      ],
+      "frame_size": [
+        64,
+        80,
+        24
+      ]
     },
     "leg_r": {
       "frame_min": [
@@ -50,18 +62,6 @@
         56,
         80,
         24
-      ]
-    },
-    "wing_l_sunwings": {
-      "frame_min": [
-        -80,
-        -48,
-        0
-      ],
-      "frame_size": [
-        88,
-        112,
-        48
       ]
     },
     "wing_l": {
@@ -89,6 +89,30 @@
       ],
       "glow": true
     },
+    "wing_l_sunwings": {
+      "frame_min": [
+        -80,
+        -48,
+        0
+      ],
+      "frame_size": [
+        88,
+        112,
+        48
+      ]
+    },
+    "wing_r": {
+      "frame_min": [
+        0,
+        -48,
+        0
+      ],
+      "frame_size": [
+        88,
+        112,
+        48
+      ]
+    },
     "wing_r_sunheart": {
       "frame_min": [
         0,
@@ -112,30 +136,6 @@
         88,
         112,
         48
-      ]
-    },
-    "wing_r": {
-      "frame_min": [
-        0,
-        -48,
-        0
-      ],
-      "frame_size": [
-        88,
-        112,
-        48
-      ]
-    },
-    "leg_l": {
-      "frame_min": [
-        -48,
-        -64,
-        -8
-      ],
-      "frame_size": [
-        64,
-        80,
-        24
       ]
     }
   },
