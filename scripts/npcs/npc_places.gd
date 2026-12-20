@@ -9,53 +9,88 @@ extends RefCounted
 ## `kind` is an Exchanges id or a Shops id (ShopKeeper opens the right panel).
 
 const REACH := 6.0
-## The summit market: a short lane running toward the Mother Tree on the side away from the
-## temple, stalls facing each other across it, lanterns between them, an archway where it
-## starts and the Mother Tree beacon at its far end.
+## Treetop, the summit's little settlement: an inn and six houses round a plaza on the side
+## away from the temple, doors toward the well, the way to the Mother Tree left open under an
+## archway, the Mother Tree beacon at the plaza's edge. Each trader keeps the house behind
+## them and stands at its door.
 const SUMMIT_Y := 204.3
-const LANE_START := Vector2(62.0, 34.0)  # the archway (furthest from the tree)
-const LANE_END := Vector2(30.0, 16.0)  # toward the tree
-const LANE_HALF := 4.2  # stall fronts this far from the middle of the lane
-## [kind, side (-1 left, 1 right), along the lane 0..1]
+const PLAZA := Vector2(50.0, 26.0)
+const RING := 22.0
+## [kind ("" = nobody at the door), house asset, angle round the plaza (deg, 0 = away from the tree)]
 const SUMMIT := [
-	["hunter", -1, 0.18], ["butcher", 1, 0.18], ["pets", -1, 0.42], ["alchemist", 1, 0.42],
-	["wizard", -1, 0.66], ["curio", 1, 0.66], ["premium", -1, 0.9],
+	["", "res://props/home/grand_tavern", 0.0],
+	["hunter", "res://props/home/broad_lodge", 42.0], ["butcher", "res://props/home/blue_bakery", 82.0],
+	["pets", "res://props/home/rose_cottage", 118.0],
+	["wizard", "res://props/vesperis/turret_house", -42.0], ["alchemist", "res://props/vesperis/house_blue", -82.0],
+	["curio", "res://props/vesperis/cottage_plum", -118.0],
 ]
-const BEACON_ALONG := 1.12
 const ROOTWELL := [["keymaster", 6.8, 0.42], ["distiller", 6.8, 0.42], ["delver", 6.8, 0.42]]
 
 static var _rootwell_cache: Array = []
 
 
-static func summit() -> Array:
+## Away from the Mother Tree, on the ground.
+static func _out() -> Vector2:
+	return PLAZA.normalized()
+
+
+static func _ground(at: Vector2) -> float:
+	return SurfaceMap.get_map().ground_y(at.x, at.y)
+
+
+## A house's closed box from its building.json (solid_size, or footprint and height).
+static func house_size(asset: String) -> Vector3:
+	var info := VillageFeature.building_info(asset)
+	if info.has("solid_size"): return Vector3(info.solid_size[0], info.solid_size[1], info.solid_size[2])
+	var fp: Array = info.get("footprint", [8.0, 8.0])
+	return Vector3(float(fp[0]), float(info.get("height", 8.0)), float(fp[1]))
+
+
+## Treetop's houses: [{kind, asset, house (Vector3), yaw, size, pos (the door step), stall: false}].
+## The trader spots are those with a kind.
+static func summit_houses() -> Array:
 	var out: Array = []
-	var map := SurfaceMap.get_map()
-	var axis := (LANE_END - LANE_START).normalized()
-	var across := Vector2(-axis.y, axis.x)
+	var away := _out()
 	for row: Array in SUMMIT:
-		var mid := LANE_START.lerp(LANE_END, float(row[2]))
-		var at := mid + across * float(row[1]) * (LANE_HALF + VillageFeature.STALL_SIZE.z * 0.5)
-		var yaw := atan2(at.x - mid.x, at.y - mid.y)  # the stall's front (-Z) faces the lane
-		var stall := Vector3(at.x, map.ground_y(at.x, at.y), at.y)
-		var keeper := stall + Basis(Vector3.UP, yaw) * VillageFeature.STALL_KEEPER
-		keeper.y = map.ground_y(keeper.x, keeper.z)
-		out.append({kind = row[0], pos = keeper, yaw = yaw, stall = stall})
+		var dir := away.rotated(deg_to_rad(float(row[2])))
+		var size := house_size(str(row[1]))
+		var at := PLAZA + dir * (RING + size.z * 0.5)
+		var yaw := atan2(dir.x, dir.y)  # the door (-Z) faces the plaza
+		var house := Vector3(at.x, _ground(at), at.y)
+		var step := PLAZA + dir * (RING - 1.3)
+		var door := Vector3(step.x, _ground(step), step.y)
+		out.append({kind = row[0], asset = row[1], house = house, yaw = yaw, size = size, pos = door})
 	return out
 
 
-## Lanterns along the lane and the archway at its start: [{kind, pos, yaw}].
+static func summit() -> Array:
+	return summit_houses().filter(func(h: Dictionary) -> bool: return str(h.kind) != "")
+
+
+## Treetop's plaza: the well, benches, lantern posts, cherry trees, the archway: [{kind, pos, yaw}].
 static func summit_dressing() -> Array:
-	var map := SurfaceMap.get_map()
-	var axis := (LANE_END - LANE_START).normalized()
-	var across := Vector2(-axis.y, axis.x)
 	var out: Array = []
-	var yaw := atan2(axis.x, axis.y)
-	var arch := LANE_START - axis * 3.0
-	out.append({kind = "arch", pos = Vector3(arch.x, map.ground_y(arch.x, arch.y), arch.y), yaw = yaw})
-	for t: float in [0.06, 0.3, 0.54, 0.78]:
-		for side: float in [-1.0, 1.0]:
-			var at := LANE_START.lerp(LANE_END, t) + across * side * (LANE_HALF - 0.6)
-			out.append({kind = "lantern", pos = Vector3(at.x, map.ground_y(at.x, at.y), at.y), yaw = yaw})
+	var away := _out()
+	var to_tree := -away
+	var yaw := atan2(to_tree.x, to_tree.y)
+	out.append({kind = "well", pos = Vector3(PLAZA.x, _ground(PLAZA), PLAZA.y), yaw = yaw})
+	for k in 4:
+		var d := away.rotated(TAU * k / 4.0 + PI / 4.0) * 6.5
+		var at := PLAZA + d
+		out.append({kind = "bench", pos = Vector3(at.x, _ground(at), at.y), yaw = atan2(d.x, d.y)})
+	for k in 8:
+		var d := away.rotated(deg_to_rad(-140.0 + 280.0 * k / 7.0)) * (RING - 4.5)
+		var at := PLAZA + d
+		out.append({kind = "lantern", pos = Vector3(at.x, _ground(at), at.y), yaw = 0.0})
+	for angle: float in [62.0, -62.0, 100.0, -100.0, 152.0, -152.0]:
+		var d := away.rotated(deg_to_rad(angle)) * (RING + 9.0)
+		var at := PLAZA + d
+		out.append({kind = "tree", pos = Vector3(at.x, _ground(at), at.y), yaw = angle})
+	var gate := PLAZA + to_tree * (RING + 2.0)
+	out.append({kind = "arch", pos = Vector3(gate.x, _ground(gate), gate.y), yaw = yaw})
+	for side: float in [-1.0, 1.0]:
+		var at := PLAZA + to_tree * (RING - 3.0) + Vector2(-to_tree.y, to_tree.x) * side * 5.0
+		out.append({kind = "planter", pos = Vector3(at.x, _ground(at), at.y), yaw = yaw + PI * 0.5})
 	return out
 
 
@@ -82,8 +117,9 @@ static func rootwell() -> Array:
 ## The Mother Tree beacon (IslandWorld.beacon_spots appends it to the baked ones).
 static func beacon() -> Dictionary:
 	var map := SurfaceMap.get_map()
-	var at := LANE_START.lerp(LANE_END, BEACON_ALONG)
-	var back := LANE_START.lerp(LANE_END, BEACON_ALONG - 0.12)
+	var dir := _out().rotated(deg_to_rad(160.0))
+	var at := PLAZA + dir * (RING - 6.0)
+	var back := PLAZA + dir * (RING - 9.0)
 	return {name = "The Mother Tree", biome = Biomes.WOODS, pos = Vector3(at.x, map.ground_y(at.x, at.y), at.y),
 		arrive = Vector3(back.x, map.ground_y(back.x, back.y), back.y), color = Color("ffd27a")}
 
@@ -116,13 +152,25 @@ class Builder extends Node3D:
 		if player == null or Vector2(player.global_position.x, player.global_position.z).length() > BUILD: return
 		_built = true
 		for prop: Dictionary in NpcPlaces.summit_dressing():
-			var node: Node3D = WorldProps.archway(9.0, 6.5) if prop.kind == "arch" else WorldProps.lantern_post(3.4, true, true, true)
+			var node: Node3D
+			match str(prop.kind):
+				"arch": node = WorldProps.archway(9.0, 6.5)
+				"lantern": node = WorldProps.lantern_post(3.4, true, true, true)
+				"tree": node = WorldProps.cherry_tree(1.4)
+				"planter": node = WorldProps.planter(2.2, hash(prop.pos))
+				"bench": node = WorldProps.bench(2.2, "bench:treetop:%d" % hash(prop.pos))
+				_: node = VillageHouse.new().setup({asset = "res://props/town/well", pos = Vector3.ZERO, yaw = 0.0,
+					solid_size = Vector3(2.2, 1.2, 2.2), solid_offset = Vector3(0, 0.6, 0)})
 			node.position = prop.pos
 			node.rotation.y = float(prop.yaw)
 			add_child(node)
-		for spot: Dictionary in NpcPlaces.summit() + NpcPlaces.rootwell():
-			if spot.has("stall"):
-				add_child(VillageHouse.new().setup({asset = "res://props/town/market", pos = spot.stall, yaw = spot.yaw,
-					scale = 1.0, solid_size = VillageFeature.STALL_SIZE, solid_offset = Vector3(0, VillageFeature.STALL_SIZE.y * 0.5, 0)}))
+		for house: Dictionary in NpcPlaces.summit_houses():
+			var size: Vector3 = house.size
+			add_child(VillageHouse.new().setup({asset = house.asset, pos = house.house, yaw = house.yaw, scale = 1.0,
+				solid_size = size, solid_offset = Vector3(0, size.y * 0.5, 0)}))
+			if str(house.kind) != "":
+				var keeper := ShopKeeper.place(self, str(house.kind), Transform3D(Basis(Vector3.UP, float(house.yaw)), house.pos))
+				keeper.target.reach = 4.0
+		for spot: Dictionary in NpcPlaces.rootwell():
 			var keeper := ShopKeeper.place(self, str(spot.kind), Transform3D(Basis(Vector3.UP, float(spot.yaw)), spot.pos))
 			keeper.target.reach = 4.5
