@@ -88,7 +88,16 @@ for target in "${TARGETS[@]}"; do
     info "Exporting $PRESET"
     "$GODOT" --headless --path "$TREE" --export-release "$PRESET" "$STAGE/VoidOfExile$EXT" >"$WORK/export-$PLATFORM.log" 2>&1
     [[ -s "$STAGE/VoidOfExile$EXT" && -s "$STAGE/VoidOfExile.pck" ]] || fail "$PRESET export failed, see $WORK/export-$PLATFORM.log"
-    if [[ "$EXT" != .exe ]]; then chmod +x "$STAGE/VoidOfExile$EXT"; fi
+    if [[ "$EXT" != .exe ]]; then
+        chmod +x "$STAGE/VoidOfExile$EXT"
+        # The export leaves tools/ out: game scripts that lean on it only break here, as a gray screen.
+        info "Checking the exported game compiles"
+        env XDG_DATA_HOME="$WORK/userdata" timeout 120 "$STAGE/VoidOfExile$EXT" --headless --quit-after 300 >"$WORK/smoke-$PLATFORM.log" 2>&1 || true
+        if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script" "$WORK/smoke-$PLATFORM.log"; then
+            grep -iE -A1 "SCRIPT ERROR|Parse Error|Failed to load script" "$WORK/smoke-$PLATFORM.log" | head -20 >&2
+            fail "the exported game has script errors, see $WORK/smoke-$PLATFORM.log"
+        fi
+    fi
     sign_exe "$STAGE/VoidOfExile$EXT"
     ARCHIVE="VoidOfExile-$VERSION-$PLATFORM.tar.gz"
     info "Packing $ARCHIVE"

@@ -1961,7 +1961,7 @@ func _debug_online() -> void:
 		await _economy_test()
 		return
 	if _args.has("moderation-test"):
-		var mod := ModerationTest.new()
+		var mod = load("res://tools/dev/moderation_test.gd").new()
 		mod.main = self
 		add_child(mod)
 		await mod.run(str(_args["moderation-test"]))
@@ -2298,7 +2298,7 @@ func _visit_raid(id: String) -> void:
 	if fog_of_war._image != null:
 		fog_of_war._image.fill(Color.WHITE)
 		fog_of_war._texture.update(fog_of_war._image)
-	var cam: Camera3D = preload("res://tools/raids/fly_camera.gd").new()
+	var cam: Camera3D = load("res://tools/raids/fly_camera.gd").new()
 	cam.player = player
 	var spawn: Vector3 = (world as RaidWorld).layout.spawn
 	cam.home_from = Vector3(0, 55, 45)
