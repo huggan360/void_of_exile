@@ -79,8 +79,8 @@ func _registrar(hall: HallWorld, xform: Transform3D, info: Dictionary) -> void:
 
 
 func _pet_keeper(hall: HallWorld, xform: Transform3D) -> void:
-	# The storekeeper behind the counter, facing the door (as in the Pet Yard).
-	ShopKeeper.place(hall, "pets", xform * Transform3D(Basis(), Vector3(0, 0, 3.9)), "pet_storekeeper" if FileAccess.file_exists("res://creatures/pet_storekeeper/rig.json") else "")
+	# The storekeeper in front of the counter, facing the door (behind it only a head showed).
+	ShopKeeper.place(hall, "pets", xform * Transform3D(Basis(), Vector3(0, 0, 2.3)), "pet_storekeeper" if FileAccess.file_exists("res://creatures/pet_storekeeper/rig.json") else "")
 
 
 func _model(hall: HallWorld, name: String, xform: Transform3D) -> void:

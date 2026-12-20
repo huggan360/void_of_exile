@@ -20,6 +20,8 @@ signal ring_cast(spell: Item)
 
 ## Movement at 0 speed stat; PlayerStats applies the per-point Speed bonus.
 const BASE_SPEED := 5.79  # 4.63 x 1.25
+## Sneaking (the crouch key toggles it, only in raid places): keepers notice you slower.
+var crouching := false
 ## Walking on roads and town streets is this much faster.
 const ROAD_SPEED := 1.5
 ## Conversations: the camera swings in from the side, at this distance.
@@ -70,6 +72,7 @@ const CHARGE_TIME := 1.0  # seconds to fully charge
 const CHARGE_MIN := 0.25  # releasing before this cancels the shot
 const SHIELD_MOVE_SPEED := 0.15  # bracing leaves 15% of normal movement
 const CHARGE_MOVE_SPEED := 0.65  # walk slower while drawing a charged shot
+const CROUCH_MOVE_SPEED := 0.5  # sneaking in a raid place (RaidWorld): slower, quieter
 ## Where the bow sits relative to the character (for the charge effect).
 const BOW_HAND := Vector3(-0.45, 1.05, -0.45)
 const DOUBLE_TAP := 0.3  # seconds between Space presses that count as a double tap
@@ -445,7 +448,8 @@ func _physics_process(delta: float) -> void:
 	if _speed_age <= 0.0:
 		_speed_age = 0.1
 		_speed_multiplier = stats.move_speed_multiplier()
-	var speed := BASE_SPEED * _speed_multiplier * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0)
+	_update_crouch()
+	var speed := BASE_SPEED * _speed_multiplier * (shield_pace if shield.active else CHARGE_MOVE_SPEED if _charging else 1.0) * (CROUCH_MOVE_SPEED if crouching else 1.0)
 	# Roads are faster, but the pace eases in and out over half a second, so
 	# stepping on and off the paving (or a voxel edge that drops the floor flag
 	# for a frame) never jerks the speed up and down.
@@ -1270,3 +1274,16 @@ func start_legacy_dash(destination: Vector3) -> bool:
 	glow.global_position = global_position + up_direction * .7
 	get_tree().create_timer(.6).timeout.connect(glow.queue_free)
 	return true
+
+
+## The crouch key toggles sneaking inside a raid place (and it ends on leaving one).
+## The server hears of it, since it is what keepers notice (RaidWorld.stealth_notices).
+func _update_crouch() -> void:
+	var allowed := get_parent() is RaidWorld and not controls_locked()
+	var want := crouching
+	if allowed and InputMap.has_action("crouch") and Input.is_action_just_pressed("crouch"): want = not crouching
+	if not allowed: want = false
+	if want == crouching: return
+	crouching = want
+	if model is HeroModel: (model as HeroModel).crouch = 1.0 if crouching else 0.0
+	if Net.is_client(): Net.client.send_action("crouch", [crouching])

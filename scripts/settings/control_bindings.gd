@@ -6,6 +6,7 @@ const ACTIONS := [
 	{id="move_back",title="Move backward",category="Movement",key=KEY_S},
 	{id="move_left",title="Move left",category="Movement",key=KEY_A},
 	{id="move_right",title="Move right",category="Movement",key=KEY_D},
+	{id="crouch",title="Crouch (sneak in raids)",category="Movement",key=KEY_Z},
 	{context="global",id="nexus",title="Escape to the Tavern",category="Movement",key=KEY_R},
 	{id="shoot",title="Shoot",category="Combat",mouse=MOUSE_BUTTON_LEFT},
 	{id="charge",title="Charge attack",category="Combat",mouse=MOUSE_BUTTON_RIGHT},

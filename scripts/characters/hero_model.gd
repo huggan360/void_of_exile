@@ -30,6 +30,9 @@ var hold := 0.0
 ## 0 walk .. 1 run. The game runs whenever the character moves at pace; films
 ## and the preview set it.
 var run_blend := 0.0
+## 0 standing .. 1 crouched low (sneaking in raids): hips drop, knees bend, the back leans in.
+var crouch := 0.0
+var _crouch := 0.0
 ## The preview walks in place: the air its mantle feels (model space). INF:
 ## worked out from how the model actually moves.
 var demo_velocity := Vector3.INF
@@ -287,7 +290,14 @@ func animate(move_ratio: float, delta: float) -> void:
 	var idle_on := idle_override >= 0.0 or _still > IDLE_AFTER
 	_idle_weight = move_toward(_idle_weight, 1.0 if idle_on else 0.0, delta * (0.8 if idle_on else 4.0))
 	_idle_time = _idle_time + delta if _idle_weight > 0.0 else 0.0
+	_crouch = move_toward(_crouch, crouch, delta * 4.0)
 	_pose()
+	if _crouch > 0.0:
+		rig.position.y -= 0.32 * _crouch
+		rig.rotation.x += deg_to_rad(-22.0) * _crouch
+		(nodes.head as Node3D).rotation.x += deg_to_rad(16.0) * _crouch
+		_leg("l", _phase, _stride_angle(0.0) * _walk * 0.6, _walk, 0.0)
+		_leg("r", _phase + PI, _stride_angle(0.0) * _walk * 0.6, _walk, 0.0)
 	_step_cape(delta)
 
 

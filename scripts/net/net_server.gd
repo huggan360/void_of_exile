@@ -1110,6 +1110,8 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 			fellowship.on_action(p, args)
 		"market":
 			market.on_action(p, args)
+		"crouch":  # [on]: sneaking in a raid place (keepers notice slower)
+			if args.size() == 1: p.crouch = bool(args[0])
 		"raid":  # [op, ...]: raid places (RaidServer, docs/RAIDS.md)
 			raids.on_action(p, args)
 		"trade":  # [npc, offer id, hour]: a trader's row (TradeServer, docs/NPCS.md)

@@ -23,8 +23,9 @@ var walk_ins := TavernWalkIns.new()
 ## Sorted by kind: weapons, spells, robes and cloaks / bonus relics, elixirs, divine relics.
 const MARKET_STALLS := [["weaponsmith", -12.0, 57.5], ["spellbinder", -12.0, 63.5], ["weaver", -12.0, 69.5],
 		["curio", 12.0, 57.5], ["alchemist", 12.0, 63.5], ["relic", 12.0, 69.5]]
-## Where a keeper stands in the stall: behind the counter, under the awning.
-const STALL_KEEPER := Vector3(0, 0, 0.2)
+## Where a keeper stands: at the stall's front corner beside the counter, facing the walk
+## (behind the counter only a hat or a head showed over it; the towns' stalls do the same).
+const STALL_KEEPER := Vector3(2.45, 0, -0.55)
 var _prepared_decor := {}
 var _prepared_load := false
 

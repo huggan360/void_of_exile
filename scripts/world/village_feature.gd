@@ -27,7 +27,7 @@ const SMITH_SCALE := 0.8  # a smaller forge house: it took too much of the stree
 const SMITH_AT_ANVIL := Vector3(0.35, 0, -1.25)
 ## Who keeps a market stall, by kind of place (like the Tavern's market, town sized).
 const MARKET_SHOPS := {
-	capital = ["weaponsmith", "spellbinder", "weaver", "alchemist", "hunter", "butcher"],
+	capital = ["hunter", "weaponsmith", "spellbinder", "butcher", "weaver", "alchemist"],
 	woodland = ["bowyer", "general", "butcher"], desert = ["wizard", "curio", "butcher"], fosen = ["weaponsmith", "priest", "butcher"],
 	coast = ["tidecaller", "general", "butcher"], village = ["general", "alchemist", "bowyer", "weaver"],
 }
@@ -260,7 +260,7 @@ func _market_shops(generator: IslandGenerator) -> void:
 	var c := Vector2(center) + Vector2(0.5, 0.5)
 	var start := float(pick % 628) / 100.0
 	var tries: Array[Vector2] = []  # [angle nudge, ring]
-	for ring: float in [plaza_radius - 2.4, plaza_radius - 4.6]:
+	for ring: float in [plaza_radius - 2.4, plaza_radius - 4.6, plaza_radius + 1.2]:
 		for nudge: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1.0, -1.0, 1.3, -1.3]:
 			if ring >= 3.2: tries.append(Vector2(nudge, ring))
 	for k in wanted.size():

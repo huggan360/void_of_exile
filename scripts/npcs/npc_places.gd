@@ -9,14 +9,19 @@ extends RefCounted
 ## `kind` is an Exchanges id or a Shops id (ShopKeeper opens the right panel).
 
 const REACH := 6.0
-## The summit plateau (Mother Tree at the origin, the temple to the south-west).
+## The summit market: a short lane running toward the Mother Tree on the side away from the
+## temple, stalls facing each other across it, lanterns between them, an archway where it
+## starts and the Mother Tree beacon at its far end.
 const SUMMIT_Y := 204.3
+const LANE_START := Vector2(62.0, 34.0)  # the archway (furthest from the tree)
+const LANE_END := Vector2(30.0, 16.0)  # toward the tree
+const LANE_HALF := 4.2  # stall fronts this far from the middle of the lane
+## [kind, side (-1 left, 1 right), along the lane 0..1]
 const SUMMIT := [
-	["hunter", 44.0, 0.42], ["butcher", 46.0, 0.80], ["pets", 46.0, 1.18], ["wizard", 45.0, 1.56],
-	["alchemist", 44.0, -0.04], ["curio", 46.0, -0.42], ["premium", 46.0, -0.80],
+	["hunter", -1, 0.18], ["butcher", 1, 0.18], ["pets", -1, 0.42], ["alchemist", 1, 0.42],
+	["wizard", -1, 0.66], ["curio", 1, 0.66], ["premium", -1, 0.9],
 ]
-const BEACON := Vector2(58.0, 26.0)
-## The Rootwell hub, round the deck's middle: [kind, radius, angle offset from its sector].
+const BEACON_ALONG := 1.12
 const ROOTWELL := [["keymaster", 6.8, 0.42], ["distiller", 6.8, 0.42], ["delver", 6.8, 0.42]]
 
 static var _rootwell_cache: Array = []
@@ -25,14 +30,32 @@ static var _rootwell_cache: Array = []
 static func summit() -> Array:
 	var out: Array = []
 	var map := SurfaceMap.get_map()
+	var axis := (LANE_END - LANE_START).normalized()
+	var across := Vector2(-axis.y, axis.x)
 	for row: Array in SUMMIT:
-		var a := float(row[2])
-		var at := Vector2(cos(a), sin(a)) * float(row[1])
-		var yaw := atan2(at.x, at.y)  # the stall's front (-Z) faces the tree
+		var mid := LANE_START.lerp(LANE_END, float(row[2]))
+		var at := mid + across * float(row[1]) * (LANE_HALF + VillageFeature.STALL_SIZE.z * 0.5)
+		var yaw := atan2(at.x - mid.x, at.y - mid.y)  # the stall's front (-Z) faces the lane
 		var stall := Vector3(at.x, map.ground_y(at.x, at.y), at.y)
 		var keeper := stall + Basis(Vector3.UP, yaw) * VillageFeature.STALL_KEEPER
 		keeper.y = map.ground_y(keeper.x, keeper.z)
 		out.append({kind = row[0], pos = keeper, yaw = yaw, stall = stall})
+	return out
+
+
+## Lanterns along the lane and the archway at its start: [{kind, pos, yaw}].
+static func summit_dressing() -> Array:
+	var map := SurfaceMap.get_map()
+	var axis := (LANE_END - LANE_START).normalized()
+	var across := Vector2(-axis.y, axis.x)
+	var out: Array = []
+	var yaw := atan2(axis.x, axis.y)
+	var arch := LANE_START - axis * 3.0
+	out.append({kind = "arch", pos = Vector3(arch.x, map.ground_y(arch.x, arch.y), arch.y), yaw = yaw})
+	for t: float in [0.06, 0.3, 0.54, 0.78]:
+		for side: float in [-1.0, 1.0]:
+			var at := LANE_START.lerp(LANE_END, t) + across * side * (LANE_HALF - 0.6)
+			out.append({kind = "lantern", pos = Vector3(at.x, map.ground_y(at.x, at.y), at.y), yaw = yaw})
 	return out
 
 
@@ -59,8 +82,10 @@ static func rootwell() -> Array:
 ## The Mother Tree beacon (IslandWorld.beacon_spots appends it to the baked ones).
 static func beacon() -> Dictionary:
 	var map := SurfaceMap.get_map()
-	return {name = "The Mother Tree", biome = Biomes.WOODS, pos = Vector3(BEACON.x, map.ground_y(BEACON.x, BEACON.y), BEACON.y),
-		arrive = Vector3(BEACON.x - 3.0, map.ground_y(BEACON.x - 3.0, BEACON.y + 2.0), BEACON.y + 2.0), color = Color("ffd27a")}
+	var at := LANE_START.lerp(LANE_END, BEACON_ALONG)
+	var back := LANE_START.lerp(LANE_END, BEACON_ALONG - 0.12)
+	return {name = "The Mother Tree", biome = Biomes.WOODS, pos = Vector3(at.x, map.ground_y(at.x, at.y), at.y),
+		arrive = Vector3(back.x, map.ground_y(back.x, back.y), back.y), color = Color("ffd27a")}
 
 
 ## Whether `pos` is beside one of `kind` in this Surface world (fixed spots and town stalls).
@@ -90,6 +115,11 @@ class Builder extends Node3D:
 		var player := get_tree().get_first_node_in_group("local_player") as Node3D
 		if player == null or Vector2(player.global_position.x, player.global_position.z).length() > BUILD: return
 		_built = true
+		for prop: Dictionary in NpcPlaces.summit_dressing():
+			var node: Node3D = WorldProps.archway(9.0, 6.5) if prop.kind == "arch" else WorldProps.lantern_post(3.4, true, true, true)
+			node.position = prop.pos
+			node.rotation.y = float(prop.yaw)
+			add_child(node)
 		for spot: Dictionary in NpcPlaces.summit() + NpcPlaces.rootwell():
 			if spot.has("stall"):
 				add_child(VillageHouse.new().setup({asset = "res://props/town/market", pos = spot.stall, yaw = spot.yaw,

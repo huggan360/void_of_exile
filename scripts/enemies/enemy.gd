@@ -466,7 +466,19 @@ func _physics_step(delta: float) -> void:
 
 ## Whether it spots the player at this distance (bosses may only wake when hit).
 func _notices(dist: float) -> bool:
+	# Raid places see and hear their own way (RaidWorld.stealth_notices: cones, suspicion).
+	if director and director.world is RaidWorld and not is_boss():
+		return (director.world as RaidWorld).stealth_notices(self, target(), get_physics_process_delta_time())
 	return dist < def.aggro_radius
+
+
+func is_boss() -> bool:
+	return self is Boss
+
+
+## The way it faces (its model's -Z), on the ground.
+func facing_dir() -> Vector3:
+	return Vector3(-sin(_facing), 0, -cos(_facing))
 
 
 # --- Movement ---------------------------------------------------------------------
