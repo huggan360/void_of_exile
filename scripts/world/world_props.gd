@@ -310,8 +310,16 @@ static func bench(width := 2.2, seat_id := "") -> Node3D:
 	if not FireFX.shows(): return root
 	for side in [-1.0, 1.0]:
 		WorldMaterials.box(root, "stone_wall", Vector3(side * (width * 0.5 - 0.2), (0.42 - FOOTING) * 0.5, 0.05), Vector3(0.3, 0.42 + FOOTING, 0.55))
-	WorldMaterials.box(root, "wood_boards", Vector3(0, 0.47, 0.05), Vector3(width, 0.1, 0.6))
-	WorldMaterials.box(root, "wood_boards", Vector3(0, 0.82, 0.33), Vector3(width, 0.5, 0.08), Vector3(-0.15, 0, 0))
+	var slats: Array = []
+	for i in 3:
+		slats.append([Vector3(0, 0.47, -0.15 + i * 0.2), Vector3(width, 0.1, 0.187), Color("9c623e").darkened(i * 0.05), 0.0])
+		slats.append([Vector3(0, 0.65 + i * 0.17, 0.3 + i * 0.026), Vector3(width, 0.15, 0.08), Color("935439").lightened(i * 0.05), 0.0])
+	for side in [-1, 1]:
+		var x: float = side * (width * 0.5 - 0.2)
+		slats.append([Vector3(x, 0.74, 0.417), Vector3(0.11, 0.71, 0.09), Color("503e36"), 0.0])
+		for i in 3:
+			slats.append([Vector3(x, 0.65 + i * 0.17, 0.255 + i * 0.026), Vector3.ONE * 0.047, Color("d89e52"), 0.0])
+	_detail_batch(root, slats)
 	for c in root.get_children():
 		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL * 0.7
 	return root
@@ -326,7 +334,22 @@ static func signpost(text: String) -> Node3D:
 	if not FireFX.shows(): return root
 	WorldMaterials.box(root, "stone_wall", Vector3(0, (0.4 - FOOTING) * 0.5, 0), Vector3(0.7, 0.4 + FOOTING, 0.7))
 	WorldMaterials.box(root, "wood_dark", Vector3(0, 1.6, 0), Vector3(0.18, 2.6, 0.18))
-	WorldMaterials.sphere(root, "bronze", Vector3(0, 2.95, 0), 0.12)
+	# A stepped slate rain cap, copper fasteners and a creeping vine. The
+	# two readable sides of the board stay clear of all the ornament.
+	var carving: Array = []
+	for i in 4:
+		carving.append([Vector3(0, 2.83 + i * 0.095, 0), Vector3(0.96 - i * 0.18, 0.11, 0.82 - i * 0.18), Color("374555").lightened(i * 0.065), 0.0])
+	for y in [0.48, 0.68, 1.77, 2.75]:
+		carving.append([Vector3.UP * y, Vector3(0.24, 0.084, 0.24), Color("ae7042"), 0.0])
+	carving.append([Vector3.UP * 3.25, Vector3.ONE * 0.19, Color("e6ad58"), PI / 4])
+	for i in 12:
+		var turn := i * 0.38
+		var point := Vector3(sin(turn) * 0.13, 0.42 + i * 0.091, cos(turn) * 0.13)
+		carving.append([point, Vector3(0.048, 0.14, 0.048), Color("46612d"), turn])
+		carving.append([point + Vector3.RIGHT.rotated(Vector3.UP, turn) * (0.074 if i % 2 else -0.074), Vector3(0.16, 0.094, 0.116), Color("488243").lightened(i % 3 * 0.08), turn])
+	for i in 4:
+		_blossom(carving, carving, Vector3(sin(i * PI / 2), 0.4, cos(i * PI / 2)) * Vector3(0.26, 1, 0.26), 0.22 + 0.08 * (i % 2), Color("efab4a"), i)
+	_detail_batch(root, carving)
 	for c in root.get_children():
 		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL
 	for back in [false, true]:
@@ -353,27 +376,15 @@ static func planter(length := 1.8, seed := 0) -> Node3D:
 	glow.emission_enabled = true
 	glow.emission = Color(0.5, 0.45, 1.0)
 	glow.emission_energy_multiplier = 1.6
-	var leaf := StandardMaterial3D.new()
-	leaf.albedo_color = Color(0.25, 0.48, 0.22)
-	var bloom := StandardMaterial3D.new()
-	bloom.albedo_color = Color(0.95, 0.6, 0.85)
+	var petals: Array = []
+	var foliage: Array = []
 	for i in int(length * 6.0):
 		var p := Vector3(rng.randf_range(-length * 0.42, length * 0.42), 0.7, rng.randf_range(-0.28, 0.28))
-		var stem := MeshInstance3D.new()
-		var box := BoxMesh.new()
 		var tall := rng.randf_range(0.18, 0.42)
-		box.size = Vector3(0.07, tall, 0.07)
-		stem.mesh = box
-		stem.material_override = leaf
-		stem.position = p + Vector3(0, tall * 0.5, 0)
-		root.add_child(stem)
-		var flower := MeshInstance3D.new()
-		var head := BoxMesh.new()
-		head.size = Vector3.ONE * rng.randf_range(0.1, 0.16)
-		flower.mesh = head
-		flower.material_override = glow if rng.randf() < 0.45 else bloom
-		flower.position = p + Vector3(0, tall + 0.05, 0)
-		root.add_child(flower)
+		var luminous := rng.randf() < 0.45
+		_blossom(foliage, petals if luminous else foliage, p, tall, Color.WHITE if luminous else Color("f899aa"), i)
+	_detail_batch(root, foliage)
+	_detail_batch(root, petals, glow)
 	for c in root.get_children():
 		if c is GeometryInstance3D: (c as GeometryInstance3D).visibility_range_end = DETAIL * 0.6
 	return root
@@ -389,3 +400,63 @@ static func _body(root: Node3D, boxes: Array) -> void:
 		col.position = b[0]
 		body.add_child(col)
 	root.add_child(body)
+
+
+# Details share a single unit cube per batch. Only the existing glowing
+# roadside petals need their own material. All dimensions are in metres.
+static func _detail_batch(root: Node3D, parts: Array, material: Material = null) -> void:
+	if parts.is_empty(): return
+	var cubes := MultiMesh.new()
+	cubes.transform_format = MultiMesh.TRANSFORM_3D
+	cubes.use_colors = true
+	cubes.mesh = BoxMesh.new()
+	cubes.instance_count = parts.size()
+	for i in parts.size():
+		var part: Array = parts[i]
+		cubes.set_instance_transform(i, Transform3D(Basis(Vector3.UP, part[3]).scaled_local(part[1]), part[0]))
+		cubes.set_instance_color(i, (part[2] as Color).srgb_to_linear())
+	var mesh := MultiMeshInstance3D.new()
+	mesh.multimesh = cubes
+	if material == null:
+		var matte := StandardMaterial3D.new()
+		matte.vertex_color_use_as_albedo = true
+		material = matte
+	mesh.material_override = material
+	root.add_child(mesh)
+
+static func _blossom(greenery: Array, petals: Array, p: Vector3, tall: float, color: Color, index: int) -> void:
+	var r := clampf(tall * 0.21, 0.064, 0.145)
+	greenery.append([p + Vector3.UP * tall / 2, Vector3(r * 0.55, tall, r * 0.55), Color("427041"), 0.0])
+	for j in 4:
+		var a := j * PI * 0.5 + index * 2.4
+		var axis := Vector3.RIGHT.rotated(Vector3.UP, a)
+		var leaf := p + Vector3.UP * tall * (0.25 + 0.13 * j) + axis * r * 0.92
+		greenery.append([leaf, Vector3(2.2, 0.55, 1.1) * r, Color("326146").lerp(Color("94b942"), j * 0.27), a])
+		var tip := p + Vector3.UP * tall + axis * r
+		petals.append([tip, Vector3(1.34, 0.85, 1.1) * r, color.lightened(j % 2 * 0.1), a])
+	greenery.append([p + Vector3.UP * (tall + r * 0.38), Vector3.ONE * r, Color("ffcb58"), 0.0])
+
+## Companion planting between the authored rows in the Tavern's four beds.
+static func garden_border(bed: Node3D, variety: int) -> void:
+	var parts: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 749 + variety
+	var palette := [Color("dc5464"), Color("9072ea"), Color("f69237"), Color("529bdd")]
+	for row in range(-5, 5):
+		for col in range(-3, 3):
+			var p := Vector3(col + 0.5, 0, row + 0.5) * 0.875
+			var wave := sin(0.95 * p.z + variety) + 0.42 * p.x
+			var tall := 0.63 + 0.43 * (1.0 - absf(p.x) / 2.5) + rng.randf_range(-0.11, 0.21)
+			var hue: Color = palette[variety] if wave > -0.5 else Color("fff3dc")
+			_blossom(parts, parts, p, tall, hue, row * 6 + col)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var corner := Vector3(sx * 3.55, 0, sz * 5.42)
+			for i in 4:
+				var w := 0.58 - i * 0.08
+				parts.append([corner + Vector3.UP * (0.34 + i * 0.13), Vector3(w, 0.13, w), Color("c6b899") if i != 2 else Color("776c62"), 0.0])
+			parts.append([corner + Vector3.UP * 0.87, Vector3.ONE * 0.22, Color("dca150"), PI / 4])
+		for i in 21:
+			var p := Vector3(sx * 3.57, 0.29, (i - 10) * 0.5)
+			parts.append([p, Vector3(0.49, rng.randf_range(0.11, 0.19), 0.48), Color("aea28b").darkened(i % 3 * 0.05), 0.0])
+	_detail_batch(bed, parts)

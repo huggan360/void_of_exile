@@ -1977,6 +1977,9 @@ func _debug_online() -> void:
 	if _args.has("placement-shots"):
 		await _placement_shots(str(_args["placement-shots"]))
 		return
+	if _args.has("visit-raid"):
+		await _visit_raid(str(_args["visit-raid"]))
+		return
 	if _args.has("dungeon-test"):
 		await travel("realm_1")
 		while _traveling or player.frozen: await get_tree().process_frame
@@ -2267,6 +2270,66 @@ func _raid_test() -> void:
 		fail.call(8, "the film did not place the player")
 		return
 	print("[raid] ALL OK")
+	await _quit()
+
+
+## --visit-raid=<site> (with a --test server, on a display): walks into that raid and hands
+## over a free camera (tools/raids/fly_camera.gd) to look round it; F switches to walking.
+func _visit_raid(id: String) -> void:
+	var client := Net.client
+	var settle := func(seconds: float) -> void:
+		await get_tree().create_timer(seconds).timeout
+		while _traveling or player.frozen: await get_tree().process_frame
+	await settle.call(2.0)
+	await travel("realm_1")
+	await settle.call(2.0)
+	client.send_action("raid_test", ["door", id])
+	await settle.call(6.0)
+	var entrance: RaidEntrance = null
+	for node in world.find_children("*", "RaidEntrance", true, false):
+		if (node as RaidEntrance).site_id == id: entrance = node
+	if entrance == null or entrance.target == null:
+		push_warning("[visit] no raid entrance called %s (sites: %s)" % [id, RaidSites.ORDER])
+		return
+	entrance.target.activate(player)
+	await settle.call(4.0)
+	if not world is RaidWorld: return
+	# Looking round: the whole place counts as explored.
+	if fog_of_war._image != null:
+		fog_of_war._image.fill(Color.WHITE)
+		fog_of_war._texture.update(fog_of_war._image)
+	var cam: Camera3D = preload("res://tools/raids/fly_camera.gd").new()
+	cam.player = player
+	var spawn: Vector3 = (world as RaidWorld).layout.spawn
+	cam.home_from = Vector3(0, 55, 45)
+	cam.home_to = Vector3.ZERO
+	world.add_child(cam)
+	print("[visit] inside ", id, " spawn ", spawn)
+	if not _args.has("visit-shots"): return
+	# --visit-shots=<dir>: fixed stills for judging the build, then quit.
+	var dir := str(_args["visit-shots"])
+	DirAccess.make_dir_recursive_absolute(dir)
+	hud.visible = false
+	cam._help.visible = false
+	await get_tree().create_timer(4.0).timeout
+	for shot: Array in RaidInterior.views(id):
+		cam.cutaway = bool(shot[3])
+		cam.global_position = shot[1]
+		cam.look_at(shot[2], Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("%s.png" % shot[0]))
+		print("[visit] shot ", shot[0])
+	# The game's own camera at a few places, with its roof section.
+	cam.cutaway = false
+	for place: Array in [["game_yard", Vector3(0, 1.5, 8)], ["game_barracks", Vector3(-40, 1.5, 6)], ["game_keep", Vector3(2, 1.5, -24)]]:
+		client.send_action("raid_test", ["pos", place[1]])
+		await get_tree().create_timer(2.0).timeout
+		player.camera.make_current()
+		await get_tree().create_timer(2.0).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("%s.png" % place[0]))
+		print("[visit] shot ", place[0])
 	await _quit()
 
 

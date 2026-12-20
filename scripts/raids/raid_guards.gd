@@ -5,6 +5,17 @@ extends RefCounted
 enum Stage { PATROL, SUSPICIOUS, INVESTIGATE, ALERTED, SEARCH }
 var world: RaidWorld
 var grid := AStarGrid2D.new()
+# Plan rectangles cover the entry and the exit portal, including the narrow
+# southern spoke before the observatory's first sentry.
+const ARRIVAL := {
+	"manor": Rect2i(20, 30, 10, 5),
+	"maze": Rect2i(23, 40, 6, 5),
+	"fortress": Rect2i(23, 36, 8, 6),
+	"catacombs": Rect2i(24, 38, 8, 5),
+	"observatory": Rect2i(23, 46, 6, 5),
+}
+var arrival: Rect2i
+var patrol_grid := AStarGrid2D.new()
 var routes := {}
 var last_known := Vector3.ZERO
 var alarm_serial := 0
@@ -17,22 +28,31 @@ func _init(raid: RaidWorld) -> void:
 	world = raid
 	_plan = RaidPlans.PLANS[world.site.style]
 	_origin = Vector2(-int(_plan[0].length()) / 2 * 2, -_plan.size() / 2 * 2)
-	grid.region = Rect2i(0, 0, _plan[0].length(), _plan.size())
-	grid.cell_size = Vector2(2, 2)
-	grid.offset = _origin + Vector2.ONE
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
-	grid.update()
-	for z in _plan.size():
-		for x in _plan[z].length(): grid.set_point_solid(Vector2i(x, z), not RaidInterior.is_open(_plan, Vector2i(x, z)))
+	arrival = ARRIVAL[world.site.style]
+	for nav: AStarGrid2D in [grid, patrol_grid]:
+		nav.region = Rect2i(0, 0, _plan[0].length(), _plan.size())
+		nav.cell_size = Vector2(2, 2)
+		nav.offset = _origin + Vector2.ONE
+		nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+		nav.update()
+		for z in _plan.size():
+			for x in _plan[z].length():
+				var point := Vector2i(x, z)
+				nav.set_point_solid(point, not RaidInterior.is_open(_plan, point) or (nav == patrol_grid and arrival.has_point(point)))
+
+func sheltered(at: Vector3) -> bool:
+	return arrival.has_point(cell(at))
+
 
 func cell(at: Vector3) -> Vector2i:
 	return Vector2i(((Vector2(at.x, at.z) - _origin) / 2.0).floor())
 
-func path(from: Vector3, to: Vector3) -> PackedVector2Array:
+func path(from: Vector3, to: Vector3, patrol := false) -> PackedVector2Array:
+	var nav := patrol_grid if patrol else grid
 	var a := cell(from)
 	var b := cell(to)
-	if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b) or grid.is_point_solid(a) or grid.is_point_solid(b): return PackedVector2Array()
-	return grid.get_point_path(a, b)
+	if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b) or nav.is_point_solid(a) or nav.is_point_solid(b): return PackedVector2Array()
+	return nav.get_point_path(a, b)
 
 ## Each group loops from its post to two nearby posts or room centers and home.
 func route(at: Vector3) -> PackedVector3Array:
@@ -45,7 +65,7 @@ func route(at: Vector3) -> PackedVector3Array:
 		if p.distance_to(at) > 3.0: candidates.append(p)
 	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
 	for p in candidates:
-		var points := path(result[result.size() - 1], p)
+		var points := path(result[result.size() - 1], p, true)
 		if points.size() > 2 and points.size() < 60:
 			result.append(p)
 			if result.size() == 3: break
@@ -72,7 +92,7 @@ func attach(pack: EnemyPack) -> void:
 		# Every fourth group holds a doorway; the rest walk their loop.
 		guard.standing = int(pack.site.get("guard_index", 0)) % 4 == 0
 		guard.route_index = 1 if guard.route_points.size() > 1 else 0
-		if guard.standing: guard.home = actor.global_position
+		if guard.standing and not sheltered(actor.global_position): guard.home = actor.global_position
 		guard.spacing = 1.4 + i * 0.9
 		var approach := path(at, guard.route_points[1]) if guard.route_points.size() > 1 else PackedVector2Array()
 		if approach.size() > 1:
@@ -147,7 +167,7 @@ class Guard extends RefCounted:
 		heard_only = false
 		var nearest := INF
 		for p: Node3D in actor.director.players:
-			if not is_instance_valid(p) or p.frozen: continue
+			if not is_instance_valid(p) or p.frozen or manager.sheltered(p.global_position): continue
 			var offset := p.global_position - actor.global_position
 			offset.y = 0
 			var distance := offset.length()
@@ -172,12 +192,12 @@ class Guard extends RefCounted:
 		if sense_timer <= 0:
 			sense_timer = 0.2
 			_sense()
-		var contact: bool = is_instance_valid(seen_player) and not seen_player.frozen
+		var contact: bool = is_instance_valid(seen_player) and not seen_player.frozen and not manager.sheltered(seen_player.global_position)
 		if contact:
 			last_seen = seen_player.global_position
 			var distance := actor.global_position.distance_to(last_seen)
 			var near := clampf(1.0 - distance / RaidWorld.SIGHT, 0.15, 1.0)
-			suspicion = minf(1, suspicion + delta / RaidWorld.SUSPICION_TIME * near * 1.6 * (0.4 if manager.world._crouching(seen_player) else 1.0) * (2.5 if heard_only else 1.0))
+			suspicion = minf(1, suspicion + delta / RaidWorld.SUSPICION_TIME * near * (0.4 if manager.world._crouching(seen_player) else 1.0) * (0.8 if heard_only else 1.0))
 			if stage == Stage.PATROL:
 				stage = Stage.SUSPICIOUS
 				timer = 0.65
@@ -200,10 +220,14 @@ class Guard extends RefCounted:
 					goal = route_points[route_index]
 					if _distance(goal) < 0.65:
 						route_index = (route_index + 1) % route_points.size()
-						timer = 1.1
+						watch_yaw = actor._facing
+						timer = 2.0
 						goal = route_points[route_index]
 						repath = 0
-					if timer <= 0: move = _travel(delta)
+					if timer <= 0:
+						move = _travel(delta)
+					else:
+						actor.face_override = Vector3.FORWARD.rotated(Vector3.UP, watch_yaw + sin(timer * PI) * 1.05)
 			Stage.SUSPICIOUS:
 				actor.face_override = last_seen - actor.global_position
 				if timer <= 0:
@@ -252,9 +276,10 @@ class Guard extends RefCounted:
 
 	func _travel(_delta: float) -> Vector3:
 		if repath <= 0:
-			travel = manager.path(actor.global_position, goal)
+			travel = manager.path(actor.global_position, goal, stage == Stage.PATROL and not manager.sheltered(actor.global_position))
 			cursor = 1 if travel.size() > 1 else 0
 			repath = 1.0
+		if travel.is_empty(): return Vector3.ZERO
 		while cursor < travel.size():
 			var offset := Vector3(travel[cursor].x - actor.global_position.x, 0, travel[cursor].y - actor.global_position.z)
 			if offset.length() > 0.35: return offset.normalized()

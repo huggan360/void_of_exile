@@ -279,7 +279,8 @@ func on_snapshot(t: float, enemies: PackedFloat32Array, bosses: Array, players: 
 		_bosses[int(b[0])] = {max_hp = int(b[1]), shell_hp = int(b[2]), shell_max = int(b[3]), phase = int(b[4]),
 			intro_left = float(b[5]), shielded = b[6], immune = b[7], status = str(b[8]), pips = b[9], rays = b[10],
 			extra = b[11] if b.size() > 11 else [], intro_players = b[12] if b.size()>12 else [],
-			intro_serial = b[13] if b.size()>13 else 0, intro_duration = b[14] if b.size()>14 else 10.0}
+			intro_serial = b[13] if b.size()>13 else 0, intro_duration = b[14] if b.size()>14 else 10.0,
+			finish = b[15] if b.size()>15 else []}
 	for i in range(0, players.size(), Net.PLAYER_STRIDE):
 		var pid := int(players[i])
 		if not _player_snaps.has(pid):

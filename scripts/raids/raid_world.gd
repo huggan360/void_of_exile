@@ -43,6 +43,13 @@ func _init(p_record: Dictionary) -> void:
 	site_id = RaidSites.for_dungeon(str(record.dungeon))
 	site = RaidSites.site(site_id)
 	roofed = true
+	# Unexplored silhouettes take their colour from the location. Coverage,
+	# reveal distance and exploration state stay under FogOfWar's control.
+	_biome.fog_of_war_color = {
+		"manor": Color("362536"), "maze": Color("254941"),
+		"fortress": Color("293c59"), "catacombs": Color("16282b"),
+		"observatory": Color("29234b"),
+	}[site_id]
 	theme = theme.duplicate(true)
 	theme.fine.floor_only = true
 	theme.fine.round = false
@@ -223,7 +230,7 @@ func _process(delta: float) -> void:
 			continue
 		var level := enemy.raid_guard.suspicion if enemy.raid_guard != null else float(_seen.get(enemy.net_id, 0.0))
 		var yaw := enemy.model.rotation.y if is_instance_valid(enemy.model) else 0.0
-		cone.global_position = Vector3(enemy.global_position.x, 1.03, enemy.global_position.z)
+		cone.global_position = Vector3(enemy.global_position.x, 1.09, enemy.global_position.z)
 		cone.rotation.y = yaw
 		(cone.material_override as ShaderMaterial).set_shader_parameter("alert", level)
 		eye.visible = level > 0.02

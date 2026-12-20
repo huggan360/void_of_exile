@@ -274,14 +274,14 @@ static func gather(world: IslandWorld, area: Rect2i, groups: Dictionary) -> void
 					if mat == SurfaceMap.Mat.YARD and h > 0.35: continue
 					if h > 0.8: continue
 					if forest > 0.45 and h < 0.12: _put(groups, "fern", pos, yaw, 0.8 + h2 * 0.5, tone)
-					elif h < 0.05: _put(groups, _flower(h2), pos, yaw, 0.9 + hx * 0.3, Color.WHITE)
+					elif h < 0.05: _put(groups, _flower(x, z, h2), pos, yaw, 0.9 + hx * 0.3, Color.WHITE)
 					elif h < 0.13: _put(groups, "clover", pos, yaw, 1.0, tone)
 					elif h < 0.25: _put(groups, "tall_grass", pos, yaw, 0.8 + hx * 0.5, tone)
 					else: _put(groups, "tuft_%d" % (int(h2 * 3.0) % 3), pos, yaw, 0.85 + hx * 0.4, tone)
 					if forest > 0.5 and h2 < 0.008: _put(groups, "vox:surface/fine_mushrooms", pos, yaw, 1.0, Color.WHITE)
 				SurfaceMap.Mat.MEADOW:
 					if h > 0.92: continue
-					if h < 0.3: _put(groups, _flower(h2), pos, yaw, 0.9 + hx * 0.4, Color.WHITE)
+					if h < 0.3: _put(groups, _flower(x, z, h2), pos, yaw, 0.9 + hx * 0.4, Color.WHITE)
 					elif h < 0.55: _put(groups, "tall_grass", pos, yaw, 0.9 + hx * 0.5, tone)
 					else: _put(groups, "tuft_%d" % (int(h2 * 3.0) % 3), pos, yaw, 0.9 + hx * 0.4, tone)
 				SurfaceMap.Mat.FOREST:
@@ -402,7 +402,15 @@ static func _kept_clear(world: IslandWorld, x: float, z: float) -> bool:
 	return false
 
 
-static func _flower(h: float) -> String:
+# Group nearby blooms by colour while keeping occasional contrasting flowers.
+# The warped coordinates keep patch boundaries off the terrain chunk grid.
+static func _flower(x: float, z: float, h: float) -> String:
+	if h > 0.26:
+		var patch_x := floori((x + sin(z * 0.78) * 1.25) / 5.5)
+		var patch_z := floori((z + sin(x * 0.62) * 1.45) / 5.5)
+		h = SurfaceMap.hash01(patch_x, patch_z, 347)
+	else:
+		h /= 0.26
 	return ["flower_yellow", "flower_white", "flower_pink", "flower_blue", "flower_red", "flower_purple"][int(h * 6.0) % 6]
 
 

@@ -275,6 +275,7 @@ void fragment() {
 	vec2 to_edge = min(uv, 1.0 - uv);
 	float edge = 1.0 - smoothstep(0.0, 0.12, min(to_edge.x, to_edge.y));
 	edge *= 1.0 - smoothstep(0.0, 0.5, rim);  // rounded edges lose the seam outline
+	float footprint = length(fwidth(face_world));
 	float rough = info.b;
 	vec4 tex_info = texelFetch(palette, ivec2(block_id, 6), 0);
 	int layer = int(tex_info.r * 255.0 + 0.5) - 1;
@@ -301,6 +302,32 @@ void fragment() {
 	} else if (bn != n) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 	}
+	if (top && (style == GRASS || style == MOSS)) {
+		float meadow = smoothstep(0.23, 0.64, patch);
+		col *= mix(vec3(0.81, 0.92, 1.04), vec3(1.13, 1.05, 0.91), meadow);
+		edge *= 0.3;
+	}
+	// Cut stone and boards get a narrow pale lip above recessed joints.
+	// Keep the authored material maps where they already supply the grain.
+	if (layer < 0 && (style == TILES || (style == BRICK && side) || (style == PLANKS && top))) {
+		vec2 repeat_rate = vec2(2.0, style == TILES ? 2.0 : 4.0);
+		vec2 seam_width = style == TILES ? vec2(0.08) : vec2(0.06, 0.12);
+		vec2 offset = vec2(0.0);
+		if (style == BRICK) offset.x = mod(floor(world_pos.y * 4.0), 2.0) * 0.5;
+		if (style == PLANKS) {
+			repeat_rate.x = 0.7;
+			offset.x = floor(world_pos.z * 4.0) * 0.37;
+			seam_width = vec2(0.03, 0.1);
+		}
+		vec2 pos = fract(face_world * repeat_rate + offset);
+		vec2 inset = min(pos - seam_width, 1.0 - pos) / repeat_rate;
+		float dist = min(inset.x, inset.y);
+		float clarity = 1.0 - smoothstep(0.018, 0.095, footprint);
+		float lip = 1.0 - smoothstep(0.0, 0.032, max(dist, 0.0));
+		col *= 1.0 + clarity * (dist < 0.0 ? -0.25 : lip * 0.28);
+		edge *= 0.2;
+	}
+	edge *= 1.0 - smoothstep(0.08, 0.25, footprint);
 	vec3 ao = srgb_to_linear(COLOR.rgb);
 	ALBEDO = col * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao * section_rim;
 	EMISSION = col * glow * emission * (1.0 + gr_level);

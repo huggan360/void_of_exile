@@ -203,6 +203,15 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.0, 1.5 / texels, min(to_edge.x, to_edge.y));
 	edge *= 1.0 - smoothstep(0.0, 0.5, rim);  // rounded edges lose the block outline
 	float macro = (fbm2(world_pos.xz * 0.05) - 0.5) * 2.0 * macro_variation;
+	// Group the tiny grass texels into meadows and quiet their noise once
+	// they become smaller than a pixel. Flower accents stay crisp up close.
+	float footprint = length(fwidth(face_world)) * texels;
+	if (top && (style == GRASS || style == MOSS)) {
+		float meadow = smoothstep(0.27, 0.68, noise2(q * 0.26));
+		col = mix(col, mix(color_b, color_a, meadow), 0.40 * smoothstep(0.5, 1.9, footprint));
+		col *= mix(vec3(0.77, 0.91, 1.05), vec3(1.12, 1.05, 0.92), meadow);
+		edge *= 0.32;
+	}
 	vec3 ao = srgb_to_linear(COLOR.rgb);  // ambient occlusion baked by the mesher
 	ALBEDO = col * (1.0 + macro) * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao;
 	EMISSION = col * glow * emission;

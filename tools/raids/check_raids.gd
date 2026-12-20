@@ -74,6 +74,7 @@ func _check_interior(raid: RaidWorld) -> void:
 		if node is MultiMeshInstance3D:
 			batches += 1
 			instances += node.multimesh.instance_count
+	check(interior._lamps.size() >= 10, "%s has practical lighting" % raid.site_id)
 	check(instances > 1000, "%s builds detailed geometry" % raid.site_id)
 	check(batches < 550, "%s spatially batched (%d batches)" % [raid.site_id, batches])
 	check(raid.layout.floor_cells.size() == before, "interior preserves authored floor")
@@ -85,7 +86,7 @@ func _check_interior(raid: RaidWorld) -> void:
 		check(interior._motion.size() >= 12, "clock room has moving gears, planets and pendulums")
 		var gear_a: Dictionary = interior._motion[0]
 		var gear_b: Dictionary = interior._motion[1]
-		check(is_equal_approx(float(gear_a.speed) * 32, -float(gear_b.speed) * 16), "meshing gears match tooth speeds")
+		check(is_equal_approx(float(gear_a.speed) * 56, -float(gear_b.speed) * 28), "meshing gears match tooth speeds")
 		var previous: Basis = gear_a.node.basis
 		interior._process(0.5)
 		check(gear_a.node.basis != previous, "gear actually rotates")
@@ -103,13 +104,21 @@ func _check_interior(raid: RaidWorld) -> void:
 
 func _check_routes(raid: RaidWorld) -> void:
 	raid.guards = RaidGuards.new(raid)
+	check(raid.guards.sheltered(raid.layout.spawn), "arrival sheltered")
+	check(raid.guards.sheltered(raid.layout.spawn + Vector3.BACK * 4), "return portal sheltered")
+	for chest in raid.chests:
+		var approach: Vector3 = chest.pos + Vector3.FORWARD.rotated(Vector3.UP, chest.yaw) * 1.5
+		check(raid.is_walkable(approach), "latch faces open floor")
+		check(not raid.guards.path(raid.layout.spawn, chest.pos).is_empty(), "chest accessible from arrival")
 	for at: Vector3 in raid.layout.spots.posts:
 		var route := raid.guards.route(at)
 		check(route.size() >= 2, "%s post has a patrol loop" % raid.site_id)
 		for i in route.size():
-			var path := raid.guards.path(route[i], route[(i + 1) % route.size()])
+			var path := raid.guards.path(route[i], route[(i + 1) % route.size()], true)
 			check(not path.is_empty(), "route closes through reachable cells")
-			for p in path: check(raid.layout.open(floori(p.x), floori(p.y)), "patrol stays on authored floor")
+			for p in path:
+				check(raid.layout.open(floori(p.x), floori(p.y)), "patrol stays on authored floor")
+				check(not raid.guards.sheltered(Vector3(p.x, 1, p.y)), "patrol avoids arrival")
 
 
 class GuardActor extends Enemy:
@@ -147,6 +156,20 @@ func _check_guards(raid: RaidWorld) -> void:
 	player.position = at + Vector3(0, 0, 3)
 	director.players.append(player)
 	first.members[0]._facing = PI
+	player.position = raid.layout.spawn
+	guard.actor.position = player.position + Vector3.FORWARD
+	guard.tick(3.0)
+	check(not raid.woken and guard.suspicion == 0.0, "arrival blocks hearing and sight")
+	guard.actor.position = at
+	player.position = at + Vector3.RIGHT * 8
+	guard.actor._facing = -PI / 2
+	for step in 20: guard.tick(0.1)
+	check(guard.suspicion > 0.0 and guard.suspicion < 1.0 and not raid.woken, "two seconds of midrange sight leave time to react")
+	guard.stage = RaidGuards.Stage.PATROL
+	guard.suspicion = 0.0
+	guard.sense_timer = 0
+	guard.actor._facing = PI
+	player.position = at + Vector3.BACK * 3
 	guard.tick(0.2)
 	check(guard.stage == RaidGuards.Stage.SUSPICIOUS, "sight stops patrol and raises suspicion")
 	player.frozen = true

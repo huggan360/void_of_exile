@@ -138,6 +138,9 @@ func _build_suction() -> void:
 
 func _update_suction(delta: float, opening: float) -> void:
 	var r := float(_style.radius)
+	# At an exit the camera starts behind the portal. Keep the vortex
+	# below shoulder height so its motes do not pass through the lens.
+	var returning := bool(data.get("exit", false))
 	for i in SUCKED:
 		var m := _motes[i]
 		m.z += delta * lerpf(0.3, 0.8, m.z)  # speeds up as it falls in
@@ -149,6 +152,9 @@ func _update_suction(delta: float, opening: float) -> void:
 		var dist := lerpf(r * m.y, r * 0.05, smoothstep(0.2, 1.0, m.z))
 		var height := lerpf(3.6 + m.y * 0.8, -0.4, k)
 		var size: float = float(_style.voxel) * lerpf(0.55, 0.25, k) * opening
+		if returning:
+			height = lerpf(0.58 + 0.39 * m.y, -0.15, k)
+			size *= 0.74 * smoothstep(0.0, 0.18, m.z)
 		_suction.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(0.001, size)),
 				Vector3(cos(angle) * dist, height, sin(angle) * dist / 1.08)))
 

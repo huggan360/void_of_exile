@@ -105,11 +105,17 @@ to 2.5 m above the player's feet; override `roof_cut_height(at)` for another rul
 opt in, including the maze so its small pavilion can be cut while its paths stay outdoors.
 
 GroundView sends the cut height and window size through the `roof_cut` global alongside
-`see_through`. The shared `shaders/include/roof_cut.gdshaderinc` discards fragments above
-that height inside the expanded camera window, retaining full walls and roofs outside it.
-A narrow dark band marks the horizontal cut. Shadows retain the complete roof. Switching
+`see_through`. The shared `shaders/include/roof_cut.gdshaderinc` opens the roof above that height.
+The opening feathers between 81% and 116% of the window radius. Every layer uses
+the same pixel threshold so overlapping roof boards fade together. In raids,
+`raid_section_blur.gdshader` softens the transition with a nine-sample screen filter
+before transparent effects and the HUD. The center stays sharp. Tall landmarks such as
+the orrery use a smaller fade in front of the player. A narrow band marks the cut. Shadows retain the complete roof. Switching
 to shoulder view or another camera disables the section; leaving GroundView clears it.
-Holding an interaction keeps the overhead section open.
+Holding an interaction keeps the overhead section open. The shoulder camera
+fades scenery between the lens and player. Motes around return holes swirl below
+shoulder height to keep the view clear at arrival. Each raid has its own unexplored
+fog colour, with discovery distance and coverage unchanged.
 
 Voxel models use the same section instead of their small dither window in roofed worlds.
 Their `actor` flag exempts characters, creatures and held equipment; projectiles retain
@@ -143,6 +149,34 @@ wall presentation to the builder, and the original fine floor stays collidable.
   star charts. All gears share a 0.18 m module; pitch radii and inverse tooth-count speeds
   keep neighbours meshing, with alternating direction and half-tooth phases.
 
+### Dressing and light
+
+The builder reserves interaction spots, places the rolled chests' settings and room
+landmarks first, then fills wall edges and open patches. Each real chest has a brass
+border and rear lighting with the latch facing an open approach. Open boxes spilling
+coins beside the main hoard are scenery. The loot roll, server positions and map are unchanged.
+Candle, torch, window and fire lights share nearby pools, cast no extra shadows and
+fade between 28 and 38 m. The existing room lights provide fill.
+
+The opaque instance colour stores a finish index in its unused alpha channel.
+The shader uses local face coordinates for timber grain, woven cloth, metal edges
+and stone flecks, keeping patterns attached to moving mechanisms. Fine detail
+fades with distance.
+
+Shallow relief comes from offset masonry, uneven planks and slabs, recessed square
+inlays and broken edges. These visual layers leave the collision plane level. The
+guard cones sit above the paving. Each place has its own landmarks for orientation.
+
+- Manor reading desks frame the entrance. A library nook faces the laid banquet table
+  across the red runner. Brass chandeliers hang over the three main halls.
+- Maze flower colours change by quadrant. Drifting fireflies, ivy, torchlit owl plinths
+  and a broken sun wheel mark the route into the treasure court.
+- Fortress supply stacks, palisades and plain burgundy standards surround the snowy
+  compass yard. Tracks cross the courtyard between the raised braziers.
+- Catacomb chimes hang from arches, with paired tombs and skull pillars in the ossuary.
+- Observatory planets span 2 to 2.66 m. A raised semicircular gallery and two stairs
+  flank the orrery. The floor train has 56, 28 and 44 teeth, the wall train 44, 28 and 40.
+
 Static boxes are batched by 16 m tile and material into MultiMeshes. Each animated assembly
 owns batched geometry; teeth, books, leaves and skull parts are never individual nodes.
 Only assembly transforms change each frame. Furniture placements reserve all chest, ward,
@@ -152,8 +186,12 @@ builder entirely and retain only wall collision and guard navigation.
 
 ## Guards and stealth
 
-`RaidGuards` runs only on authority. Its shared AStarGrid2D follows open 2 m plan cells,
-without diagonal corner cutting. Each pack gets a `pack.patrol` adapter, using Enemy's
+`RaidGuards` runs only on authority. Its two AStarGrid2D grids follow open 2 m plan cells
+without diagonal corner cutting. The patrol grid excludes each entry area, including
+the exit portal. Investigation and pursuit can use the full grid. Guards cannot see
+or hear a player in the entry area. Deliberately hitting a guard still raises the alarm.
+Patrol leaders pause for two seconds to scan at waypoints. Uninterrupted sight of a
+standing player 8 m away fills suspicion in 3.2 seconds. Hearing alone builds it more slowly. Each pack gets a `pack.patrol` adapter, using Enemy's
 existing idle movement and facing. Groups loop between their post and nearby posts/rooms, following their living leader with spacing;
 every fourth group remains at its post and slowly scans the approaches. Packs appear at
 48 m, before their cones become visible, and the alarm expands that to the whole instance.
@@ -179,7 +217,7 @@ a guard alarm has its own message rather than claiming someone opened a hoard.
 The crouch key (Z, Controls) still halves speed inside raids and uses the server's crouch state.
 
 The raid checks also construct every visual interior headlessly, check batching and gear
-ratios, traverse every patrol loop, and exercise investigation, a cross-pack alarm, late
+ratios, verify chest approaches, entry protection and midrange suspicion, traverse every patrol loop, and exercise investigation, a cross-pack alarm, late
 spawns, search and return to patrol. No display capture is required.
 
 Not in this pass: extraction (loot is yours as soon as you take it).

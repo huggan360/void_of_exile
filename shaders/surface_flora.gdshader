@@ -59,6 +59,14 @@ void vertex() {
 	vec3 up = normalize(MODEL_MATRIX[1].xyz);
 	float scale_y = length(MODEL_MATRIX[1].xyz);
 	float t = clamp(dot(VERTEX - root, up) / max(height * scale_y, 0.01), 0.0, 1.0);
+	// A shared root colour ties the plant into the grass. Tips pick up
+	// yellow-green pigment in broad patches, even when the wind bends them.
+	if (!deep_glow && glow <= 0.0) {
+		float patch = hash3(floor(root * 0.33));
+		vec3 base = tint == vec3(0.0) ? vec3(1.0) : tint;
+		tint = base * mix(vec3(0.64, 0.76, 0.79), vec3(1.14, 1.08, 0.91), t)
+			* mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.02, 0.93), patch);
+	}
 	float bend = t * t;
 	// Wind: slow gusts rolling across the land plus a quick flutter.
 	float gust = sin(TIME * 0.7 + root.x * 0.05 + root.z * 0.03) * 0.5 + 0.5;

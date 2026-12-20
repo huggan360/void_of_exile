@@ -81,6 +81,10 @@ func _ready() -> void:
 			sign.rotation.y = k*PI
 			gate.add_child(sign)
 	_build_market()
+	if FireFX.shows() and has_node("Gardens"):
+		for bed in $Gardens.get_children():
+			if bed.get_meta("voxel_source", "") == "res://props/home/garden_bed/model.vox":
+				WorldProps.garden_border(bed, int(bed.position.x > 0) + 2 * int(bed.position.z > 35))
 	# Warm, weathered wooden seats against cool stone paving. Keep the
 	# authored bench geometry, collision and seating anchors intact.
 	var bench_material := WorldMaterials.get_material("wood_dark", Color(0.62, 0.74, 0.92)).duplicate() as StandardMaterial3D

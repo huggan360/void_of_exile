@@ -1014,6 +1014,11 @@ func on_action(peer_id: int, kind: String, args: Array) -> void:
 	if GameServer.interacting(pid) and kind in ["hit", "ring", "shield", "obstacle", "obstacle_hit"]: return
 	if GameServer.intro_locked(pid) and kind in ["hit","ring","shield","obstacle","obstacle_hit"]: return
 	match kind:
+		"finish_tap":
+			if args.size()!=1 or not args[0] is int: return
+			var boss := enemies.get(args[0]) as Boss
+			if is_instance_valid(boss) and Net.realm_of(boss)==p.realm:
+				boss.finish_tap(pid)
 		"legacy":
 			progression.action(p, args)
 		"gathering":
