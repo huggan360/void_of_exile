@@ -2323,9 +2323,11 @@ func _placement_shots(dir: String) -> void:
 		await settle.call(5.0)
 		var at: Vector3 = (spot.pos as Vector3) + Vector3.UP * 1.3
 		await shoot.call(("summit_" if spot.has("stall") else "rootwell_") + str(spot.kind), at + f * 6.0 + Vector3.UP * 1.6 + f.cross(Vector3.UP) * 2.0, at, 3.0)
-	client.send_action("raid_test", ["pos", Vector3(30, 206, 60)])
+	client.send_action("raid_test", ["pos", Vector3(NpcPlaces.PLAZA.x, 206, NpcPlaces.PLAZA.y)])
 	await settle.call(5.0)
-	await shoot.call("summit_overview", Vector3(80, 225, 70), Vector3(35, 204, 5), 4.0)
+	var plaza := Vector3(NpcPlaces.PLAZA.x, 204, NpcPlaces.PLAZA.y)
+	var out := Vector3(NpcPlaces.PLAZA.x, 0, NpcPlaces.PLAZA.y).normalized()
+	await shoot.call("summit_overview", plaza + out * 40.0 + Vector3(0, 28, 0) + out.cross(Vector3.UP) * 12.0, plaza - out * 10.0, 4.0)
 	var beacon := NpcPlaces.beacon()
 	await shoot.call("summit_beacon", (beacon.pos as Vector3) + Vector3(8, 4, 10), (beacon.pos as Vector3) + Vector3.UP * 3, 2.0)
 	# The capital's market and one town's.

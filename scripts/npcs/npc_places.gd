@@ -16,14 +16,14 @@ const REACH := 6.0
 const SUMMIT_Y := 204.3
 ## The plaza sits on the open, flat side of the plateau: clear of the tree's roots (no house on
 ## the tree side) and back from the cliff.
-const PLAZA := Vector2(41.0, 21.0)
-const RING := 13.0
+const PLAZA := Vector2(22.7, -53.3)  # out past the roots (they reach about 40 m), where the plateau stays flat
+const RING := 15.0
 ## [kind ("" = nobody at the door), house asset ("" = no house: they stand on the plaza),
 ##  angle round the plaza (deg, 0 = away from the tree), distance for those without a house]
 const SUMMIT := [
 	["", "res://props/home/grand_tavern", 0.0, 0.0],
-	["hunter", "res://props/home/broad_lodge", 52.0, 0.0], ["butcher", "res://props/home/blue_bakery", -52.0, 0.0],
-	["pets", "res://props/home/rose_cottage", 104.0, 0.0], ["wizard", "res://props/vesperis/turret_house", -104.0, 0.0],
+	["hunter", "res://props/home/broad_lodge", 62.0, 0.0], ["butcher", "res://props/home/blue_bakery", -62.0, 0.0],
+	["pets", "res://props/home/rose_cottage", 112.0, 0.0], ["wizard", "res://props/vesperis/turret_house", -112.0, 0.0],
 	["alchemist", "", 150.0, 5.0], ["curio", "", -150.0, 5.0],
 ]
 const ROOTWELL := [["keymaster", 6.8, 0.42], ["distiller", 6.8, 0.42], ["delver", 6.8, 0.42]]
@@ -87,7 +87,7 @@ static func summit_dressing() -> Array:
 		var d := away.rotated(deg_to_rad(-120.0 + 240.0 * k / 6.0)) * (RING - 3.0)
 		var at := PLAZA + d
 		out.append({kind = "lantern", pos = Vector3(at.x, _ground(at), at.y), yaw = 0.0})
-	for angle: float in [26.0, -26.0, 78.0, -78.0]:  # cherry trees in the gaps between the houses
+	for angle: float in [31.0, -31.0, 87.0, -87.0]:  # cherry trees in the gaps between the houses
 		var d := away.rotated(deg_to_rad(angle)) * (RING + 2.5)
 		var at := PLAZA + d
 		out.append({kind = "tree", pos = Vector3(at.x, _ground(at), at.y), yaw = angle})
