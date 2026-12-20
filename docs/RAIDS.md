@@ -102,5 +102,15 @@ campaign key purges. Every boss leaves one for each eligible player 10% of the t
 `godot --headless --path . res://tools/raids/check_raids.tscn`. Entrance spots were picked with
 `tools/raids/find_raid_sites.tscn` (flat, dry, 160 m from towns).
 
-Not in this pass: the vision cones, crouching and hiding of the original stealth notes, and
-extraction (loot is yours as soon as you take it).
+## Stealth
+
+Keepers see in a cone in front of them (16 m, about 110 degrees) with a clear line across
+the plan, and hear whoever is within 2.6 m (1.6 m crouched). While someone is seen or heard
+their suspicion builds, faster close by and much slower crouched; out of sight it fades.
+Full, the keeper wakes its pack (`RaidWorld.stealth_notices`, on the server; hits wake it at
+once, as everywhere). Clients see a soft cone on the floor in front of each sleeping keeper
+within 34 m, warm yellow turning red as it grows suspicious, and an eye over its head that
+fills (`"sus"` events). The crouch key (Z, Controls) sneaks inside raid places only: half
+speed, the character crouched low; the server is told (`crouch` action).
+
+Not in this pass: extraction (loot is yours as soon as you take it).
