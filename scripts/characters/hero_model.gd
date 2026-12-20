@@ -73,6 +73,63 @@ var _bone := 3.0 * UNIT
 var _drop := 0.0
 
 static var _materials := {}
+const WAIST := Vector3(0,6,0)*UNIT
+var _shoulders := Node3D.new()
+var _torso: Array[MeshInstance3D] = []
+
+
+## Follow the final joint basis, including bow IK and film overrides applied
+## after animate(). The hand and weapon remain on the original control rig.
+class BendJoint extends Node3D:
+	var upper: Array[MeshInstance3D] = []
+	var lower: Array[MeshInstance3D] = []
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_LOCAL_TRANSFORM_CHANGED: return
+		var q := quaternion
+		if q.w<0: q = -q
+		for mesh in upper:
+			mesh.set_instance_shader_parameter("joint_rotation",Vector4(q.x,q.y,q.z,q.w))
+		for mesh in lower:
+			mesh.set_instance_shader_parameter("joint_rotation",Vector4(-q.x,-q.y,-q.z,q.w))
+
+
+func _bind_surface(pivot: Node3D, at: Vector3, radius: float) -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	var holder := pivot.get_child(0) as Node3D
+	for mi: MeshInstance3D in holder.get_children():
+		var origin := (holder.transform*mi.position-at)/UNIT
+		mi.set_instance_shader_parameter("joint_frame",Vector4(origin.x,origin.y,origin.z,radius))
+		mi.set_instance_shader_parameter("joint_scale",holder.scale/UNIT)
+		mi.extra_cull_margin = 0.3
+		meshes.append(mi)
+	return meshes
+
+
+func _bind_bends() -> void:
+	for key in ["forearm_l","forearm_r","shin_l","shin_r"]:
+		var joint := nodes[key] as BendJoint
+		var radius := -joint.position.y/UNIT*0.9
+		joint.upper = _bind_surface(joint.get_parent(),joint.position,radius)
+		joint.lower = _bind_surface(joint,Vector3.ZERO,-radius)
+		joint.set_notify_local_transform(true)
+	for key in ["body","body_shoulder"]:
+		if nodes.has(key): _torso.append_array(_bind_surface(nodes[key],WAIST,0.0))
+	_shoulders.transform = rig.transform
+	add_child(_shoulders)
+
+
+func _spine(pitch: float, twist: float) -> void:
+	var basis_at_neck := Basis.from_euler(Vector3(pitch,twist,0))
+	var q := basis_at_neck.get_rotation_quaternion()
+	for mi in _torso:
+		mi.set_instance_shader_parameter("joint_rotation",Vector4(q.x,q.y,q.z,q.w))
+	var chest := Transform3D(basis_at_neck,WAIST-basis_at_neck*WAIST)
+	for key in ["arm_l","arm_r","head"]:
+		nodes[key].position = chest*_rest[key]
+	_clasp.transform = chest
+	if nodes.has("quiver"): nodes.quiver.transform = chest*Transform3D(Basis.IDENTITY,_rest.quiver)
+
 
 
 func _init(p_class_id := "") -> void:
@@ -95,7 +152,7 @@ func build(id := "") -> void:
 	add_child(rig)
 	for key: String in data.limbs:
 		var info: Dictionary = data.limbs[key]
-		var pivot := Node3D.new()
+		var pivot := BendJoint.new() if key.begins_with("shin_") or key.begins_with("forearm_") else Node3D.new()
 		pivot.name = str(info.get("name", key.to_pascal_case()))
 		pivot.position = _vec(info.pivot) * UNIT
 		var parent: Node3D = nodes[str(info.parent)] if info.has("parent") else rig
@@ -107,6 +164,7 @@ func build(id := "") -> void:
 		_bone = -(_rest.shin_l as Vector3).y
 		_drop = maxf(0.0, (_rest.leg_l as Vector3).y - 2.0 * _bone)
 	rig.position.y = -_drop
+	_bind_bends()
 	_make_weapon_socket()
 	_make_capes(folder, data)
 	set_cape("back")
@@ -138,6 +196,8 @@ func _add_part(parent: Node3D, folder: String, part: String, frame: Dictionary, 
 		geometry.position = _vec(shift)
 		geometry.material_override = material(suffix != "")
 		holder.add_child(geometry)
+	# Joined limb rings must share their exact authored plane.
+	if part in ["upper_arm","forearm","thigh","shin"]: return
 	# A hair of clearance between separately moving parts, so their faces at
 	# cuffs, knees and the neck never share a plane.
 	var bounds := AABB()
@@ -217,7 +277,7 @@ func _make_capes(folder: String, data: Dictionary) -> void:
 		add_child(cape)
 		var points := PackedVector3Array()
 		for pin: Vector3 in pins[style]: points.append(pin * UNIT)
-		cape.setup(rig, image, points, colliders, "back" if style == "back" else "around")
+		cape.setup(_shoulders, image, points, colliders, "back" if style == "back" else "around")
 		_capes[style] = cape
 	# Two small gold clasps where the back mantle fastens, on top of the shoulders.
 	_clasp = Node3D.new()
@@ -298,6 +358,7 @@ func animate(move_ratio: float, delta: float) -> void:
 		(nodes.head as Node3D).rotation.x += deg_to_rad(16.0) * _crouch
 		_leg("l", _phase, _stride_angle(0.0) * _walk * 0.6, _walk, 0.0)
 		_leg("r", _phase + PI, _stride_angle(0.0) * _walk * 0.6, _walk, 0.0)
+	_shoulders.transform = rig.transform*_clasp.transform
 	_step_cape(delta)
 
 
@@ -371,14 +432,16 @@ func _pose() -> void:
 	var run := run_blend * walk
 	var s := sin(_phase)
 	var stride := _stride_angle(run) * walk
-	# Body: lowest with the feet apart, highest as the legs pass; it rolls and
-	# sways over the planted foot (the old models' waddle) and leans into the
-	# pace, further the faster it goes.
+	# Compress at contact, then drive the opposite shoulder over the planted foot.
 	var breath := sin(_time * 1.6) * (1.0 - walk)
-	var rise := 0.5 + 0.5 * cos(_phase * 2.0)
+	var rise := 0.5 + 0.5 * cos(_phase * 2.0-0.35)
 	var pace := clampf(_ground_speed / 8.0, 0.0, 1.0)
-	rig.position = Vector3(s * lerpf(0.012, 0.022, run) * walk, rise * lerpf(0.012, 0.035, run) * walk + breath * 0.004 - _drop, 0)
-	rig.rotation = Vector3(-deg_to_rad(3.0 + 12.0 * pace) * walk, s * deg_to_rad(3.0) * walk, s * deg_to_rad(lerpf(3.0, 6.5, run)) * walk)
+	var contact := (1.0-cos(stride))*2.0*_bone
+	rig.position = Vector3(s*0.012*walk, breath*0.004-_drop-contact*(1.0-rise)*0.68+0.022*rise*run, 0)
+	rig.rotation = Vector3(-deg_to_rad(2.0+6.0*pace)*walk, -s*deg_to_rad(3.0)*walk, s*deg_to_rad(1.8)*walk)
+	var aiming := maxf(_ready_aim(),clampf(hold,0.0,1.0))
+	var counter := sin(_phase-0.18)*deg_to_rad(lerpf(6.0,12.0,run))*walk
+	_spine(-0.15*run-0.04*walk+0.017*breath, counter*(1.0-0.8*aiming))
 	var idle := _idle()
 	var still := _idle_weight * (1.0 - walk)
 	rig.rotation.z += idle.roll * still
@@ -388,10 +451,12 @@ func _pose() -> void:
 	# Arms: the free arm swings against the legs; the weapon arm holds the
 	# shaft out to the side, tilted away from the head and hat.
 	# Running, the arms pump bent at the elbow.
-	var swing := lerpf(0.7, 1.3, run)
-	_arm(nodes.arm_l, -s * stride * swing + breath * 0.02, deg_to_rad(14.0 + maxf(0.0, -s) * 16.0 * walk + 55.0 * run), 0.0, -deg_to_rad(7.0), 0.0)
+	var swing := lerpf(0.85, 1.22, run)
+	var pump := sin(_phase-0.2)*stride*swing
+	var drive := 0.38*run
+	_arm(nodes.arm_l, -pump-drive+breath*0.02, deg_to_rad(14.0 + maxf(0.0, -s) * 16.0 * walk + 55.0 * run), 0.0, -deg_to_rad(7.0), 0.0)
 	if not _armed:
-		_arm(nodes.arm_r, s * stride * swing, deg_to_rad(14.0 + maxf(0.0, s) * 16.0 * walk + 55.0 * run), 0.0, deg_to_rad(7.0), 0.0)
+		_arm(nodes.arm_r, pump-drive, deg_to_rad(14.0 + maxf(0.0, s) * 16.0 * walk + 55.0 * run), 0.0, deg_to_rad(7.0), 0.0)
 	else:
 		_arm(nodes.arm_r, deg_to_rad(30.0 + 10.0 * run) + s * deg_to_rad(5.0 + 7.0 * run) * walk, deg_to_rad(45.0 + 15.0 * run), 0.0, deg_to_rad(16.0), deg_to_rad(-12.0))
 	var shot_t := 1.0 - _shot / SHOT_TIME if _shot > 0.0 else 1.0
@@ -419,10 +484,12 @@ func _pose() -> void:
 ## returning foot lifts, with the knee always bending forward.
 func _leg(side: String, phase: float, stride: float, walk: float, run: float) -> void:
 	var thigh := nodes["leg_" + side] as Node3D
-	var shin := nodes["shin_" + side] as Node3D
+	var shin := nodes["shin_" + side] as BendJoint
 	var swing := maxf(0.0, cos(phase))
 	var z := -sin(phase) * sin(stride) * 2.0 * _bone
-	var lift := swing * swing * lerpf(0.045, 0.085, run) * walk
+	# Bring the heel up early, extend through the last part of the swing.
+	var lift := swing*swing*lerpf(0.058,0.15,run)*walk*(1.0-0.55*sin(phase))
+	z += swing*swing*0.065*run
 	var hip: Vector3 = rig.transform * _rest["leg_" + side]
 	var ground := Vector3(hip.x, lift + 0.004, z)
 	var target := rig.transform.affine_inverse() * ground - thigh.position
@@ -431,6 +498,13 @@ func _leg(side: String, phase: float, stride: float, walk: float, run: float) ->
 	var bend := acos(clampf(distance / (2.0 * length), 0.0, 1.0))
 	thigh.rotation.x = atan2(-target.z, -target.y) + bend
 	shin.rotation.x = -2.0 * bend
+	# Roll off the toe during recovery. At contact the sole follows the
+	# character's ground plane, even when the shin is still angled.
+	var shin_basis := rig.basis*thigh.basis*shin.basis
+	var level := Quaternion(Vector3.UP,shin_basis.inverse()*Vector3.UP)
+	var ankle := Quaternion.IDENTITY.slerp(level,1.0-0.58*smoothstep(0.0,0.15,lift))
+	for mi in shin.lower:
+		mi.set_instance_shader_parameter("ankle",Vector4(ankle.x,ankle.y,ankle.z,ankle.w))
 
 
 ## Staff and wand: `hold` winds the weapon up and back; play_shot() strikes

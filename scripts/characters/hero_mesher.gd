@@ -58,7 +58,7 @@ static func load_mesh(path: String) -> ArrayMesh:
 	var key := "%s|%d" % [path, FileAccess.get_modified_time(path)]
 	if _cache.has(key): return _cache[key]
 	# Built once per file version and kept on disk (VoxModel.cached).
-	var mesh := VoxModel.cached("hero_bevel|" + path, path, func() -> Mesh: return _build(path)) as ArrayMesh
+	var mesh := VoxModel.cached("hero_bend_v1|" + path, path, func() -> Mesh: return _build(path)) as ArrayMesh
 	_cache[key] = mesh
 	return mesh
 
@@ -69,6 +69,9 @@ static func _build(path: String) -> ArrayMesh:
 	var buf: VoxelBuffer = data[0]
 	var palette: VoxelColorPalette = data[1]
 	var size := buf.get_size()
+	# At the shared cross section, skip the two internal caps and their bevels.
+	var part := path.get_file().get_basename().trim_suffix("_glow")
+	var seam := -1 if part in ["upper_arm","thigh"] else (1 if part in ["forearm","shin"] else 0)
 	var solid := {}
 	for x in size.x:
 		for y in size.y:
@@ -82,6 +85,8 @@ static func _build(path: String) -> ArrayMesh:
 	for cell: Vector3i in solid:
 		var colour: Color = solid[cell]
 		for d: Vector3i in DIRS:
+			var joins := (seam==-1 and cell.y==0) or (seam==1 and cell.y==size.y-1)
+			if joins and d.y==seam: continue
 			if solid.has(cell + d): continue
 			var axis := 0 if d.x != 0 else (1 if d.y != 0 else 2)
 			var b := 1 if axis == 0 else 0
@@ -90,10 +95,14 @@ static func _build(path: String) -> ArrayMesh:
 			for side in 4:
 				var step := Vector3i.ZERO
 				step[b if side < 2 else c] = -1 if side % 2 == 0 else 1
+				if joins and step.y==seam: continue
 				if not solid.has(cell + step): mask |= 1 << side
 			var face_colour := colour
 			face_colour.a = (mask * 8 + 4) / 255.0
-			_quad(cell, d, axis, b, c, face_colour, positions, normals, colors, indices)
+			# Extra rings let the silhouette curve without adding voxel detail.
+			var rows := 3 if seam!=0 and axis!=1 else 1
+			for row in rows:
+				_quad(cell, d, axis, b, c, face_colour, positions, normals, colors, indices, row, rows)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = positions
@@ -106,7 +115,7 @@ static func _build(path: String) -> ArrayMesh:
 
 
 static func _quad(cell: Vector3i, d: Vector3i, axis: int, b: int, c: int, colour: Color,
-		positions: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+		positions: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, row: int, rows: int) -> void:
 	var base := Vector3(cell)
 	var plane := float(cell[axis] + (1 if d[axis] > 0 else 0))
 	var first := positions.size()
@@ -115,6 +124,7 @@ static func _quad(cell: Vector3i, d: Vector3i, axis: int, b: int, c: int, colour
 		p[axis] = plane
 		p[b] += corner.x
 		p[c] += corner.y
+		if rows>1: p.y = base.y+(row+p.y-base.y)/rows
 		positions.append(p)
 		normals.append(Vector3(d))
 		colors.append(colour)
