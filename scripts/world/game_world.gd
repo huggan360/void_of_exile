@@ -8,6 +8,11 @@ signal obstacle_broken(obstacle: Obstacle)
 
 const WATER_COLOR := Color(0.16, 0.42, 0.58)
 
+## Opt in to overhead sections. Height is measured above the player's feet.
+var roofed := false
+var roof_cut_offset := 2.5
+var roof_cut_window := 3.2
+
 var display_name := ""
 ## Its id on the server ("hall" for the Tavern, "realm_1", ...).
 var realm_id := ""
@@ -19,6 +24,11 @@ var half_extent := 64
 var _water_surface := -INF
 var _contact_fires := {}  # 8 m buckets of weak references, never character flames
 var _load_steps: Array[Callable] = []
+
+## World-space section plane for the local overhead camera.
+func roof_cut_height(at: Vector3) -> float:
+	return at.y + roof_cut_offset
+
 
 func queue_load_step(step: Callable) -> void:
 	_load_steps.append(step)

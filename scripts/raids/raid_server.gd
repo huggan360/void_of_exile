@@ -131,8 +131,7 @@ func open_chest(p: Dictionary, index: int) -> void:
 	server._to_realm(world.realm_id, Vector3.INF, ["raid", "opened", index, bag_id, str(p.name)])
 	if hoard and is_instance_valid(server.campaigns): server.campaigns.raid_hoard(p, world.site_id)
 	if hoard and world.lit_count() > 0 and not world.woken:
-		world.wake()
-		server._to_realm(world.realm_id, Vector3.INF, ["raid", "wake", str(p.name)])
+		world.wake("hoard", p.pos)
 
 
 func put_out(p: Dictionary, index: int) -> void:

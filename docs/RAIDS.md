@@ -45,14 +45,9 @@ spots, `W` wards, `e` keepers' posts, `o` rooms (lamps and dressing). The run's 
 the same on the server and every client (`RaidWorld._roll`): one hoard always, a second one 35% of
 runs, each small chest spot filled 55% of runs, each ward standing 80% (at least two).
 
-The terrain is the fine dungeon generator with each place's own blocks (`Dungeons.THEMES.raid_*`),
-dressed with an existing set (`dress`: manor = the Pyre's manor furniture, maze = jade temple,
-fortress = ice barrow, catacombs = afterlife, observatory = glass labyrinth).
-
-**Keepers** sleep at their posts and only wake when someone comes within 9 m, so you can slip past
-them. When a hoard is unlocked while any ward burns, every keeper wakes (`RaidWorld.wake`) and the
-place's guardians (`keepers` in the definition) appear by each hoard. The pill at the top of the
-screen (`RaidStatus`) shows one mark per ward and how many still burn, or that the place is awake.
+The fine terrain supplies the floor. RaidInterior supplies built walls, window openings,
+roofs and each place's furniture; raids no longer borrow another dungeon's dressing.
+The authored plan still owns navigation, wall collision and every interaction spot.
 
 **Wards** (`RaidWard`) are put out with a held interaction. They are drawn per place: an iron
 candelabra, an owl idol with glowing eyes, a stone brazier, a frame of hanging bone chimes, a
@@ -102,15 +97,89 @@ campaign key purges. Every boss leaves one for each eligible player 10% of the t
 `godot --headless --path . res://tools/raids/check_raids.tscn`. Entrance spots were picked with
 `tools/raids/find_raid_sites.tscn` (flat, dry, 160 m from towns).
 
-## Stealth
+## Roofs and overhead sections
 
-Keepers see in a cone in front of them (16 m, about 110 degrees) with a clear line across
-the plan, and hear whoever is within 2.6 m (1.6 m crouched). While someone is seen or heard
-their suspicion builds, faster close by and much slower crouched; out of sight it fades.
-Full, the keeper wakes its pack (`RaidWorld.stealth_notices`, on the server; hits wake it at
-once, as everywhere). Clients see a soft cone on the floor in front of each sleeping keeper
-within 34 m, warm yellow turning red as it grows suspicious, and an eye over its head that
-fills (`"sus"` events). The crouch key (Z, Controls) sneaks inside raid places only: half
-speed, the character crouched low; the server is told (`crouch` action).
+`GameWorld.roofed` opts a world into a reusable overhead section. `roof_cut_offset` defaults
+to 2.5 m above the player's feet; override `roof_cut_height(at)` for another rule.
+`roof_cut_window` defaults to 3.2 times the existing see-through window. All raid worlds
+opt in, including the maze so its small pavilion can be cut while its paths stay outdoors.
+
+GroundView sends the cut height and window size through the `roof_cut` global alongside
+`see_through`. The shared `shaders/include/roof_cut.gdshaderinc` discards fragments above
+that height inside the expanded camera window, retaining full walls and roofs outside it.
+A narrow dark band marks the horizontal cut. Shadows retain the complete roof. Switching
+to shoulder view or another camera disables the section; leaving GroundView clears it.
+Holding an interaction keeps the overhead section open.
+
+Voxel models use the same section instead of their small dither window in roofed worlds.
+Their `actor` flag exempts characters, creatures and held equipment; projectiles retain
+their existing exemption. Fine terrain has a `roof_cut_enabled` material parameter, set on
+the dungeon's private material copy, so other terrain is unaffected. New raid meshes use
+`raid_interior.gdshader`, which calls the same include. Other mesh shaders can use that
+include and call `cut_roof(world_position, FRAGCOORD.xy, -VERTEX.z)` outside shadow passes.
+This is a rendering section, not a change to collision or the authored floor plan.
+
+## Interiors
+
+`RaidInterior` builds client visuals from the existing 2 m plan cells. Closed cells along
+room edges become masonry courses or leafy hedges. Rooms have roof slabs, beams, framed
+window openings and corridor arches; manor arches also have open timber doors. Roofs
+retain their exterior thickness beyond the cut. Simple merged runs of wall boxes are
+created on both authority and clients. FineDungeonGenerator's `floor_only` option leaves
+wall presentation to the builder, and the original fine floor stays collidable.
+
+- Manor: tall packed library shelves with brass ladder rails, bedrooms and trunks, set
+  dining tables and a long great-hall table, candles, window ivy and a pivoting bookcase
+  at the vault mouth.
+- Maze: clipped leaf clusters with subtle shader movement, broken columns, vines and
+  large-eyed owl statues, plus a roofed pavilion and scattered gold in the central clearing.
+- Fortress: snow only in the open courtyard and on roofs, dry barracks with bunks,
+  weapon racks, barrels, barred cell alcoves, tower decks with beacons and a raised
+  treasury portcullis. Its winch turns as the gate rises further on alarm.
+- Catacombs: dark masonry crypts, stacked skull niches, open sarcophagi, burial cloth,
+  bone-sorting tables, urns and a gently swaying bone chandelier carried by a crossbeam.
+- Observatory: a stepped dome silhouette, floor and wall gear trains, a four-arm orrery,
+  swinging pendulums and counterweights, a rear maintenance catwalk with stairs, telescopes and diagram-only
+  star charts. All gears share a 0.18 m module; pitch radii and inverse tooth-count speeds
+  keep neighbours meshing, with alternating direction and half-tooth phases.
+
+Static boxes are batched by 16 m tile and material into MultiMeshes. Each animated assembly
+owns batched geometry; teeth, books, leaves and skull parts are never individual nodes.
+Only assembly transforms change each frame. Furniture placements reserve all chest, ward,
+post and exit aprons. Furniture and upper maintenance walks are scenic; the raid's playable
+floor and navigation remain on the authored ground level. Dedicated servers skip the visual
+builder entirely and retain only wall collision and guard navigation.
+
+## Guards and stealth
+
+`RaidGuards` runs only on authority. Its shared AStarGrid2D follows open 2 m plan cells,
+without diagonal corner cutting. Each pack gets a `pack.patrol` adapter, using Enemy's
+existing idle movement and facing. Groups loop between their post and nearby posts/rooms, following their living leader with spacing;
+every fourth group remains at its post and slowly scans the approaches. Packs appear at
+48 m, before their cones become visible, and the alarm expands that to the whole instance.
+
+Guards progress through patrol, suspicious, investigate, alerted, search and back to patrol.
+They stop and face a contact before approaching its last seen spot. Perception checks every
+player, not just the nearest: 16 m sight, about 110 degrees across, with a clear line through
+the plan, plus hearing within 2.6 m (1.6 m crouched). Suspicion builds more slowly against
+crouched players and fades after losing contact. A full meter or a hit raises the shared
+alarm through `EnemyPack.alert` and `RaidWorld.wake`, including packs that have not spawned.
+A warded hoard uses that same alarm. Hoard guardians are called once per run.
+
+A guard with sight fights using its normal attacks. Without sight it follows the shared
+last known location along the plan, then searches for seven seconds before resuming its
+route. Pursuit ends after eighteen seconds without a local sighting once the shared sighting has also expired. The place's `woken`
+flag remains set for the HUD and late arrivals, but does not grant permanent sight through
+walls. Sight checks run at 5 Hz; paths refresh at most once per second and advance by cursor.
+
+Clients mirror Enemy position, facing and combat state. Existing `sus` events still drive
+the yellow-to-red floor cones and filling eyes. Searching and patrolling guards can show
+cones again after an alarm. The HUD pill keeps its ward marks and permanent awake state;
+a guard alarm has its own message rather than claiming someone opened a hoard.
+The crouch key (Z, Controls) still halves speed inside raids and uses the server's crouch state.
+
+The raid checks also construct every visual interior headlessly, check batching and gear
+ratios, traverse every patrol loop, and exercise investigation, a cross-pack alarm, late
+spawns, search and return to patrol. No display capture is required.
 
 Not in this pass: extraction (loot is yours as soon as you take it).

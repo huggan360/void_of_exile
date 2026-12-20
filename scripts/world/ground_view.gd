@@ -113,12 +113,16 @@ func _process(delta: float) -> void:
 	# there: switched mid-glide, the shadows jumped on a camera still low.
 	GraphicsSettings.overhead_view = player.camera_distance if own and not free_look() and _blend >= 1.0 else 0.0
 	_update_see_through(camera, delta, (0.2 if camera_mode == 0 else 0.3) * (1.0 - close_view) if own else 0.0)
+	var section := own and not free_look() and world.roofed
+	RenderingServer.global_shader_parameter_set("roof_cut",
+		Vector4(world.roof_cut_height(player.global_position), world.roof_cut_window, 1.0, 0.09) if section else Vector4.ZERO)
 	# Overhead the character is in focus; free-look views focus on what the
 	# crosshair is on (it was off there, so most play had no depth of field).
 	_update_focus(camera, delta, not own, player._aim_point if free_look() else Vector3.INF)
 
 
 func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("roof_cut", Vector4.ZERO)
 	GraphicsSettings.overhead_view = 0.0
 	_clear_view_effects()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

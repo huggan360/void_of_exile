@@ -15,7 +15,17 @@ var patrol  # EnemyPatrol, or anything with direction(actor, delta) (CastleMarch
 var respawn_time := 120.0
 
 
-func alert() -> void:
+func alert(source_position := Vector3.INF) -> void:
+	for member in members:
+		if is_instance_valid(member) and not member.mirror and is_instance_valid(member.director) and member.director.world is RaidWorld:
+			var raid := member.director.world as RaidWorld
+			var target := member.target()
+			if raid.guards != null:
+				var at := source_position if source_position.is_finite() else (target.global_position if is_instance_valid(target) else member.global_position)
+				raid.guards.alarm(at)
+				for guardless in members:
+					if is_instance_valid(guardless) and guardless.raid_guard == null: guardless.activate()
+				return
 	for m in members:
 		if is_instance_valid(m):
 			m.activate()

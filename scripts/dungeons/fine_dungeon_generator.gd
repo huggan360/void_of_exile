@@ -132,6 +132,8 @@ func _generate_block(buffer: VoxelBuffer, origin: Vector3i, lod: int) -> void:
 				if crack >= 0 and layout.is_crack(floori(mx), floori(mz)) and absf(_detail.get_noise_2d(vx * 0.6, vz * 0.6)) < 0.35:
 					block = crack
 				_fill(buffer, x, z, y0, y1, -DEPTH, top, block)
+			elif bool(spec.get("floor_only", false)):
+				_fill(buffer, x, z, y0, y1, -DEPTH, FLOOR, floors[0])
 			else:
 				# Wall: the face starts lower on caves and climbs into the rock.
 				var into := clampf((0.5 - v) * 4.0, 0.0, 1.0)

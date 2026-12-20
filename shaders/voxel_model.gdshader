@@ -10,6 +10,8 @@ uniform float garment_swing = 0.0;
 instance uniform float glow_boost = 0.0;  // extra glow on one model (a boss about to burst)
 instance uniform float garment_glow = 0.0;  // Artifact cloth's existing vertex mask
 
+#include "res://shaders/include/roof_cut.gdshaderinc"
+varying vec3 section_world_pos;
 varying vec3 local_pos;
 varying vec3 local_normal;
 
@@ -34,6 +36,7 @@ instance uniform float lod_end_blend = 0.0;
 varying float lod_distance;
 
 void vertex() {
+	section_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	local_pos = VERTEX;
 	local_normal = NORMAL;
 	if (garment_swing > 0.0 && COLOR.a > 0.5 && VERTEX.y < 5.5) {
@@ -51,7 +54,7 @@ void vertex() {
 // sets see_through = screen x, y, radius in render pixels, the character's
 // view depth). What stands in front of the character there dissolves with
 // a fine dither toward the rim; shadows are untouched.
-global uniform vec4 see_through;
+// Roofed worlds use the height section from roof_cut.gdshaderinc instead.
 // Off for projectiles: a shot must never vanish in the window.
 uniform bool see_through_cut = true;
 // 1 on characters, creatures, pets and held gear (VoxModel.mark_actor): the
@@ -87,7 +90,11 @@ void fragment() {
 		if (lod_blend > 0.0 && noise >= smoothstep(lod_band.x - lod_blend, lod_band.x + lod_blend, lod_distance)) discard;
 		if (lod_end_blend > 0.0 && noise < smoothstep(lod_band.y - lod_end_blend, lod_band.y + lod_end_blend, lod_distance)) discard;
 	}
-	if (!IN_SHADOW_PASS && see_through_cut && actor < 0.5) cut_see_through(FRAGCOORD.xy, -VERTEX.z);
+	float section_rim = 1.0;
+	if (!IN_SHADOW_PASS && see_through_cut && actor < 0.5) {
+		if (roof_cut.z > 0.5) section_rim = cut_roof(section_world_pos, FRAGCOORD.xy, -VERTEX.z);
+		else cut_see_through(FRAGCOORD.xy, -VERTEX.z);
+	}
 	// Models are built in voxel units, so flooring gives the voxel this pixel belongs to.
 	vec3 voxel = floor(local_pos - local_normal * 0.5);
 	float h = hash3(voxel) - 0.5;
@@ -100,7 +107,7 @@ void fragment() {
 		vec3 inked = mix(vec3(0.010, 0.010, 0.012), vec3(0.80, 0.82, 0.86), smoothstep(0.55, 0.78, l));
 		color = mix(color, inked, ink);
 	}
-	ALBEDO = glow_strength > 0.0 ? color * 0.4 : color;
+	ALBEDO = (glow_strength > 0.0 ? color * 0.4 : color) * section_rim;
 	EMISSION = color * (glow_strength + glow_boost + garment_glow * step(0.5, COLOR.a));
 	ROUGHNESS = glow_strength > 0.0 ? 0.4 : 0.85;
 }

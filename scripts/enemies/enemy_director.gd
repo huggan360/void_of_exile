@@ -143,10 +143,10 @@ func _profile_process(delta: float) -> void:
 		var pack: EnemyPack = _awake[id]
 		# Keep a pack awake near its actual members as well as its spawn point.
 		var distance := _nearest_distance(pack.site.pos)
-		if _wide_range():
+		if _wide_range() or world is RaidWorld:
 			for member: Enemy in pack.members:
 				if is_instance_valid(member): distance = minf(distance, _nearest_distance(member.global_position))
-		var sleep_distance := maxf(SPATIAL_SLEEP_DISTANCE, float(_site_definition(pack.site).activate_radius)+80.0) if _wide_range() else SLEEP_DISTANCE
+		var sleep_distance := maxf(SPATIAL_SLEEP_DISTANCE, float(_site_definition(pack.site).activate_radius)+80.0) if _wide_range() or world is RaidWorld else SLEEP_DISTANCE
 		var far := distance > sleep_distance
 		if far and not pack.any_fighting():
 			_sleep(pack)
@@ -228,6 +228,8 @@ func _wake(site: Dictionary, survivors: Variant) -> void:
 	for i in orbiters.size():
 		orbiters[i].orbit_angle = TAU * i / orbiters.size()
 	_awake[site.id] = pack
+	if world is RaidWorld and (world as RaidWorld).guards != null:
+		(world as RaidWorld).guards.attach(pack)
 
 
 ## Bosses with their own fight use its script; other bosses the shared one.

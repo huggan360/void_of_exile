@@ -51,6 +51,7 @@ func _init(p_record: Dictionary) -> void:
 	if theme.has("saturation"): _biome.saturation = float(theme.saturation)
 
 func prepare_load() -> void:
+	if definition.get("raid", false): return
 	_prepared_scenery = DungeonScenery.new()
 	_prepared_scenery.prepare(layout, dress())
 	# Own the detached data node immediately, including cancellation paths.
@@ -67,7 +68,9 @@ func _ready() -> void:
 	enemy_director.remote = Net.is_client()
 	add_child(enemy_director)
 	if not server_build and not Net.is_server():
-		if is_instance_valid(_prepared_scenery):
+		if definition.get("raid", false):
+			pass  # RaidInterior supplies the complete authored dressing.
+		elif is_instance_valid(_prepared_scenery):
 			_prepared_scenery.publish()
 		else:
 			var scenery := DungeonScenery.new()
@@ -135,6 +138,7 @@ func _add_fine_terrain() -> void:
 	if not Net.is_server():
 		# Its own copy: the ripples written into it never reach the Surface's.
 		terrain.material_override = SurfaceBlocks.material().duplicate()
+		(terrain.material_override as ShaderMaterial).set_shader_parameter("roof_cut_enabled", roofed)
 
 
 func _add_glow() -> void:

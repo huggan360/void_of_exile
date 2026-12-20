@@ -2296,9 +2296,10 @@ func _placement_shots(dir: String) -> void:
 		var at := node.global_position + Vector3.UP * 1.2
 		return [at + f * dist + Vector3.UP * up + f.cross(Vector3.UP).normalized() * dist * 0.3, at]
 	await settle.call(2.0)
+	var raid_only := _args.has("raid-only")
 	# The Tavern.
 	var n := 0
-	for keeper: Node in world.find_children("*", "ShopKeeper", true, false):
+	for keeper: Node in ([] if raid_only else world.find_children("*", "ShopKeeper", true, false)):
 		var v: Array = front.call(keeper, 5.5, 1.4)
 		await shoot.call("tavern_%02d_%s" % [n, (keeper as ShopKeeper).shop_id], v[0], v[1], 2.0)
 		n += 1
@@ -2316,7 +2317,7 @@ func _placement_shots(dir: String) -> void:
 	await travel("realm_1")
 	await settle.call(2.0)
 	var spots: Array = NpcPlaces.summit() + NpcPlaces.rootwell()
-	for spot: Dictionary in spots:
+	for spot: Dictionary in ([] if raid_only else spots):
 		var f := -Basis(Vector3.UP, float(spot.yaw)).z
 		client.send_action("raid_test", ["pos", (spot.pos as Vector3) + f * 4.0 + Vector3.UP * 0.4])
 		await settle.call(5.0)
@@ -2330,7 +2331,7 @@ func _placement_shots(dir: String) -> void:
 	# The capital's market and one town's.
 	var shown := 0
 	for village: VillageFeature in (world as IslandWorld).generator.villages:
-		if not village.kind in ["capital", "town"] or shown >= 4: continue
+		if raid_only or not village.kind in ["capital", "town"] or shown >= 4: continue
 		for market: Dictionary in village.markets:
 			if not str(market.shop) in ["hunter", "butcher"]: continue
 			var f := -Basis(Vector3.UP, float(market.yaw)).z
@@ -2342,6 +2343,7 @@ func _placement_shots(dir: String) -> void:
 			shown += 1
 	# The raid entrances and inside each place.
 	for id: String in RaidSites.ORDER:
+		if _args.has("site") and str(_args["site"]) != id: continue
 		client.send_action("raid_test", ["door", id])
 		await settle.call(6.0)
 		var c := RaidSites.position(id)
@@ -2359,11 +2361,23 @@ func _placement_shots(dir: String) -> void:
 		await settle.call(2.0)
 		if not world is RaidWorld: continue
 		var raid := world as RaidWorld
-		await shoot.call("inside_%s_spawn" % id, raid.layout.spawn + Vector3(0, 9, 7), raid.layout.spawn + Vector3(0, 1, -10), 4.0)
+		# The game's own camera first (the roof cut shows as it does in play).
+		hud.visible = false
+		player.camera.make_current()
+		await get_tree().create_timer(4.0).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("inside_%s_game.png" % id))
+		print("[place] inside_%s_game" % id)
+		await shoot.call("inside_%s_spawn" % id, raid.layout.spawn + Vector3(0, 9, 7), raid.layout.spawn + Vector3(0, 1, -10), 1.5)
 		var hoard: Vector3 = raid.chests[0].pos
 		client.send_action("raid_test", ["chest", int(raid.chests[0].index)])
 		await settle.call(3.0)
-		await shoot.call("inside_%s_hoard" % id, hoard + Vector3(4, 5, 4), hoard + Vector3.UP * 0.6, 3.0)
+		hud.visible = false
+		player.camera.make_current()
+		await get_tree().create_timer(2.5).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("inside_%s_hoard_game.png" % id))
+		await shoot.call("inside_%s_hoard" % id, hoard + Vector3(4, 5, 4), hoard + Vector3.UP * 0.6, 1.5)
 		var ward: Vector3 = raid.wards[0].pos
 		client.send_action("raid_test", ["ward", int(raid.wards[0].index)])
 		await settle.call(3.0)

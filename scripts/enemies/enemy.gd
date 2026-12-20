@@ -46,6 +46,7 @@ const ORBIT_FOLLOW := 3.0  # how tightly orbiters keep to their circle
 const BLINK_PUFF := 18
 
 var def: EnemyDef
+var raid_guard: RaidGuards.Guard
 var pack: EnemyPack
 var director: EnemyDirector
 var _stand: Node3D  # the model's tilt on a planet (see _ready)
@@ -351,15 +352,16 @@ func _physics_step(delta: float) -> void:
 		model.animate(0.0, delta)
 		return
 	_age += delta
+	if raid_guard != null: raid_guard.tick(delta)
 	var player := target()
-	if player == null:
+	if player == null and raid_guard == null:
 		model.animate(0.0, delta)
 		return
 	var theory := director.world as TheoryWorld
 	if theory!=null:
 		global_basis = theory.surface_frame(global_position).basis
 		up_direction = global_basis.y
-	var to_player := player.global_position - global_position
+	var to_player := player.global_position - global_position if player != null else Vector3.ZERO
 	if theory!=null: to_player = global_basis.inverse()*to_player
 	to_player.y = 0.0
 	var dist := to_player.length()
@@ -368,11 +370,11 @@ func _physics_step(delta: float) -> void:
 
 	match state:
 		State.IDLE:
-			if _notices(dist) and not player.frozen:
+			if raid_guard == null and _notices(dist) and not player.frozen:
 				pack.alert()
 			if pack.patrol!=null:
 				move = pack.patrol.direction(self,delta)
-				speed *= .65
+				speed *= (0.45 if raid_guard.stage == RaidGuards.Stage.PATROL else 0.7) if raid_guard != null else 0.65
 			elif behavior == "orbit" and _orbit_center():
 				move = _orbit_move(delta)
 			else:
@@ -389,7 +391,7 @@ func _physics_step(delta: float) -> void:
 			if dist < def.aggro_radius * 0.7:
 				pack.alert()
 		State.ACTIVE:
-			if dist > def.lose_radius:
+			if raid_guard == null and dist > def.lose_radius:
 				_lose_timer += delta
 				if _lose_timer > def.lose_time:
 					state = State.RETURNING
@@ -826,7 +828,7 @@ func take_hit(_hit_position: Vector3, direction: Vector3, damage := 10, source: 
 	FloatingText.spawn(director, global_position + Vector3.UP * (height() + 0.3), "-%d" % dealt, FloatingText.ENEMY_DAMAGE)
 	model.flinch()
 	velocity += direction * 2.0  # a small knock
-	pack.alert()
+	pack.alert((source as Node3D).global_position if source is Node3D else Vector3.INF)
 	if hp <= 0:
 		_die()
 		return

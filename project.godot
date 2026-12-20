@@ -65,6 +65,10 @@ horizon_haze={
 "value": Vector3(0.45, 0.55, 0.68)
 }
 
+roof_cut={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 see_through={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

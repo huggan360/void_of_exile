@@ -5,10 +5,9 @@ extends DungeonWorld
 ## the second hoard is. Server and clients roll the same from the record's seed, so
 ## only what happens (opened, put out, woken) crosses the wire.
 ##
-## Keepers sleep at their posts and only wake when someone comes close (WAKE_RADIUS):
-## you can slip past them. Unlocking a hoard while a ward still burns wakes every
-## keeper and calls the place's guardians to the hoard.
-const WAKE_RADIUS := 9.0
+## Guards patrol authored routes and share sightings across this instance.
+## Unlocking a warded hoard or raising the alarm calls its guardians.
+const WAKE_RADIUS := 48.0
 const WOKEN_RADIUS := 220.0
 const CACHE_CHANCE := 0.55
 const EXTRA_HOARD := 0.35
@@ -33,16 +32,22 @@ var opened := {}  # chest index -> bag id (server) or true (client)
 var _packs: Array[String] = []
 var _chest_props := {}  # client: index -> LootBag
 var _ward_props := {}  # client: index -> RaidWard
-var _suspicion := {}  # server: enemy instance id -> 0..1
-var _sent := {}  # server: enemy instance id -> last sent value
+var guards: RaidGuards
 var _seen := {}  # client: enemy net id -> suspicion 0..1 (RaidServer "sus")
 var _cones := {}  # client: enemy -> [cone, eye]
+var _cone_scan := 0.0
 
 
 func _init(p_record: Dictionary) -> void:
 	super(p_record)
 	site_id = RaidSites.for_dungeon(str(record.dungeon))
 	site = RaidSites.site(site_id)
+	roofed = true
+	theme = theme.duplicate(true)
+	theme.fine.floor_only = true
+	theme.fine.round = false
+	theme.fine.jitter = 0.0
+	if str(site.style) == "fortress": theme.fine.floor = [SurfaceBlocks.KEEP_FLAG_A, SurfaceBlocks.KEEP_FLAG_B]
 	_roll()
 
 
@@ -100,8 +105,14 @@ func lit_count() -> int:
 	return lit.size()
 
 
+func _add_fine_terrain() -> void:
+	super()
+	RaidInterior.add_walls(self)
+
+
 func _populate() -> void:
 	var client := not server_build and not Net.is_server()
+	if not Net.is_client(): guards = RaidGuards.new(self)
 	for i in layout.rooms.size():
 		var room: Dictionary = layout.rooms[i]
 		var at := layout.point(i)
@@ -121,6 +132,9 @@ func _populate() -> void:
 		if rng.randf() < 0.4: members.append(mids[rng.randi() % mids.size()])
 		_raid_pack("post_%d" % i, posts[i], members, WAKE_RADIUS)
 	if client:
+		var interior := RaidInterior.new()
+		add_child(interior)
+		interior.build(self)
 		for c in chests: _place_chest(c)
 		for w in wards: _place_ward(w)
 		(func() -> void: RaidStatus.refresh(self)).call_deferred()
@@ -131,14 +145,16 @@ func _raid_pack(id: String, at: Vector3, members: Array, radius: float) -> void:
 	var specs: Array = []
 	for member in members: specs.append({enemy = member, min = 1, max = 1})
 	Enemies.pack_overrides[key] = {members = specs, respawn_time = -1.0, activate_radius = radius}
-	enemy_director.add_quest_site({id = key, pack = key, pos = at, seed = int(record.seed) + _packs.size() * 97})
+	enemy_director.add_quest_site({id = key, pack = key, pos = at, seed = int(record.seed) + _packs.size() * 97, guard_index = _packs.size()})
 	_packs.append(key)
 
 
 ## Server: every keeper wakes and the guardians come for the hoard.
-func wake() -> void:
-	if woken: return
+func wake(reason := "guard", at := Vector3.INF) -> void:
+	if Net.is_client() or woken: return
 	woken = true
+	if guards != null and guards.alarm_serial == 0:
+		guards.alarm(at if at.is_finite() else layout.spawn)
 	for key in _packs:
 		if Enemies.pack_overrides.has(key): Enemies.pack_overrides[key].activate_radius = WOKEN_RADIUS
 	var keepers: Array = definition.get("keepers", [])
@@ -146,33 +162,15 @@ func wake() -> void:
 		if RaidLoot.is_hoard(str(c.type)) and not keepers.is_empty():
 			_raid_pack("guard_%d" % int(c.index), c.pos + Vector3(0, 0, 3), keepers, WOKEN_RADIUS)
 
+	if Net.is_server():
+		Net.server._to_realm(realm_id, Vector3.INF, ["raid", "wake", "", reason])
+	elif is_inside_tree(): RaidStatus.refresh(self)
 
-## Server (and offline): whether `enemy` notices `who` now. Suspicion builds while they are
-## in its cone with a clear line of sight (faster close by, slower if they crouch) or right
-## beside it, and fades when they are not. Full: it wakes its pack. Hits wake it anyway.
-func stealth_notices(enemy: Enemy, who: Node3D, delta: float) -> bool:
-	if woken: return true
-	if who == null: return false
-	var id := enemy.get_instance_id()
-	var to := who.global_position - enemy.global_position
-	to.y = 0.0
-	var dist := to.length()
-	var crouched := _crouching(who)
-	var heard := dist < HEAR * (0.6 if crouched else 1.0)
-	var seen := dist < SIGHT and dist > 0.01 and enemy.facing_dir().dot(to / dist) > SIGHT_COS and _clear(enemy.global_position, who.global_position)
-	var level := float(_suspicion.get(id, 0.0))
-	if seen or heard:
-		var near := clampf(1.0 - dist / SIGHT, 0.15, 1.0)
-		level += delta / SUSPICION_TIME * (near * 1.6) * (0.4 if crouched else 1.0) * (2.5 if heard else 1.0)
-	else:
-		level -= delta * SUSPICION_FADE
-	level = clampf(level, 0.0, 1.0)
-	_suspicion[id] = level
-	var last := float(_sent.get(id, 0.0))
-	if Net.is_server() and (absf(level - last) > 0.08 or (level == 0.0 and last > 0.0)):
-		_sent[id] = level
-		Net.server._to_realm(realm_id, Vector3.INF, ["raid", "sus", enemy.net_id, snappedf(level, 0.01)])
-	return level >= 1.0
+
+## Compatibility for Enemy._notices. Guard perception is ticked once per enemy
+## step, across every player in the instance, rather than only the nearest one.
+func stealth_notices(enemy: Enemy, _who: Node3D, _delta: float) -> bool:
+	return enemy.raid_guard != null and enemy.raid_guard.stage == RaidGuards.Stage.ALERTED
 
 
 func _crouching(who: Node3D) -> bool:
@@ -193,30 +191,37 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 
 ## Client: a cone on the floor in front of each idle keeper close by, and an eye over
 ## those growing suspicious that fills as they do.
-func _process(_delta: float) -> void:
-	if server_build or Net.is_server() or woken:
-		for enemy: Enemy in _cones.keys():
-			for node: Node3D in _cones[enemy]:
-				if is_instance_valid(node): node.queue_free()
-		_cones.clear()
-		return
+func _process(delta: float) -> void:
+	super(delta)
+	if server_build or Net.is_server(): return
 	var player := get_tree().get_first_node_in_group("local_player") as Node3D
 	if player == null: return
-	for enemy: Enemy in _cones.keys():
-		if not is_instance_valid(enemy) or not enemy.is_alive() or enemy.state == Enemy.State.ACTIVE \
-				or enemy.global_position.distance_to(player.global_position) > CONE_RANGE + 6.0:
-			for node: Node3D in _cones[enemy]:
-				if is_instance_valid(node): node.queue_free()
-			_cones.erase(enemy)
-	for node in enemy_director.get_children():  # the mirrored enemies live under the director
-		if not node is Enemy: continue
-		var enemy := node as Enemy
-		if not enemy.is_alive() or enemy.state == Enemy.State.ACTIVE or enemy.is_boss(): continue
-		if enemy.global_position.distance_to(player.global_position) > CONE_RANGE: continue
-		if not _cones.has(enemy): _cones[enemy] = [_make_cone(), _make_eye()]
-		var level := float(_seen.get(enemy.net_id, 0.0))
+	_cone_scan -= delta
+	if _cone_scan <= 0.0:
+		_cone_scan = 0.2
+		for key: Variant in _cones.keys():  # untyped: the enemy may already be freed
+			var gone: bool = not is_instance_valid(key)
+			if gone or not (key as Enemy).is_alive() or (key as Enemy).state == Enemy.State.ACTIVE \
+					or (key as Enemy).global_position.distance_to(player.global_position) > CONE_RANGE + 6.0:
+				for node: Variant in _cones[key]:
+					if is_instance_valid(node): (node as Node).queue_free()
+				_cones.erase(key)
+		for node in enemy_director.get_children():
+			if not node is Enemy: continue
+			var enemy := node as Enemy
+			if not enemy.is_alive() or enemy.state == Enemy.State.ACTIVE or enemy.is_boss(): continue
+			if enemy.global_position.distance_to(player.global_position) > CONE_RANGE: continue
+			if not _cones.has(enemy): _cones[enemy] = [_make_cone(), _make_eye()]
+	for key: Variant in _cones:
+		if not is_instance_valid(key): continue
+		var enemy := key as Enemy
 		var cone: MeshInstance3D = _cones[enemy][0]
 		var eye: Sprite3D = _cones[enemy][1]
+		cone.visible = enemy.is_alive() and enemy.state != Enemy.State.ACTIVE
+		if not cone.visible:
+			eye.visible = false
+			continue
+		var level := enemy.raid_guard.suspicion if enemy.raid_guard != null else float(_seen.get(enemy.net_id, 0.0))
 		var yaw := enemy.model.rotation.y if is_instance_valid(enemy.model) else 0.0
 		cone.global_position = Vector3(enemy.global_position.x, 1.03, enemy.global_position.z)
 		cone.rotation.y = yaw
@@ -225,7 +230,6 @@ func _process(_delta: float) -> void:
 		eye.global_position = enemy.global_position + Vector3.UP * (enemy.height() + 0.6)
 		eye.modulate = Color(1.0, 1.0 - level * 0.75, 0.35 * (1.0 - level), 0.55 + level * 0.45)
 		eye.scale = Vector3.ONE * (0.6 + level * 0.5)
-		eye.set_meta("level", level)
 		(eye.material_override as ShaderMaterial).set_shader_parameter("fill", level)
 
 
@@ -346,7 +350,7 @@ func raid_event(args: Array) -> void:
 			GameAudio.play("raid.wake")
 			if glow: glow.set_level(-0.4, 0.6, 2.5)
 			FellowshipCelebration.play(get_tree().root, "%s WAKES" % str(definition.name).to_upper().trim_prefix("THE "),
-				"%s unlocked a hoard while the %s burned." % [str(args[1]), str(site.get("wards", "wards"))], Color("ff6a5a"), "")
+				("A keeper raised the alarm." if args.size() > 2 and str(args[2]) == "guard" else "A hoard was unlocked while the %s burned." % str(site.get("wards", "wards"))), Color("ff6a5a"), "")
 			RaidStatus.refresh(self)
 
 
@@ -398,5 +402,8 @@ func _place_ward(w: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	if guards != null:
+		guards.release()
+		guards = null
 	super()
 	for key in _packs: Enemies.pack_overrides.erase(key)

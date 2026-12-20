@@ -30,6 +30,9 @@ const int PANES = 16;  // stained glass: a/b/c/d glowing panes in a dark lead fr
 #include "res://shaders/include/glow_ripple.gdshaderinc"
 #include "res://shaders/include/voxel_bevel.gdshaderinc"
 
+#include "res://shaders/include/roof_cut.gdshaderinc"
+uniform bool roof_cut_enabled = false;
+
 uniform sampler2D palette : filter_nearest;
 // Real materials (tools/materials/import_materials.py, SurfaceBlocks.SURFACE_TEX):
 // palette row 6 = layer + 1 (0: none), realness, metres per repeat / 16, normal strength.
@@ -111,6 +114,8 @@ vec3 pal(int row) {
 }
 
 void fragment() {
+	float section_rim = 1.0;
+	if (!IN_SHADOW_PASS && roof_cut_enabled) section_rim = cut_roof(world_pos, FRAGCOORD.xy, -VERTEX.z);
 	if (lod_near_radius > 0.0) {
 		float cover = smoothstep(lod_near_radius * 0.62, lod_near_radius * 0.86, length(world_pos.xz - lod_origin));
 		if (hash3(floor(world_pos * 4.0)) >= cover) { discard; }
@@ -297,7 +302,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 	}
 	vec3 ao = srgb_to_linear(COLOR.rgb);
-	ALBEDO = col * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao;
+	ALBEDO = col * (1.0 - edge_darkness * edge) * (1.0 + bevel_light * rim * rim) * ao * section_rim;
 	EMISSION = col * glow * emission * (1.0 + gr_level);
 	if (glow > 0.0 && gr_count > 0) {
 		vec3 ripple = glow_ripples(world_pos);
