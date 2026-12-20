@@ -14,15 +14,17 @@ const REACH := 6.0
 ## archway, the Mother Tree beacon at the plaza's edge. Each trader keeps the house behind
 ## them and stands at its door.
 const SUMMIT_Y := 204.3
-const PLAZA := Vector2(50.0, 26.0)
-const RING := 22.0
-## [kind ("" = nobody at the door), house asset, angle round the plaza (deg, 0 = away from the tree)]
+## The plaza sits on the open, flat side of the plateau: clear of the tree's roots (no house on
+## the tree side) and back from the cliff.
+const PLAZA := Vector2(41.0, 21.0)
+const RING := 13.0
+## [kind ("" = nobody at the door), house asset ("" = no house: they stand on the plaza),
+##  angle round the plaza (deg, 0 = away from the tree), distance for those without a house]
 const SUMMIT := [
-	["", "res://props/home/grand_tavern", 0.0],
-	["hunter", "res://props/home/broad_lodge", 42.0], ["butcher", "res://props/home/blue_bakery", 82.0],
-	["pets", "res://props/home/rose_cottage", 118.0],
-	["wizard", "res://props/vesperis/turret_house", -42.0], ["alchemist", "res://props/vesperis/house_blue", -82.0],
-	["curio", "res://props/vesperis/cottage_plum", -118.0],
+	["", "res://props/home/grand_tavern", 0.0, 0.0],
+	["hunter", "res://props/home/broad_lodge", 52.0, 0.0], ["butcher", "res://props/home/blue_bakery", -52.0, 0.0],
+	["pets", "res://props/home/rose_cottage", 104.0, 0.0], ["wizard", "res://props/vesperis/turret_house", -104.0, 0.0],
+	["alchemist", "", 150.0, 5.0], ["curio", "", -150.0, 5.0],
 ]
 const ROOTWELL := [["keymaster", 6.8, 0.42], ["distiller", 6.8, 0.42], ["delver", 6.8, 0.42]]
 
@@ -53,6 +55,11 @@ static func summit_houses() -> Array:
 	var away := _out()
 	for row: Array in SUMMIT:
 		var dir := away.rotated(deg_to_rad(float(row[2])))
+		if str(row[1]) == "":
+			# On the plaza by the well, facing out across it.
+			var at := PLAZA + dir * float(row[3])
+			out.append({kind = row[0], asset = "", pos = Vector3(at.x, _ground(at), at.y), yaw = atan2(-dir.x, -dir.y) + PI})
+			continue
 		var size := house_size(str(row[1]))
 		var at := PLAZA + dir * (RING + size.z * 0.5)
 		var yaw := atan2(dir.x, dir.y)  # the door (-Z) faces the plaza
@@ -71,26 +78,19 @@ static func summit() -> Array:
 static func summit_dressing() -> Array:
 	var out: Array = []
 	var away := _out()
-	var to_tree := -away
-	var yaw := atan2(to_tree.x, to_tree.y)
-	out.append({kind = "well", pos = Vector3(PLAZA.x, _ground(PLAZA), PLAZA.y), yaw = yaw})
-	for k in 4:
-		var d := away.rotated(TAU * k / 4.0 + PI / 4.0) * 6.5
+	out.append({kind = "well", pos = Vector3(PLAZA.x, _ground(PLAZA), PLAZA.y), yaw = atan2(away.x, away.y)})
+	for angle: float in [26.0, -26.0, 78.0, -78.0]:  # benches round the well, toward the houses
+		var d := away.rotated(deg_to_rad(angle)) * 5.5
 		var at := PLAZA + d
 		out.append({kind = "bench", pos = Vector3(at.x, _ground(at), at.y), yaw = atan2(d.x, d.y)})
-	for k in 8:
-		var d := away.rotated(deg_to_rad(-140.0 + 280.0 * k / 7.0)) * (RING - 4.5)
+	for k in 7:  # lanterns round the plaza's rim on the houses' side
+		var d := away.rotated(deg_to_rad(-120.0 + 240.0 * k / 6.0)) * (RING - 3.0)
 		var at := PLAZA + d
 		out.append({kind = "lantern", pos = Vector3(at.x, _ground(at), at.y), yaw = 0.0})
-	for angle: float in [62.0, -62.0, 100.0, -100.0, 152.0, -152.0]:
-		var d := away.rotated(deg_to_rad(angle)) * (RING + 9.0)
+	for angle: float in [26.0, -26.0, 78.0, -78.0]:  # cherry trees in the gaps between the houses
+		var d := away.rotated(deg_to_rad(angle)) * (RING + 2.5)
 		var at := PLAZA + d
 		out.append({kind = "tree", pos = Vector3(at.x, _ground(at), at.y), yaw = angle})
-	var gate := PLAZA + to_tree * (RING + 2.0)
-	out.append({kind = "arch", pos = Vector3(gate.x, _ground(gate), gate.y), yaw = yaw})
-	for side: float in [-1.0, 1.0]:
-		var at := PLAZA + to_tree * (RING - 3.0) + Vector2(-to_tree.y, to_tree.x) * side * 5.0
-		out.append({kind = "planter", pos = Vector3(at.x, _ground(at), at.y), yaw = yaw + PI * 0.5})
 	return out
 
 
@@ -117,9 +117,9 @@ static func rootwell() -> Array:
 ## The Mother Tree beacon (IslandWorld.beacon_spots appends it to the baked ones).
 static func beacon() -> Dictionary:
 	var map := SurfaceMap.get_map()
-	var dir := _out().rotated(deg_to_rad(160.0))
-	var at := PLAZA + dir * (RING - 6.0)
-	var back := PLAZA + dir * (RING - 9.0)
+	var dir := _out().rotated(deg_to_rad(90.0))  # beside the well, inside the plaza
+	var at := PLAZA + dir * 8.0
+	var back := PLAZA + dir * 5.0
 	return {name = "The Mother Tree", biome = Biomes.WOODS, pos = Vector3(at.x, map.ground_y(at.x, at.y), at.y),
 		arrive = Vector3(back.x, map.ground_y(back.x, back.y), back.y), color = Color("ffd27a")}
 
@@ -165,9 +165,10 @@ class Builder extends Node3D:
 			node.rotation.y = float(prop.yaw)
 			add_child(node)
 		for house: Dictionary in NpcPlaces.summit_houses():
-			var size: Vector3 = house.size
-			add_child(VillageHouse.new().setup({asset = house.asset, pos = house.house, yaw = house.yaw, scale = 1.0,
-				solid_size = size, solid_offset = Vector3(0, size.y * 0.5, 0)}))
+			if str(house.asset) != "":
+				var size: Vector3 = house.size
+				add_child(VillageHouse.new().setup({asset = house.asset, pos = house.house, yaw = house.yaw, scale = 1.0,
+					solid_size = size, solid_offset = Vector3(0, size.y * 0.5, 0)}))
 			if str(house.kind) != "":
 				var keeper := ShopKeeper.place(self, str(house.kind), Transform3D(Basis(Vector3.UP, float(house.yaw)), house.pos))
 				keeper.target.reach = 4.0
