@@ -24,6 +24,8 @@ extends EnemyDef
 @export var wake_on := "near"
 ## Seconds between waking and the fight starting (its bar fills up).
 @export var intro_time := 10.0
+## No intro camera (The Forgotten: the fight just starts, its bar filling).
+@export var no_intro_camera := false
 ## Close the fortress portcullises while this encounter is running.
 @export var lock_gates := false
 const HP_PER_EXTRA_PLAYER := 0.2

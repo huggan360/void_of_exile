@@ -10,7 +10,7 @@ class_name DungeonDivineSets
 
 ## The sets live in Items.DIVINE_SETS (with their bosses in BOSS_DIVINE_SET and
 ## their rarity in DIVINE_SOURCE_SCALE: the harder the dungeon, the rarer each piece).
-const SET_NAMES := ["Mycelium", "Saltmourn", "Jade", "Afterlife", "Barrow", "Prism", "Requiem", "Unmade"]
+const SET_NAMES := ["Mycelium", "Saltmourn", "Jade", "Afterlife", "Barrow", "Prism", "Requiem", "Unmade", "Forgotten"]
 
 const SPORE := Color("ffb347")
 const SPORE_TEAL := Color("6fe8d6")
@@ -28,9 +28,29 @@ const HYMN := Color("c070ff")
 const CANDLE := Color("ffcf8a")
 const GOLD := Color("ffc24a")
 const NIGHT := Color("18161e")
+const INK := Color("0e0e12")
+const PALE := Color("e8ecf2")
 
 
 static func build(out: Array[Item]) -> void:
+	# --- Forgotten (Grief, the Mire King, the Unwept; 8.5): black, wet and quiet; strong, a little slow.
+	_weapon(out, "D_bow_oftheforgotten", "The Last Toll", "Bow", "Every arrow is a coin for the ferry. Nobody gets change.",
+		{dexterity = 10, attack = 6, speed = -2}, ["Two ink arrows with a white heart that pierce",
+		"Charged: Toll of the Ferry, a slow volley of nine"], Vector2i(165, 190))
+	_weapon(out, "D_wand_oftheforgotten", "Grey Lantern Wand", "Wand", "It gives light without warmth, like a memory of a fire.",
+		{magic = 10, mp = 40, speed = -2}, ["Two grey bolts that drift together", "Charged: Overcast, a ring of fourteen bolts"],
+		Vector2i(190, 215))
+	_weapon(out, "D_trident_oftheforgotten", "Mire Pike", "Trident", "Pulled out of the mud with something still holding the other end.",
+		{attack = 8, defense = 6, speed = -3}, ["A piercing black spear that slows", "Charged: Undertow, sixteen spears in a stream"],
+		Vector2i(215, 245))
+	_armor(out, "D_cloak_oftheforgotten", "Mantle of the Forgotten", "Cloak", "Whoever wore it last, nobody remembers.",
+		{defense = 14, dexterity = 8, speed = 4}, PALE)
+	_armor(out, "D_robe_oftheforgotten", "Mourning Robe", "Robe", "Sewn for a funeral nobody came to.",
+		{defense = 12, magic = 8, mp = 40}, PALE)
+	_relic(out, "D_bonus_eye_oftheforgotten", "The Eye Nobody Missed", "Eye", "It watched the woods for a hundred years. Now it watches for you.",
+		{attack = 6, dexterity = 6, hp = 40}, PALE)
+	_spell(out, "D_spell_oftheforgotten", "Grey Hour", "The hour after rain, when nothing moves.",
+		{magic = 6, defense = 4}, ["Shield: a grey veil that quiets what strikes it", "Ring: a slow grey wave that silences"], PALE)
 	# --- Mycelium (Mother Mycora, 3.5): soft, slow spores; health over power.
 	_weapon(out, "D_wand_ofmycelium", "Puffcap Scepter", "Wand", "It sneezes when it's happy. It is always happy.",
 		{hp = 30, mp = 20}, ["Two slow spore puffs that slow what they touch",
@@ -163,6 +183,34 @@ static func _signature(item: Item) -> void:
 			p.wave_freq = 10.0
 			item.charge = {style = "arcane", name = "Plumed Spiral", streams = 4, angle = 10.0, mult = 2.6}
 			_hits(item, [{id = "speed", amount = -2, duration = 1.2}], [{id = "speed", amount = -4, duration = 3.0}])
+		"D_bow_oftheforgotten":
+			_look(p, "star", PALE, INK, "stardust", 28.0, 25.0, 1.15)
+			item.shots = 2
+			item.spread_deg = 4.0
+			p.pierce = true
+			item.charge = {style = "volley", name = "Toll of the Ferry", count = 9, spread = 5.0, wave = 0.3, mult = 2.8}
+			_hits(item, [{id = "speed", amount = -2, duration = 1.0}], [{id = "quiet", duration = 2.5}])
+		"D_wand_oftheforgotten":
+			_look(p, "wisp", PALE, INK, "souls", 22.0, 21.0, 1.1)
+			item.shots = 2
+			item.spread_deg = 0.0
+			p.wave_amp = 0.5
+			p.wave_freq = 8.0
+			item.charge = {style = "nova", name = "Overcast", count = 14, range = 0.9, pierce = true, mult = 3.0}
+			_hits(item, [{id = "quiet", duration = 0.3}], [{id = "quiet", duration = 3.0}])
+		"D_trident_oftheforgotten":
+			_look(p, "icespear", INK, PALE, "stardust", 24.0, 18.0, 1.2)
+			p.pierce = true
+			p.magic = false
+			item.charge = {style = "stream", name = "Undertow", count = 16, interval = 0.045, mult = 2.8}
+			_hits(item, [{id = "speed", amount = -3, duration = 1.5}], [{id = "speed", amount = -5, duration = 3.0}])
+		"D_spell_oftheforgotten":
+			item.shield_tint = Color("2a2c30")
+			item.shield_arcs = PALE
+			item.shield_rainbow = 0.0
+			item.warp = 0.08
+			item.ring = {damage = 330, range = 13.0, speed = 12.0, cost = 52, cooldown = 1.5, pulses = 2}
+			item.secondary_effects.assign([{id = "quiet", duration = 2.5}])
 		"D_wand_oftheafterlife":
 			# The beam: tiny wisps, three times as many as any wand fires.
 			_look(p, "wisp", SOUL, SOUL_PINK, "souls", 34.0, 17.0, 0.62)

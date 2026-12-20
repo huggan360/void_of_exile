@@ -7,13 +7,13 @@ extends RefCounted
 ## points the plants "talk" from.
 
 const THEMES := ["sporewomb", "shipwreck", "jade_temple", "afterlife", "ice_barrow", "glass_maze", "cathedral", "starless", "reliquary", "hollow_heart",
-	"moonhollow", "thornhall", "sundered_throne", "lion_temple", "lost_vaults"]
+	"moonhollow", "thornhall", "sundered_throne", "lion_temple", "lost_vaults", "forgotten"]
 ## Themes whose big rooms get a ring of their first prop (pillars, candles...).
-const RINGED := ["jade_temple", "ice_barrow", "glass_maze", "cathedral", "hollow_heart", "sundered_throne", "lion_temple", "lost_vaults"]
+const RINGED := ["forgotten", "jade_temple", "ice_barrow", "glass_maze", "cathedral", "hollow_heart", "sundered_throne", "lion_temple", "lost_vaults"]
 ## How much of the wall gets growth.
 const GROWTH := {sporewomb = 0.16, shipwreck = 0.14, jade_temple = 0.12, afterlife = 0.34, ice_barrow = 0.1,
 	glass_maze = 0.12, cathedral = 0.1, starless = 0.12, reliquary = 0.14, hollow_heart = 0.1,
-	moonhollow = 0.14, thornhall = 0.14, sundered_throne = 0.12, lion_temple = 0.14, lost_vaults = 0.12}
+	moonhollow = 0.14, thornhall = 0.14, sundered_throne = 0.12, lion_temple = 0.14, lost_vaults = 0.12, forgotten = 0.3}
 
 var s: DungeonScenery
 var rng: RandomNumberGenerator
@@ -42,6 +42,7 @@ func props() -> Array[Callable]:
 		"sundered_throne": return [_slate_pillar, _throne_crystals, _slate_statue, _broken_banner, _chained_brazier, _shattered_throne]
 		"lion_temple": return [_sandstone_column, _lion_statue, _lion_brazier, _turquoise_pool, _sun_disc, _lapis_urns]
 		"lost_vaults": return [_marble_column, _floor_void, _vault_candles, _marble_statue, _vault_reliquary, _split_altar]
+		"forgotten": return [_dead_tree, _iron_cage, _stone_tiles, _puddle_reeds, _dead_tree, _broken_cart]
 		_: return [_floating_pillar, _star_cluster, _mended_statue, _void_crystal, _floating_pillar, _halo_piece]
 
 
@@ -61,6 +62,7 @@ func lamp(at: Vector3) -> void:
 		"sundered_throne": _throne_lamp(at)
 		"lion_temple": _lion_lamp(at)
 		"lost_vaults": _vault_lamp(at)
+		"forgotten": _grey_lantern(at)
 		_: _star_brazier(at)
 
 
@@ -82,6 +84,7 @@ func wall_growth(base: Vector3, n: Vector3, t: Vector3) -> void:
 		"sundered_throne": _slate_wall(base, n, t)
 		"lion_temple": _lion_wall(base, n, t)
 		"lost_vaults": _vault_wall(base, n, t)
+		"forgotten": _dead_roots(base, n, t)
 		_: _gold_seam(base, n, t)
 
 
@@ -1505,3 +1508,90 @@ func _vault_wall(base: Vector3, n: Vector3, t: Vector3) -> void:
 		if y % 3 == 0:
 			s.glow(p + t * 0.2 - n * 0.08, Vector3.ONE * 0.05 + t.abs() * 0.35, VAULT_VIOLET, 0.65, 0.14, 0.5)
 	s.glow_point(base + Vector3.UP * 1.5)
+
+
+
+# --- The Forgotten (docs/dungeons/THE_FORGOTTEN.md): wet, grey, overcast -------------
+
+const BARK_GREY := Color("2e2a27")
+const MOSS_GREY := Color("5a6052")
+const RUST := Color("6a4a3a")
+const IRON := Color("3a3c40")
+const TILE_GREY := Color("8a8a86")
+const PUDDLE := Color("2a3036")
+const REED := Color("6a6a4a")
+
+
+## A dead tree, bare branches and grey moss: ringed round every room they wall it in.
+func _dead_tree(at: Vector3) -> void:
+	var height := rng.randi_range(18, 30)
+	_stack(at, height, 0.25, rng.randf_range(0.55, 0.85), BARK_GREY, 0.45)
+	for k in rng.randi_range(3, 5):
+		var y := 1.0 + rng.randf_range(height * 0.45, height * 0.95) * 0.25
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
+		var reach := rng.randi_range(4, 9)
+		for i in reach:
+			var p := at + dir * (0.25 + i * 0.22) + Vector3.UP * (y + i * 0.09)
+			s._voxel(p, Vector3.ONE * (0.2 - i * 0.012), BARK_GREY.lightened(0.04))
+			if i == reach - 1 or rng.randf() < 0.18:
+				for d in rng.randi_range(2, 5):  # hanging moss
+					s._voxel(p - Vector3.UP * (0.15 + d * 0.15), Vector3(0.08, 0.15, 0.08), MOSS_GREY.darkened(rng.randf() * 0.2))
+	for k in 4:  # roots
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 4.0 + rng.randf() * 0.6)
+		for i in 4: s._voxel(at + dir * (0.4 + i * 0.22) + Vector3.UP * (1.02 + 0.05 * (3 - i)), Vector3(0.22, 0.12, 0.22), BARK_GREY)
+
+
+## A rusted iron cage, its door hanging open.
+func _iron_cage(at: Vector3) -> void:
+	var h := 1.8
+	for corner in [Vector3(-0.6, 0, -0.6), Vector3(0.6, 0, -0.6), Vector3(-0.6, 0, 0.6), Vector3(0.6, 0, 0.6)]:
+		s._voxel(at + corner + Vector3.UP * (1.0 + h * 0.5), Vector3(0.1, h, 0.1), IRON)
+	for x in range(-2, 3):
+		for side: float in [-0.6, 0.6]:
+			s._voxel(at + Vector3(x * 0.24, 1.0 + h * 0.5, side), Vector3(0.05, h, 0.05), RUST if x % 2 == 0 else IRON)
+	s._voxel(at + Vector3(0, 1.0 + h, 0), Vector3(1.3, 0.1, 1.3), RUST)
+	s._voxel(at + Vector3(0, 1.05, 0), Vector3(1.3, 0.1, 1.3), IRON)
+	for y in 3: s._voxel(at + Vector3(0.9, 1.3 + y * 0.5, 0.35), Vector3(0.05, 0.4, 0.5), RUST)  # the door, open
+
+
+## Old stone tiles showing through the mud.
+func _stone_tiles(at: Vector3) -> void:
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			if rng.randf() < 0.35 or Vector2(x, z).length() > 3.4: continue
+			s._voxel(at + Vector3(x * 0.5, 1.02, z * 0.5), Vector3(0.46, 0.05, 0.46), TILE_GREY.darkened(rng.randf() * 0.25))
+
+
+## A dark puddle with grey reeds.
+func _puddle_reeds(at: Vector3) -> void:
+	for x in range(-4, 5):
+		for z in range(-3, 4):
+			if Vector2(x * 0.8, z).length() > 3.2: continue
+			s._voxel(at + Vector3(x * 0.25, 1.015, z * 0.25), Vector3(0.25, 0.03, 0.25), PUDDLE.lightened(rng.randf() * 0.06))
+	for k in 9:
+		var p := at + _jit(1.2)
+		for y in rng.randi_range(3, 7): s._voxel(p + Vector3.UP * (1.05 + y * 0.12), Vector3(0.05, 0.12, 0.05), REED)
+
+
+## A broken cart sunk in the mud, one wheel off.
+func _broken_cart(at: Vector3) -> void:
+	s._voxel(at + Vector3(0, 1.45, 0), Vector3(1.6, 0.1, 0.9), BARK_GREY.lightened(0.1))
+	for side: float in [-0.45, 0.45]: s._voxel(at + Vector3(0, 1.7, side), Vector3(1.6, 0.4, 0.06), BARK_GREY.lightened(0.06))
+	_blob(at + Vector3(-0.7, 1.35, 0.5), 0.36, 0.12, IRON)
+	s._voxel(at + Vector3(0.9, 1.08, -0.7), Vector3(0.7, 0.12, 0.7), IRON)  # the lost wheel
+	s._voxel(at + Vector3(1.2, 1.3, 0), Vector3(1.0, 0.08, 0.08), BARK_GREY)
+
+
+## A crooked pole with a lantern of cold grey-white light.
+func _grey_lantern(at: Vector3) -> void:
+	for y in 9: s._voxel(at + Vector3(0.02 * y, 1.1 + y * 0.25, 0), Vector3(0.12, 0.25, 0.12), IRON)
+	s._voxel(at + Vector3(0.35, 3.25, 0), Vector3(0.5, 0.08, 0.08), IRON)
+	s.glow(at + Vector3(0.55, 2.95, 0), Vector3(0.22, 0.3, 0.22), Color("dfe6ee"), 1.4, 0.15, 0.8)
+
+
+## Dead roots and twigs pushing out of the forest walls.
+func _dead_roots(base: Vector3, n: Vector3, t: Vector3) -> void:
+	var y := rng.randf_range(0.2, 3.5)
+	for i in rng.randi_range(3, 7):
+		var p := base + Vector3.UP * (y - i * 0.12) - n * (0.05 + i * 0.1) + t * sin(i * 1.3) * 0.1
+		s._voxel(p, Vector3.ONE * (0.12 - i * 0.008), BARK_GREY.lightened(0.05))

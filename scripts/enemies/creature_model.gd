@@ -1132,6 +1132,12 @@ func glow() -> float:
 
 
 ## Extra glow over the whole creature (0 = normal), e.g. a boss about to burst.
+## Ink-black with white highlights (EnemyDef.ink).
+func set_ink(amount: float) -> void:
+	for mi in _parts:
+		mi.set_instance_shader_parameter("ink", amount)
+
+
 func set_glow(boost: float) -> void:
 	if boost == _glow_boost:
 		return

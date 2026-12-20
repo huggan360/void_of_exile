@@ -60,6 +60,7 @@ func update(player: Player, world: GameWorld, delta: float, allowed: bool) -> vo
 		_boss = null
 		for boss: Boss in Boss.all:
 			if boss.state!=Enemy.State.INTRO or not player.player_id in boss.intro_players: continue
+			if boss.boss_def.no_intro_camera: continue
 			if not is_instance_valid(boss.director) or boss.director.world!=world: continue
 			var key := "%d/%d" % [boss.get_instance_id(),boss.intro_serial]
 			if _seen.has(key): continue

@@ -39,5 +39,16 @@ func _ready() -> void:
 	var sample := RaidLoot.roll("raid_fortress", "hoard_royal", RandomNumberGenerator.new())
 	print("royal hoard: ", ", ".join(sample.map(func(i: Item) -> String: return "%s x%d (%d)" % [i.item_name, i.count, RaidLoot.rarity(i)])))
 	check(Items.make("hoard_key") != null and not Items.make("hoard_key").soulbound(), "hoard key tradeable")
+	# The Forgotten (docs/dungeons/THE_FORGOTTEN.md).
+	var fw := Dungeons.create_world(Dungeons.record("dng_the_forgotten_1", "the_forgotten", 4242, "realm_1"))
+	check(fw is ForgottenWorld, "the Forgotten makes a ForgottenWorld")
+	check((fw as ForgottenWorld).order.size() >= 3, "monument rooms (%d)" % (fw as ForgottenWorld).order.size())
+	print("forgotten: rooms %d, monuments %d" % [(fw as ForgottenWorld).layout.rooms.size(), (fw as ForgottenWorld).order.size()])
+	fw.free()
+	for id: String in ["ferryman", "forgotten_monument", "forgotten_grief", "forgotten_mire", "forgotten_unwept", "forgotten_soul", "forgotten_wraith"]:
+		check(Enemies.get_def(id) != null and Enemies.get_def(id).id == id, "enemy %s" % id)
+	check(Enemies.get_def("ferryman").portal_drop.get("dungeon", "") == "the_forgotten", "the Ferryman opens the Forgotten")
+	for id: String in Items.DIVINE_SETS.Forgotten: check(Items.make(id) != null, "set piece %s" % id)
+	for id: String in ["EB_forgotten_grief", "EB_forgotten_mire", "EB_forgotten_unwept"]: check(Items.exists(id), "essence %s" % id)
 	print("raid checks: %s" % ("ok" if failures == 0 else "%d failed" % failures))
 	get_tree().quit(1 if failures else 0)

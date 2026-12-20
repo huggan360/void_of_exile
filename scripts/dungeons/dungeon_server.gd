@@ -81,6 +81,7 @@ func entered(p: Dictionary) -> void:
 func enemy_killed(realm_id: String, definition: EnemyDef, pos: Vector3) -> void:
 	var realm: RealmInstance = server.realms.get(realm_id)
 	if realm == null: return
+	if realm.world.has_method("forgotten_killed"): realm.world.forgotten_killed(definition, pos)
 	if realm.record.has("dungeon"):
 		# A winged dungeon's courtier opens the gate into the boss's hall.
 		var world := realm.world as DungeonWorld

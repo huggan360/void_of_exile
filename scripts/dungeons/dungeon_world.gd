@@ -48,6 +48,7 @@ func _init(p_record: Dictionary) -> void:
 	_biome.fog_color = theme.fog
 	_biome.fog_density = 0.004
 	_biome.torch_energy = theme.torch
+	if theme.has("saturation"): _biome.saturation = float(theme.saturation)
 
 func prepare_load() -> void:
 	_prepared_scenery = DungeonScenery.new()

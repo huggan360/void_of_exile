@@ -114,6 +114,9 @@ const DIVINE_SETS := {
 		"D_bonus_flame_ofrequiem", "D_cloak_ofrequiem"],
 	Unmade = ["D_bow_oftheunmade", "D_wand_oftheunmade", "D_trident_oftheunmade", "D_cloak_oftheunmade",
 		"D_robe_oftheunmade", "D_bonus_eye_oftheunmade", "D_spell_oftheunmade"],
+	# The Forgotten (behind the Ferryman): black, from any of its three bosses.
+	Forgotten = ["D_bow_oftheforgotten", "D_wand_oftheforgotten", "D_trident_oftheforgotten", "D_cloak_oftheforgotten",
+		"D_robe_oftheforgotten", "D_bonus_eye_oftheforgotten", "D_spell_oftheforgotten"],
 }
 ## Encounters assigned a Divine set; unassigned enemies cannot drop Divine items.
 const BOSS_DIVINE_SET := {
@@ -130,6 +133,7 @@ const BOSS_DIVINE_SET := {
 	# The Surface dungeons.
 	mother_mycora = "Mycelium", captain_saltmourn = "Saltmourn", ixalith = "Jade", lantern_shepherd = "Afterlife",
 	jarl_hrimvald = "Barrow", solenne = "Prism", choirless_seraph = "Requiem", oblivara = "Unmade",
+	forgotten_grief = "Forgotten", forgotten_mire = "Forgotten", forgotten_unwept = "Forgotten",
 }
 ## Legendary gear is an individual boss signature, at most two items per boss.
 static var BOSS_LEGENDARY_ITEMS: Dictionary = SignatureItems.sources("L")
@@ -200,6 +204,7 @@ static func divine_ids_for(enemy_id: String) -> Array:
 const DIVINE_SOURCE_SCALE := {goblin_treasure = 0.3,
 	# The Surface dungeons: the harder the dungeon, the rarer each piece.
 	ixalith = 0.9, lantern_shepherd = 0.9, jarl_hrimvald = 0.8, solenne = 0.7, choirless_seraph = 0.6, oblivara = 0.5,
+	forgotten_grief = 0.55, forgotten_mire = 0.55, forgotten_unwept = 0.85,
 }
 
 ## Each eligible player's own chance at one Divine item from this boss. The

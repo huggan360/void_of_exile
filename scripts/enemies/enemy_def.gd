@@ -8,6 +8,8 @@ extends Resource
 @export var enemy_name := ""
 ## Folder in creatures/ (made by tools/make_creatures.py).
 @export var model := ""
+## 0..1: drawn ink-black with white highlights (voxel_model.gdshader `ink`): The Forgotten.
+@export var ink := 0.0
 @export var model_scale := 1.0
 ## Gods are finite realm encounters; their loot is capped separately from bosses.
 @export var is_god := false

@@ -173,6 +173,7 @@ func _ready() -> void:
 		_stand.add_child(model)
 	else:
 		add_child(model)
+	if def.ink > 0.0: model.set_ink(def.ink)
 	if def.id in ["rimeheart_prism", "runic_archivist"] and BinbunFX.shows():
 		var core := BattleFX.digital_core(model, Color("79dfff"), 0.32)
 		if core: core.position.y = height() * 0.5 / maxf(def.model_scale, 0.1)
@@ -467,9 +468,20 @@ func _physics_step(delta: float) -> void:
 ## Whether it spots the player at this distance (bosses may only wake when hit).
 func _notices(dist: float) -> bool:
 	# Raid places see and hear their own way (RaidWorld.stealth_notices: cones, suspicion).
+	# Shy (the Ferryman): sees only what is in front of it, or right behind it at arm's length.
+	if def.behavior == "shy":
+		var who := target()
+		if who == null: return false
+		var to := who.global_position - global_position
+		to.y = 0.0
+		return dist < 3.0 or (dist < def.aggro_radius and facing_dir().dot(to.normalized()) > 0.64)
 	if director and director.world is RaidWorld and not is_boss():
 		return (director.world as RaidWorld).stealth_notices(self, target(), get_physics_process_delta_time())
 	return dist < def.aggro_radius
+
+
+func _time_alive() -> float:
+	return Time.get_ticks_msec() / 1000.0 + float(net_id % 97)
 
 
 func is_boss() -> bool:
@@ -510,6 +522,9 @@ func _turn_toward(angle: float, delta: float) -> void:
 
 
 func _fight_move(to_player: Vector3, dist: float, delta: float) -> Vector3:
+	if behavior == "shy":  # it never fights: it runs, weaving a little
+		var away := -to_player.normalized() if dist > 0.01 else facing_dir()
+		return away.rotated(Vector3.UP, sin(_time_alive() * 1.7) * 0.5)
 	var toward := to_player.normalized()
 	var move := Vector3.ZERO
 	match behavior:

@@ -368,6 +368,22 @@ const DEFINITIONS := {
 		keepers = ["the_refractor", "prism_golem", "mirror_dervish"],
 		enemy_hp_multiplier = 1.15, enemy_damage_multiplier = 1.1, loot_tier_bias = 4, common_tier = 7, theme = "raid_observatory",
 	},
+	# --- The Forgotten (docs/dungeons/THE_FORGOTTEN.md): behind the Ferryman. Big rooms walled by
+	# dead forest, monuments that call the bosses to a wooden square, a black Divine set.
+	the_forgotten = {
+		id = "the_forgotten", name = "The Forgotten", rating = 8.5, damage_hint = "grief hits hard",
+		portal_colors = [Color("eef0f4"), Color("101014")],
+		portal_hole = {seed = 9501, radius = 1.9, voxel = 0.16, shape = "",
+			earth = Color("0a0a0c"), stone = Color("dcdfe4"), moss = Color("2a2a2e"),
+			leaf = Color("f0f2f6"), root = Color("1a1a1e"), glow = Color("e8ecf2")},
+		generator_style = "cave_maze", fine = true, forgotten = true,
+		params = {rooms = 6, area = 74.0, room_radius = [11, 15], boss_radius = 17, wall_height = 9,
+			corridor_radius = 3.2, loops = 0.3, dead_ends = 2},
+		low_enemies = [], mid_enemies = [], boss = "", miniboss = "", miniboss_chance = 0.0, treasure_room_chance = 0.0,
+		forgotten_low = ["forgotten_soul", "forgotten_creeper", "forgotten_wight"], forgotten_mid = ["forgotten_wraith", "forgotten_warden"],
+		bosses = ["forgotten_grief", "forgotten_mire", "forgotten_unwept"],
+		enemy_hp_multiplier = 1.0, enemy_damage_multiplier = 1.0, loot_tier_bias = 3, common_tier = 7, theme = "forgotten",
+	},
 }
 
 ## How each theme looks: floor and wall blocks, light, fog and props.
@@ -542,6 +558,14 @@ const THEMES := {
 			wall = [SurfaceBlocks.STRATA_MARBLE, SurfaceBlocks.GLASS_CLEAR], top = SurfaceBlocks.MARBLE_FINE,
 			rug = SurfaceBlocks.CARPET_VIOLET, round = false, jitter = 0.02, top_jitter = 0.0, glass_every = 9},
 		glow = {colors = [Color("bca8ff"), Color("7af0ff"), Color("ffd27a")], flora = "stars", every = Vector2(0.6, 1.6)}},
+	# The Forgotten: overcast, wet, washed out; walls of dead forest.
+	forgotten = {name = "The Forgotten", base = Biomes.WOODS, sky = Color("6a6e74"), horizon = Color("8c9094"), dress = "forgotten",
+		sun = Color("d8dce0"), sun_energy = 0.55, ambient = 0.95, fog = Color("5c6064"), fog_of_war = Color("1a1c1e"),
+		reveal = 26.0, torch = 0.6, light = Color("dfe6ee"), map = Color("4a4c4a"), saturation = 0.45,
+		fine = {floor = [SurfaceBlocks.MUD, SurfaceBlocks.ASHEN_SOIL, SurfaceBlocks.MUD],
+			wall = [SurfaceBlocks.CHAR_BARK, SurfaceBlocks.BARK], top = SurfaceBlocks.MOSS_ROCK, foot = SurfaceBlocks.MUD,
+			pool = SurfaceBlocks.TIDE_POOL, jitter = 0.16, slope = 0.8, top_jitter = 6.0},
+		glow = {colors = [Color("dfe6ee")], flora = "none", every = Vector2(2.0, 5.0)}},
 }
 
 static func theme(dungeon: Dictionary) -> Dictionary:
@@ -568,6 +592,7 @@ static func wing(definition: Dictionary, layout: DungeonLayout) -> Dictionary:
 static func create_world(data: Dictionary) -> GameWorld:
 	if str(data.get("dungeon","")) == "theory_of_everything": return TheoryWorld.new(data)
 	if bool(definition(str(data.get("dungeon", ""))).get("raid", false)): return RaidWorld.new(data)
+	if bool(definition(str(data.get("dungeon", ""))).get("forgotten", false)): return ForgottenWorld.new(data)
 	return DungeonWorld.new(data)
 
 

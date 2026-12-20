@@ -59,6 +59,8 @@ uniform bool see_through_cut = true;
 instance uniform float actor = 0.0;
 // A colour multiplied into the palette (fellowship house walls, roofs... take the cosmetic colour; white = none).
 instance uniform vec4 tint = vec4(1.0);
+// 0..1: ink-black with white highlights (The Forgotten's creatures, the Ferryman).
+instance uniform float ink = 0.0;
 
 // Interleaved gradient noise: a fine, even per-pixel dither.
 float dither(vec2 p) {
@@ -93,6 +95,11 @@ void fragment() {
 	vec3 color = srgb_to_linear(COLOR.rgb) * srgb_to_linear(tint.rgb);
 	color *= 1.0 + h * 2.0 * jitter;
 	color *= vec3(1.0 + warm * jitter * 0.6, 1.0, 1.0 - warm * jitter * 0.6);
+	if (ink > 0.0) {
+		float l = sqrt(dot(color, vec3(0.2126, 0.7152, 0.0722)));
+		vec3 inked = mix(vec3(0.010, 0.010, 0.012), vec3(0.80, 0.82, 0.86), smoothstep(0.55, 0.78, l));
+		color = mix(color, inked, ink);
+	}
 	ALBEDO = glow_strength > 0.0 ? color * 0.4 : color;
 	EMISSION = color * (glow_strength + glow_boost + garment_glow * step(0.5, COLOR.a));
 	ROUGHNESS = glow_strength > 0.0 ? 0.4 : 0.85;

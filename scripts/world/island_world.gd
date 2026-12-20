@@ -287,6 +287,7 @@ func _ready() -> void:
 	enemy_director.world = self
 	enemy_director.realm_id = realm_id
 	add_child(enemy_director)
+	if not Net.is_client(): FerrymanSite.register(self, int(_record.get("spawn_seed", _record.get("seed", 0))))
 	_build_beacons()
 	for f in (generator.features if not server_build else []):
 		for spot in f.light_spots:
