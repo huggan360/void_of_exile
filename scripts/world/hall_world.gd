@@ -21,8 +21,9 @@ var walk_ins := TavernWalkIns.new()
 ## chapel door, each keeper standing inside their stall behind the counter.
 ## [shop, x, z]; stalls face the middle (x = 0).
 ## Sorted by kind: weapons, spells, robes and cloaks / bonus relics, elixirs, divine relics.
-const MARKET_STALLS := [["weaponsmith", -12.0, 57.5], ["spellbinder", -12.0, 63.5], ["weaver", -12.0, 69.5],
-		["curio", 12.0, 57.5], ["alchemist", 12.0, 63.5], ["relic", 12.0, 69.5]]
+## The Broker's player market closes the west row (MarketHall.STALL_AT, z 72).
+const MARKET_STALLS := [["weaponsmith", -12.0, 55.5], ["spellbinder", -12.0, 61.0], ["weaver", -12.0, 66.5],
+		["curio", 12.0, 55.5], ["alchemist", 12.0, 61.0], ["relic", 12.0, 66.5]]
 ## Where a keeper stands: at the stall's front corner beside the counter, facing the walk
 ## (behind the counter only a hat or a head showed over it; the towns' stalls do the same).
 const STALL_KEEPER := Vector3(2.45, 0, -0.55)

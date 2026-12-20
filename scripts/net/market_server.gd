@@ -40,7 +40,7 @@ func on_action(p: Dictionary, args: Array) -> void:
 
 func _trade(p: Dictionary, op: String, args: Dictionary) -> void:
 	if not _near_clerk(p):
-		_fail(p, op, "Visit the Market Clerk in the Tavern to trade.")
+		_fail(p, op, "Visit the Broker in the Tavern to trade.")
 		return
 	if p.get("saving", false) or server.fellowship.storage.locked(p):
 		_fail(p, op, "Your items are being saved. Try again in a moment.")
@@ -55,7 +55,7 @@ func _trade(p: Dictionary, op: String, args: Dictionary) -> void:
 		_fail(p, op, "Your character changed. Open the market again.")
 		return
 	if p.get("saving", false) or server.fellowship.storage.locked(p) or not _near_clerk(p):
-		_fail(p, op, "Stay by the Market Clerk and try again in a moment.")
+		_fail(p, op, "Stay by the Broker and try again in a moment.")
 		return
 	# The same lock used by inventory actions and character saves. Hold it
 	# through the response, so neither autosave nor a move can keep a draft.

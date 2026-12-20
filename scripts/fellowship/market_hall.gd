@@ -1,13 +1,15 @@
 class_name MarketHall
 extends Node3D
-## A small player-market stall on the fountain square. Built clerk entries
+## The Broker's stall (the player market) at the end of the market square's west row. Built clerk entries
 ## live with their HallWorld; the server also registers the shared Tavern plan.
 
 const ASSET := "res://props/fellowship/market_stall"
 const REACH := 4.0
-const CLERK := Vector3(0, 0, 0.25)
-const STALL_AT := Vector3(12, 10, -8)
-const STALL_YAW := PI * 0.5
+## The Broker stands at the stall's front corner, facing the walk (like the other keepers).
+const CLERK := Vector3(2.65, 0, -0.6)
+## The last stall of the market square's west row, with the other keepers (HallWorld.MARKET_STALLS).
+const STALL_AT := Vector3(-12, 10, 72.0)
+const STALL_YAW := -PI * 0.5
 static var _clerks := {}
 var hall: HallWorld
 
@@ -17,7 +19,7 @@ static func build(world: HallWorld) -> void:
 	stall.name = "PlayerMarket"
 	stall.hall = world
 	stall.position = STALL_AT
-	stall.rotation.y = STALL_YAW  # Counter faces the fountain and the main walk.
+	stall.rotation.y = STALL_YAW  # Counter faces the walk to the chapel, like the other stalls.
 	world.add_child(stall)
 
 
@@ -48,11 +50,11 @@ func _ready() -> void:
 	if Net.is_server(): return
 	var at := hall.to_local(to_global(CLERK))
 	var npc := TownNPC.new().setup({role = "market_clerk", pos = at, stationary = true, seed = 8143,
-		route = [at], yaw = rotation.y, indoors = true, title = "Market Clerk"}, null)
+		route = [at], yaw = rotation.y, indoors = true, title = "Broker"}, null)
 	npc.name = "MarketClerk"
 	hall.add_child(npc)
 	var target := InteractionTarget.new()
-	target.title = "The Market Clerk"
+	target.title = "Broker"
 	target.description = "Buy and sell with other players"
 	target.action_text = "Trade"
 	target.reach = REACH

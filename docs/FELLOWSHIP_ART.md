@@ -181,7 +181,7 @@ are supplied for art inspection. Each `portrait.png` is a 128 x 128 voxel-derive
 bust in the city NPC portrait format.
 
 The Registrar is an older wizard with pale hair, brass spectacles, a tall bent
-hat, ledger and quill. The Market Clerk wears an apron and cap and carries a
+hat, ledger and quill. The Broker wears an apron and cap and carries a
 brass balance scale. `TownNPC` derives `npc_<role>` when `model` is absent, so
 roles `registrar` and `market_clerk` resolve to these folders directly.
 

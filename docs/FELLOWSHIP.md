@@ -201,7 +201,7 @@ Brewed potions (slot `consumable`, stack 8, timed buffs): `P_might`, `P_swift`, 
 `POST /server/market`. `search {query, category, sort, page}` and `mine {}` work
 anywhere. `list {place: {kind: "pack"|"quick", key: int}, count, price}`,
 `buy {listing_id, price}` and `cancel {listing_id}` require being within 4 m of
-the Market Clerk in the same Tavern instance. A price is the total Dots for
+the Broker in the same Tavern instance. A price is the total Dots for
 the listing. Listings survive logout and server restarts on the account service.
 
 The relay saves dirty inventory first, holds the inventory/save lock while

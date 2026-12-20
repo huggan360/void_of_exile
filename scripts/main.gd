@@ -2307,6 +2307,11 @@ func _placement_shots(dir: String) -> void:
 			var v: Array = front.call(npc, 5.0, 1.4)
 			await shoot.call("tavern_%02d_%s" % [n, npc.name], v[0], v[1], 1.5)
 			n += 1
+	await shoot.call("tavern_market_square", Vector3(0, 24, 40), Vector3(0, 10, 64), 2.0)
+	await shoot.call("tavern_broker_walk", Vector3(-2, 12, 76), Vector3(-12, 11, 70), 1.5)
+	if _args.has("tavern-only"):
+		await _quit()
+		return
 	# The Surface.
 	await travel("realm_1")
 	await settle.call(2.0)

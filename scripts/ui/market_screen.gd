@@ -1,6 +1,6 @@
 class_name MarketScreen
 extends GameScreen
-## The player market (from the Market Clerk in the Tavern), full screen like the
+## The player market (from the Broker in the Tavern), full screen like the
 ## House screen: Browse (search every open listing, by kind, cheapest or
 ## newest first), Sell (pick something you carry, set a price, list it) and
 ## My listings (what you have up, with Cancel, and what sold or was bought).
